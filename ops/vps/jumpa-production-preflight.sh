@@ -47,7 +47,7 @@ for item in containers:
         names.add(nets[net].get('IPAddress',''))
     direct=(u.hostname in names and bool(web_nets & set(nets)))
     published=any(int(binding['HostPort'])==port for binding in (item['NetworkSettings'].get('Ports') or {}).get('5432/tcp',[]) or [])
-    local_published=u.hostname in ('127.0.0.1','localhost','103.242.10.81') and published
+    local_published=u.hostname in ('127.0.0.1','localhost','103.129.222.182') and published
     if direct or local_published: matches.append(item)
 if len(matches)!=1: stop('Cannot uniquely map production DB host/port to a running Postgres container; no deployment performed.')
 db=matches[0]['Name'].lstrip('/')
