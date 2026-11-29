@@ -86,7 +86,7 @@ if (( ${#PENDING[@]} )); then
     (cd "$WORK" && $BC_PRISMA migrate deploy --schema prisma/schema.prisma) || die "prisma migrate deploy failed; web not swapped (backup: $BACKUP_DIR/schema-$STAMP.sql)"
   else
     case "$DB_HOST" in
-      127.0.0.1|localhost|103.242.10.81) NET=host ;;
+      127.0.0.1|localhost|103.129.222.182) NET=host ;;
       *) NET="$(docker inspect -f '{{range $n, $_ := .NetworkSettings.Networks}}{{println $n}}{{end}}' "$DB_CONTAINER" | grep -xF -f <(docker inspect -f '{{range $n, $_ := .NetworkSettings.Networks}}{{println $n}}{{end}}' "$CONTAINER") | head -1)" ;;
     esac
     [[ -n "$NET" ]] || die "cannot find a docker network shared by $CONTAINER and $DB_CONTAINER"

@@ -4,7 +4,7 @@
 > **Last updated:** 2026-10-26 (Koreksi infra: pindah ke VPS idCloudHost + Supabase self-hosted)
 > **Branch:** `main` (GitHub: `dominikus02-source/bahasa-cerdas`)
 >
-> ⚠️ **Koreksi infra 26 Okt 2026.** Produksi berjalan di **VPS idCloudHost `103.242.10.81`**
+> ⚠️ **Koreksi infra 26 Okt 2026.** Produksi berjalan di **VPS idCloudHost `103.129.222.182`**
 > (Next.js di Docker + Caddy, DNS Cloudflare), **bukan Vercel**; database & auth memakai
 > **Supabase self-hosted di VPS yang sama**, **bukan Supabase cloud**; **game server hidup**.
 > Deploy = push ke `main` → GitHub Actions → `ops/vps/deploy.sh`. Env produksi ada di
@@ -27,12 +27,12 @@
 
 | Service | Status | URL / Detail |
 |---------|--------|-------------|
-| **VPS produksi (idCloudHost)** | ✅ Aktif | `103.242.10.81`, repo `/opt/bahasacerdas/apps/bahasa-cerdas`, config `/opt/bahasacerdas/config/*.env`, user SSH `bcadmin` |
+| **VPS produksi (idCloudHost)** | ✅ Aktif | `103.129.222.182`, repo `/opt/bahasacerdas/apps/bahasa-cerdas`, config `/opt/bahasacerdas/config/*.env`, user SSH `bcadmin` |
 | **Frontend (Next.js)** | ✅ Live | `https://bahasacerdas.com` + `www` — diserve **Caddy** di VPS, di depannya **Cloudflare** (bukan Vercel) |
 | **Supabase (DB + Auth)** | ✅ Live | **Self-hosted di VPS yang sama** (`ops/supabase-selfhost/`). Supabase cloud `ibtlhoocaoopgtcsnvzr` sudah tidak aktif |
-| **Game Server** | ✅ Hidup | Service `game` di `ops/vps/docker-compose.yml` → `https://game.bahasacerdas.com` (A `103.242.10.81`, dicek HTTP 200) |
+| **Game Server** | ✅ Hidup | Service `game` di `ops/vps/docker-compose.yml` → `https://game.bahasacerdas.com` (A `103.129.222.182`, dicek HTTP 200) |
 | **Deploy** | ✅ Otomatis | Push `main` → GitHub Actions `CI` → `Deploy Production VPS` → `ops/vps/deploy.sh` → cek `/api/health` (`status=ok`, `db=up`) |
-| **DNS** | ✅ Live | `bahasacerdas.com`/`www` → Cloudflare (proxy) → VPS; `game.bahasacerdas.com` → `103.242.10.81` |
+| **DNS** | ✅ Live | `bahasacerdas.com`/`www` → Cloudflare (proxy) → VPS; `game.bahasacerdas.com` → `103.129.222.182` |
 | ~~VPS Hostinger `72.60.78.65`~~ | ❌ Mati | Mati sejak 26 Jun 2026, tanpa backup — **digantikan** VPS idCloudHost (riwayat saja) |
 
 ## 3. Completed Phases
@@ -96,7 +96,7 @@
 | Item | Status |
 |------|--------|
 | Production login (bahasacerdas.com) | ✅ Bekerja — `DATABASE_URL`/`DIRECT_URL` ada di `/opt/bahasacerdas/config/web.env` (VPS) dan mengarah ke Supabase **self-hosted** |
-| Data source | PostgreSQL Supabase **self-hosted** di VPS `103.242.10.81` — **source of truth** |
+| Data source | PostgreSQL Supabase **self-hosted** di VPS `103.129.222.182` — **source of truth** |
 | Old VPS data (Hostinger `72.60.78.65`) | ❌ Arsip: hilang sejak Jun 26, 2026, tanpa backup. Tidak relevan dengan VPS produksi sekarang |
 | Data recovery phase | ✅ Selesai untuk era itu — kini data ada di Supabase self-hosted (jalankan `npm run backup:daily` untuk tetap aman) |
 | Current backup | `backups/current/<timestamp>/` — backup JSON per tabel (read-only) |

@@ -30,7 +30,7 @@ if u.scheme not in ('postgres','postgresql') or unquote(u.path.lstrip('/'))!='po
 db=json.loads(capture(['docker','inspect','supabase-db']))[0]
 if 'postgres' not in db['Config']['Image'].lower(): stop('Unexpected DB container image.')
 networks=db['NetworkSettings']['Networks'];web_nets=web['NetworkSettings']['Networks']
-if u.hostname in ('127.0.0.1','localhost','103.242.10.81'): network='host'
+if u.hostname in ('127.0.0.1','localhost','103.129.222.182'): network='host'
 else:
     candidates=[]
     for name,net in networks.items():
