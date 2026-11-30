@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
-import { COMPANY } from "@/lib/company";
 
 export const metadata: Metadata = {
-  title: "Publikasi dan Toko Karya",
-  description: `Profil penerbit dan katalog buku Bahasa Indonesia dari ${COMPANY.legalName}, serta toko karya digital guru.`,
+  title: "Toko Karya",
+  description: "RPP, modul, soal, dan media ajar digital dari guru Bahasa Indonesia.",
   openGraph: {
-    title: "Publikasi dan Toko Karya | BahasaCerdas",
-    description: "Kenali penerbit, lihat katalog buku Bahasa Indonesia, dan jelajahi karya guru.",
+    title: "Toko Karya | BahasaCerdas",
+    description: "Jelajahi RPP, modul, soal, dan media ajar dari guru Bahasa Indonesia.",
   },
 };
 

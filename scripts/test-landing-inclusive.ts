@@ -118,8 +118,9 @@ test("9. tiap jalur 3 manfaat + CTA ke rute yang ada", () =>
   peran.includes("MGMP digital"));
 
 console.log("\n── Navigasi & footer ──");
-test("10. nav sederhana: Produk, Publikasi, Toko Karya, dan menu Untuk Siapa", () => {
-  const top = ["Produk", "Publikasi", "Toko Karya"];
+test("10. nav sederhana: Produk, Toko Karya, dan menu Untuk Siapa", () => {
+  const top = ["Produk", "Toko Karya"];
+  if (nav.includes('label: "Publikasi"')) return false;
   let last = -1;
   for (const label of top) {
     const i = nav.indexOf(`label: "${label}"`);
@@ -137,7 +138,6 @@ test("10. nav sederhana: Produk, Publikasi, Toko Karya, dan menu Untuk Siapa", (
   return topLevelCount === 1 &&
     nav.includes("Untuk Siapa") &&
     nav.includes('href: "/#produk"') &&
-    nav.includes('href: "/marketplace#publikasi", label: "Publikasi"') &&
     nav.includes('href: "/marketplace#toko-karya", label: "Toko Karya"') &&
     nav.includes('href: "/#untuk-umum"') &&
     nav.includes('href: "/#untuk-murid"') &&
@@ -151,17 +151,19 @@ test("10b. navbar logo saja, tanpa slogan/tagline kecil di bawah wordmark", () =
   !brand.includes("BRAND_SLOGAN") &&
   nav.includes("Logo BahasaCerdas") &&
   nav.includes("BahasaCerdas"));
-test("10c. Publikasi dan Toko Karya punya tujuan terpisah di halaman marketplace", () => {
+test("10c. Toko Karya tetap lokal, tautan Publikasi lama menuju situs penerbit", () => {
   const marketplace = read("app/marketplace/page.tsx");
-  const publications = read("app/marketplace/PublisherPublications.tsx");
-  return footer.includes('href: "/marketplace#publikasi", label: "Publikasi"') &&
-    footer.includes('href: "/marketplace#toko-karya", label: "Toko Karya"') &&
-    marketplace.includes("<PublisherPublications />") &&
+  const marketplaceLayout = read("app/marketplace/layout.tsx");
+  const marketplaceClient = read("app/marketplace/MarketplaceClient.tsx");
+  return [nav, footer].every((menu) =>
+    !menu.includes("/marketplace#publikasi") &&
+    menu.includes('href: "/marketplace#toko-karya", label: "Toko Karya"')
+  ) &&
+    !marketplace.includes("PublisherPublications") &&
     marketplace.includes('id="toko-karya"') &&
-    publications.includes('id="publikasi"') &&
-    publications.includes("COMPANY.legalName") &&
-    ["Terang Kata", "Jelajah Kata", "Cakrawala Kata", "Dalam persiapan terbit"].every((value) =>
-      publications.includes(value));
+    marketplaceLayout.includes('title: "Toko Karya"') &&
+    marketplaceClient.includes('window.location.hash === "#publikasi"') &&
+    marketplaceClient.includes('window.location.replace("https://publikasi.bahasacerdas.com/")');
 });
 test("11. FAQ dan Tentang tidak di navbar, ada di footer", () =>
   !nav.includes('href: "/faq"') &&

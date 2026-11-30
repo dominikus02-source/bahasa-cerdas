@@ -8,7 +8,6 @@ import { Menu, X, ShoppingCart, Package, ChevronDown } from "lucide-react";
 
 const navLinks = [
   { href: "/#produk", label: "Produk" },
-  { href: "/marketplace#publikasi", label: "Publikasi" },
   { href: "/marketplace#toko-karya", label: "Toko Karya" },
 ];
 

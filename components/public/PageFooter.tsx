@@ -14,7 +14,6 @@ const footerLinks = [
       { href: "/arena", label: "Arena" },
       { href: "/arena/jalur-cerdas", label: "Jalur Cerdas" },
       { href: "/#bigt", label: "BIGT" },
-      { href: "/marketplace#publikasi", label: "Publikasi" },
       { href: "/marketplace#toko-karya", label: "Toko Karya" },
     ],
   },
