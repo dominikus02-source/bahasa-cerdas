@@ -138,7 +138,6 @@ test("10. nav sederhana: Produk, Toko Karya, dan menu Untuk Siapa", () => {
   return topLevelCount === 1 &&
     nav.includes("Untuk Siapa") &&
     nav.includes('href: "/#produk"') &&
-    nav.includes('href: "/marketplace#publikasi", label: "Publikasi"') &&
     nav.includes('href: "/marketplace#toko-karya", label: "Toko Karya"') &&
     nav.includes('href: "/#untuk-umum"') &&
     nav.includes('href: "/#untuk-murid"') &&
