@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useEffect, useState, useMemo } from "react";
 import Link from "next/link";
 import { Search, ShoppingBag, Download, ChevronRight, BookOpen, FileText, Presentation, ClipboardList, Video, File } from "lucide-react";
 
@@ -33,6 +33,19 @@ type Item = {
 };
 
 export default function MarketplaceClient({ initialItems }: { initialItems: Item[] }) {
+  useEffect(() => {
+    // Alihkan tautan Publikasi lama, tanpa mengalihkan pengunjung Toko Karya.
+    const redirectLegacyPublications = () => {
+      if (window.location.hash === "#publikasi") {
+        window.location.replace("https://publikasi.bahasacerdas.com/");
+      }
+    };
+
+    redirectLegacyPublications();
+    window.addEventListener("hashchange", redirectLegacyPublications);
+    return () => window.removeEventListener("hashchange", redirectLegacyPublications);
+  }, []);
+
   const [items] = useState<Item[]>(initialItems);
   const [type, setType] = useState("");
   const [sort, setSort] = useState("popular");
