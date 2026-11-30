@@ -4,7 +4,6 @@ import { db } from "@/lib/db";
 import PageNavbar from "@/components/public/PageNavbar";
 import PageFooter from "@/components/public/PageFooter";
 import MarketplaceClient from "./MarketplaceClient";
-import PublisherPublications from "./PublisherPublications";
 import { withQueryTimeout } from "@/lib/db/with-query-timeout";
 
 export const dynamic = "force-dynamic";
@@ -46,7 +45,6 @@ export default function MarketplacePage() {
     <>
       <PageNavbar />
       <main className="min-h-screen ui-app-bg">
-        <PublisherPublications />
         <section id="toko-karya" className="scroll-mt-24" aria-label="Toko Karya Guru">
           <Suspense fallback={<div role="status" className="mx-auto max-w-7xl px-4 py-8 text-bc-text-2">Memuat Toko Karya…</div>}>
             <TeacherMarketplace />
