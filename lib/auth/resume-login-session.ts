@@ -19,7 +19,9 @@ export async function resumeLoginSession({
     const response = await fetcher("/api/user/me?fresh=1", {
       credentials: "same-origin", cache: "no-store", signal,
     });
-    if (!response.ok || signal.aborted) return null;
+    if (signal.aborted) return null;
+    if (response.status === 403 && (await response.json())?.code === "FOUNDER_MFA_REQUIRED") return "/auth/verifikasi-founder";
+    if (!response.ok) return null;
     const payload = await response.json();
     const user = payload?.user;
     if (signal.aborted || payload?.success !== true || !user ||

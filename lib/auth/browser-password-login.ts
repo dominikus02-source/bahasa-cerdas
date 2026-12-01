@@ -7,7 +7,7 @@ export type BrowserSessionUser = {
 
 export type BrowserPasswordLoginResult =
   | { ok: true; user: BrowserSessionUser }
-  | { ok: false; error: string; retryAfterSeconds?: number };
+  | { ok: false; error: string; requiresFounderMfa?: true; retryAfterSeconds?: number };
 
 type BrowserPasswordLoginFailure = {
   error: string;
@@ -86,6 +86,9 @@ export async function loginWithBrowserPassword(input: {
     });
     const payload: unknown = await response.json().catch(() => null);
 
+    if (response.status === 403 && payload && typeof payload === "object" && "code" in payload && payload.code === "FOUNDER_MFA_REQUIRED") {
+      return { ok: false, requiresFounderMfa: true, error: "Verifikasi dua langkah diperlukan." };
+    }
     if (!response.ok || !payload || typeof payload !== "object") {
       return { ok: false, error: "Sesi berhasil dibuat, tetapi data akun belum dapat dimuat. Coba lagi sebentar." };
     }

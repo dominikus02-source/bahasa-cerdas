@@ -247,6 +247,10 @@ export default function RegisterPage() {
         password,
       });
       if (!loginResult.ok) {
+        if (loginResult.requiresFounderMfa) {
+          window.location.replace("/auth/verifikasi-founder");
+          return;
+        }
         setError(loginResult.error || "Akun berhasil dibuat. Silakan masuk.");
         setLoading(false);
         return;
