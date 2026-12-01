@@ -56,11 +56,18 @@ export function FounderVerification() {
   return <main className="mx-auto max-w-md p-4">
     <Card variant="surface" pad>
       <h1 className="text-xl font-bold">Verifikasi dua langkah founder</h1>
-      <p className="my-3">{qr ? "Pindai kode QR ini dengan Google Authenticator atau Microsoft Authenticator." : "Gunakan Google Authenticator atau Microsoft Authenticator untuk membuka akses founder."}</p>
+      <p className="my-3">{choices.length
+        ? "Autentikator sudah terpasang. Masukkan kode terbaru dari entri Bahasa Cerdas pada aplikasi yang Anda gunakan saat pemasangan."
+        : qr ? "Pindai kode QR ini dengan Google Authenticator atau Microsoft Authenticator." : "Gunakan Google Authenticator atau Microsoft Authenticator untuk membuka akses founder."}</p>
       {qr && <img src={qr} alt="Kode QR untuk memasangkan autentikator" className="my-3 h-auto max-w-full" width={288} height={288} />}
       {secret && <details className="mb-3">
         <summary>Masukkan kunci secara manual</summary>
         <code className="break-all">{secret}</code>
+      </details>}
+      {choices.length > 0 && <details className="mb-3">
+        <summary>Tidak dapat mengakses autentikator?</summary>
+        <p>Jika entri Bahasa Cerdas masih ada, periksa waktu otomatis pada perangkat dan coba satu kode baru.
+          Jika perangkat atau entri tersebut hilang, hubungi administrator PT Bahasa Cerdas Indonesia melalui kanal internal untuk verifikasi identitas dan penanganan akses.</p>
       </details>}
       {choices.length > 1 && <label>Pilih autentikator
         <Select value={factor} onChange={event => { setCode(""); setFactor(event.target.value); }}>
