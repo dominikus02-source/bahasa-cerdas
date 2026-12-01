@@ -38,7 +38,12 @@ export function FounderVerification() {
       const enrolled = await mfa.enroll({ factorType: "totp", issuer: "Bahasa Cerdas" });
       if (enrolled.error) throw enrolled.error;
       setSecret(enrolled.data.totp.secret);
-      setQr(enrolled.data.totp.qr_code);
+      try {
+        const { default: QRCode } = await import("qrcode");
+        setQr(await QRCode.toDataURL(enrolled.data.totp.uri, { scale: 6, margin: 4 }));
+      } catch {
+        setError("Gambar QR belum tersedia. Pilih Masukkan kunci secara manual.");
+      }
       setFactor(enrolled.data.id);
     } catch {
       setCode("");
@@ -52,7 +57,7 @@ export function FounderVerification() {
     <Card variant="surface" pad>
       <h1 className="text-xl font-bold">Verifikasi dua langkah founder</h1>
       <p className="my-3">{qr ? "Pindai kode QR ini dengan Google Authenticator atau Microsoft Authenticator." : "Gunakan Google Authenticator atau Microsoft Authenticator untuk membuka akses founder."}</p>
-      {qr && <img src={qr} alt="Kode QR untuk memasangkan autentikator" width={200} height={200} />}
+      {qr && <img src={qr} alt="Kode QR untuk memasangkan autentikator" className="my-3 h-auto max-w-full" width={288} height={288} />}
       {secret && <details className="mb-3">
         <summary>Masukkan kunci secara manual</summary>
         <code className="break-all">{secret}</code>
