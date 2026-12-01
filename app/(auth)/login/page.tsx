@@ -123,6 +123,10 @@ export default function LoginPage() {
     try {
       const result = await loginWithBrowserPassword({ email, password });
       if (!result.ok) {
+        if (result.requiresFounderMfa) {
+          window.location.replace("/auth/verifikasi-founder");
+          return;
+        }
         setError(result.error);
         if (result.retryAfterSeconds) setCooldownSeconds(result.retryAfterSeconds);
         setLoading(false);

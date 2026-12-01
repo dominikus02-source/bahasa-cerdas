@@ -1,7 +1,7 @@
 "use server";
 
 import { db } from "@/lib/db";
-import { createClient } from "@/lib/supabase/server";
+import { getUser } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { sanitize } from "@/lib/validations";
@@ -14,10 +14,7 @@ const materiSchema = z.object({
 });
 
 async function getAdminUser() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return null;
-  const dbUser = await db.user.findUnique({ where: { supabaseId: user.id } });
+  const dbUser = await getUser();
   if (!dbUser) return null;
   const isAdmin = dbUser.role === "ADMIN" || dbUser.isFounder === true;
   if (!isAdmin) return null;

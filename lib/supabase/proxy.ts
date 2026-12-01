@@ -1,3 +1,5 @@
+import { db } from "@/lib/db";
+import { needsFounderTotp } from "@/lib/auth/founder-mfa";
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { checkRateLimit, getClientIdentity, rateLimitResponse, getForwardedIp, type RateLimitScope } from "@/lib/security";
@@ -164,13 +166,14 @@ export async function updateSession(request: NextRequest, nonce?: string) {
   // This is intentionally different from the old "selfAuth bypass": that
   // bypass let many concurrent API/dashboard requests call getClaims()
   // independently near token expiry and could recreate the refresh race.
-  if (isPublic || isAuthPath || (isSelfAuth && !punyaCookieSesi)) {
+  const founderApi = pathname.startsWith("/api/") && !isAuthPath && punyaCookieSesi;
+  if ((!founderApi && isPublic) || isAuthPath || (isSelfAuth && !punyaCookieSesi)) {
     const response = nextWithNonce();
     response.headers.set("X-RateLimit-Remaining", String(limit.remaining));
     return response;
   }
 
-  if (pathname.includes(".")) {
+  if (!founderApi && pathname.includes(".")) {
     return nextWithNonce();
   }
 
@@ -265,6 +268,10 @@ export async function updateSession(request: NextRequest, nonce?: string) {
       authErrorMessage = result.error.message || String(result.error);
     }
 
+    if (founderApi && (result.error || !claims?.sub)) {
+      return NextResponse.json({ error: "Sesi belum terverifikasi." }, { status: 401 });
+    }
+
     if (!claims?.sub) {
       if (isTransientRefreshError(authErrorMessage) && punyaCookieSesi) {
         console.warn("AUTH_REFRESH_RACE_DETECTED", {
@@ -284,6 +291,7 @@ export async function updateSession(request: NextRequest, nonce?: string) {
   } catch (e: any) {
     authErrorMessage = e?.message || String(e);
 
+    if (founderApi) return NextResponse.json({ error: "Verifikasi sesi belum tersedia." }, { status: 503 });
     if (gerbangDiLayout || (isTransientRefreshError(authErrorMessage) && punyaCookieSesi)) {
       console.warn("AUTH_AUTHORITY_UNAVAILABLE_SESSION_PRESERVED", {
         route: pathname,
@@ -298,6 +306,21 @@ export async function updateSession(request: NextRequest, nonce?: string) {
       .filter((c) => c.name.startsWith("sb-") || c.name.startsWith("supabase-"))
       .forEach((c) => response.cookies.set(c.name, "", { maxAge: 0, path: "/" }));
     return response;
+  }
+
+  // Some legacy routes resolve the Supabase user themselves. Apply the same
+  // database-backed policy before dispatching those authenticated requests.
+  if (founderApi) {
+    const user = await db.user.findUnique({
+      where: { supabaseId: claims.sub },
+      select: { isFounder: true, email: true },
+    });
+    if (user && needsFounderTotp(user, claims)) {
+      const response = NextResponse.json({ code: "FOUNDER_MFA_REQUIRED", error: "Verifikasi dua langkah diperlukan." }, { status: 403 });
+      for (const cookie of supabaseResponse.cookies.getAll()) response.cookies.set(cookie);
+      response.headers.set("Cache-Control", "private, no-store");
+      return response;
+    }
   }
 
   // Email confirmation is handled by the login/auth flows and page-level
