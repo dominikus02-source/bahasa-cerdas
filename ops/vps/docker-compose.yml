@@ -51,6 +51,8 @@ services:
       - ${BC_CONFIG_DIR:-/opt/bahasacerdas/config}/web.env
     environment:
       NODE_ENV: production
+      # Pilot produksi satu akun; nilai ini mengalahkan web.env.
+      FOUNDER_MFA_PILOT_EMAIL: srphysics04@gmail.com
       # Bound headers while allowing migrated browser sessions to reach cleanup.
       NODE_OPTIONS: ${BC_WEB_NODE_OPTIONS:---max-http-header-size=65536}
       REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
