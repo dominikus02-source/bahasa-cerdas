@@ -102,9 +102,11 @@ function main() {
   assert(!parseAttendanceCode("ab").ok, "kode terlalu pendek ditolak");
 
   const mail = confirmationMail("Siti", spec!);
-  assert(mail.text.includes("Dominikus Wahyu") && mail.text.includes("Premium") && mail.text.includes("H-1"), "surel konfirmasi memuat CEO, premium, dan H-1");
-  assert(!/zoom|google meet|gmeet|heru cahyadi/i.test(mail.text + reminderMail("Siti", spec!, "https://ruang.example/x").text), "surel tidak menyebut ruang video lain atau nama lengkap CEO");
-  assert(reminderMail("Siti", spec!, "https://ruang.example/x").text.includes("https://ruang.example/x"), "pengingat memuat tautan ruang");
+  const reminder = reminderMail("Siti", spec!, "https://ruang.example/x");
+  assert(mail.text.includes("E-sertifikat 2 JP.") && !mail.text.includes("ditandatangani") && mail.text.includes("Premium") && mail.text.includes("H-1"), "surel konfirmasi memuat e-sertifikat singkat, premium, dan H-1");
+  assert(reminder.text.includes("E-sertifikat 2 JP.") && !reminder.text.includes("ditandatangani"), "pengingat memakai kalimat manfaat yang sama");
+  assert(!/zoom|google meet|gmeet|heru cahyadi/i.test(mail.text + reminder.text), "surel tidak menyebut ruang video lain atau nama lengkap CEO");
+  assert(reminder.text.includes("https://ruang.example/x"), "pengingat memuat tautan ruang");
   assert(formatWib(opens).includes("WIB"), "label waktu memakai WIB");
 
   const order = newWebinarOrderId(1_700_000_000_000);
@@ -129,6 +131,7 @@ function main() {
   assert(adminRoute.includes("withAdmin("), "admin webinar lewat withAdmin");
   const ui = [page, src("app/webinar/[slug]/page.tsx"), src("app/webinar/[slug]/konfirmasi/page.tsx"), src("app/webinar/[slug]/evaluasi/page.tsx"), src("components/webinar/EvaluasiForm.tsx"), src("lib/webinar/messages.ts")].join("\n");
   assert(!/zoom|google meet|gmeet|heru cahyadi|bahasa cerdas/i.test(ui), "antarmuka tidak menyebut ruang video lain atau merek terpisah");
+  assert(page.includes("E-sertifikat 2 JP") && page.includes("Hadiah undian: Premium 3 bulan dan merchandise") && !page.includes("ditandatangani Dominikus Wahyu") && !page.includes("dikirim ke pemenang"), "kartu manfaat memakai kalimat singkat");
 
   console.log(failed === 0 ? `LULUS ${passed}` : `GAGAL ${failed} / ${passed + failed}`);
   process.exit(failed === 0 ? 0 : 1);

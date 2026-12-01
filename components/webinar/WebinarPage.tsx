@@ -186,8 +186,8 @@ export default function WebinarPage(props: WebinarPageProps) {
             <h2 className="text-bc-h2">Yang kamu dapat</h2>
             <ul className="mt-3 space-y-3 text-bc-body">
               <li className="flex gap-3"><ShieldCheck className="mt-0.5 shrink-0 text-bc-accent-strong" size={18} aria-hidden /> Premium BahasaCerdas 1 bulan</li>
-              <li className="flex gap-3"><Award className="mt-0.5 shrink-0 text-bc-violet" size={18} aria-hidden /> E-sertifikat 2 JP, ditandatangani Dominikus Wahyu</li>
-              <li className="flex gap-3"><Gift className="mt-0.5 shrink-0 text-bc-warning-strong" size={18} aria-hidden /> Hadiah undian: Premium 3 bulan dan merchandise, dikirim ke pemenang</li>
+              <li className="flex gap-3"><Award className="mt-0.5 shrink-0 text-bc-violet" size={18} aria-hidden /> E-sertifikat 2 JP</li>
+              <li className="flex gap-3"><Gift className="mt-0.5 shrink-0 text-bc-warning-strong" size={18} aria-hidden /> Hadiah undian: Premium 3 bulan dan merchandise</li>
             </ul>
           </Card>
         </section>

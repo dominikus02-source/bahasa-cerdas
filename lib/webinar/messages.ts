@@ -1,4 +1,4 @@
-import { CEO_PUBLIC_NAME, formatRupiah, type WebinarSpec } from "@/lib/webinar/catalog";
+import { formatRupiah, type WebinarSpec } from "@/lib/webinar/catalog";
 import { formatWib } from "@/lib/webinar/window";
 
 export interface MailDraft {
@@ -12,7 +12,7 @@ function facts(spec: WebinarSpec): string[] {
     `${formatWib(spec.startsAt)} sampai ${formatWib(spec.endsAt).replace(/^.*pukul /, "pukul ")}`,
     "Daring. Tautan ruang dikirim H-1, bukan di surel ini.",
     `Biaya ${formatRupiah(spec.feeAmount)}, sudah termasuk Premium BahasaCerdas 1 bulan.`,
-    `E-sertifikat 2 JP, ditandatangani ${CEO_PUBLIC_NAME}.`,
+    "E-sertifikat 2 JP.",
   ];
 }
 
