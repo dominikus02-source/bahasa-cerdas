@@ -38,6 +38,8 @@ const publicPaths = [
   "/marketplace", "/artikel", "/video-belajar", "/kamus", "/loker", "/komunitas", "/ai-bc", "/profile/",
   "/kebijakan-privasi", "/syarat-ketentuan", "/hapus-akun",
   "/faq", "/cart", "/checkout", "/orders", "/payment", "/reset-password",
+  // Pendaftaran webinar publik. Mutasi tetap divalidasi di route handler.
+  "/webinar",
   // Parents install the APK before anyone has an account — gating this behind
   // login would put the download on the far side of the thing it unlocks.
   "/unduh",

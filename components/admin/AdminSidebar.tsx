@@ -8,7 +8,7 @@ import {
   ChevronRight, BarChart3, Briefcase, MessageCircle, Presentation,
   Bell, BellRing, X, Coins, DollarSign, Database, Activity, Wallet,
   TrendingUp, Trophy, LineChart, ShieldAlert, ShieldCheck,
-  Crown, Target, ChevronDown, Bot, ScrollText, BookOpen,
+  Crown, Target, ChevronDown, Bot, ScrollText, BookOpen, CalendarDays,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { leaveAccount } from "@/lib/auth/leave-account";
@@ -127,6 +127,7 @@ const NAV: NavEntry[] = [
       { label: "Pengaturan", href: "/admin/pengaturan", icon: Settings },
       { label: "Founder & Audit", href: "/admin/founder", icon: ScrollText },
       { label: "Persetujuan Wali", href: "/admin/guardian-consent", icon: ScrollText },
+      { label: "Webinar", href: "/admin/webinar", icon: CalendarDays },
     ],
   },
 

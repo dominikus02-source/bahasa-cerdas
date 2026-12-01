@@ -178,7 +178,9 @@ export async function getPublicPaymentStatus(
     orderId,
     status,
     kind,
-    planLabel: planId ? PLAN_LABELS[planId] ?? null : kind === "KARYA" ? "Karya" : null,
+    planLabel: trx.type === "WEBINAR"
+      ? "Webinar Literasi Bernalar"
+      : planId ? PLAN_LABELS[planId] ?? null : kind === "KARYA" ? "Karya" : null,
     owner,
   };
 }

@@ -7,7 +7,7 @@ import {
   FileText, Users, DollarSign, Menu as MenuIcon, X, LogOut,
   Target, Presentation, ShoppingBag, Film, Briefcase, MessageCircle,
   BarChart3, LineChart, TrendingUp, Trophy, Activity, Coins,
-  Crown, Wallet, ShieldAlert, ShieldCheck, Database, Settings, ScrollText, BookOpen,
+  Crown, Wallet, ShieldAlert, ShieldCheck, Database, Settings, ScrollText, BookOpen, CalendarDays,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { leaveAccount } from "@/lib/auth/leave-account";
@@ -66,6 +66,7 @@ const ALL_ITEMS: FlatItem[] = [
   { label: "Pengaturan", href: "/admin/pengaturan", icon: Settings, group: "System & Operations" },
   { label: "Founder & Audit", href: "/admin/founder", icon: ScrollText, group: "System & Operations" },
   { label: "Persetujuan Wali", href: "/admin/guardian-consent", icon: ScrollText, group: "System & Operations" },
+  { label: "Webinar", href: "/admin/webinar", icon: CalendarDays, group: "System & Operations" },
 ];
 
 const GROUPS = ["Keuangan", "Content", "Learning & Analytics", "AI & Platform", "System & Operations"];
