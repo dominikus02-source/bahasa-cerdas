@@ -30,6 +30,7 @@
   "/admin/teacher-risk",
   "/admin/users",
   "/admin/video",
+  "/admin/webinar",
   "/admin/withdrawals",
   "/ai-bc",
   "/aku-sastrawan",
@@ -288,5 +289,8 @@
   "/unduh",
   "/verify-email",
   "/video-belajar",
-  "/video-belajar/[id]"
+  "/video-belajar/[id]",
+  "/webinar/[slug]",
+  "/webinar/[slug]/evaluasi",
+  "/webinar/[slug]/konfirmasi"
 ]

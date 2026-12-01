@@ -5,6 +5,8 @@ import cache from "@/lib/redis";
 import { parseMidtransAmount } from "@/lib/payments/midtrans-server";
 import { getPlan, isUmumPlanId } from "@/lib/billing/plans";
 import { UMUM_TRIAL_PLAN } from "@/lib/account/identity";
+import { applyWebinarSettlement, syncWebinarRefund } from "@/lib/webinar/fulfill";
+import { notifyWebinarPaid } from "@/lib/webinar/notify";
 
 /**
  * Canonical Midtrans -> entitlement processor.
@@ -142,6 +144,12 @@ export async function processVerifiedMidtransNotification(
     // menggagalkan webhook — payment tetap tercatat, retry aman.
     const REFUND_EVENTS = new Set(["refund", "partial_refund", "chargeback", "partial_chargeback"]);
     if (REFUND_EVENTS.has(transaction_status)) {
+      if (transaksi.status === "REFUNDED" && transaksi.type === "WEBINAR") {
+        await syncWebinarRefund(transaksi.id).catch((err) => {
+          console.error("[Webhook] Webinar refund sync failed:", err);
+        });
+        return respond({ ok: true, idempotent: true });
+      }
       if (transaksi.status !== "SUCCESS") {
         return respond({ ok: true, idempotent: true, note: "refund_ignored_not_success" });
       }
@@ -151,6 +159,11 @@ export async function processVerifiedMidtransNotification(
           data: { status: "REFUNDED" },
         });
         if (claimed.count > 0) {
+          if (transaksi.type === "WEBINAR") {
+            await syncWebinarRefund(transaksi.id).catch((err) => {
+              console.error("[Webhook] Webinar refund sync failed:", err);
+            });
+          }
           try {
             await reverseCommissionForTransaction(transaksi.id, "REFUND");
             // ── P8C: signal pola refund abnormal (best-effort) ──
@@ -384,6 +397,14 @@ export async function processVerifiedMidtransNotification(
           return { umum: true as const, umumPlanId: plan.planId };
         }
 
+        if (transaksi.type === "WEBINAR") {
+          return applyWebinarSettlement(tx, {
+            id: transaksi.id,
+            userId: transaksi.userId,
+            metadata: transaksi.metadata,
+          });
+        }
+
         if (transaksi.type === "KARYA_PURCHASE") {
           const meta = (transaksi.metadata || {}) as any;
           const items: any[] = meta.items || [];
@@ -482,6 +503,12 @@ export async function processVerifiedMidtransNotification(
       // guru dari transaksi ini. NON-BLOCKING terhadap flow pembayaran:
       // gagal → payment tetap sukses, error di-log, event bisa di-retry
       // (idempotent via unique key + backfill tooling).
+      if (processed && typeof processed === "object" && "webinar" in processed && processed.webinar === true) {
+        await notifyWebinarPaid(transaksi.id).catch((err) => {
+          console.error("[Webhook] Webinar notify failed", { order_id, message: (err as Error)?.message });
+        });
+      }
+
       if (
         processed && typeof processed === "object" &&
         "isMurid" in processed && processed.isMurid === true &&

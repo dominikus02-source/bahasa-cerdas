@@ -235,6 +235,8 @@ export async function createMidtransSnapTransaction(params: {
   fullName: string;
   email: string;
   phone?: string;
+  /** URL https tujuan setelah Snap. Kosong = halaman hasil pembayaran umum. */
+  finishUrl?: string;
   items?: Array<{ id: string; name: string; price: number; quantity: number; category?: string }>;
 }): Promise<SnapTransactionResult> {
   validateMidtransConfig();
@@ -269,7 +271,8 @@ export async function createMidtransSnapTransaction(params: {
 
   // Return the buyer to a page that verifies the payment server-side
   // (redirect flow). The Snap popup flow calls /api/billing/reconcile itself.
-  body.callbacks = { finish: getMidtransFinishUrl() };
+  const finish = params.finishUrl?.startsWith("https://") ? params.finishUrl : getMidtransFinishUrl();
+  body.callbacks = { finish };
 
   const res = await fetch(`${config.apiBaseUrl}/snap/v1/transactions`, {
     method: "POST",
