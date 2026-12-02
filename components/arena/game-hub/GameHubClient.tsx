@@ -15,6 +15,7 @@ import BannerSlideshow, { type BannerSlide } from "@/components/public/BannerSli
 import GameCard, { type GameView } from "@/components/arena/game-hub/GameCard";
 import { trackProductEvent } from "@/lib/analytics/product-track";
 import { isUmumGameId } from "@/lib/auth/roles";
+import { ROBLOX_COMMUNITY_URL } from "@/lib/arena/roblox-community";
 
 /**
  * Game Hub Arena 2.0 — game launcher BahasaCerdas.
@@ -361,7 +362,7 @@ export default function GameHubClient({ user, level, rank, multiplayerEnabled, u
       </section>
 
       {!umumMode && (<>
-      {/* ── PROMO — banner RANK BC (kiri) + slide gim Kuis Tempur ↔ Teka-Teki Silang (kanan) ── */}
+      {/* ── PROMO — banner peringkat dan karusel gim ── */}
       <section className="mt-7" aria-label="Promo rank dan gim">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {/* RANK BC — apa yang harus dicapai murid (naikkan peringkatmu → Profil) */}
@@ -380,20 +381,29 @@ export default function GameHubClient({ user, level, rank, multiplayerEnabled, u
           <BannerSlideshow
             slides={[
               {
-                src: "/Rank%20BC/banner%20arena%20gim.png",
-                alt: "Kuis Tempur — kini bisa main solo!",
-                href: "/arena/game/kuis-tempur",
-                shadow: "0 8px 28px rgba(43,75,255,0.25)",
-                fallbackTitle: "Kuis Tempur",
-                fallbackDesc: "Jawab benar untuk menyerang, solo vs bot tersedia.",
+                src: "/images/bermain-kata/bermain-kata.webp",
+                alt: "Bermain Kata bersama Zelby",
+                href: "/arena/game/bermain-kata",
+                fallbackTitle: "Bermain Kata",
+                fallbackDesc: "Susun kata, cari pasangan, dan pahami makna bersama Zelby.",
+                ctaLabel: "Mainkan Bermain Kata",
               },
               {
-                src: "/images/bermain-kata/bermain-kata.png",
-                alt: "BERMAIN KATA — game literasi baru bersama Zelby!",
-                href: "/arena/game/bermain-kata",
-                shadow: "0 8px 28px rgba(14,165,233,0.25)",
-                fallbackTitle: "BERMAIN KATA",
-                fallbackDesc: "Susun kata, lengkapi huruf, cari pasangan, dan pahami makna bersama Zelby.",
+                src: "/Rank%20BC/banner%20arena%20gim.png",
+                alt: "Kuis Tempur",
+                href: "/arena/game/kuis-tempur",
+                fallbackTitle: "Kuis Tempur",
+                fallbackDesc: "Jawab benar untuk menyerang. Bisa dimainkan sendiri melawan bot.",
+                ctaLabel: "Mainkan Kuis Tempur",
+              },
+              {
+                src: "/images/arena/bahasacerdas-roblox.webp",
+                alt: "BahasaCerdas di Roblox",
+                href: ROBLOX_COMMUNITY_URL,
+                fallbackTitle: "Komunitas Roblox",
+                fallbackDesc: "Temukan gim BahasaCerdas dan kabar terbaru di Roblox.",
+                ctaLabel: "Buka Komunitas Roblox",
+                external: true,
               },
             ] satisfies BannerSlide[]}
           />
