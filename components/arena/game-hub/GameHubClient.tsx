@@ -11,8 +11,8 @@ import {
 } from "@/lib/arena/game-registry";
 import UserAvatar from "@/components/arena/UserAvatar";
 import { RankChip } from "@/components/gamification/RankChip";
-import BannerSlideshow, { type BannerSlide } from "@/components/public/BannerSlideshow";
 import GameCard, { type GameView } from "@/components/arena/game-hub/GameCard";
+import RobloxPromoBanner from "@/components/arena/roblox/RobloxPromoBanner";
 import { trackProductEvent } from "@/lib/analytics/product-track";
 import { isUmumGameId } from "@/lib/auth/roles";
 
@@ -38,6 +38,8 @@ export interface GameHubClientProps {
   level: number;
   rank: string;
   multiplayerEnabled: boolean;
+  /** Lolos gerbang usia Roblox. Tombol banner mati bila belum. */
+  robloxAllowed?: boolean;
   /**
    * Mode UMUM (pengguna umum): katalog dibatasi ke gim solo di allowlist
    * (lib/auth/roles.ts → UMUM_GAME_IDS) dan tautan ke halaman khusus murid
@@ -78,7 +80,7 @@ function waktuLalu(ts: number): string {
 
 const POPULAR_ORDER = ["kuis-tempur", "petualangan-kata", "teka-teki-silang", "lari-kata", "menara"];
 
-export default function GameHubClient({ user, level, rank, multiplayerEnabled, umumMode = false }: GameHubClientProps) {
+export default function GameHubClient({ user, level, rank, multiplayerEnabled, umumMode = false, robloxAllowed = false }: GameHubClientProps) {
   const [category, setCategory] = useState<"Semua" | GameCategory>("Semua");
   const [recentIds, setRecentIds] = useState<string[]>([]);
   const [heroArtBroken, setHeroArtBroken] = useState(false);
@@ -361,7 +363,7 @@ export default function GameHubClient({ user, level, rank, multiplayerEnabled, u
       </section>
 
       {!umumMode && (<>
-      {/* ── PROMO — banner RANK BC (kiri) + slide gim Kuis Tempur ↔ Teka-Teki Silang (kanan) ── */}
+      {/* ── PROMO — banner RANK BC (kiri) + Kota Aksara (slot banner Teka-Teki Silang) ── */}
       <section className="mt-7" aria-label="Promo rank dan gim">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {/* RANK BC — apa yang harus dicapai murid (naikkan peringkatmu → Profil) */}
@@ -377,26 +379,7 @@ export default function GameHubClient({ user, level, rank, multiplayerEnabled, u
               className="block w-full h-auto transition-transform duration-300 group-hover:scale-[1.02]"
             />
           </Link>
-          <BannerSlideshow
-            slides={[
-              {
-                src: "/Rank%20BC/banner%20arena%20gim.png",
-                alt: "Kuis Tempur — kini bisa main solo!",
-                href: "/arena/game/kuis-tempur",
-                shadow: "0 8px 28px rgba(43,75,255,0.25)",
-                fallbackTitle: "Kuis Tempur",
-                fallbackDesc: "Jawab benar untuk menyerang, solo vs bot tersedia.",
-              },
-              {
-                src: "/images/bermain-kata/bermain-kata.png",
-                alt: "BERMAIN KATA — game literasi baru bersama Zelby!",
-                href: "/arena/game/bermain-kata",
-                shadow: "0 8px 28px rgba(14,165,233,0.25)",
-                fallbackTitle: "BERMAIN KATA",
-                fallbackDesc: "Susun kata, lengkapi huruf, cari pasangan, dan pahami makna bersama Zelby.",
-              },
-            ] satisfies BannerSlide[]}
-          />
+          <RobloxPromoBanner allowed={robloxAllowed} />
         </div>
       </section>
 
