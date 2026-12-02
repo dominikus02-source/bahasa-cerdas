@@ -1,6 +1,6 @@
 import type { PlayerRank } from "@prisma/client";
 import Link from "next/link";
-import { ArrowRight, Coins, Gamepad2, User } from "lucide-react";
+import { ArrowRight, Blocks, Coins, ExternalLink, Gamepad2, User } from "lucide-react";
 import { GAME_REGISTRY, featuredGame } from "@/lib/arena/game-registry";
 import { levelFromXp } from "@/lib/gamification/levels";
 import { rankFromLevel } from "@/lib/gamification/ranks";
@@ -21,6 +21,17 @@ const arenaShortcuts = [
     color: "from-violet-600 to-fuchsia-700 text-white border-violet-400/40 shadow-violet-500/20 focus-visible:ring-violet-500",
     iconColor: "bg-white/20 text-white",
     actionColor: "bg-white/15 text-white",
+  },
+  {
+    href: "https://www.roblox.com/communities/741001776/BahasaCerdas",
+    title: "Komunitas Roblox",
+    description: "Temukan gim BahasaCerdas dan kabar terbaru di Roblox.",
+    action: "Buka komunitas",
+    icon: Blocks,
+    color: "bg-bc-brand text-bc-on-brand border-bc-line shadow-bc-depth focus-visible:ring-bc-focus",
+    iconColor: "bg-bc-surface-2 text-bc-text",
+    actionColor: "bg-bc-surface-2 text-bc-text",
+    external: true,
   },
   {
     href: "/arena/toko-koin",
@@ -96,29 +107,36 @@ export default function ArenaHomepage(props: ArenaHomepageProps) {
         gameHref={featured.href}
         gameName={featured.title}
       />
-      <section aria-label="Akses Arena" className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        {arenaShortcuts.map(({ href, title, description, action, icon: Icon, color, iconColor, actionColor }) => (
-          <Link
-            key={href}
-            href={href}
-            className={`group relative flex h-full flex-col overflow-hidden rounded-3xl border bg-gradient-to-br p-5 shadow-lg transition-shadow hover:shadow-xl focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-950 motion-safe:transition-[transform,box-shadow] motion-safe:hover:-translate-y-1 motion-safe:active:scale-[0.98] ${color}`}
-          >
-            <span aria-hidden="true" className="pointer-events-none absolute -right-8 -top-8 h-32 w-32 rounded-full bg-white/10" />
-            <span className="relative flex items-center gap-4 sm:flex-col sm:items-start sm:gap-3 lg:flex-row lg:items-center">
-              <span className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl ring-1 ring-white/20 ${iconColor}`}>
-                <Icon size={28} strokeWidth={2.25} aria-hidden="true" />
+      <section aria-label="Akses Arena" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {arenaShortcuts.map(({ href, title, description, action, icon: Icon, color, iconColor, actionColor, external }) => {
+          const ShortcutLink = external ? "a" : Link;
+          const ActionIcon = external ? ExternalLink : ArrowRight;
+          return (
+            <ShortcutLink
+              key={href}
+              href={href}
+              target={external ? "_blank" : undefined}
+              rel={external ? "noopener noreferrer" : undefined}
+              className={`group relative flex h-full flex-col overflow-hidden rounded-3xl border p-5 shadow-lg transition-shadow hover:shadow-xl focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-950 motion-safe:transition-[transform,box-shadow] motion-safe:hover:-translate-y-1 motion-safe:active:scale-[0.98] ${external ? "" : "bg-gradient-to-br"} ${color}`}
+            >
+              <span aria-hidden="true" className="pointer-events-none absolute -right-8 -top-8 h-32 w-32 rounded-full bg-white/10" />
+              <span className="relative flex items-center gap-4 sm:flex-col sm:items-start sm:gap-3">
+                <span className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl ring-1 ring-white/20 ${iconColor}`}>
+                  <Icon size={28} strokeWidth={2.25} aria-hidden="true" />
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-xl font-black tracking-tight">{title}</span>
+                  <span className="mt-1 block text-sm font-medium leading-relaxed">{description}</span>
+                </span>
               </span>
-              <span className="min-w-0">
-                <span className="block text-xl font-black tracking-tight">{title}</span>
-                <span className="mt-1 block text-sm font-medium leading-relaxed">{description}</span>
+              <span className={`relative mt-5 flex items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-sm font-extrabold ${actionColor}`}>
+                {action}
+                {external && <span className="sr-only"> (terbuka di tab baru)</span>}
+                <ActionIcon size={18} aria-hidden="true" className="shrink-0 motion-safe:transition-transform motion-safe:group-hover:translate-x-1" />
               </span>
-            </span>
-            <span className={`relative mt-5 flex items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-sm font-extrabold ${actionColor}`}>
-              {action}
-              <ArrowRight size={18} aria-hidden="true" className="shrink-0 motion-safe:transition-transform motion-safe:group-hover:translate-x-1" />
-            </span>
-          </Link>
-        ))}
+            </ShortcutLink>
+          );
+        })}
       </section>
       <ArenaGameHub featured={featured} games={liveGames} />
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(340px,0.75fr)]">
