@@ -12,7 +12,7 @@ import ShareSheet, { type ShareTarget } from "./ShareSheet";
 import LobbyDeny from "./LobbyDeny";
 import type { JumpaTierView } from "@/lib/jumpa/tiers";
 import { readMediaPrefs, writeMediaPrefs, type JumpaMediaPrefs } from "./media-prefs";
-import { detectDevice, publishPolicy, QUALITY_LABEL } from "./media-policy";
+import { detectDevice, publishPolicy } from "./media-policy";
 import { initials } from "./format";
 import { withDefaultDeviceFallback } from "./media-errors";
 import SettingsPanel from "./SettingsPanel";
@@ -52,11 +52,10 @@ function deviceName(track: MediaStreamTrack | undefined, fallback: string): stri
   return raw || fallback;
 }
 
-function permissionMessage(note: PermissionNote): string | null {
-  if (note === "camera") return "Kamera belum diizinkan. Izinkan lewat ikon gembok di bilah alamat.";
-  if (note === "mic") return "Mikrofon belum diizinkan. Izinkan lewat ikon gembok di bilah alamat.";
-  if (note === "both") return "Kamera & mikrofon belum diizinkan. Izinkan lewat ikon gembok di bilah alamat.";
-  return null;
+function permissionMessage(note: PermissionNote, canJoin: boolean): string | null {
+  if (!note) return null;
+  const device = note === "camera" ? "Kamera" : note === "mic" ? "Mikrofon" : "Kamera dan mikrofon";
+  return `${device} belum tersedia. Periksa izin perangkat di browser atau aplikasi.${canJoin ? " Kamu tetap bisa masuk." : ""}`;
 }
 
 /** Bar level mikrofon sederhana (5 batang), ~15 fps supaya ringan. */
@@ -270,8 +269,10 @@ export default function JumpaLobby(props: Props) {
         </span>
         <span className="jumpa-badge shrink-0 whitespace-nowrap" data-role={props.roleLabel}>Sebagai {props.roleLabel === "GURU" ? "guru" : props.roleLabel === "UMUM" ? "peserta umum" : "murid"}</span>
       </header>
+      <h1 className="break-words text-2xl font-extrabold tracking-tight md:text-3xl">{props.title}</h1>
       <div className="flex flex-1 flex-col justify-center gap-5 md:flex-row md:items-center md:gap-8">
-      <section className="jumpa-in-up w-full md:flex-[1.4]">
+      <section aria-label="Pratinjau perangkat" className="jumpa-in-up w-full md:flex-[1.4]">
+        <h2 className="mb-2 text-sm font-bold">Pratinjau sebelum masuk</h2>
         <div className="jumpa-card jumpa-lobby-preview">
         <div className="jumpa-preview">
           {camOn && videoStream ? (
@@ -315,7 +316,7 @@ export default function JumpaLobby(props: Props) {
             <button type="button" className="jumpa-key" data-off={!micOn} aria-pressed={micOn} aria-label={micOn ? "Matikan mikrofon" : "Nyalakan mikrofon"} onClick={() => toggle("mic")} disabled={!prefs}>
               {micOn ? <Mic size={22} /> : <MicOff size={22} />}
             </button>
-            <span className="jumpa-ctl-label">{micOn ? "Mik" : "Mik mati"}</span>
+            <span className="jumpa-ctl-label">{micOn ? "Mik aktif" : "Mik mati"}</span>
           </div>
           <div className="jumpa-ctl">
             <button type="button" className="jumpa-key" data-off={!camOn} aria-pressed={camOn} aria-label={camOn ? "Matikan kamera" : "Nyalakan kamera"} onClick={() => toggle("camera")} disabled={!prefs}>
@@ -327,18 +328,17 @@ export default function JumpaLobby(props: Props) {
             <button type="button" className="jumpa-key" data-on={settingsOpen} aria-haspopup="dialog" aria-expanded={settingsOpen} aria-label="Pengaturan" onClick={() => setSettingsOpen(true)} disabled={!prefs}>
               <Settings2 size={22} />
             </button>
-            <span className="jumpa-ctl-label">{prefs ? QUALITY_LABEL[prefs.quality].title : "Pengaturan"}</span>
+            <span className="jumpa-ctl-label">Pengaturan</span>
           </div>
         </div>
-        {permissionMessage(note) && (
-          <p role="status" className="mt-3 text-center text-sm text-[var(--clr-warning)]">{permissionMessage(note)}</p>
+        {note && (
+          <p role="status" className="mt-3 text-center text-sm text-[var(--clr-warning)]">{permissionMessage(note, props.canJoin)}</p>
         )}
       </section>
 
       <section className="jumpa-card jumpa-lobby-info jumpa-in-up flex w-full flex-col items-center gap-5 text-center [animation-delay:60ms] md:flex-1 md:items-start md:text-left">
         <div>
           <p className="jumpa-section-title !m-0 !mb-2 justify-center md:justify-start">{props.canJoin || props.denyCode === "NOT_STARTED" ? "Siap masuk?" : "Ruang JUMPA"}</p>
-          <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">{props.title}</h1>
           {props.subtitle && (
             <p className="mt-2 flex items-center justify-center gap-2 text-[var(--jp-text-2)] md:justify-start">
               <Users size={16} /> {props.subtitle}

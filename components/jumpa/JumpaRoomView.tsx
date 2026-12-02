@@ -256,16 +256,42 @@ function useOnline(): boolean {
   return useSyncExternalStore(subscribeOnline, () => navigator.onLine, () => true);
 }
 
-function RoomShell(props: ViewProps & { deviceNote: string | null; clearDeviceNote: () => void }) {
-  const wide = useIsWide();
-  const [layoutChoice, setLayoutChoice] = useState<Layout | null>(null);
-  const layout: Layout = layoutChoice ?? (wide ? "grid" : "speaker");
-  const count = useParticipantCount();
+function ConnectionNotice() {
   const state = useConnectionState();
   // Putus singkat biasanya hanya memicu SignalReconnecting (resume), bukan
   // Reconnecting penuh — keduanya harus menampilkan banner (uji go-live 18 Okt).
   const online = useOnline();
   const reconnecting = !online || state === ConnectionState.Reconnecting || state === ConnectionState.SignalReconnecting;
+  const wasInterrupted = useRef(false);
+  const [restored, setRestored] = useState(false);
+  useEffect(() => {
+    if (reconnecting) {
+      wasInterrupted.current = true;
+      setRestored(false);
+    } else if (state === ConnectionState.Connected && wasInterrupted.current) {
+      wasInterrupted.current = false;
+      setRestored(true);
+      const timer = window.setTimeout(() => setRestored(false), 3500);
+      return () => window.clearTimeout(timer);
+    }
+  }, [reconnecting, state]);
+
+  const message = reconnecting ? "Koneksi terputus. JUMPA sedang mencoba menyambung kembali."
+    : state === ConnectionState.Connecting ? "Menyambungkan ke ruang…"
+    : restored ? "Tersambung kembali ke ruang." : null;
+  return <div role="status" aria-live="polite" aria-atomic="true">
+    {message && <div className="jumpa-status jumpa-in-down">
+      {reconnecting ? <WifiOff size={16} aria-hidden /> : restored ? <Check size={16} aria-hidden /> : <Loader2 size={16} aria-hidden className="animate-spin" />}
+      {message}
+    </div>}
+  </div>;
+}
+
+function RoomShell(props: ViewProps & { deviceNote: string | null; clearDeviceNote: () => void }) {
+  const wide = useIsWide();
+  const [layoutChoice, setLayoutChoice] = useState<Layout | null>(null);
+  const layout: Layout = layoutChoice ?? (wide ? "grid" : "speaker");
+  const count = useParticipantCount();
   const { info, unread, hands, setChatVisible, self } = useJumpa();
   const { recv, tier } = useMedia();
   const [panel, setPanel] = useState<PanelName | null>(null);
@@ -302,21 +328,16 @@ function RoomShell(props: ViewProps & { deviceNote: string | null; clearDeviceNo
           <HeaderBtn label="Obrolan" onClick={() => toggle("chat")} active={panel === "chat"} badge={unread}>
             <MessageSquare size={18} />
           </HeaderBtn>
-          <HeaderBtn label={`Peserta (${count})`} onClick={() => toggle("people")} active={panel === "people"} badge={handsCount}>
+          <HeaderBtn label={`Peserta (${count} dari ${tier.maxParticipants})`} onClick={() => toggle("people")} active={panel === "people"} badge={handsCount}>
             <Users size={18} />
-            <span className="text-sm font-semibold">{count}</span>
+            <span className="text-sm font-semibold">{count}<span className="hidden sm:inline"> / {tier.maxParticipants}</span></span>
           </HeaderBtn>
         </div>
       </header>
 
       <Toasts />
 
-      {(reconnecting || state === ConnectionState.Connecting) && (
-        <div role="status" className="jumpa-status jumpa-in-down">
-          {reconnecting ? <WifiOff size={16} className="text-[var(--clr-warning)]" /> : <Loader2 size={16} className="animate-spin" />}
-          {reconnecting ? "Jaringan terputus, menyambung ulang…" : "Menyambungkan ke ruang…"}
-        </div>
-      )}
+      <ConnectionNotice />
       {props.deviceNote && (
         <button type="button" onClick={props.clearDeviceNote} className="jumpa-status jumpa-in-down text-[var(--clr-warning)]">
           {props.deviceNote} <X size={14} />
@@ -537,6 +558,7 @@ const Stage = memo(function Stage({ layout, wide, pageSize, stripMax, onShowPeop
             onClick={() => setScreenFocus((v) => !v)}
           >
             {screenFocus ? <Minimize2 size={16} aria-hidden="true" /> : <Maximize2 size={16} aria-hidden="true" />}
+            <span>{screenFocus ? "Tampilkan peserta" : "Fokus layar"}</span>
           </button>
         </div>
         {!screenFocus && <Strip speakingKey={speakingKey} tracks={tracks} max={stripMax} onMore={onShowPeople} />}
@@ -723,7 +745,14 @@ function ControlBar({
       setBusy(new Set(mediaBusy.current));
     }
   };
-  const close = () => setMenuOpen(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (menuOpen) menuRef.current?.querySelector("button")?.focus();
+  }, [menuOpen]);
+  const close = () => {
+    setMenuOpen(false);
+    moreRef.current?.focus();
+  };
 
   // Terapkan virtual background atau blur ke track kamera lokal.
   useEffect(() => {
@@ -769,7 +798,17 @@ function ControlBar({
       {menuOpen && (
         <>
           <button type="button" aria-label="Tutup menu" className="fixed inset-0 z-20 cursor-default" onClick={close} />
-          <div role="menu" aria-label="Menu lainnya" className="jumpa-menu jumpa-in-up">
+          <div ref={menuRef} role="menu" aria-label="Menu lainnya" onKeyDown={(event) => {
+            if (event.key === "Escape") { event.preventDefault(); close(); return; }
+            const controls = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>("button:not(:disabled)"));
+            const current = controls.indexOf(document.activeElement as HTMLButtonElement);
+            const destinations: Record<string, number> = { ArrowDown: current + 1, ArrowUp: current - 1, Home: 0, End: controls.length - 1 };
+            const next = destinations[event.key];
+            if (typeof next === "number" && controls.length) {
+              event.preventDefault();
+              controls[(next + controls.length) % controls.length].focus();
+            }
+          }} className="jumpa-menu jumpa-in-up">
             <div className="flex justify-between gap-1 px-2 pb-2 pt-1" role="group" aria-label="Kirim reaksi">
               {(Object.keys(REACTION_ICONS) as JumpaReaction[]).map((r) => (
                 <button key={r} type="button" className="jumpa-react-btn" data-r={r} aria-label={`Reaksi ${REACTION_ICONS[r].label}`} onClick={() => react(r)}>
@@ -787,10 +826,9 @@ function ControlBar({
               <AudioWaveform size={20} /> Mode audio saja
               {prefs.audioOnly && <Check size={18} className="ml-auto" />}
             </button>
-            {canScreen && !wide && (
-              <button type="button" role="menuitem" className="jumpa-menu-item" disabled={busy.has("screen")} onClick={() => { close(); void toggleScreen(); }}>
-                <MonitorUp size={20} className={screenOn ? "text-[var(--jp-accent)]" : undefined} />
-                {screenOn ? "Hentikan berbagi layar" : "Bagikan layar"}
+            {!wide && (
+              <button type="button" role="menuitemcheckbox" aria-checked={myHand} className="jumpa-menu-item" onClick={() => { toggleHand(); close(); }}>
+                <Hand size={20} /> {myHand ? "Turunkan tangan" : "Angkat tangan"}
               </button>
             )}
             {canInvite && (
@@ -808,7 +846,7 @@ function ControlBar({
             )}
             <p className="px-4 pb-1 pt-2 text-[11px] font-bold uppercase tracking-[.14em] text-[var(--jp-text-3)]">Tata letak</p>
             <button type="button" role="menuitemradio" aria-checked={layout === "grid"} className="jumpa-menu-item" onClick={() => { onLayout("grid"); close(); }}>
-              <LayoutGrid size={20} /> Grid
+              <LayoutGrid size={20} /> Kisi peserta
               {layout === "grid" && <Check size={18} className="ml-auto" />}
             </button>
             <button type="button" role="menuitemradio" aria-checked={layout === "speaker"} className="jumpa-menu-item" onClick={() => { onLayout("speaker"); close(); }}>
@@ -845,7 +883,7 @@ function ControlBar({
         </div>
         {wide && <span className="jumpa-dock-sep" aria-hidden />}
         <div className="jumpa-dock-group">
-          {canScreen && wide && (
+          {canScreen && (
             <div className="jumpa-ctl">
               <button type="button" className="jumpa-key" data-on={screenOn} aria-pressed={screenOn} aria-label={screenOn ? "Hentikan berbagi layar" : "Bagikan layar"} onClick={toggleScreen} disabled={busy.has("screen")}>
                 <MonitorUp size={22} />
@@ -853,14 +891,16 @@ function ControlBar({
               <span className="jumpa-ctl-label">{screenOn ? "Berhenti" : "Layar"}</span>
             </div>
           )}
-          <div className="jumpa-ctl">
-            <button type="button" className="jumpa-key" data-on={myHand} data-tone="hand" aria-pressed={myHand} aria-label={myHand ? "Turunkan tangan" : "Angkat tangan"} onClick={toggleHand}>
-              <span className="grid place-items-center" data-wave={myHand}>
-                <Hand size={22} />
-              </span>
-            </button>
-            <span className="jumpa-ctl-label">Tangan</span>
-          </div>
+          {wide && (
+            <div className="jumpa-ctl">
+              <button type="button" className="jumpa-key" data-on={myHand} data-tone="hand" aria-pressed={myHand} aria-label={myHand ? "Turunkan tangan" : "Angkat tangan"} onClick={toggleHand}>
+                <span className="grid place-items-center" data-wave={myHand}>
+                  <Hand size={22} />
+                </span>
+              </button>
+              <span className="jumpa-ctl-label">Tangan</span>
+            </div>
+          )}
           {wide && (
             <div className="jumpa-ctl">
               <button type="button" className="jumpa-key" data-on={panel === "settings"} aria-pressed={panel === "settings"} aria-label="Pengaturan" onClick={() => openPanel(panel === "settings" ? null : "settings")}>
