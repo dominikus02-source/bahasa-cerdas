@@ -1,2 +1,3 @@
-/** Informasi peluncuran produk. Batas ruang aktual selalu berasal dari server. */
-export const JUMPA_PREMIUM_PREVIEW = "Segera hadir di JUMPA Premium: hingga 50 peserta per ruang.";
+/** Informasi paket; kapasitas aktif ditampilkan dari data ruang. */
+export const JUMPA_PREMIUM_INCLUDED = "Akun Premium sudah mencakup fasilitas JUMPA Premium.";
+export const JUMPA_PREMIUM_CAPACITY_TARGET = "Target kapasitas Premium: 50 peserta per ruang.";

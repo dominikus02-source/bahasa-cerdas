@@ -5,7 +5,7 @@
  * Fase 3: tanpa framer-motion & tanpa LiveKit (bundle awal kecil);
  * pratinjau memakai resolusi kebijakan perangkat (HP lebih ringan).
  */
-import { JUMPA_PREMIUM_PREVIEW } from "@/lib/jumpa/plan-copy";
+import { JUMPA_PREMIUM_INCLUDED, JUMPA_PREMIUM_CAPACITY_TARGET } from "@/lib/jumpa/plan-copy";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CalendarClock, Camera, Loader2, Mic, MicOff, Settings2, Share2, ShieldAlert, ShieldCheck, Users, Video, VideoOff, X, Info } from "lucide-react";
 import { formatWib } from "@/lib/jumpa/schedule";
@@ -353,7 +353,7 @@ export default function JumpaLobby(props: Props) {
           <p className="mt-3 flex flex-wrap items-center justify-center gap-2 text-sm text-[var(--jp-text-3)] md:justify-start">
             <TierBadge tier={props.tier} /> {tierLimitsText(props.tier)}
           </p>
-          {props.tier.tier === "PREMIUM" && props.tier.maxParticipants < 50 && <p className="mt-2 text-sm text-bc-text-2">{JUMPA_PREMIUM_PREVIEW}</p>}
+          {props.tier.tier === "PREMIUM" && <p className="mt-2 text-sm text-bc-text-2">{JUMPA_PREMIUM_INCLUDED}{props.tier.maxParticipants < 50 && <small className="mt-1 block text-xs font-normal">{JUMPA_PREMIUM_CAPACITY_TARGET}</small>}</p>}
           <PackageRules tier={props.tier} />
         </div>
 
