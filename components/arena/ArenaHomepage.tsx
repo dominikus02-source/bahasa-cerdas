@@ -4,6 +4,7 @@ import { ArrowRight, Blocks, Coins, ExternalLink, Gamepad2, User } from "lucide-
 import { GAME_REGISTRY, featuredGame } from "@/lib/arena/game-registry";
 import { levelFromXp } from "@/lib/gamification/levels";
 import { rankFromLevel } from "@/lib/gamification/ranks";
+import { ROBLOX_COMMUNITY_URL } from "@/lib/arena/roblox-community";
 import ArenaPlayerHero from "@/components/arena/ArenaPlayerHero";
 import ArenaGameHub from "@/components/arena/ArenaGameHub";
 import ArenaLeaderboard from "@/components/arena/ArenaLeaderboard";
@@ -23,7 +24,7 @@ const arenaShortcuts = [
     actionColor: "bg-white/15 text-white",
   },
   {
-    href: "https://www.roblox.com/communities/741001776/BahasaCerdas",
+    href: ROBLOX_COMMUNITY_URL,
     title: "Komunitas Roblox",
     description: "Temukan gim BahasaCerdas dan kabar terbaru di Roblox.",
     action: "Buka komunitas",
@@ -88,12 +89,12 @@ export default function ArenaHomepage(props: ArenaHomepageProps) {
   const level = levelFromXp(props.xp);
   const rank = rankFromLevel(level) as PlayerRank;
   const featured = featuredGame();
-  const liveGames = GAME_REGISTRY.filter(
+  const liveGames = [featured, ...GAME_REGISTRY.filter(
     (game) =>
       !game.unpublished &&
       game.id !== featured.id &&
       (!game.multiplayer || Boolean(game.soloSaatOffline)),
-  ).slice(0, 6);
+  )].slice(0, 6);
   const comingSoonGames = GAME_REGISTRY.filter(
     (game) => game.multiplayer && !game.soloSaatOffline,
   );
@@ -138,7 +139,7 @@ export default function ArenaHomepage(props: ArenaHomepageProps) {
           );
         })}
       </section>
-      <ArenaGameHub featured={featured} games={liveGames} />
+      <ArenaGameHub games={liveGames} />
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(340px,0.75fr)]">
         <ArenaLeaderboard />
         <div className="space-y-5">
