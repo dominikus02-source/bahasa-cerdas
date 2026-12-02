@@ -196,7 +196,7 @@ check("Migration: 3 tabel + RLS enable", ["JumpaRoom", "JumpaParticipant", "Jump
 check("Migration add-only (tanpa DROP/ALTER COLUMN tabel lama)", !/^\s*DROP\s/im.test(migration) && !/ALTER TABLE "(?!Jumpa)/.test(migration))
 const css = read("components/jumpa/jumpa.css")
 const roomView = read("components/jumpa/JumpaRoomView.tsx")
-check("Mobile: tombol Layar hanya di bar saat lebar, di Lainnya saat sempit", roomView.includes("{canScreen && wide && (") && roomView.includes("{canScreen && !wide && ("))
+check("Kontrol layar tersedia di bilah utama jika diizinkan", roomView.slice(roomView.indexOf('aria-label="Kontrol ruang"')).includes("{canScreen && ("))
 // Fase 3: header & dock pindah ke jumpa.css → hitung di TSX + CSS.
 check("Bar kontrol & area video memakai safe-area kiri/kanan", ((roomView + css).match(/env\(safe-area-inset-left\)/g) ?? []).length >= 3)
 check("Area video min-w-0 (tidak melebar keluar layar)", roomView.includes('className="relative min-h-0 min-w-0 flex-1" aria-label="Video peserta"'))

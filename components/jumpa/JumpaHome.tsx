@@ -1,5 +1,6 @@
 "use client";
 
+import { JUMPA_PREMIUM_PREVIEW } from "@/lib/jumpa/plan-copy";
 import { useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -72,6 +73,7 @@ export default function JumpaHome({ data, displayName, dashboardHref }: { data: 
             <div><dt className="text-xs text-bc-text-2">Peserta maksimal</dt><dd className="mt-1 text-lg font-semibold tabular-nums">{limits.maxParticipants} orang</dd></div>
             <div><dt className="text-xs text-bc-text-2">Durasi maksimal</dt><dd className="mt-1 text-lg font-semibold tabular-nums">{limits.maxDurationMin} menit</dd></div>
           </dl>
+          {data.packageTier === "PREMIUM" && limits.maxParticipants < 50 && <p className="mt-3 text-sm font-semibold">{JUMPA_PREMIUM_PREVIEW}</p>}
           <p className="mt-3 text-xs text-bc-text-2">Batas mengikuti paket pembuat ruang. Peserta dapat bergabung dengan akun Free atau Premium.</p>
         </div>
         <p className="mt-4 text-sm text-bc-text-2">Setelah ruang dibuat, bagikan tautannya kepada peserta.</p>

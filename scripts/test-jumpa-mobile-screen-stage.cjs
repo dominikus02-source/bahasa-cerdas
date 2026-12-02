@@ -4,7 +4,8 @@ const { chromium } = require("playwright");
 
 (async () => {
  const css = fs.readFileSync("components/jumpa/jumpa.css","utf8");
- const browser = await chromium.launch({headless:true, executablePath:"C:/Program Files/Google/Chrome/Application/chrome.exe"});
+ const windowsChrome = "C:/Program Files/Google/Chrome/Application/chrome.exe";
+ const browser = await chromium.launch({headless:true, executablePath:process.env.CHROME_BIN || (fs.existsSync(windowsChrome) ? windowsChrome : undefined)});
  try {
   for (const [width,height,orientation] of [[844,390,"row"],[390,844,"column"]]) {
    const page = await browser.newPage({viewport:{width,height},hasTouch:true,isMobile:true});
