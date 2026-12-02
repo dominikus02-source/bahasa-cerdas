@@ -1,5 +1,6 @@
 "use client";
 
+import { JUMPA_PREMIUM_PREVIEW } from "@/lib/jumpa/plan-copy";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AlertCircle, BarChart3, Brain, Check, ChevronDown, Gem, Info, Loader2, Minus, Target } from "lucide-react";
@@ -233,6 +234,7 @@ export default function MuridPremiumPage() {
                 </div>
               ))}
             </div>
+            <p className="bp-small">{JUMPA_PREMIUM_PREVIEW}</p>
             <p className="bp-small" style={{ margin: "10px 0 0" }}>Jalur Cerdas, XP, koin, dan lencana tetap gratis untuk semua.</p>
           </section>
 
