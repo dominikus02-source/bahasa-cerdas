@@ -1,3 +1,4 @@
+import { jalurPublikAudioBuku } from "@/lib/buku/audio";
 import { db } from "@/lib/db";
 import { needsFounderTotp } from "@/lib/auth/founder-mfa";
 import { createServerClient } from "@supabase/ssr";
@@ -124,7 +125,8 @@ export async function updateSession(request: NextRequest, nonce?: string) {
   else if (identity.identified) limit = await checkRateLimit(identity.key, "api");
   if (!limit.allowed) return rateLimitResponse(scope);
 
-  const isPublic = publicPaths.some((p) => pathname === p || pathname.startsWith(p + "/"));
+  const isPublic = publicPaths.some((p) => pathname === p || pathname.startsWith(p + "/"))
+    || jalurPublikAudioBuku(pathname, request.method);
 
   // Login pages are public. IMPORTANT: do not clear Supabase cookies here.
   // A browser may already be completing a refresh or a login request in

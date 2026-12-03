@@ -1,0 +1,80 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { Button } from "@/components/ui/button";
+import { normalisasiKodeBuku } from "@/lib/buku/audio";
+import { daftarKodeBukuSD, KATEGORI_SD, labelBagian, labelEdisi } from "@/lib/buku/indeks-sd";
+
+const FIELD = "min-h-12 w-full rounded-lg border border-bc-line bg-bc-field px-3 text-base focus-visible:ring-2 focus-visible:ring-bc-accent";
+const PER_HALAMAN = 24;
+
+export default async function CariAudio({ searchParams }: {
+  searchParams: Promise<{ kode?: string | string[]; kelas?: string; kategori?: string; halaman?: string }>;
+}) {
+  const { kode: input, kelas, kategori, halaman } = await searchParams;
+  const kode = normalisasiKodeBuku(input);
+  if (kode) redirect(`/b/${kode}`);
+  const kelasDipilih = typeof kelas === "string" && /^[1-6]$/.test(kelas) ? Number(kelas) : undefined;
+  const kategoriDipilih = typeof kategori === "string" && Object.hasOwn(KATEGORI_SD, kategori) ? kategori : "";
+  const daftar = daftarKodeBukuSD(kelasDipilih, kategoriDipilih);
+  const total = Math.max(1, Math.ceil(daftar.length / PER_HALAMAN));
+  const halamanIni = Math.min(total, typeof halaman === "string" && /^\d{1,3}$/.test(halaman) ? Math.max(1, Number(halaman)) : 1);
+  const mulai = (halamanIni - 1) * PER_HALAMAN;
+  const hrefHalaman = (n: number) => {
+    const q = new URLSearchParams({ halaman: String(n) });
+    if (kelasDipilih) q.set("kelas", String(kelasDipilih));
+    if (kategoriDipilih) q.set("kategori", kategoriDipilih);
+    return `/b?${q}#indeks`;
+  };
+  return (
+    <>
+      <h1 className="text-bc-h1 font-semibold">Buku Interaktif SD</h1>
+      <p className="text-bc-text-2">Pindai QR atau ketik kode di dekat aktivitas pada buku Terang Kata.</p>
+      <form action="/b" method="get" className="grid gap-3">
+        <label htmlFor="kode" className="font-semibold">Kode dari buku</label>
+        <input id="kode" name="kode" autoComplete="off" maxLength={26} required
+          className={FIELD} placeholder="BC-K4-B1-03" aria-invalid={input !== undefined}
+          aria-describedby={input === undefined ? undefined : "kode-error"} />
+        {input !== undefined && <p id="kode-error" role="alert">Periksa penulisan kode di buku.</p>}
+        <Button type="submit" variant="primary" size="lg">Cari kode</Button>
+      </form>
+      <section id="indeks" className="space-y-3 border-t border-bc-line pt-5" aria-labelledby="judul-indeks">
+        <h2 id="judul-indeks" className="text-bc-h2 font-semibold">Indeks kelas I–VI</h2>
+        <p className="text-sm text-bc-text-2">Kode tercatat tidak berarti materinya sudah bisa diputar atau dikerjakan.</p>
+        <form action="/b#indeks" method="get" className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-1">
+            <label htmlFor="filter-kelas">Kelas</label>
+            <select id="filter-kelas" className={FIELD} name="kelas" defaultValue={kelasDipilih ?? ""}>
+              <option value="">Semua kelas</option>
+              {[1, 2, 3, 4, 5, 6].map(n => <option key={n} value={n}>Kelas {n}</option>)}
+            </select>
+          </div>
+          <div className="grid gap-1">
+            <label htmlFor="filter-kategori">Jenis aktivitas</label>
+            <select id="filter-kategori" className={FIELD} name="kategori" defaultValue={kategoriDipilih}>
+              <option value="">Semua jenis</option>
+              {Object.entries(KATEGORI_SD).map(([key, text]) => <option key={key} value={key}>{text}</option>)}
+            </select>
+          </div>
+          <Button type="submit" variant="secondary">Saring daftar</Button>
+        </form>
+        <p className="text-sm text-bc-text-2">{daftar.length} kode · Halaman {halamanIni} dari {total}</p>
+        {daftar.length === 0 ? <p>Tidak ada kode untuk pilihan ini.</p> : (
+          <ul className="divide-y divide-bc-line">
+            {daftar.slice(mulai, mulai + PER_HALAMAN).map(e => (
+              <li key={e.kode}>
+                <Link prefetch={false} href={`/b/${e.kode}`} className="block py-3 focus-visible:outline-2">
+                  <span className="font-semibold">{e.kode}</span><br />
+                  <span className="text-sm text-bc-text-2">Kelas {e.kelas} · {labelBagian(e.bagian)} · {KATEGORI_SD[e.kategori]} · {labelEdisi(e.edisi)}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+        {total > 1 && <nav aria-label="Halaman indeks kegiatan" className="flex gap-4">
+          {halamanIni > 1 && <Link prefetch={false} href={hrefHalaman(halamanIni - 1)} className="underline">Sebelumnya</Link>}
+          {halamanIni < total && <Link prefetch={false} href={hrefHalaman(halamanIni + 1)} className="underline">Berikutnya</Link>}
+        </nav>}
+      </section>
+    </>
+  );
+}
