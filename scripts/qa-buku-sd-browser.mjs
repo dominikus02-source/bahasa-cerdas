@@ -1,0 +1,69 @@
+/** Real /b routes on the isolated QA Next server. No production requests or accounts. */
+import assert from "node:assert/strict";
+import { chromium } from "playwright";
+
+const base = new URL(process.env.QA_BASE || "http://127.0.0.1:3100");
+assert.ok(["localhost", "127.0.0.1"].includes(base.hostname), "QA must run against a loopback server");
+const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined });
+const context = await browser.newContext({ serviceWorkers: "block", viewport: { width: 360, height: 800 } });
+await context.route("**/*", route => new URL(route.request().url()).origin === base.origin ? route.continue() : route.abort());
+const page = await context.newPage();
+page.setDefaultTimeout(25_000);
+
+async function open(path) {
+  const response = await page.goto(new URL(path, base).href, { waitUntil: "domcontentloaded", timeout: 90_000 });
+  assert.equal(new URL(page.url()).pathname, new URL(path, base).pathname);
+  return response;
+}
+
+try {
+  await open("/b");
+  await page.getByRole("heading", { name: "Buku Interaktif SD" }).waitFor();
+  await page.getByText(/629 kode/).waitFor();
+  const index = page.getByRole("region", { name: "Indeks kelas I–VI" });
+  assert.equal(await index.getByRole("listitem").count(), 24);
+  const before = await index.getByRole("listitem").first().innerText();
+  await index.getByRole("link", { name: "Berikutnya" }).click();
+  await page.getByText(/Halaman 2 dari/).waitFor();
+  assert.notEqual(await index.getByRole("listitem").first().innerText(), before);
+
+  await page.getByLabel("Kelas", { exact: true }).selectOption("1");
+  await page.getByLabel("Jenis aktivitas").selectOption("video");
+  await page.getByRole("button", { name: "Saring daftar" }).click();
+  await page.waitForURL(url => url.searchParams.get("kelas") === "1" && url.searchParams.get("kategori") === "video");
+  const rows = await index.getByRole("listitem").allTextContents();
+  assert.ok(rows.length > 0);
+  assert.ok(rows.every(row => /BC-K1-/.test(row) && /Video/.test(row)));
+  console.log("PASS: guest index, 629-code total, pagination and class/category filter");
+
+  await page.getByLabel("Kode dari buku").fill("bc-k4-b1-03");
+  await page.getByRole("button", { name: "Cari kode" }).click();
+  await page.waitForURL(url => url.pathname === "/b/BC-K4-B1-03");
+  await page.getByRole("heading", { name: "Pohon Kenari Tua" }).waitFor();
+  await page.getByRole("status").getByText(/Rekaman belum tersedia/).waitFor();
+  assert.equal(await page.locator("audio").count(), 0);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
+  console.log("PASS: manual code, correct listening page, unpublished audio and mobile width");
+
+  for (const code of ["BC-K1-B0-01", "BC-K1-B1-09", "BC-K3-B4-06", "BC-K5-B1-01", "BC-K6-S1-01"]) {
+    // Paths taken from QR graphics already printed in the SD source PDFs.
+    const response = await open("/b/" + code);
+    assert.equal(response?.status(), 200);
+    await page.locator("code").filter({ hasText: code }).waitFor();
+    await page.getByRole("status").getByText(/Materi digitalnya belum tersedia/).waitFor();
+    if (code === "BC-K6-S1-01") {
+      await page.getByRole("heading", { name: "Simulasi TKA" }).waitFor();
+      await page.getByText("Semester 1", { exact: true }).waitFor();
+    }
+  }
+  await open("/b/BC-K6-B6-99");
+  await page.getByRole("heading", { name: "Kode belum ditemukan" }).waitFor();
+  await page.getByRole("link", { name: "Masukkan kode lagi" }).click();
+  await page.getByRole("heading", { name: "Buku Interaktif SD" }).waitFor();
+  await page.getByLabel("Kode dari buku").fill("kode salah");
+  await page.getByRole("button", { name: "Cari kode" }).click();
+  await page.getByRole("alert").getByText(/Periksa penulisan kode/).waitFor();
+  console.log("PASS: five decoded QR paths, semester route, and invalid-code recovery");
+} finally {
+  await browser.close();
+}
