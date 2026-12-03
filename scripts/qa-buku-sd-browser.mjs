@@ -56,6 +56,17 @@ try {
       await page.getByText("Semester 1", { exact: true }).waitFor();
     }
   }
+  const kamus = await open("/b/BC-K4-B1-07");
+  assert.equal(kamus?.status(), 200);
+  await page.getByRole("heading", { name: "Kamus Tumbuh Besar" }).waitFor();
+  const term = page.locator("details").filter({ has: page.locator("summary").filter({ hasText: /^menepati$/ }) });
+  const meaning = term.getByText(/melaksanakan yang sudah dijanjikan/);
+  assert.equal(await meaning.isVisible(), false);
+  await term.locator("summary").click();
+  await meaning.waitFor({ state: "visible" });
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
+  console.log("PASS: correct book glossary, interactive term and mobile width");
+
   await open("/b/BC-K6-B6-99");
   await page.getByRole("heading", { name: "Kode belum ditemukan" }).waitFor();
   await page.getByRole("link", { name: "Masukkan kode lagi" }).click();
