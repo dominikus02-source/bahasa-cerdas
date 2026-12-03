@@ -41,18 +41,20 @@ export default async function CariAudio({ searchParams }: {
         <h2 id="judul-indeks" className="text-bc-h2 font-semibold">Indeks kelas I–VI</h2>
         <p className="text-sm text-bc-text-2">Kode tercatat tidak berarti materinya sudah bisa diputar atau dikerjakan.</p>
         <form action="/b#indeks" method="get" className="grid gap-3 sm:grid-cols-2">
-          <label className="grid gap-1">Kelas
-            <select className={FIELD} name="kelas" defaultValue={kelasDipilih ?? ""}>
+          <div className="grid gap-1">
+            <label htmlFor="filter-kelas">Kelas</label>
+            <select id="filter-kelas" className={FIELD} name="kelas" defaultValue={kelasDipilih ?? ""}>
               <option value="">Semua kelas</option>
               {[1, 2, 3, 4, 5, 6].map(n => <option key={n} value={n}>Kelas {n}</option>)}
             </select>
-          </label>
-          <label className="grid gap-1">Jenis aktivitas
-            <select className={FIELD} name="kategori" defaultValue={kategoriDipilih}>
+          </div>
+          <div className="grid gap-1">
+            <label htmlFor="filter-kategori">Jenis aktivitas</label>
+            <select id="filter-kategori" className={FIELD} name="kategori" defaultValue={kategoriDipilih}>
               <option value="">Semua jenis</option>
               {Object.entries(KATEGORI_SD).map(([key, text]) => <option key={key} value={key}>{text}</option>)}
             </select>
-          </label>
+          </div>
           <Button type="submit" variant="secondary">Saring daftar</Button>
         </form>
         <p className="text-sm text-bc-text-2">{daftar.length} kode · Halaman {halamanIni} dari {total}</p>

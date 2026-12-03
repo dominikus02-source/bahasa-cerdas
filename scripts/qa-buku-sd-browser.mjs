@@ -40,7 +40,7 @@ try {
   await page.getByRole("button", { name: "Cari kode" }).click();
   await page.waitForURL(url => url.pathname === "/b/BC-K4-B1-03");
   await page.getByRole("heading", { name: "Pohon Kenari Tua" }).waitFor();
-  await page.getByRole("status").getByText(/Rekaman belum tersedia/).waitFor();
+  await page.locator('[role="status"]').filter({ hasText: /Rekaman belum tersedia/ }).waitFor();
   assert.equal(await page.locator("audio").count(), 0);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
   console.log("PASS: manual code, correct listening page, unpublished audio and mobile width");
@@ -50,7 +50,7 @@ try {
     const response = await open("/b/" + code);
     assert.equal(response?.status(), 200);
     await page.locator("code").filter({ hasText: code }).waitFor();
-    await page.getByRole("status").getByText(/Materi digitalnya belum tersedia/).waitFor();
+    await page.locator('[role="status"]').filter({ hasText: /Materi digitalnya belum tersedia/ }).waitFor();
     if (code === "BC-K6-S1-01") {
       await page.getByRole("heading", { name: "Simulasi TKA" }).waitFor();
       await page.getByText("Semester 1", { exact: true }).waitFor();
@@ -62,7 +62,7 @@ try {
   await page.getByRole("heading", { name: "Buku Interaktif SD" }).waitFor();
   await page.getByLabel("Kode dari buku").fill("kode salah");
   await page.getByRole("button", { name: "Cari kode" }).click();
-  await page.getByRole("alert").getByText(/Periksa penulisan kode/).waitFor();
+  await page.locator('[role="alert"]').filter({ hasText: /Periksa penulisan kode/ }).waitFor();
   console.log("PASS: five decoded QR paths, semester route, and invalid-code recovery");
 } finally {
   await browser.close();
