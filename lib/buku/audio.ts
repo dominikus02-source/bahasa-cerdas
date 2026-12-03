@@ -21,7 +21,7 @@ const audioBuku: Readonly<Record<string, AudioBuku>> = {
   },
 };
 
-const polaKode = /^BC-K(?:[1-9]|1[0-2])-B(?:0|[1-9]\d?)-(?:0[1-9]|[1-9]\d)(?:-(?:U|KK))?$/;
+const polaKode = /^BC-K[1-6]-(?:B[0-6]|S[12])-(?:0[1-9]|[1-9]\d)(?:-(?:U|KK))?$/;
 const polaBerkas = /^[a-z0-9]+(?:-[a-z0-9]+)*\.v[1-9]\d*\.mp3$/;
 
 export function normalisasiKodeBuku(input: unknown) {

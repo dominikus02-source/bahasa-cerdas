@@ -1,27 +1,30 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cariAudioBuku, normalisasiKodeBuku, urlAudioBuku } from "@/lib/buku/audio";
+import { cariKodeBukuSD, KATEGORI_SD, labelBagian, labelEdisi } from "@/lib/buku/indeks-sd";
 import { PemutarAudioBuku } from "../pemutar";
 
 export default async function HalamanAudio({ params }: { params: Promise<{ kode: string }> }) {
   const kode = normalisasiKodeBuku((await params).kode);
   const item = cariAudioBuku(kode);
-  if (!item) notFound();
-  const src = urlAudioBuku(item.berkas);
+  const indeks = cariKodeBukuSD(kode);
+  if (!item && !indeks) notFound();
+  const src = item ? urlAudioBuku(item.berkas) : null;
+  const kelas = item?.kelas ?? indeks?.kelas;
+  const edisi = item?.edisi ?? (indeks ? labelEdisi(indeks.edisi) : "");
   return (
     <>
-      <p className="text-bc-text-2">{item.seri} · Kelas {item.kelas} · {item.edisi}</p>
-      <h1 className="text-bc-h1 break-words font-semibold">{item.judul}</h1>
-      <p className="text-bc-text-2">Bab {item.bab} · Aktivitas {item.aktivitas}</p>
-      {src ? (
-        <PemutarAudioBuku src={src} />
-      ) : (
+      <p className="text-bc-text-2">Terang Kata · Kelas {kelas} · {edisi}</p>
+      <h1 className="text-bc-h1 break-words font-semibold">{item?.judul ?? (indeks ? KATEGORI_SD[indeks.kategori] : "")}</h1>
+      <p className="text-bc-text-2">{item ? `Bab ${item.bab} · Aktivitas ${item.aktivitas}` : indeks && labelBagian(indeks.bagian)}</p>
+      {src ? <PemutarAudioBuku src={src} /> : (
         <p role="status" className="rounded-lg bg-bc-surface-2 p-4">
-          Rekaman sedang disiapkan. Untuk belajar sekarang, mintalah guru membacakan teks sesuai panduan.
+          {item ? "Rekaman sedang disiapkan. Untuk belajar sekarang, mintalah guru membacakan teks sesuai panduan."
+            : "Kode ini tercatat. Materi digitalnya belum tersedia. Ikuti aktivitas yang tercetak di buku terlebih dahulu."}
         </p>
       )}
       <p className="break-all text-sm">Kode: <code>{kode}</code></p>
-      <Link href="/b" className="underline">Masukkan kode lain</Link>
+      <Link href="/b" className="underline">Cari kode lain atau lihat indeks SD</Link>
     </>
   );
 }
