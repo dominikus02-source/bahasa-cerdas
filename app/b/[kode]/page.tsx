@@ -19,7 +19,7 @@ export default async function HalamanAudio({ params }: { params: Promise<{ kode:
       <p className="text-bc-text-2">{item ? `Bab ${item.bab} · Aktivitas ${item.aktivitas}` : indeks && labelBagian(indeks.bagian)}</p>
       {src ? <PemutarAudioBuku src={src} /> : (
         <p role="status" className="rounded-lg bg-bc-surface-2 p-4">
-          {item ? "Rekaman sedang disiapkan. Untuk belajar sekarang, mintalah guru membacakan teks sesuai panduan."
+          {item ? "Rekaman belum tersedia. Untuk mengerjakan kegiatan menyimak ini, tunggu audio resmi dari BahasaCerdas."
             : "Kode ini tercatat. Materi digitalnya belum tersedia. Ikuti aktivitas yang tercetak di buku terlebih dahulu."}
         </p>
       )}
@@ -28,3 +28,4 @@ export default async function HalamanAudio({ params }: { params: Promise<{ kode:
     </>
   );
 }
+
