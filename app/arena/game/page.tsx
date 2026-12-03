@@ -5,6 +5,7 @@ import { levelFromXp } from "@/lib/gamification/levels"
 import { rankFromLevel } from "@/lib/gamification/ranks"
 import GameHubClient from "@/components/arena/game-hub/GameHubClient"
 import { MULTIPLAYER_ENABLED } from "@/lib/features"
+import { getRobloxPlayAccess } from "@/lib/roblox/access"
 
 /**
  * ARENA GAME HUB 2.0 — game launcher BahasaCerdas.
@@ -28,6 +29,7 @@ export default async function ArenaGimPage() {
 
   const level = levelFromXp(user.xp || 0)
   const rank = rankFromLevel(level)
+  const roblox = await getRobloxPlayAccess(user.id).catch(() => ({ allowed: false, minAge: 0 }))
 
   return (
     <div className="game-hub arena-page">
@@ -44,6 +46,7 @@ export default async function ArenaGimPage() {
           rank={rank}
           multiplayerEnabled={MULTIPLAYER_ENABLED}
           umumMode={isUmum(user.role)}
+          robloxAllowed={roblox.allowed}
         />
       </div>
     </div>

@@ -257,8 +257,8 @@ function main() {
   const hub = read("components/arena/game-hub/GameHubClient.tsx");
   test("GAME HUB: banner RANK BC disematkan lagi (rank-bc-banner.webp → /arena/player)",
     () => hub.includes("/banners/rank-bc-banner.webp") && hub.includes('href="/arena/player"') && hub.includes("naikkan peringkatmu"));
-  test("GAME HUB: promo slide Kuis Tempur dan Bermain Kata menuju route aktif",
-    () => hub.includes("/Rank%20BC/banner%20arena%20gim.png") && hub.includes("/images/bermain-kata/bermain-kata.png") && hub.includes('href: "/arena/game/bermain-kata"') && hub.includes("<BannerSlideshow"));
+  test("GAME HUB: slot banner TTS diganti banner Kota Aksara, karusel main tetap, rute silang tetap ada",
+    () => hub.includes("<RobloxPromoBanner") && hub.includes("<BannerSlideshow") && hub.includes("/images/bermain-kata/bermain-kata.webp") && hub.includes("/images/arena/bahasacerdas-roblox.webp") && !hub.includes("/banners/banners-TTS-gim.png") && fs.existsSync("app/arena/game/teka-teki-silang/page.tsx") && read("components/arena/roblox/RobloxPromoBanner.tsx").includes("Kota Aksara di Roblox") && read("components/arena/roblox/RobloxPromoBanner.tsx").includes("Game ini hanya bisa diakses lewat BahasaCerdas.") && read("components/arena/roblox/RobloxPromoBanner.tsx").includes("Segera untuk semua umur"));
   test("CTA home dan hub jelas dan menuju gim, tanpa CTA mati",
     () => hero.includes("Mulai Bermain") && hero.includes("href={props.gameHref}") && hub.includes("MAIN SEKARANG"));
   test("quick access Game Hub pakai label 'Badge' (terminologi konsisten)",
