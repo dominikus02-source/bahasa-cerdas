@@ -13,8 +13,10 @@ import UserAvatar from "@/components/arena/UserAvatar";
 import { RankChip } from "@/components/gamification/RankChip";
 import GameCard, { type GameView } from "@/components/arena/game-hub/GameCard";
 import RobloxPromoBanner from "@/components/arena/roblox/RobloxPromoBanner";
+import BannerSlideshow, { type BannerSlide } from "@/components/public/BannerSlideshow";
 import { trackProductEvent } from "@/lib/analytics/product-track";
 import { isUmumGameId } from "@/lib/auth/roles";
+import { ROBLOX_COMMUNITY_URL } from "@/lib/arena/roblox-community";
 
 /**
  * Game Hub Arena 2.0 — game launcher BahasaCerdas.
@@ -363,7 +365,7 @@ export default function GameHubClient({ user, level, rank, multiplayerEnabled, u
       </section>
 
       {!umumMode && (<>
-      {/* ── PROMO — banner RANK BC (kiri) + Kota Aksara (slot banner Teka-Teki Silang) ── */}
+      {/* ── PROMO — peringkat (kiri) + Kota Aksara (slot banner TTS), lalu karusel gim dari main ── */}
       <section className="mt-7" aria-label="Promo rank dan gim">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {/* RANK BC — apa yang harus dicapai murid (naikkan peringkatmu → Profil) */}
@@ -380,6 +382,37 @@ export default function GameHubClient({ user, level, rank, multiplayerEnabled, u
             />
           </Link>
           <RobloxPromoBanner allowed={robloxAllowed} />
+        </div>
+        <div className="mt-3">
+          <BannerSlideshow
+            slides={[
+              {
+                src: "/images/bermain-kata/bermain-kata.webp",
+                alt: "Bermain Kata bersama Zelby",
+                href: "/arena/game/bermain-kata",
+                fallbackTitle: "Bermain Kata",
+                fallbackDesc: "Susun kata, cari pasangan, dan pahami makna bersama Zelby.",
+                ctaLabel: "Mainkan Bermain Kata",
+              },
+              {
+                src: "/Rank%20BC/banner%20arena%20gim.png",
+                alt: "Kuis Tempur",
+                href: "/arena/game/kuis-tempur",
+                fallbackTitle: "Kuis Tempur",
+                fallbackDesc: "Jawab benar untuk menyerang. Bisa dimainkan sendiri melawan bot.",
+                ctaLabel: "Mainkan Kuis Tempur",
+              },
+              {
+                src: "/images/arena/bahasacerdas-roblox.webp",
+                alt: "BahasaCerdas di Roblox",
+                href: ROBLOX_COMMUNITY_URL,
+                fallbackTitle: "Komunitas Roblox",
+                fallbackDesc: "Temukan gim BahasaCerdas dan kabar terbaru di Roblox.",
+                ctaLabel: "Buka Komunitas Roblox",
+                external: true,
+              },
+            ] satisfies BannerSlide[]}
+          />
         </div>
       </section>
 

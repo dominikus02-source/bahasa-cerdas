@@ -1,3 +1,5 @@
+import { needsFounderTotp } from "@/lib/auth/founder-mfa";
+import { redirect } from "next/navigation";
 import { hasStudentConsentAccess } from "@/lib/auth/student-consent-access";
 import { identitySelect, normalizedIdentity } from "@/lib/account/identity";
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
@@ -83,7 +85,7 @@ export async function createClient() {
  * Wewenang sebenarnya tetap datang dari baris User di database (peran, status),
  * yang selalu dibaca segar di bawah — JWT hanya menetapkan "siapa".
  */
-export const getUser = cache(async () => {
+const getSessionIdentity = cache(async () => {
   const supabase = await createClient();
 
   // IMPORTANT: getClaims() is the server-side identity check. Do not fall
@@ -92,12 +94,14 @@ export const getUser = cache(async () => {
   // resolve the same request at once.
   let supabaseId: string | null = null;
 
+  let assurance: { aal?: unknown; amr?: unknown } = {};
   try {
     const { data, error } = await supabase.auth.getClaims();
     if (error) {
       console.warn("AUTH_CLAIMS_VERIFY_FAILED", { error: error.message });
       return null;
     }
+    assurance = data?.claims ?? {};
     supabaseId = data?.claims?.sub ?? null;
   } catch (error: any) {
     console.warn("AUTH_CLAIMS_VERIFY_EXCEPTION", {
@@ -112,13 +116,29 @@ export const getUser = cache(async () => {
     const user = await db.user.findUnique({ where: { supabaseId }, include: { subscriptions: identitySelect.subscriptions } });
     if (!user || user.email.endsWith("@account.invalid")) return null;
     if (!(await hasStudentConsentAccess(user.role, supabaseId))) return null;
-    return normalizedIdentity(user);
+    return { user: normalizedIdentity(user), needsTotp: needsFounderTotp(user, assurance) };
   } catch (error: any) {
     console.error("AUTH_DB_USER_LOOKUP_FAILED", {
       error: error?.message || String(error),
     });
     return null;
   }
+});
+
+export async function founderVerificationState() {
+  const identity = await getSessionIdentity();
+  if (!identity) return "anonymous";
+  return identity.needsTotp ? "required" : "complete";
+}
+
+export const getUser = cache(async () => {
+  const identity = await getSessionIdentity();
+  if (identity?.needsTotp) {
+    const path = (await headers()).get("x-pathname");
+    if (path && !path.startsWith("/api/")) redirect("/auth/verifikasi-founder");
+    return null;
+  }
+  return identity?.user ?? null;
 });
 
 export async function requireAuth() {

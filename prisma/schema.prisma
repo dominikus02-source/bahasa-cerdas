@@ -264,6 +264,7 @@ model User {
   testAnswers           TestAnswer[]
   testSessions          TestSession[]
   transaksi             Transaksi[]
+  webinarRegistrations  WebinarRegistration[]
   ukbiQuestions         UKBIQuestion[]
   videos                Video[]
   withdrawals           Withdrawal[]
@@ -1448,6 +1449,7 @@ model Transaksi {
   user          User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
   paymentAudits AdminPaymentAuditLog[]
   commissions   TeacherCommission[] // Guru Cerdas Sejahtera (P7C)
+  webinarRegistration WebinarRegistration?
 
   @@index([userId])
   @@index([orderId])
@@ -4707,4 +4709,75 @@ model RobloxPlaySession {
   @@index([userId, createdAt])
   @@index([robloxUserId, createdAt])
   @@index([idempotencyKey])
+}
+
+/// Webinar berbayar (pendaftaran publik + Snap Midtrans). Satu baris per acara.
+/// Jendela, tautan ruang, dan kode kehadiran diubah admin; nominal tetap dari katalog.
+model WebinarEvent {
+  id                   String   @id @default(cuid())
+  slug                 String   @unique
+  title                String
+  feeAmount            Int
+  startsAt             DateTime
+  endsAt               DateTime
+  registrationOpensAt  DateTime
+  registrationClosesAt DateTime
+  capacity             Int?
+  eventLink            String?
+  attendanceCode       String?
+  premiumDays          Int      @default(30)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+  registrations        WebinarRegistration[]
+}
+
+/// Pendaftaran → lunas → hadir → evaluasi → nomor sertifikat.
+/// Satu akun dan satu email per acara. orderId = Transaksi.orderId (idempoten).
+model WebinarRegistration {
+  id                      String    @id @default(cuid())
+  eventId                 String
+  userId                  String
+  namaLengkap             String
+  email                   String
+  whatsapp                String
+  peran                   String
+  jenjang                 String
+  instansi                String
+  kabupatenKota           String
+  provinsi                String
+  consentAt               DateTime
+  /// PENDING_PAYMENT | PAID | EXPIRED | CANCELLED | REFUNDED
+  status                  String    @default("PENDING_PAYMENT")
+  orderId                 String    @unique
+  transaksiId             String?   @unique
+  snapToken               String?
+  snapRedirectUrl         String?
+  paidAt                  DateTime?
+  premiumUntilGranted     DateTime?
+  /// NONE | SENT | FAILED | SKIPPED_NO_PROVIDER
+  confirmationEmailStatus String    @default("NONE")
+  confirmationEmailSentAt DateTime?
+  reminderEmailStatus     String    @default("NONE")
+  reminderEmailSentAt     DateTime?
+  /// NONE | PLACEHOLDER | SENT
+  whatsappStatus          String    @default("NONE")
+  /// BELUM | HADIR
+  attendanceStatus        String    @default("BELUM")
+  attendedAt              DateTime?
+  evaluationSubmittedAt   DateTime?
+  evaluationJson          Json?
+  certificateNumber       String?   @unique
+  certificateIssuedAt     DateTime?
+  createdAt               DateTime  @default(now())
+  updatedAt               DateTime  @updatedAt
+
+  event     WebinarEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transaksi Transaksi?   @relation(fields: [transaksiId], references: [id], onDelete: SetNull)
+
+  @@unique([eventId, userId])
+  @@unique([eventId, email])
+  @@index([eventId, status])
+  @@index([eventId, provinsi])
+  @@index([eventId, jenjang])
 }

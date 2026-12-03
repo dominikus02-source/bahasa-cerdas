@@ -118,8 +118,8 @@ test("9. tiap jalur 3 manfaat + CTA ke rute yang ada", () =>
   peran.includes("MGMP digital"));
 
 console.log("\n── Navigasi & footer ──");
-test("10. nav sederhana: Produk, Toko Karya, dan menu Untuk Siapa", () => {
-  const top = ["Produk", "Toko Karya"];
+test("10. nav sederhana: Produk, Teras Kata, Toko Karya, dan menu Untuk Siapa", () => {
+  const top = ["Produk", "Teras Kata", "Toko Karya"];
   let last = -1;
   for (const label of top) {
     const i = nav.indexOf(`label: "${label}"`);
@@ -137,7 +137,7 @@ test("10. nav sederhana: Produk, Toko Karya, dan menu Untuk Siapa", () => {
   return topLevelCount === 1 &&
     nav.includes("Untuk Siapa") &&
     nav.includes('href: "/#produk"') &&
-    nav.includes('href: "/marketplace"') &&
+    nav.includes('href: "/marketplace#toko-karya", label: "Toko Karya"') &&
     nav.includes('href: "/#untuk-umum"') &&
     nav.includes('href: "/#untuk-murid"') &&
     nav.includes('href: "/#untuk-guru"') &&
@@ -150,6 +150,21 @@ test("10b. navbar logo saja, tanpa slogan/tagline kecil di bawah wordmark", () =
   !brand.includes("BRAND_SLOGAN") &&
   nav.includes("Logo BahasaCerdas") &&
   nav.includes("BahasaCerdas"));
+test("10c. Toko Karya tetap lokal; menu Teras Kata dan tautan Publikasi lama menuju situs penerbit", () => {
+  const marketplace = read("app/marketplace/page.tsx");
+  const marketplaceLayout = read("app/marketplace/layout.tsx");
+  const marketplaceClient = read("app/marketplace/MarketplaceClient.tsx");
+  return [nav, footer].every((menu) =>
+    !menu.includes("/marketplace#publikasi") &&
+    menu.includes('href: "https://publikasi.bahasacerdas.com/", label: "Teras Kata"') &&
+    menu.includes('href: "/marketplace#toko-karya", label: "Toko Karya"')
+  ) &&
+    !marketplace.includes("PublisherPublications") &&
+    marketplace.includes('id="toko-karya"') &&
+    marketplaceLayout.includes('title: "Toko Karya"') &&
+    marketplaceClient.includes('window.location.hash === "#publikasi"') &&
+    marketplaceClient.includes('window.location.replace("https://publikasi.bahasacerdas.com/")');
+});
 test("11. FAQ dan Tentang tidak di navbar, ada di footer", () =>
   !nav.includes('href: "/faq"') &&
   !nav.includes('href: "/tentang"') &&
@@ -311,7 +326,8 @@ test("24b. JSON-LD memakai gelar publik final, tanpa Head of Content atau Co-Fou
     !layout.includes("Komisaris");
 });
 test("25. footer copyright PT, tautan Tim ke /tentang#tim", () =>
-  footer.includes("PT Bahasa Cerdas Indonesia") &&
+  footer.includes("{COMPANY.legalName}") &&
+  read("lib/company.ts").includes('legalName: "PT Bahasa Cerdas Indonesia"') &&
   footer.includes('href: "/tentang#tim"'));
 test("26. privasi, syarat, JSON-LD, dan llms.txt memakai PT (bukan CV lama)", () =>
   privacy.includes("PT Bahasa Cerdas Indonesia") &&
@@ -323,12 +339,12 @@ test("26. privasi, syarat, JSON-LD, dan llms.txt memakai PT (bukan CV lama)", ()
   tentangPage.includes('name: "PT Bahasa Cerdas Indonesia"') &&
   tentangPage.includes('identifier: "0911260094193"') &&
   aboutJourney.includes("November 2026: PT Bahasa Cerdas Indonesia resmi berdiri"));
-test("27. copy publik tidak memuat Washadi, CV Obah Mamah, Teras Kata, atau NIB lama", () =>
+test("27. copy publik tidak memuat Washadi, CV Obah Mamah, Teras Kata di luar tautan penerbit, atau NIB lama", () =>
   publicFiles.every((f) => {
     const src = read(f);
     return !src.includes("Washadi") &&
       !src.includes("Obah Mamah") &&
-      !src.includes("Teras Kata") &&
+      !(f === "components/public/PageFooter.tsx" ? src.replace('{ href: "https://publikasi.bahasacerdas.com/", label: "Teras Kata" }', "") : src).includes("Teras Kata") &&
       !src.includes("1217000151443");
   }) && !aboutBridge.includes("Washadi"));
 test("28. copy publik tidak memuat akta, notaris, SK AHU, KBLI, usaha mikro, atau jabatan pengurus", () =>

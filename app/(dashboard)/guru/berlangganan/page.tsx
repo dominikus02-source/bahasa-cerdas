@@ -1,5 +1,6 @@
 "use client";
 
+import { JUMPA_PREMIUM_INCLUDED, JUMPA_PREMIUM_CAPACITY_TARGET } from "@/lib/jumpa/plan-copy";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AlertCircle, Check, ChevronDown, Crown, Info, Loader2, Minus } from "lucide-react";
 import { loadMidtransSnap } from "@/lib/midtrans-client";
@@ -280,6 +281,7 @@ export default function BerlanggananPage() {
                 </div>
               ))}
             </div>
+            <p className="bp-small">{JUMPA_PREMIUM_INCLUDED} <small className="block">{JUMPA_PREMIUM_CAPACITY_TARGET}</small></p>
           </section>
 
           <PaymentHistory refreshKey={historyKey} onPaid={() => void refreshUser()} />

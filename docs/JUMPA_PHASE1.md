@@ -37,7 +37,7 @@ bash ops/vps/jumpa-setup.sh             # eksekusi
 Script `ops/vps/jumpa-setup.sh` (idempoten) melakukan langkah 3–7 di bawah secara otomatis: backup `web.env`/`stack.env`, membuat kunci LiveKit bila belum ada (tidak pernah menimpa, secret tidak pernah dicetak utuh), set flag + URL LiveKit, menaikkan `WEB_BUILD_FINGERPRINT`, sysctl, ufw (bila aktif), migrasi DB self-hosted + `prisma migrate resolve`, `ENABLE_JUMPA=1 deploy.sh`, lalu cek health. DNS (langkah 1) dan firewall panel IDCloudHost (langkah 2) tetap manual. Bila DB di `web.env` bukan DB self-hosted di server ini, script berhenti dan mencetak perintah manual.
 
 ## Langkah deploy manual (sekali)
-1. **DNS (Cloudflare):** A record `jumpa` → `103.242.10.81`, **Proxy status: DNS only** (awan abu-abu, sama seperti `game`). Proxy Cloudflare tidak boleh dipakai untuk media. Cek: `dig +short jumpa.bahasacerdas.com` harus `103.242.10.81`.
+1. **DNS (Cloudflare):** A record `jumpa` → `103.129.222.182`, **Proxy status: DNS only** (awan abu-abu, sama seperti `game`). Proxy Cloudflare tidak boleh dipakai untuk media. Cek: `dig +short jumpa.bahasacerdas.com` harus `103.129.222.182`.
 2. **Firewall VPS / panel IDCloudHost:** buka **7881/tcp** dan **7882/udp** (masuk). Port 7880 TIDAK perlu dibuka (hanya localhost; publik lewat Caddy 443).
 3. **Opsional tapi disarankan** (peringatan LiveKit soal buffer UDP):
    `sysctl -w net.core.rmem_max=5000000 net.core.wmem_max=5000000` (simpan di `/etc/sysctl.d/99-livekit.conf`).

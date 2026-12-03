@@ -819,7 +819,7 @@
   position: relative;
   padding: 10px max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
 }
-@media (min-width: 640px) { .jumpa-dock-wrap { padding-left: 24px; padding-right: 24px; } }
+@media (min-width: 640px) { .jumpa-dock-wrap { padding-left: max(24px, env(safe-area-inset-left)); padding-right: max(24px, env(safe-area-inset-right)); } }
 .jumpa-dock {
   position: relative;
   display: flex;
@@ -1620,7 +1620,7 @@ html:not(.dark) .jumpa-scope {
   .jumpa-header .jumpa-mark { width: 30px; height: 30px; }
   .jumpa-dock-wrap { padding-top: 3px; padding-bottom: max(3px, env(safe-area-inset-bottom)); }
   .jumpa-dock { width: fit-content; max-width: 100%; padding: 4px 8px; gap: 6px; border-radius: 18px; }
-  .jumpa-dock .jumpa-key { width: 40px; height: 40px; min-width: 40px; border-radius: 14px; }
+  .jumpa-dock .jumpa-key { width: 44px; height: 44px; min-width: 44px; border-radius: 14px; }
   .jumpa-dock .jumpa-ctl-label, .jumpa-dock-sep { display: none; }
 }
 
@@ -1631,19 +1631,32 @@ html:not(.dark) .jumpa-scope {
   top: max(8px, env(safe-area-inset-top));
   right: max(8px, env(safe-area-inset-right));
   z-index: 5;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding-inline: 10px;
+  min-height: 44px;
+  font-size: .8125rem;
+  font-weight: 700;
   border-radius: 12px;
   border: 1px solid var(--clr-border);
   background: color-mix(in srgb, var(--clr-surface) 78%, transparent);
   color: var(--clr-text);
   backdrop-filter: blur(8px);
-  opacity: .82;
+  opacity: 1;
 }
 .jumpa-screen-focus-btn:hover, .jumpa-screen-focus-btn:focus-visible { opacity: 1; }
 .jumpa-screen-focus-btn:focus-visible { outline: 2px solid var(--jp-accent); outline-offset: 2px; }
 @media (orientation: landscape) and (max-height: 600px) and (pointer: coarse) {
-  .jumpa-screen-focus-btn { width: 40px; height: 40px; top: 6px; right: 6px; }
+  .jumpa-screen-focus-btn { top: 6px; right: 6px; }
+}
+
+.jumpa-menu :is(button, [role^="menuitem"]):focus-visible,
+.jumpa-dock button:focus-visible {
+  outline: 2px solid var(--jp-accent);
+  outline-offset: 2px;
+}
+@media (max-width: 767px) and (orientation: portrait) {
+  .jumpa-lobby-preview .jumpa-preview { max-height: 30dvh; }
 }

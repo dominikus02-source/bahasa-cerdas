@@ -2,17 +2,18 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ChevronRight, Gamepad2 } from "lucide-react";
+import { buttonClass } from "@/components/ui/button";
+import { ChevronRight, ExternalLink, Gamepad2, Play } from "lucide-react";
 
 /**
  * Banner slide bergantian (karousel ringan) untuk banner gambar.
  *
  * Semua slide dirender dalam satu sel grid yang sama (col-start-1 row-start-1)
  * sehingga kontainer setinggi slide tertinggi — tidak ada lompatan layout saat
- * ganti banner dan gambar tidak di-crop (memakai rasio asli `w-full h-auto`).
+ * ganti banner dan gambar tidak di-crop (memakai `object-contain`).
  *
  * - Autoplay 5 detik, jeda saat hover/fokus, geser (swipe) di layar sentuh.
- * - Titik navigasi di pojok bawah — klik untuk pindah slide.
+ * - Titik navigasi di bawah, tanpa menutupi gambar atau tombol aksi.
  * - Bila salah satu gambar gagal dimuat, slide itu menampilkan kartu fallback
  *   bertuliskan judul gim (bukan kotak kosong/404).
  */
@@ -21,8 +22,8 @@ export interface BannerSlide {
   src: string;
   alt: string;
   href: string;
-  /** Warna bayangan glow slide ini (opsional). */
-  shadow?: string;
+  ctaLabel?: string;
+  external?: boolean;
   /** Judul cadangan bila gambar gagal dimuat. */
   fallbackTitle: string;
   fallbackDesc?: string;
@@ -38,9 +39,12 @@ export default function BannerSlideshow({
   className?: string;
 }) {
   const [index, setIndex] = useState(0);
-  const [paused, setPaused] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const paused = hovered || focused;
   const [broken, setBroken] = useState<Record<number, boolean>>({});
-  const touchX = useRef(0);
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
+  const swipeTime = useRef(-Infinity);
 
   const next = useCallback(() => setIndex((i) => (i + 1) % slides.length), [slides.length]);
   const prev = useCallback(() => setIndex((i) => (i - 1 + slides.length) % slides.length), [slides.length]);
@@ -56,20 +60,41 @@ export default function BannerSlideshow({
   }, [paused, slides.length]);
 
   if (slides.length === 0) return null;
-  const slide = slides[index];
 
   return (
     <div
-      className={`group relative w-full overflow-hidden rounded-[20px] ${className}`}
-      style={slide.shadow ? { boxShadow: slide.shadow } : undefined}
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-      onTouchStart={(e) => { touchX.current = e.touches[0].clientX; }}
+      className={`group relative w-full touch-pan-y overflow-hidden rounded-bc-tile ${className}`}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      onFocus={() => setFocused(true)}
+      onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setFocused(false); }}
+      onTouchStart={(e) => {
+        const touch = e.touches[0];
+        touchStart.current = e.touches.length === 1 ? { x: touch.clientX, y: touch.clientY } : null;
+      }}
+      onTouchCancel={() => { touchStart.current = null; }}
       onTouchEnd={(e) => {
-        const dx = e.changedTouches[0].clientX - touchX.current;
-        if (Math.abs(dx) > 42) (dx < 0 ? next() : prev());
+        const start = touchStart.current;
+        touchStart.current = null;
+        if (!start || slides.length < 2) return;
+        const dx = e.changedTouches[0].clientX - start.x;
+        const dy = e.changedTouches[0].clientY - start.y;
+        if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy)) {
+          swipeTime.current = performance.now();
+          (dx < 0 ? next() : prev());
+        }
+      }}
+      onClickCapture={(e) => {
+        if (e.detail > 0 && performance.now() - swipeTime.current < 350) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
       }}
       onKeyDown={(e) => {
+        if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+          e.preventDefault();
+          e.currentTarget.focus();
+        }
         if (e.key === "ArrowLeft") prev();
         if (e.key === "ArrowRight") next();
       }}
@@ -80,62 +105,76 @@ export default function BannerSlideshow({
       tabIndex={0}
     >
       <div className="grid">
-        {slides.map((s, i) => (
-          <Link
-            key={`${s.href}-${i}`}
-            href={s.href}
-            aria-label={s.alt}
-            tabIndex={i === index ? 0 : -1}
-            aria-hidden={i !== index}
-            className={`col-start-1 row-start-1 block relative w-full transition-opacity duration-500 ${
-              i === index ? "opacity-100" : "pointer-events-none opacity-0"
-            }`}
-          >
-            {!broken[i] ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={s.src}
-                alt={s.alt}
-                className="block w-full h-auto transition-transform duration-300 group-hover:scale-[1.02]"
-                loading="lazy"
-                onError={() => setBroken((b) => ({ ...b, [i]: true }))}
-              />
-            ) : (
-              <div
-                className="w-full min-h-[120px] flex items-center gap-3 p-5"
-                style={{ background: "linear-gradient(120deg, #0B0A1A, #2D1566)" }}
-              >
-                <div className="w-11 h-11 rounded-xl bg-violet-500/25 flex items-center justify-center shrink-0">
-                  <Gamepad2 size={22} className="text-violet-200" />
+        {slides.map((s, i) => {
+          const SlideLink = s.external ? "a" : Link;
+          const ActionIcon = s.external ? ExternalLink : Play;
+          return (
+            <SlideLink
+              key={`${s.href}-${i}`}
+              href={s.href}
+              target={s.external ? "_blank" : undefined}
+              rel={s.external ? "noopener noreferrer" : undefined}
+              aria-label={s.ctaLabel ? `${s.ctaLabel}${s.external ? " (terbuka di tab baru)" : ""}` : s.alt}
+              tabIndex={i === index ? 0 : -1}
+              aria-hidden={i !== index}
+              className={`col-start-1 row-start-1 block relative w-full rounded-bc-tile bg-bc-surface-2 motion-safe:transition-opacity motion-safe:duration-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-bc-focus ${
+                i === index ? "opacity-100" : "pointer-events-none opacity-0"
+              }`}
+            >
+              {!broken[i] ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={s.src}
+                  alt={s.alt}
+                  className="block aspect-[3/2] w-full object-contain"
+                  loading="lazy"
+                  onError={() => setBroken((b) => ({ ...b, [i]: true }))}
+                />
+              ) : (
+                <div
+                  className="flex aspect-[3/2] w-full items-center gap-3 bg-bc-surface p-5 text-bc-text"
+                >
+                  <div className="w-11 h-11 rounded-xl bg-bc-violet-soft flex items-center justify-center shrink-0">
+                    <Gamepad2 size={22} className="text-bc-text" aria-hidden="true" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-extrabold text-bc-text">{s.fallbackTitle}</p>
+                    <p className="text-[11px] text-bc-text-2 mt-0.5">
+                      {s.fallbackDesc || "Main sekarang dan tambah XP!"}
+                    </p>
+                  </div>
+                  {!s.ctaLabel && (
+                    <span className="flex shrink-0 items-center gap-1 text-xs font-bold">
+                      Main <ChevronRight size={14} aria-hidden="true" />
+                    </span>
+                  )}
                 </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-extrabold text-white">{s.fallbackTitle}</p>
-                  <p className="text-[11px] text-white/70 mt-0.5">
-                    {s.fallbackDesc || "Main sekarang — seru dan tambah XP!"}
-                  </p>
-                </div>
-                <span className="shrink-0 inline-flex items-center gap-1 bg-white text-slate-900 text-xs font-bold px-3 py-1.5 rounded-lg">
-                  Main <ChevronRight className="w-3.5 h-3.5" />
+              )}
+              {s.ctaLabel && (
+                <span className="block p-3">
+                  <span className={buttonClass({ variant: "primary", block: true })}>
+                    {s.ctaLabel} <ActionIcon size={16} aria-hidden="true" />
+                  </span>
                 </span>
-              </div>
-            )}
-          </Link>
-        ))}
+              )}
+            </SlideLink>
+          );
+        })}
       </div>
 
       {slides.length > 1 && (
-        <div className="absolute bottom-2.5 left-1/2 -translate-x-1/2 z-10 flex items-center gap-1.5 rounded-full bg-black/35 backdrop-blur px-2.5 py-1.5">
-          {slides.map((_, i) => (
+        <div className="relative flex justify-center bg-bc-surface">
+          {slides.map((s, i) => (
             <button
               key={i}
               type="button"
               onClick={() => setIndex(i)}
-              aria-label={`Tampilkan banner ${i + 1}`}
+              aria-label={`Tampilkan ${s.fallbackTitle}`}
               aria-current={i === index ? "true" : undefined}
-              className={`h-1.5 rounded-full transition-all duration-300 ${
-                i === index ? "w-5 bg-white" : "w-1.5 bg-white/50 hover:bg-white/80"
-              }`}
-            />
+              className="grid h-11 w-11 place-items-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-bc-focus"
+            >
+              <span aria-hidden="true" className={`h-1.5 rounded-full ${i === index ? "w-5 bg-bc-accent-strong" : "w-1.5 bg-bc-text-3"}`} />
+            </button>
           ))}
         </div>
       )}

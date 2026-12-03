@@ -58,7 +58,7 @@ Kamu adalah **Senior Full-Stack Engineer** yang sangat autonomous, teliti, dan b
 ## Last Updated: October 26, 2026 (Migrasi infra: VPS idCloudHost + Supabase self-hosted)
 
 > **BACA INI DULU — status infra per 26 Okt 2026.**
-> Produksi jalan di **VPS idCloudHost `103.242.10.81`**, **bukan Vercel**. Database & auth pakai
+> Produksi jalan di **VPS idCloudHost `103.129.222.182`**, **bukan Vercel**. Database & auth pakai
 > **Supabase self-hosted di VPS yang sama**, **bukan Supabase cloud**. Game server **hidup**.
 > Deploy: push ke `main` → GitHub Actions `CI` → `Deploy Production VPS` → `ops/vps/deploy.sh`
 > → cek `https://www.bahasacerdas.com/api/health` (`status=ok`, `db=up`).
@@ -71,10 +71,10 @@ Transform BahasaCerdas into a social-creative platform for Bahasa Indonesia wher
 
 ## Tech Stack
 - Next.js 16.2.6 with TypeScript, App Router, Tailwind CSS
-- Hosting: **VPS idCloudHost `103.242.10.81`** — Next.js jalan di Docker (`Dockerfile.web`) di belakang **Caddy**, DNS di depannya **Cloudflare**
+- Hosting: **VPS idCloudHost `103.129.222.182`** — Next.js jalan di Docker (`Dockerfile.web`) di belakang **Caddy**, DNS di depannya **Cloudflare**
 - Supabase **self-hosted** (Docker Compose di VPS yang sama) untuk auth + PostgreSQL — `ops/supabase-selfhost/`
 - Game server: **Socket.io HIDUP**, service `game` di `ops/vps/docker-compose.yml` → `game.bahasacerdas.com`
-- Deploy: **GitHub Actions** → SSH `bcadmin@103.242.10.81` → `ops/vps/deploy.sh` (README §CI dan Deployment)
+- Deploy: **GitHub Actions** → SSH `bcadmin@103.129.222.182` → `ops/vps/deploy.sh` (README §CI dan Deployment)
 - Midtrans for payment
 - Prisma ORM with PostgreSQL (self-hosted — `DATABASE_URL`/`DIRECT_URL` ada di `web.env` VPS)
 - Guru color: emerald/green, Murid color: violet/purple
@@ -82,7 +82,7 @@ Transform BahasaCerdas into a social-creative platform for Bahasa Indonesia wher
 ## Critical Context
 
 ### VPS produksi — AKTIF (idCloudHost)
-- IP `103.242.10.81`, user SSH `bcadmin`, repo `/opt/bahasacerdas/apps/bahasa-cerdas` (branch `main`).
+- IP `103.129.222.182`, user SSH `bcadmin`, repo `/opt/bahasacerdas/apps/bahasa-cerdas` (branch `main`).
 - Runtime config (RAHASIA, `chmod 600`): `/opt/bahasacerdas/config/` → `stack.env` + `web.env`, lalu
   diturunkan ke `game.env`, `worker.env`, `cron.env`, `livekit.env` oleh `ops/vps/prepare-runtime-envs.sh`.
   **Semua env produksi ada di sini — bukan di Vercel.**
@@ -128,15 +128,15 @@ Transform BahasaCerdas into a social-creative platform for Bahasa Indonesia wher
 - Rahasia tidak pernah di-commit; kalau butuh nilai, pemilik yang mengisi `web.env` di VPS.
 
 ### DNS (dicek 26 Okt 2026)
-- `bahasacerdas.com` + `www` -> **Cloudflare** (di-proxy: `server: cloudflare`, `cf-ray`) -> origin VPS `103.242.10.81` (Caddy).
-- `game.bahasacerdas.com` -> **A `103.242.10.81`** (langsung ke VPS) — dicek: HTTP 200.
+- `bahasacerdas.com` + `www` -> **Cloudflare** (di-proxy: `server: cloudflare`, `cf-ray`) -> origin VPS `103.129.222.182` (Caddy).
+- `game.bahasacerdas.com` -> **A `103.129.222.182`** (langsung ke VPS) — dicek: HTTP 200.
 - `jumpa.bahasacerdas.com` -> media LiveKit di VPS yang sama; firewall panel idCloudHost harus buka
   `7881/tcp` + `7882/udp` (`ops/vps/jumpa-setup.sh`, `docs/JUMPA_PHASE1.md`).
 - NS bukan lagi `ns1/ns2.vercel-dns.com`; `game.bahasacerdas.site` lama sudah deprecated.
 
 ### Game Server — HIDUP di VPS produksi
 - Service `game` di `ops/vps/docker-compose.yml` (env `game.env`, diturunkan dari `web.env`).
-- `https://game.bahasacerdas.com` -> `103.242.10.81`, dicek 26 Okt 2026: **HTTP 200**.
+- `https://game.bahasacerdas.com` -> `103.129.222.182`, dicek 26 Okt 2026: **HTTP 200**.
 - Sumber: `game-server/` di root project.
 - Kalau game bermasalah: `docker compose ps game` + log container di VPS — **bukan** cari hosting baru.
 - Multiplayer (Kuis Battle, Tebak Kata, Adu Cepat, Katastra) seharusnya jalan; kalau rusak itu bug, bukan infra.
@@ -424,7 +424,7 @@ The Belajar page auto-detects content types in `isi[]` strings:
 
 ## Key File Locations
 - Main project (lokal): ~/Documents/bahasa-cerdas
-- Produksi: /opt/bahasacerdas/apps/bahasa-cerdas @ VPS 103.242.10.81 (idCloudHost)
+- Produksi: /opt/bahasacerdas/apps/bahasa-cerdas @ VPS 103.129.222.182 (idCloudHost)
 - Config produksi: /opt/bahasacerdas/config/{stack,web,game,worker,cron,livekit}.env
 - Game server: `game-server/` di root project, jalan sebagai service `game` (compose) di VPS yang sama
 - Prisma schema: prisma/schema.prisma (main project)

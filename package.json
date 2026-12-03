@@ -182,6 +182,7 @@
     "test:founder-role-separation": "npx tsx scripts/test-founder-role-separation.ts",
     "test:role-umum": "npx tsx scripts/test-role-umum.ts",
     "test:founder-access": "npx tsx scripts/test-founder-access.ts",
+    "test:webinar-registration": "npx tsx scripts/test-webinar-registration.ts",
     "test:umum-premium": "npx tsx scripts/test-umum-premium.ts",
     "audit:investor-truth": "npx tsx scripts/investor-production-truth-audit.ts",
     "audit:public-content-display": "npx tsx scripts/audit-public-content-display.ts",

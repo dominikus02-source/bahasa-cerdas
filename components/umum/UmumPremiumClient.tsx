@@ -1,5 +1,6 @@
 "use client";
 
+import { JUMPA_PREMIUM_INCLUDED, JUMPA_PREMIUM_CAPACITY_TARGET } from "@/lib/jumpa/plan-copy";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -298,6 +299,7 @@ export default function UmumPremiumClient({ view, plans }: { view: UmumTrialView
                 </div>
               ))}
             </div>
+            <p className="bp-small">{JUMPA_PREMIUM_INCLUDED} <small className="block">{JUMPA_PREMIUM_CAPACITY_TARGET}</small></p>
             <p className="bp-small" style={{ margin: "10px 0 0" }}>Fitur bertanda “segera” terbuka otomatis untuk Premium Umum saat diluncurkan.</p>
           </section>
 
