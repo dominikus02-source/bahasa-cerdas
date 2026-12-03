@@ -20,9 +20,16 @@ export default async function HalamanAudio({ params }: { params: Promise<{ kode:
       <h1 className="text-bc-h1 break-words font-semibold">{kamusTumbuhBesar ? "Kamus Tumbuh Besar" : item?.judul ?? (indeks ? KATEGORI_SD[indeks.kategori] : "")}</h1>
       <p className="text-bc-text-2">{kamusTumbuhBesar ? "Bab 1 · Berburu kata di kamus · Buku hlm. 28–29"
           : item ? `Bab ${item.bab} · Aktivitas ${item.aktivitas}` : indeks && labelBagian(indeks.bagian)}</p>
+      {item && (
+        <p className="text-bc-text-2">
+          {item.halaman.umum === item.halaman.kk
+            ? `Buku hlm. ${item.halaman.umum} (kedua edisi)`
+            : `Buku Umum hlm. ${item.halaman.umum} · Buku Khusus (KK) hlm. ${item.halaman.kk}`}
+        </p>
+      )}
       {kamusTumbuhBesar ? <KamusTumbuhBesar /> : src ? <PemutarAudioBuku src={src} /> : (
         <p role="status" className="rounded-lg bg-bc-surface-2 p-4">
-          {item ? "Rekaman belum tersedia. Untuk mengerjakan kegiatan menyimak ini, tunggu audio resmi dari BahasaCerdas."
+          {item ? "Rekaman belum tersedia. Kembali ke halaman buku di atas untuk melihat petunjuk kegiatan."
             : "Kode ini tercatat. Materi digitalnya belum tersedia. Ikuti aktivitas yang tercetak di buku terlebih dahulu."}
         </p>
       )}

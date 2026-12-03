@@ -11,7 +11,7 @@ export function PemutarAudioBuku({ src }: { src: string }) {
       <audio key={percobaan} controls preload="metadata" className="w-full"
         aria-label="Rekaman menyimak" src={src} onError={() => setGagal(true)} />
       {gagal && <>
-        <p role="status">Audio belum bisa diputar. Coba lagi atau minta guru membacakan teks.</p>
+        <p role="status">Audio belum bisa diputar. Periksa koneksi lalu coba lagi.</p>
         <Button type="button" variant="secondary" onClick={() => { setGagal(false); setPercobaan(n => n + 1); }}>
           Coba lagi
         </Button>

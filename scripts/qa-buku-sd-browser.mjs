@@ -45,6 +45,27 @@ try {
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
   console.log("PASS: manual code, correct listening page, unpublished audio and mobile width");
 
+  const simakanK4 = [
+    ["Pohon Kenari Tua", "Buku hlm. 17 (kedua edisi)"],
+    ["Lemari Rapi, Hati Senang", "Buku Umum hlm. 62 · Buku Khusus (KK) hlm. 64"],
+    ["Pagi di Toko Sumber Rezeki", "Buku Umum hlm. 104 · Buku Khusus (KK) hlm. 106"],
+    ["Aturan Gobak Sodor", "Buku Umum hlm. 154 · Buku Khusus (KK) hlm. 156"],
+    ["Legenda Pulau Tikar", "Buku Umum hlm. 196 · Buku Khusus (KK) hlm. 200"],
+    ["Surat dari Ternate", "Buku Umum hlm. 240 · Buku Khusus (KK) hlm. 244"],
+  ];
+  for (const [i, [judul, halaman]] of simakanK4.entries()) {
+    const bab = i + 1;
+    const response = await open(`/b/BC-K4-B${bab}-03`);
+    assert.equal(response?.status(), 200);
+    await page.getByRole("heading", { name: judul, exact: true }).waitFor();
+    await page.getByText(`Bab ${bab} · Aktivitas ${bab}.2`, { exact: true }).waitFor();
+    await page.getByText(halaman, { exact: true }).waitFor();
+    await page.getByRole("status").filter({ hasText: /Rekaman belum tersedia/ }).waitFor();
+    assert.equal(await page.locator("audio").count(), 0);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
+  }
+  console.log("PASS: six printed Grade IV listening routes, both-edition folios, and honest audio status");
+
   for (const code of ["BC-K1-B0-01", "BC-K1-B1-09", "BC-K3-B4-06", "BC-K5-B1-01", "BC-K6-S1-01"]) {
     // Paths taken from QR graphics already printed in the SD source PDFs.
     const response = await open("/b/" + code);
