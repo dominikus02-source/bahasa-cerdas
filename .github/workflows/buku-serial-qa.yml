@@ -1,0 +1,56 @@
+name: Buku serial QA
+on:
+  push:
+    paths:
+      - 'lib/buku/serial-*'
+      - 'lib/buku/pilot-*'
+      - 'app/penerbitan/**'
+      - 'app/buku-saya/**'
+      - 'app/api/penerbitan/**'
+      - 'app/api/buku-saya/**'
+      - 'prisma/migrations/20261204004500_book_serial_pilot/**'
+      - 'app/**/buku-interaktif/**'
+      - 'scripts/test-buku-serial-*.ts'
+      - 'prisma/migrations/20261203214500_book_serial_generator/**'
+      - '.github/workflows/buku-serial-qa.yml'
+permissions:
+  contents: read
+jobs:
+  generator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: bc_ci
+          POSTGRES_PASSWORD: bc_ci
+          POSTGRES_DB: bc_serial_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U bc_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      DATABASE_URL: postgresql://bc_ci:bc_ci@127.0.0.1:5432/bc_serial_ci
+      DIRECT_URL: postgresql://bc_ci:bc_ci@127.0.0.1:5432/bc_serial_ci
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate
+      - name: Nomor, manfaat, integritas paket
+        run: npx tsx scripts/test-buku-serial-core.ts
+      - name: Migrasi terisolasi
+        run: |
+          npx prisma db execute --file prisma/migrations/20261203214500_book_serial_generator/migration.sql --schema prisma/schema.prisma
+          npx prisma db execute --file prisma/migrations/20261204004500_book_serial_pilot/migration.sql --schema prisma/schema.prisma
+      - name: Basis data, klik serentak, dan unduh
+        run: npx tsx scripts/test-buku-serial-store.ts
+      - name: Rilis dummy dan klaim serentak
+        run: npx tsx scripts/test-buku-serial-pilot.ts
