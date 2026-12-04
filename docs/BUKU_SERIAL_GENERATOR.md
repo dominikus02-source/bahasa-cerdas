@@ -9,3 +9,5 @@ Tahap admin, terpisah dari indeks QR, penukaran serial, Buku Saya, hak akses PPT
 - Akses awal hanya super founder melalui pengaman yang sudah ada; tambahan validasi origin dan konfirmasi untuk aksi POST. Unduhan tidak dapat dicache dan melalui audit admin. Tidak ada jalur penukaran kode, perubahan Premium aktual, maupun pengiriman percetakan pada tahap ini.
 - Rute /admin/buku-interaktif. Generator nonaktif bila `BC_BUKU_SERIAL_KEY_HEX` belum diatur. Jangan meletakkan kunci di repo/log; simpan privat dan siapkan pemulihan/rotasi sebelum produksi. Pastikan skema PostgreSQL privat dan di luar daftar schema yang diterbitkan melalui API. Verifikasi akses pemilik DB dan buktikan peran biasa ditolak di lingkungan uji. Jangan jalankan migrasi produksi sebagai bagian dari demo.
 - Sebelum kode dicetak: hubungkan katalog master untuk mengunci SKU/edisi, uji autentikasi browser, konfirmasi cara ekspor aman dengan PIC, rekonsiliasi label, baru terapkan rilis batch dan penukaran tunggal dengan tes transaksi Premium yang melindungi masa aktif sebelumnya.
+
+Lihat [pilot rilis dan klaim](BUKU_SERIAL_PILOT.md) untuk uji edisi Kelas IV yang terpisah dari produksi.

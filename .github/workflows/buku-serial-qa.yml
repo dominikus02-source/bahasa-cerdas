@@ -3,6 +3,12 @@ on:
   push:
     paths:
       - 'lib/buku/serial-*'
+      - 'lib/buku/pilot-*'
+      - 'app/penerbitan/**'
+      - 'app/buku-saya/**'
+      - 'app/api/penerbitan/**'
+      - 'app/api/buku-saya/**'
+      - 'prisma/migrations/20261204004500_book_serial_pilot/**'
       - 'app/**/buku-interaktif/**'
       - 'scripts/test-buku-serial-*.ts'
       - 'prisma/migrations/20261203214500_book_serial_generator/**'
@@ -41,6 +47,10 @@ jobs:
       - name: Nomor, manfaat, integritas paket
         run: npx tsx scripts/test-buku-serial-core.ts
       - name: Migrasi terisolasi
-        run: npx prisma db execute --file prisma/migrations/20261203214500_book_serial_generator/migration.sql --schema prisma/schema.prisma
+        run: |
+          npx prisma db execute --file prisma/migrations/20261203214500_book_serial_generator/migration.sql --schema prisma/schema.prisma
+          npx prisma db execute --file prisma/migrations/20261204004500_book_serial_pilot/migration.sql --schema prisma/schema.prisma
       - name: Basis data, klik serentak, dan unduh
         run: npx tsx scripts/test-buku-serial-store.ts
+      - name: Rilis dummy dan klaim serentak
+        run: npx tsx scripts/test-buku-serial-pilot.ts
