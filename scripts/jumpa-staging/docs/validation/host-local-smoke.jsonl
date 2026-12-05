@@ -1,0 +1,3 @@
+{"run_id": "local-collector-smoke", "scope": "local", "host_id": "workspace-local", "timestamp_ms": 1796465663813, "iface": "lo", "link_bps": 1000000000, "accounting": "whole-linux-host", "cpu_pct": 1.098901098901095, "ram_pct": 10.94939628336764, "tx_pct": 0.0}
+{"run_id": "local-collector-smoke", "scope": "local", "host_id": "workspace-local", "timestamp_ms": 1796465663915, "iface": "lo", "link_bps": 1000000000, "accounting": "whole-linux-host", "cpu_pct": 0.0, "ram_pct": 10.94939628336764, "tx_pct": 0.0}
+{"run_id": "local-collector-smoke", "scope": "local", "host_id": "workspace-local", "timestamp_ms": 1796465664016, "iface": "lo", "link_bps": 1000000000, "accounting": "whole-linux-host", "cpu_pct": 0.0, "ram_pct": 10.94939628336764, "tx_pct": 0.0}
