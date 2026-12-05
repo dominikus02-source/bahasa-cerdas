@@ -1,0 +1,17 @@
+{
+  "qa_version": "0.3.0",
+  "reference_pr": "https://github.com/dominikus02-source/bahasa-cerdas/pull/306",
+  "reference_commit": "4a306eee03ef2823c0416205e8f0341bd122f350",
+  "reference_run": "https://github.com/dominikus02-source/bahasa-cerdas/actions/runs/46824614721",
+  "implementation_base": "3499ebae3d9ebc20d7b96dbbfb14dbdf2eb06908",
+  "livekit_server": "1.13.10",
+  "livekit_cli": "2.19.1",
+  "livekit_client_from_repository_lock": "2.23.0",
+  "livekit_server_sdk_from_repository_lock": "2.19.1",
+  "archive_sha256": {
+    "livekit_1.13.10_linux_amd64.tar.gz": "c25a3e45fb922e9a93c6443d10c0ed041ba64342097e38632331736630283165",
+    "lk_2.19.1_linux_amd64.tar.gz": "1db152f67f5f757fbe63549609b63be15474f6b6ba1e2fb6978b3f4cd5bfebf6"
+  },
+  "threshold_source": "Kriteria QA yang disepakati pengguna dalam percakapan JUMPA; bukan hasil ukur staging.",
+  "status": "STAGING_NOT_RUN"
+}
