@@ -223,7 +223,13 @@ try {
     // do not carry game state. Treat all other API and off-site requests as failures.
     const localBrowserReport = url.origin === base.origin
       && url.pathname === "/api/csp-report" && req.method() === "POST";
-    if (!localBrowserReport && (url.origin !== base.origin || url.pathname.startsWith("/api/") || url.pathname.startsWith("/arena"))) {
+    // Signed-in root providers also read the member and send a presence heartbeat,
+    // independently of the round. Keep the no-game-API check on everything else.
+    const localMemberShell = url.origin === base.origin
+      && ((url.pathname === "/api/user/me" && req.method() === "GET")
+        || (url.pathname === "/api/presence/heartbeat" && req.method() === "POST"));
+    if (!localBrowserReport && !localMemberShell
+      && (url.origin !== base.origin || url.pathname.startsWith("/api/") || url.pathname.startsWith("/arena"))) {
       gameRequests.push(url.href);
     }
   };
