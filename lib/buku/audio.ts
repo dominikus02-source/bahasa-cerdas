@@ -43,7 +43,6 @@ const audioBuku: Readonly<Record<string, AudioBuku>> = Object.fromEntries(
 );
 
 const polaKode = /^BC-K[1-6]-(?:B[0-6]|S[12])-(?:0[1-9]|[1-9]\d)(?:-(?:U|KK))?$/;
-const polaBerkas = /^[a-z0-9]+(?:-[a-z0-9]+)*\.v[1-9]\d*\.mp3$/;
 
 export function normalisasiKodeBuku(input: unknown) {
   if (typeof input !== "string" || input.length > 48) return null;
@@ -51,16 +50,6 @@ export function normalisasiKodeBuku(input: unknown) {
   return polaKode.test(kode) ? kode : null;
 }
 
-export function jalurPublikAudioBuku(pathname: string, method: string) {
-  if (method !== "GET" && method !== "HEAD") return false;
-  if (pathname === "/b") return true;
-  return pathname.startsWith("/b/") && polaKode.test(pathname.slice(3).toUpperCase());
-}
-
 export function cariAudioBuku(kode: string | null) {
   return kode && Object.hasOwn(audioBuku, kode) ? audioBuku[kode] : null;
-}
-
-export function urlAudioBuku(berkas: string | null) {
-  return berkas && polaBerkas.test(berkas) ? `/audio/buku/${berkas}` : null;
 }

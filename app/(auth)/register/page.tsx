@@ -431,7 +431,7 @@ export default function RegisterPage() {
                 </p>
                 <div className="pt-4">
                   <Link
-                    href={role === "MURID" && !isMobileApp ? "/auth/arena-login" : `/login${isMobileApp ? backToLoginQuery : nextQuery}`}
+                    href={role === "MURID" && !isMobileApp && !next ? "/auth/arena-login" : `/login${isMobileApp ? backToLoginQuery : nextQuery}`}
                     className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-violet-700 px-6 font-bold text-white shadow-lg shadow-violet-600/25 transition-all hover:from-violet-700 hover:to-violet-800 dark:from-violet-500 dark:to-violet-600 dark:hover:from-violet-600 dark:hover:to-violet-700"
                   >
                     Masuk Sekarang <ArrowRight className="h-4 w-4" />

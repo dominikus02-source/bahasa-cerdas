@@ -1,6 +1,7 @@
-/** Real /b routes on the isolated QA Next server. No production requests or accounts. */
+/** Real /b routes on loopback, using a synthetic account in a throwaway database. */
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
+import { createBukuSessionFixture } from "./ci/buku-session-fixture.mjs";
 
 const base = new URL(process.env.QA_BASE || "http://127.0.0.1:3100");
 assert.ok(["localhost", "127.0.0.1"].includes(base.hostname), "QA must run against a loopback server");
@@ -26,7 +27,33 @@ async function open(path) {
   return response;
 }
 
+let fixture;
 try {
+  for (const [path, tujuan] of [
+    ["/b", "/b"], ["/b/BC-K4-B1-08", "/b/BC-K4-B1-08"],
+    ["/b/BC-K4-B1-03", "/b/BC-K4-B1-03"], ["/b/BC-K4-B1-13", "/b/BC-K4-B1-13"],
+    ["/b/BC-K6-S1-01", "/b/BC-K6-S1-01"], ["/b/BC-K1-B1-13", "/b/BC-K1-B1-13"],
+  ]) {
+    const response = await page.goto(new URL(path, base).href, { waitUntil: "domcontentloaded", timeout: 90_000 });
+    assert.ok(response && response.status() < 400);
+    const login = new URL(page.url());
+    assert.equal(login.pathname, "/login");
+    assert.equal(login.searchParams.get("next"), tujuan);
+    assert.equal(await page.getByRole("region", { name: "Ronde gim" }).count(), 0);
+  }
+  await page.getByText(/Masuk atau daftar untuk membuka materi/).waitFor();
+  const register = await page.getByRole("link", { name: "Daftar sekarang", exact: true }).getAttribute("href");
+  assert.equal(new URL(register, base).searchParams.get("next"), "/b/BC-K1-B1-13");
+  console.log("PASS: pengunjung tanpa sesi diarahkan ke login dengan tujuan QR asli");
+
+  const tujuan = new URL(page.url()).searchParams.get("next");
+  assert.equal(tujuan, "/b/BC-K1-B1-13");
+  fixture = await createBukuSessionFixture(base);
+  await context.addCookies([fixture.cookie]);
+  await open(tujuan);
+  await page.getByRole("heading", { name: "Kenali huruf vokal", exact: true }).waitFor();
+  console.log("PASS: akun murid sintetis tanpa Premium membuka tujuan QR tersimpan");
+
   await open("/b");
   await page.getByRole("heading", { name: "Buku Interaktif SD" }).waitFor();
   await page.getByText(/629 kode/).waitFor();
@@ -44,7 +71,7 @@ try {
   const rows = await index.getByRole("listitem").allTextContents();
   assert.ok(rows.length > 0);
   assert.ok(rows.every(row => /BC-K1-/.test(row) && /Video/.test(row)));
-  console.log("PASS: guest index, 629-code total, pagination and class/category filter");
+  console.log("PASS: member index, 629-code total, pagination and class/category filter");
 
   await page.getByLabel("Kode dari buku").fill("bc-k4-b1-03");
   await page.getByRole("button", { name: "Cari kode" }).click();
@@ -290,6 +317,12 @@ try {
   await page.getByRole("button", { name: "Cari kode" }).click();
   await page.locator('[role="alert"]').filter({ hasText: /Periksa penulisan kode/ }).waitFor();
   console.log("PASS: five decoded QR paths, semester route, and invalid-code recovery");
+  await context.clearCookies();
+  await page.goto(new URL("/b/BC-K4-B1-08", base).href, { waitUntil: "domcontentloaded" });
+  assert.equal(new URL(page.url()).pathname, "/login");
+  assert.equal(new URL(page.url()).searchParams.get("next"), "/b/BC-K4-B1-08");
+  console.log("PASS: QR yang sama kembali meminta login setelah sesi dihapus");
 } finally {
   await browser.close();
+  await fixture?.close();
 }

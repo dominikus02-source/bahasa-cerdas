@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { wajibAnggotaBuku } from "@/lib/buku/akses-server";
 import { Button } from "@/components/ui/button";
 import { normalisasiKodeBuku } from "@/lib/buku/audio";
 import { daftarKodeBukuSD, KATEGORI_SD, labelBagian, labelEdisi } from "@/lib/buku/indeks-sd";
@@ -12,6 +13,7 @@ export default async function CariAudio({ searchParams }: {
 }) {
   const { kode: input, kelas, kategori, halaman } = await searchParams;
   const kode = normalisasiKodeBuku(input);
+  await wajibAnggotaBuku(kode);
   if (kode) redirect(`/b/${kode}`);
   const kelasDipilih = typeof kelas === "string" && /^[1-6]$/.test(kelas) ? Number(kelas) : undefined;
   const kategoriDipilih = typeof kategori === "string" && Object.hasOwn(KATEGORI_SD, kategori) ? kategori : "";

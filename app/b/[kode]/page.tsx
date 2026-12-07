@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { cariAudioBuku, normalisasiKodeBuku, urlAudioBuku } from "@/lib/buku/audio";
+import { wajibAnggotaBuku } from "@/lib/buku/akses-server";
+import { cariAudioBuku, normalisasiKodeBuku } from "@/lib/buku/audio";
 import { cariKodeBukuSD, KATEGORI_SD, labelBagian, labelEdisi } from "@/lib/buku/indeks-sd";
-import { PemutarAudioBuku } from "../pemutar";
 import { KamusTumbuhBesar } from "../kamus-tumbuh-besar";
 import { cariMateriSD } from "@/lib/buku/materi-sd";
 import { MateriBukuSD } from "../materi-sd";
@@ -15,6 +15,7 @@ import { RondeGimBukuSD } from "../gim-sd";
 
 export default async function HalamanAudio({ params }: { params: Promise<{ kode: string }> }) {
   const kode = normalisasiKodeBuku((await params).kode);
+  await wajibAnggotaBuku(kode);
   const kamusTumbuhBesar = kode === "BC-K4-B1-07";
   const item = cariAudioBuku(kode);
   const indeks = cariKodeBukuSD(kode);
@@ -24,7 +25,6 @@ export default async function HalamanAudio({ params }: { params: Promise<{ kode:
   const latihanTka = indeks?.kategori === "tka" && indeks.edisi === "UK" ? cariLatihanTkaSD(kode) : undefined;
   const gim = indeks?.kategori === "gim" && indeks.edisi === "UK" ? cariGimBukuSD(kode) : undefined;
   if (!item && !indeks) notFound();
-  const src = item ? urlAudioBuku(item.berkas) : null;
   const kelas = item?.kelas ?? indeks?.kelas;
   const edisi = item?.edisi ?? (indeks ? labelEdisi(indeks.edisi) : "");
   return (
@@ -40,7 +40,7 @@ export default async function HalamanAudio({ params }: { params: Promise<{ kode:
             : `Buku Umum hlm. ${item.halaman.umum} · Buku Khusus (KK) hlm. ${item.halaman.kk}`}
         </p>
       )}
-      {kamusTumbuhBesar ? <KamusTumbuhBesar /> : materi ? <MateriBukuSD materi={materi} /> : panduan ? <PanduanKaryaBukuSD panduan={panduan} /> : latihanTka ? <PratinjauTkaSD latihan={latihanTka} /> : gim ? <RondeGimBukuSD key={kode} gim={gim} /> : src ? <PemutarAudioBuku src={src} /> : (
+      {kamusTumbuhBesar ? <KamusTumbuhBesar /> : materi ? <MateriBukuSD materi={materi} /> : panduan ? <PanduanKaryaBukuSD panduan={panduan} /> : latihanTka ? <PratinjauTkaSD latihan={latihanTka} /> : gim ? <RondeGimBukuSD key={kode} gim={gim} /> : (
         <p role="status" className="rounded-lg bg-bc-surface-2 p-4">
           {item ? "Rekaman belum tersedia. Kembali ke halaman buku di atas untuk melihat petunjuk kegiatan."
             : "Kode ini tercatat. Materi digitalnya belum tersedia. Ikuti aktivitas yang tercetak di buku terlebih dahulu."}

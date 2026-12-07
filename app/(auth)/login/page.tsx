@@ -12,6 +12,7 @@ import { createClient } from "@/lib/supabase/client";
 import { resumeLoginSession } from "@/lib/auth/resume-login-session";
 import { loginWithBrowserPassword } from "@/lib/auth/browser-password-login";
 import { isSafeNext, resolvePostAuthDestinationForUser } from "@/lib/auth/redirect";
+import { jalurBukuInteraktif } from "@/lib/buku/akses";
 import { BRAND_ICON, BRAND_ICON_DARK, BRAND_TAGLINE } from "@/lib/brand";
 import BatikAccent from "@/components/decorations/BatikAccent";
 import { SwRegister } from "@/components/SwRegister";
@@ -287,7 +288,9 @@ export default function LoginPage() {
               </div>
               <h2 className="text-2xl font-extrabold text-slate-900 dark:text-white">Selamat datang kembali!</h2>
               <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400">
-                Masuk ke BahasaCerdas untuk melanjutkan perjalanan belajar dan mengajar Anda.
+                {jalurBukuInteraktif(next)
+                  ? "Masuk atau daftar untuk membuka materi dan gim dari QR buku. Setelah masuk, kamu akan kembali ke aktivitasnya."
+                  : "Masuk ke BahasaCerdas untuk melanjutkan perjalanan belajar dan mengajar Anda."}
               </p>
             </div>
 
