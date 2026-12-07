@@ -1,0 +1,295 @@
+/** Real /b routes on the isolated QA Next server. No production requests or accounts. */
+import assert from "node:assert/strict";
+import { chromium } from "playwright";
+
+const base = new URL(process.env.QA_BASE || "http://127.0.0.1:3100");
+assert.ok(["localhost", "127.0.0.1"].includes(base.hostname), "QA must run against a loopback server");
+const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined });
+const context = await browser.newContext({ serviceWorkers: "block", hasTouch: true, viewport: { width: 360, height: 800 } });
+await context.route("**/*", route => new URL(route.request().url()).origin === base.origin ? route.continue() : route.abort());
+await context.addInitScript(() => {
+  window.bcGameScriptPolicy = [];
+  document.addEventListener("securitypolicyviolation", event => {
+    if (event.effectiveDirective.startsWith("script-src")) {
+      window.bcGameScriptPolicy.push({
+        directive: event.effectiveDirective, disposition: event.disposition, blocked: event.blockedURI,
+      });
+    }
+  });
+});
+const page = await context.newPage();
+page.setDefaultTimeout(25_000);
+
+async function open(path) {
+  const response = await page.goto(new URL(path, base).href, { waitUntil: "domcontentloaded", timeout: 90_000 });
+  assert.equal(new URL(page.url()).pathname, new URL(path, base).pathname);
+  return response;
+}
+
+try {
+  await open("/b");
+  await page.getByRole("heading", { name: "Buku Interaktif SD" }).waitFor();
+  await page.getByText(/629 kode/).waitFor();
+  const index = page.getByRole("region", { name: "Indeks kelas I–VI" });
+  assert.equal(await index.getByRole("listitem").count(), 24);
+  const before = await index.getByRole("listitem").first().innerText();
+  await index.getByRole("link", { name: "Berikutnya" }).click();
+  await page.getByText(/Halaman 2 dari/).waitFor();
+  assert.notEqual(await index.getByRole("listitem").first().innerText(), before);
+
+  await page.getByLabel("Kelas", { exact: true }).selectOption("1");
+  await page.getByLabel("Jenis aktivitas").selectOption("video");
+  await page.getByRole("button", { name: "Saring daftar" }).click();
+  await page.waitForURL(url => url.searchParams.get("kelas") === "1" && url.searchParams.get("kategori") === "video");
+  const rows = await index.getByRole("listitem").allTextContents();
+  assert.ok(rows.length > 0);
+  assert.ok(rows.every(row => /BC-K1-/.test(row) && /Video/.test(row)));
+  console.log("PASS: guest index, 629-code total, pagination and class/category filter");
+
+  await page.getByLabel("Kode dari buku").fill("bc-k4-b1-03");
+  await page.getByRole("button", { name: "Cari kode" }).click();
+  await page.waitForURL(url => url.pathname === "/b/BC-K4-B1-03");
+  await page.getByRole("heading", { name: "Pohon Kenari Tua" }).waitFor();
+  await page.locator('[role="status"]').filter({ hasText: /Rekaman belum tersedia/ }).waitFor();
+  assert.equal(await page.locator("audio").count(), 0);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
+  console.log("PASS: manual code, correct listening page, unpublished audio and mobile width");
+
+  const simakanK4 = [
+    ["Pohon Kenari Tua", "Buku hlm. 17 (kedua edisi)"],
+    ["Lemari Rapi, Hati Senang", "Buku Umum hlm. 62 · Buku Khusus (KK) hlm. 64"],
+    ["Pagi di Toko Sumber Rezeki", "Buku Umum hlm. 104 · Buku Khusus (KK) hlm. 106"],
+    ["Aturan Gobak Sodor", "Buku Umum hlm. 154 · Buku Khusus (KK) hlm. 156"],
+    ["Legenda Pulau Tikar", "Buku Umum hlm. 196 · Buku Khusus (KK) hlm. 200"],
+    ["Surat dari Ternate", "Buku Umum hlm. 240 · Buku Khusus (KK) hlm. 244"],
+  ];
+  for (const [i, [judul, halaman]] of simakanK4.entries()) {
+    const bab = i + 1;
+    const response = await open(`/b/BC-K4-B${bab}-03`);
+    assert.equal(response?.status(), 200);
+    await page.getByRole("heading", { name: judul, exact: true }).waitFor();
+    await page.getByText(`Bab ${bab} · Aktivitas ${bab}.2`, { exact: true }).waitFor();
+    await page.getByText(halaman, { exact: true }).waitFor();
+    await page.getByRole("status").filter({ hasText: /Rekaman belum tersedia/ }).waitFor();
+    assert.equal(await page.locator("audio").count(), 0);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
+  }
+  console.log("PASS: six printed Grade IV listening routes, both-edition folios, and honest audio status");
+
+  for (const code of ["BC-K1-B0-01", "BC-K1-B1-09", "BC-K3-B4-06", "BC-K5-B1-01", "BC-K6-S1-01"]) {
+    // Paths taken from QR graphics already printed in the SD source PDFs.
+    const response = await open("/b/" + code);
+    assert.equal(response?.status(), 200);
+    await page.locator("code").filter({ hasText: code }).waitFor();
+    if (code === "BC-K6-S1-01") {
+      await page.getByRole("heading", { name: "Simulasi TKA" }).waitFor();
+      await page.getByText("Semester 1", { exact: true }).waitFor();
+    } else {
+      await page.locator('[role="status"]').filter({ hasText: /Materi digitalnya belum tersedia/ }).waitFor();
+    }
+  }
+  const kamus = await open("/b/BC-K4-B1-07");
+  assert.equal(kamus?.status(), 200);
+  await page.getByRole("heading", { name: "Kamus Tumbuh Besar" }).waitFor();
+  const term = page.locator("details").filter({ has: page.locator("summary").filter({ hasText: /^menepati$/ }) });
+  const meaning = term.getByText(/melaksanakan yang sudah dijanjikan/);
+  assert.equal(await meaning.isVisible(), false);
+  await term.locator("summary").click();
+  await meaning.waitFor({ state: "visible" });
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
+  console.log("PASS: correct book glossary, interactive term and mobile width");
+
+  for (const [code, title, detail] of [
+    ["BC-K1-B1-13", "Kenali huruf vokal", "Lihat pembahasan"],
+    ["BC-K2-B1-07", "Kamus kata perasaan", "senang"],
+    ["BC-K3-B1-08", "Kamus persahabatan", "menepati"],
+    ["BC-K4-B1-06", "Bandingkan dua catatan harian", "Lihat pembahasan"],
+    ["BC-K5-B1-07", "Kamus autobiografi dan jati diri", "autobiografi"],
+    ["BC-K6-B1-09", "Sunting kalimat agar efektif", "Lihat pembahasan"],
+    ["BC-K1-B2-11", "Membaca suku kata di rumah", "Lihat pembahasan"],
+    ["BC-K2-B2-14", "Pilih ungkapan yang tepat", "Lihat pembahasan"],
+    ["BC-K3-B2-08", "Kamus musyawarah", "usul"],
+    ["BC-K4-B2-06", "Kenali alat, bahan, dan takaran", "Lihat pembahasan"],
+    ["BC-K5-B2-06", "Mengenali sinopsis yang menarik", "Lihat pembahasan"],
+    ["BC-K6-B2-06", "Bedakan tindakan, watak, dan amanat", "Lihat pembahasan"],
+  ]) {
+    assert.equal((await open("/b/" + code))?.status(), 200);
+    await page.getByRole("heading", { name: title, exact: true }).waitFor();
+    const summary = page.locator("summary").filter({ hasText: new RegExp("^" + detail + "$") }).first();
+    await summary.click();
+    await page.locator("details[open]").waitFor();
+    assert.equal(await page.locator('input, textarea, audio, video').count(), 0);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
+  }
+  console.log("PASS: 12 QR SD membuka materi, pembahasan/kamus dan lebar layar ponsel");
+
+  for (const [code, judul] of [
+    ["BC-K4-B1-11", "Rekam presentasi diri"],
+    ["BC-K4-B1-12", "Deskripsi Diriku"],
+    ["BC-K4-B1-13", "Kapsul Waktu"],
+    ["BC-K4-B1-14", "Jurnal Membaca"],
+  ]) {
+    assert.equal((await open("/b/" + code))?.status(), 200);
+    await page.getByRole("heading", { name: judul, exact: true }).waitFor();
+    const section = page.getByRole("region", { name: "Langkah kegiatan" });
+    assert.equal(await section.getByRole("listitem").count(), 3);
+    assert.equal(await page.locator('form, input, textarea, audio, video, a[href^="/murid/karya"]').count(), 0);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
+    assert.equal(await section.getByRole("heading", { name: "Apresiasi karya teman" }).count(), code === "BC-K4-B1-12" ? 1 : 0);
+  }
+  console.log("PASS: 4 QR karya/refleksi, tanpa isian atau tautan unggahan publik");
+
+  const attemptRequests = [];
+  const observeAttempt = request => {
+    if (/^\/(api\/kompetensi|kompetisi)(\/|$)/.test(new URL(request.url()).pathname)) {
+      attemptRequests.push(request.url());
+    }
+  };
+  page.on("request", observeAttempt);
+  for (const [code, judul] of [
+    ["BC-K6-B1-15", "Menemukan bukti dalam teks informasi"],
+    ["BC-K6-B2-15", "Menyimpulkan watak dari tindakan"],
+    ["BC-K6-B3-15", "Menangkap ajakan dalam pidato"],
+    ["BC-K6-B4-15", "Membedakan kutipan dalam wawancara"],
+    ["BC-K6-B5-15", "Menimbang alasan dalam teks pendapat"],
+    ["BC-K6-B6-15", "Membaca data dalam laporan"],
+    ["BC-K6-S1-01", "Membedakan bukti dan dugaan"],
+    ["BC-K6-S2-01", "Membandingkan laporan dan usulan"],
+  ]) {
+    assert.equal((await open("/b/" + code))?.status(), 200);
+    await page.getByRole("heading", { name: "Simulasi TKA", exact: true }).waitFor();
+    const latihan = page.getByRole("region", { name: judul });
+    await latihan.getByRole("status").filter({ hasText: /Simulasi daring untuk kode ini belum tersedia/ }).waitFor();
+    await latihan.getByText("Lihat contoh jawaban", { exact: true }).click();
+    await latihan.locator("details[open]").waitFor();
+    assert.equal(await latihan.locator('a, form, input, textarea').count(), 0);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
+  }
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.getByRole("heading", { name: "Membandingkan laporan dan usulan" }).waitFor();
+  assert.deepEqual(attemptRequests, []);
+  page.off("request", observeAttempt);
+  console.log("PASS: 8 QR TKA menampilkan latihan baca tanpa membuka sesi");
+
+  const gameRequests = [];
+  const gameErrors = [];
+  const nextScript = /\/_next\/static\/[^?]+\.js(?:\?|$)/;
+  const isLocalScript = request => request.resourceType() === "script"
+    && new URL(request.url()).origin === base.origin;
+  const watchPageError = error => gameErrors.push(error.message);
+  const watchScriptFail = request => {
+    if (isLocalScript(request)) gameErrors.push(`Script failed: ${new URL(request.url()).pathname} (${request.failure()?.errorText})`);
+  };
+  const watchScriptResponse = response => {
+    if (response.status() >= 400 && isLocalScript(response.request())) gameErrors.push(`Script HTTP ${response.status()}: ${new URL(response.url()).pathname}`);
+  };
+  const watchGim = req => {
+    const url = new URL(req.url());
+    // Chromium reports page-wide policy diagnostics to the local site. These reports
+    // do not carry game state. Treat all other API and off-site requests as failures.
+    const localBrowserReport = url.origin === base.origin
+      && url.pathname === "/api/csp-report" && req.method() === "POST";
+    if (!localBrowserReport && (url.origin !== base.origin || url.pathname.startsWith("/api/") || url.pathname.startsWith("/arena"))) {
+      gameRequests.push(url.href);
+    }
+  };
+  for (const [code, title, answers] of [
+    ["BC-K4-B1-08", "Tebak Kata: Tumbuh Besar", ["lantang", "lantang", "menepati", "pengingat", "ciri"]],
+    ["BC-K4-B1-09", "Benar–Salah: Bahasa Tumbuh Besar", ["Salah", "Salah", "Benar", "Salah", "Benar"]],
+  ]) {
+    // Each simulated scan opens a new tab. This keeps prior navigation cancellations
+    // from being attributed to the next game's scripts.
+    const gamePage = await context.newPage();
+    gamePage.on("pageerror", watchPageError);
+    gamePage.on("requestfailed", watchScriptFail);
+    gamePage.on("response", watchScriptResponse);
+    gamePage.on("request", watchGim);
+    try {
+      const game = gamePage.getByRole("region", { name: "Ronde gim" });
+      const start = game.getByRole("button", { name: "Mulai bermain" });
+      const path = "/b/" + code;
+      if (code === "BC-K4-B1-08") {
+        let releaseScripts;
+        let observeScript;
+        const gate = new Promise(resolve => { releaseScripts = resolve; });
+        const held = new Promise(resolve => { observeScript = resolve; });
+        const holdScript = async route => {
+          observeScript();
+          await gate;
+          await route.fallback();
+        };
+        await gamePage.route(nextScript, holdScript);
+        let timer;
+        try {
+          const response = await gamePage.goto(new URL(path, base).href, { waitUntil: "commit", timeout: 90_000 });
+          assert.equal(response?.status(), 200);
+          assert.equal(new URL(gamePage.url()).pathname, path);
+          await gamePage.getByRole("heading", { name: title, exact: true }).waitFor();
+          await Promise.race([held, new Promise((_, reject) => {
+            timer = setTimeout(() => reject(new Error("Tidak ada skrip Next yang tertahan")), 15_000);
+          })]);
+          assert.equal(await start.isDisabled(), true);
+          await game.getByText("Menyiapkan gim…", { exact: true }).waitFor();
+        } finally {
+          clearTimeout(timer);
+          // Keep the handler installed until the page closes. Removing it here can race
+          // the held requests as they resume. Once released, it just delegates to the context.
+          releaseScripts();
+        }
+      } else {
+        const response = await gamePage.goto(new URL(path, base).href, { waitUntil: "domcontentloaded", timeout: 90_000 });
+        assert.equal(response?.status(), 200);
+        assert.equal(new URL(gamePage.url()).pathname, path);
+        await gamePage.getByRole("heading", { name: title, exact: true }).waitFor();
+      }
+      const ready = start.and(gamePage.locator("button:enabled"));
+      try {
+        await ready.waitFor();
+        if (code === "BC-K4-B1-08") await ready.press("Enter");
+        else await ready.tap();
+        await game.getByText("Soal 1 dari 5", { exact: true }).waitFor();
+      } catch (cause) {
+        const csp = await gamePage.evaluate(() => window.bcGameScriptPolicy ?? []);
+        throw new Error(`Gim ${code} gagal dimulai; galat browser: ${JSON.stringify(gameErrors)}; kebijakan skrip: ${JSON.stringify(csp)}`, { cause });
+      }
+      assert.equal(await game.getByText("Soal 1 dari 5", { exact: true }).count(), 1);
+      assert.equal(await game.getByText("Menyiapkan gim…", { exact: true }).count(), 0);
+      for (const [i, answer] of answers.entries()) {
+        await game.getByText(`Soal ${i + 1} dari 5`, { exact: true }).waitFor();
+        const choice = game.getByRole("button", { name: answer, exact: true });
+        if (i === 0) await choice.press("Space");
+        else if (i === 1) await choice.tap();
+        else await choice.click();
+        await game.getByRole("status").getByText(i === 0 ? "Belum tepat." : "Tepat.", { exact: true }).waitFor();
+        assert.equal(await choice.getAttribute("aria-disabled"), "true");
+        await game.getByRole("button", { name: i === 4 ? "Lihat hasil" : "Soal berikutnya" }).click();
+      }
+      await game.getByText("4 dari 5 jawaban tepat.", { exact: true }).waitFor();
+      await game.getByRole("button", { name: "Main lagi" }).click();
+      await game.getByText("Soal 1 dari 5", { exact: true }).waitFor();
+      assert.equal(await game.getByRole("status").innerText(), "");
+      assert.ok(await gamePage.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
+      console.log(`PASS: ${code} mulai, 5 soal, umpan balik, hasil, dan main lagi`);
+    } finally {
+      gamePage.off("request", watchGim);
+      gamePage.off("pageerror", watchPageError);
+      gamePage.off("requestfailed", watchScriptFail);
+      gamePage.off("response", watchScriptResponse);
+      await gamePage.close();
+    }
+  }
+  assert.deepEqual(gameErrors, []);
+  assert.deepEqual(gameRequests, []);
+  console.log("PASS: 2 QR gim siap setelah skrip dimuat; mulai lewat Enter/sentuh, umpan balik dan ulang ronde");
+
+  await open("/b/BC-K6-B6-99");
+  await page.getByRole("heading", { name: "Kode belum ditemukan" }).waitFor();
+  await page.getByRole("link", { name: "Masukkan kode lagi" }).click();
+  await page.getByRole("heading", { name: "Buku Interaktif SD" }).waitFor();
+  await page.getByLabel("Kode dari buku").fill("kode salah");
+  await page.getByRole("button", { name: "Cari kode" }).click();
+  await page.locator('[role="alert"]').filter({ hasText: /Periksa penulisan kode/ }).waitFor();
+  console.log("PASS: five decoded QR paths, semester route, and invalid-code recovery");
+} finally {
+  await browser.close();
+}
