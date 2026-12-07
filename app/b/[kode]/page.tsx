@@ -8,6 +8,8 @@ import { cariMateriSD } from "@/lib/buku/materi-sd";
 import { MateriBukuSD } from "../materi-sd";
 import { cariPanduanKaryaSD } from "@/lib/buku/karya-sd";
 import { PanduanKaryaBukuSD } from "../karya-sd";
+import { cariLatihanTkaSD } from "@/lib/buku/tka-sd";
+import { PratinjauTkaSD } from "../tka-sd";
 
 export default async function HalamanAudio({ params }: { params: Promise<{ kode: string }> }) {
   const kode = normalisasiKodeBuku((await params).kode);
@@ -17,6 +19,7 @@ export default async function HalamanAudio({ params }: { params: Promise<{ kode:
   const kandidat = cariMateriSD(kode);
   const materi = kandidat && indeks?.edisi === kandidat.edisi && indeks.kategori === kandidat.jenis ? kandidat : undefined;
   const panduan = indeks?.kategori === "karya" && indeks.edisi === "UK" ? cariPanduanKaryaSD(kode) : undefined;
+  const latihanTka = indeks?.kategori === "tka" && indeks.edisi === "UK" ? cariLatihanTkaSD(kode) : undefined;
   if (!item && !indeks) notFound();
   const src = item ? urlAudioBuku(item.berkas) : null;
   const kelas = item?.kelas ?? indeks?.kelas;
@@ -34,7 +37,7 @@ export default async function HalamanAudio({ params }: { params: Promise<{ kode:
             : `Buku Umum hlm. ${item.halaman.umum} · Buku Khusus (KK) hlm. ${item.halaman.kk}`}
         </p>
       )}
-      {kamusTumbuhBesar ? <KamusTumbuhBesar /> : materi ? <MateriBukuSD materi={materi} /> : panduan ? <PanduanKaryaBukuSD panduan={panduan} /> : src ? <PemutarAudioBuku src={src} /> : (
+      {kamusTumbuhBesar ? <KamusTumbuhBesar /> : materi ? <MateriBukuSD materi={materi} /> : panduan ? <PanduanKaryaBukuSD panduan={panduan} /> : latihanTka ? <PratinjauTkaSD latihan={latihanTka} /> : src ? <PemutarAudioBuku src={src} /> : (
         <p role="status" className="rounded-lg bg-bc-surface-2 p-4">
           {item ? "Rekaman belum tersedia. Kembali ke halaman buku di atas untuk melihat petunjuk kegiatan."
             : "Kode ini tercatat. Materi digitalnya belum tersedia. Ikuti aktivitas yang tercetak di buku terlebih dahulu."}

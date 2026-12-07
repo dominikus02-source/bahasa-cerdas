@@ -3,6 +3,7 @@ import { daftarKodeBukuSD, cariKodeBukuSD } from "../lib/buku/indeks-sd";
 import { normalisasiKodeBuku, jalurPublikAudioBuku } from "../lib/buku/audio";
 import { MATERI_SD, cariMateriSD } from "../lib/buku/materi-sd";
 import { PANDUAN_KARYA_SD, cariPanduanKaryaSD } from "../lib/buku/karya-sd";
+import { LATIHAN_TKA_SD, cariLatihanTkaSD } from "../lib/buku/tka-sd";
 const all = daftarKodeBukuSD();
 assert.equal(all.length, 629);
 assert.equal(new Set(all.map(e => e.kode)).size, 629);
@@ -51,3 +52,14 @@ for (const [kode, panduan] of Object.entries(PANDUAN_KARYA_SD)) {
 assert.equal(cariPanduanKaryaSD("constructor"), undefined);
 assert.equal(cariPanduanKaryaSD("BC-K4-B1-15"), undefined);
 console.log("PASS: 4 panduan karya Bab 1 sesuai kategori dan edisi sumber.");
+
+assert.deepEqual(new Set(Object.keys(LATIHAN_TKA_SD)), new Set(all.filter(e => e.kategori === "tka").map(e => e.kode)));
+for (const [kode, latihan] of Object.entries(LATIHAN_TKA_SD)) {
+  const entry = cariKodeBukuSD(kode);
+  assert.equal(entry?.kelas, 6);
+  assert.equal(entry?.edisi, "UK");
+  assert.ok(latihan.bacaan.length > 60 && latihan.contoh.length > 30);
+}
+assert.equal(cariLatihanTkaSD("constructor"), undefined);
+assert.equal(cariLatihanTkaSD("BC-K6-S1-02"), undefined);
+console.log("PASS: 8 latihan pendamping TKA cocok dengan indeks kelas VI.");

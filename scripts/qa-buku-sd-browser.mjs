@@ -71,10 +71,11 @@ try {
     const response = await open("/b/" + code);
     assert.equal(response?.status(), 200);
     await page.locator("code").filter({ hasText: code }).waitFor();
-    await page.locator('[role="status"]').filter({ hasText: /Materi digitalnya belum tersedia/ }).waitFor();
     if (code === "BC-K6-S1-01") {
       await page.getByRole("heading", { name: "Simulasi TKA" }).waitFor();
       await page.getByText("Semester 1", { exact: true }).waitFor();
+    } else {
+      await page.locator('[role="status"]').filter({ hasText: /Materi digitalnya belum tersedia/ }).waitFor();
     }
   }
   const kamus = await open("/b/BC-K4-B1-07");
@@ -127,6 +128,38 @@ try {
     assert.equal(await section.getByRole("heading", { name: "Apresiasi karya teman" }).count(), code === "BC-K4-B1-12" ? 1 : 0);
   }
   console.log("PASS: 4 QR karya/refleksi, tanpa isian atau tautan unggahan publik");
+
+  const attemptRequests = [];
+  const observeAttempt = request => {
+    if (/^\/(api\/kompetensi|kompetisi)(\/|$)/.test(new URL(request.url()).pathname)) {
+      attemptRequests.push(request.url());
+    }
+  };
+  page.on("request", observeAttempt);
+  for (const [code, judul] of [
+    ["BC-K6-B1-15", "Menemukan bukti dalam teks informasi"],
+    ["BC-K6-B2-15", "Menyimpulkan watak dari tindakan"],
+    ["BC-K6-B3-15", "Menangkap ajakan dalam pidato"],
+    ["BC-K6-B4-15", "Membedakan kutipan dalam wawancara"],
+    ["BC-K6-B5-15", "Menimbang alasan dalam teks pendapat"],
+    ["BC-K6-B6-15", "Membaca data dalam laporan"],
+    ["BC-K6-S1-01", "Membedakan bukti dan dugaan"],
+    ["BC-K6-S2-01", "Membandingkan laporan dan usulan"],
+  ]) {
+    assert.equal((await open("/b/" + code))?.status(), 200);
+    await page.getByRole("heading", { name: "Simulasi TKA", exact: true }).waitFor();
+    const latihan = page.getByRole("region", { name: judul });
+    await latihan.getByRole("status").filter({ hasText: /Simulasi daring untuk kode ini belum tersedia/ }).waitFor();
+    await latihan.getByText("Lihat contoh jawaban", { exact: true }).click();
+    await latihan.locator("details[open]").waitFor();
+    assert.equal(await latihan.locator('a, form, input, textarea').count(), 0);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
+  }
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.getByRole("heading", { name: "Membandingkan laporan dan usulan" }).waitFor();
+  assert.deepEqual(attemptRequests, []);
+  page.off("request", observeAttempt);
+  console.log("PASS: 8 QR TKA menampilkan latihan baca tanpa membuka sesi");
 
   await open("/b/BC-K6-B6-99");
   await page.getByRole("heading", { name: "Kode belum ditemukan" }).waitFor();
