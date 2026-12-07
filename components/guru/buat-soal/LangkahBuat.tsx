@@ -301,7 +301,10 @@ function FormKetik({
               variant="bc"
               value={item}
               aria-label={`Jawaban ${index + 1}`}
-              onChange={(event) => setOptions(options.map((nilai, posisi) => (posisi === index ? event.target.value : nilai)))}
+              onChange={(event) => {
+                const nilai = event.target.value;
+                setOptions((sekarang) => sekarang.map((item, posisi) => (posisi === index ? nilai : item)));
+              }}
             />
           ))}
           <button type="button" className="self-start text-sm font-semibold text-bc-accent-strong" onClick={() => setOptions([...options, ""])}>Tambah jawaban</button>
@@ -317,15 +320,15 @@ function FormKetik({
               nomor={index + 1}
               kiri={item}
               kanan={kanan[index] ?? ""}
-              onKiri={(nilai) => setOptions(options.map((sekarang, posisi) => (posisi === index ? nilai : sekarang)))}
-              onKanan={(nilai) => setKanan(kanan.map((sekarang, posisi) => (posisi === index ? nilai : sekarang)))}
+              onKiri={(nilai) => setOptions((sekarang) => sekarang.map((item, posisi) => (posisi === index ? nilai : item)))}
+              onKanan={(nilai) => setKanan((sekarang) => sekarang.map((item, posisi) => (posisi === index ? nilai : item)))}
               onHapus={() => {
-                setOptions(options.filter((_, posisi) => posisi !== index));
-                setKanan(kanan.filter((_, posisi) => posisi !== index));
+                setOptions((sekarang) => sekarang.filter((_, posisi) => posisi !== index));
+                setKanan((sekarang) => sekarang.filter((_, posisi) => posisi !== index));
               }}
             />
           ))}
-          <button type="button" className="self-start text-sm font-semibold text-bc-accent-strong" onClick={() => { setOptions([...options, ""]); setKanan([...kanan, ""]); }}>Tambah pasangan</button>
+          <button type="button" className="self-start text-sm font-semibold text-bc-accent-strong" onClick={() => { setOptions((sekarang) => [...sekarang, ""]); setKanan((sekarang) => [...sekarang, ""]); }}>Tambah pasangan</button>
         </fieldset>
       ) : null}
       {jenis === "PILIHAN_GANDA" || jenis === "BENAR_SALAH" ? (
@@ -350,7 +353,10 @@ function FormKetik({
                   variant="bc"
                   value={options[index] ?? ""}
                   aria-label={`Pilihan ${index + 1}`}
-                  onChange={(event) => setOptions(options.map((item, posisi) => (posisi === index ? event.target.value : item)))}
+                  onChange={(event) => {
+                    const nilai = event.target.value;
+                    setOptions((sekarang) => sekarang.map((item, posisi) => (posisi === index ? nilai : item)));
+                  }}
                 />
               )}
             </div>

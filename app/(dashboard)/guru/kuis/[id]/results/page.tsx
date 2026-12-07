@@ -183,7 +183,7 @@ export default function QuizResultsPage() {
                   <th className="text-left py-3 px-4 font-medium text-slate-500">Benar</th>
                   <th className="text-left py-3 px-4 font-medium text-slate-500">Salah</th>
                   <th className="text-left py-3 px-4 font-medium text-slate-500">Waktu</th>
-                  <th className="text-left py-3 px-4 font-medium text-slate-500">Status</th>
+                  <th className="text-left py-3 px-4 font-medium text-slate-500">Keadaan</th>
                 </tr>
               </thead>
               <tbody>

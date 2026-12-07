@@ -1,6 +1,6 @@
 import { hasStudentConsentAccess, STUDENT_CONSENT_REQUIRED } from "@/lib/auth/student-consent-access";
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { sessionAuthId } from "@/lib/supabase/server";
 import { db } from "@/lib/db";
 import { sanitizeSoalForStudent } from "@/lib/security";
 import { jenisSoal, nilaiJawaban, sajianMurid } from "@/lib/soal/jenis";
@@ -25,13 +25,12 @@ export async function GET(
 ) {
   try {
     const { id } = await params;
-    const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const authId = await sessionAuthId();
+    if (!authId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-    const dbUser = await db.user.findUnique({ where: { supabaseId: user.id } });
+    const dbUser = await db.user.findUnique({ where: { supabaseId: authId } });
     if (!dbUser) return NextResponse.json({ error: "User not found" }, { status: 404 });
-    if (!(await hasStudentConsentAccess(dbUser.role, user.id))) {
+    if (!(await hasStudentConsentAccess(dbUser.role, authId))) {
       return NextResponse.json(STUDENT_CONSENT_REQUIRED, { status: 403 });
     }
 
@@ -168,13 +167,12 @@ export async function POST(
 ) {
   try {
     const { id } = await params;
-    const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const authId = await sessionAuthId();
+    if (!authId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-    const dbUser = await db.user.findUnique({ where: { supabaseId: user.id } });
+    const dbUser = await db.user.findUnique({ where: { supabaseId: authId } });
     if (!dbUser) return NextResponse.json({ error: "User not found" }, { status: 404 });
-    if (!(await hasStudentConsentAccess(dbUser.role, user.id))) {
+    if (!(await hasStudentConsentAccess(dbUser.role, authId))) {
       return NextResponse.json(STUDENT_CONSENT_REQUIRED, { status: 403 });
     }
 

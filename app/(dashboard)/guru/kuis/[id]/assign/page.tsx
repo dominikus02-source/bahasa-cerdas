@@ -12,7 +12,8 @@ interface Group {
   name: string;
   accessCode: string;
   grade: string;
-  _count: { members: number };
+  _count?: { members: number };
+  memberCount?: number;
 }
 
 interface Assignment {
@@ -89,13 +90,13 @@ export default function AssignQuizPage({ params }: { params: Promise<{ id: strin
       });
       const data = await res.json();
       if (data.assignments) {
-        setMsg({ type: "success", text: `Berhasil assign ke ${data.assignments.length} kelas` });
+        setMsg({ type: "success", text: `Berhasil dikirim ke ${data.assignments.length} kelas` });
         setTimeout(() => router.push("/guru/kuis"), 1500);
       } else {
-        setMsg({ type: "error", text: data.error || "Gagal assign" });
+        setMsg({ type: "error", text: data.error || "Gagal mengirim" });
       }
     } catch (e) {
-      setMsg({ type: "error", text: "Gagal assign" });
+      setMsg({ type: "error", text: "Gagal mengirim" });
     } finally {
       setAssigning(false);
     }
@@ -116,7 +117,7 @@ export default function AssignQuizPage({ params }: { params: Promise<{ id: strin
           <ChevronLeft className="w-5 h-5 text-slate-600" />
         </Link>
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Assign Kuis</h1>
+          <h1 className="text-2xl font-bold text-slate-900">Kirim ke kelas</h1>
           <p className="text-sm text-slate-500">{quiz?.title}</p>
         </div>
       </div>
@@ -132,7 +133,7 @@ export default function AssignQuizPage({ params }: { params: Promise<{ id: strin
       {existingAssignments.length > 0 && (
         <Card className="p-5 mb-6 border-emerald-200 bg-emerald-50/50">
           <h3 className="font-semibold text-emerald-800 mb-3 flex items-center gap-2">
-            <CheckCircle className="w-4 h-4" /> Sudah Di-assign ke:
+            <CheckCircle className="w-4 h-4" /> Sudah dikirim ke:
           </h3>
           <div className="flex flex-wrap gap-2">
             {existingAssignments.map(a => (
@@ -159,11 +160,14 @@ export default function AssignQuizPage({ params }: { params: Promise<{ id: strin
               const isSelected = selectedGroups.includes(g.id);
               const isAssigned = existingAssignments.some(a => a.groupId === g.id);
               return (
-                <div
+                <button
                   key={g.id}
-                  onClick={() => !isAssigned && toggleGroup(g.id)}
-                  className={`flex items-center justify-between p-4 rounded-xl border-2 cursor-pointer transition-all ${
-                    isAssigned ? "border-emerald-200 bg-emerald-50 opacity-60 cursor-not-allowed" :
+                  type="button"
+                  aria-pressed={isSelected}
+                  disabled={isAssigned}
+                  onClick={() => toggleGroup(g.id)}
+                  className={`flex w-full items-center justify-between p-4 rounded-xl border-2 text-left transition-all ${
+                    isAssigned ? "border-emerald-200 bg-emerald-50 opacity-60" :
                     isSelected ? "border-emerald-500 bg-emerald-50" : "border-slate-200 hover:border-slate-300"
                   }`}
                 >
@@ -173,13 +177,13 @@ export default function AssignQuizPage({ params }: { params: Promise<{ id: strin
                     </div>
                     <div>
                       <p className="font-medium text-slate-900">{g.name}</p>
-                      <p className="text-xs text-slate-400">Kode: {g.accessCode} · {g._count?.members ?? 0} anggota</p>
+                      <p className="text-xs text-slate-400">Kode: {g.accessCode} · {g._count?.members ?? g.memberCount ?? 0} anggota</p>
                     </div>
                   </div>
                   {isAssigned && (
-                    <span className="text-xs px-2 py-1 bg-emerald-100 text-emerald-700 rounded-full">Sudah di-assign</span>
+                    <span className="text-xs px-2 py-1 bg-emerald-100 text-emerald-700 rounded-full">Sudah dikirim</span>
                   )}
-                </div>
+                </button>
               );
             })}
           </div>
@@ -193,7 +197,7 @@ export default function AssignQuizPage({ params }: { params: Promise<{ id: strin
         </h3>
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Deadline (opsional)</label>
+            <label className="block text-sm font-medium text-slate-700 mb-1">Tenggat (opsional)</label>
             <input
               type="datetime-local"
               value={dueDate}
@@ -224,7 +228,7 @@ export default function AssignQuizPage({ params }: { params: Promise<{ id: strin
           className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 h-auto disabled:opacity-50"
         >
           {assigning ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4 mr-2" />}
-          {assigning ? "Meng-assign..." : `Assign ke ${selectedGroups.length} Kelas`}
+          {assigning ? "Mengirim..." : `Kirim ke ${selectedGroups.length} kelas`}
         </Button>
       </div>
     </div>

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { sessionAuthId } from "@/lib/supabase/server";
 import { db } from "@/lib/db";
 import { isTeacherOrStudent } from "@/lib/teacher/students";
 
@@ -9,16 +9,15 @@ export async function GET(
 ) {
   try {
     const { id } = await params;
-    const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const authId = await sessionAuthId();
+    if (!authId) return NextResponse.json({ error: "Masuk sebagai guru untuk melihat nilai." }, { status: 401 });
 
-    const dbUser = await db.user.findUnique({ where: { supabaseId: user.id } });
-    if (!dbUser || !isTeacherOrStudent(dbUser)) return NextResponse.json({ error: "Guru only" }, { status: 403 });
+    const dbUser = await db.user.findUnique({ where: { supabaseId: authId } });
+    if (!dbUser || !isTeacherOrStudent(dbUser)) return NextResponse.json({ error: "Hanya guru yang bisa melihat nilai." }, { status: 403 });
 
     const quiz = await db.quiz.findUnique({ where: { id } });
     if (!quiz || quiz.creatorId !== dbUser.id) {
-      return NextResponse.json({ error: "Quiz not found" }, { status: 404 });
+      return NextResponse.json({ error: "Kuis tidak ditemukan." }, { status: 404 });
     }
 
     const assignments = await db.quizAssignment.findMany({
