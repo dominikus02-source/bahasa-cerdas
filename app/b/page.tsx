@@ -48,23 +48,26 @@ export default async function CariAudio({ searchParams }: {
       <section id="indeks" className="space-y-3 border-t border-bc-line pt-5" aria-labelledby="judul-indeks">
         <h2 id="judul-indeks" className="text-bc-h2 font-semibold">Indeks kelas I–VI</h2>
         <p className="text-sm text-bc-text-2">Aktivitas yang bisa dibuka ditampilkan lebih dulu.</p>
-        <form action="/b#indeks" method="get" className="grid gap-3 sm:grid-cols-2">
-          <div className="grid gap-1">
-            <label htmlFor="filter-kelas">Kelas</label>
-            <select id="filter-kelas" className={FIELD} name="kelas" defaultValue={kelasDipilih ?? ""}>
-              <option value="">Semua kelas</option>
-              {[1, 2, 3, 4, 5, 6].map(n => <option key={n} value={n}>Kelas {n}</option>)}
-            </select>
-          </div>
-          <div className="grid gap-1">
-            <label htmlFor="filter-kategori">Jenis aktivitas</label>
-            <select id="filter-kategori" className={FIELD} name="kategori" defaultValue={kategoriDipilih}>
-              <option value="">Semua jenis</option>
-              {Object.entries(KATEGORI_SD).map(([key, text]) => <option key={key} value={key}>{text}</option>)}
-            </select>
-          </div>
-          <Button type="submit" variant="secondary">Saring daftar</Button>
-        </form>
+        <details open={Boolean(kelasDipilih || kategoriDipilih)} className="rounded-lg border border-bc-line px-3">
+          <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold focus-visible:outline-2">Saring menurut kelas dan jenis</summary>
+          <form action="/b#indeks" method="get" className="grid gap-3 pb-3 sm:grid-cols-2">
+            <div className="grid gap-1">
+              <label htmlFor="filter-kelas">Kelas</label>
+              <select id="filter-kelas" className={FIELD} name="kelas" defaultValue={kelasDipilih ?? ""}>
+                <option value="">Semua kelas</option>
+                {[1, 2, 3, 4, 5, 6].map(n => <option key={n} value={n}>Kelas {n}</option>)}
+              </select>
+            </div>
+            <div className="grid gap-1">
+              <label htmlFor="filter-kategori">Jenis aktivitas</label>
+              <select id="filter-kategori" className={FIELD} name="kategori" defaultValue={kategoriDipilih}>
+                <option value="">Semua jenis</option>
+                {Object.entries(KATEGORI_SD).map(([key, text]) => <option key={key} value={key}>{text}</option>)}
+              </select>
+            </div>
+            <Button type="submit" variant="secondary">Saring daftar</Button>
+          </form>
+        </details>
         <p className="text-sm text-bc-text-2">{daftar.length} kode · {siap.length} bisa dibuka · Halaman {halamanIni} dari {total}</p>
         {daftar.length === 0 ? <p>Tidak ada kode untuk pilihan ini.</p> : (
           <ul className="divide-y divide-bc-line">

@@ -53,6 +53,7 @@ try {
   }
   await page.getByRole("heading", { name: "Masuk untuk lanjut belajar", exact: true }).waitFor();
   await page.getByText("BC-K1-B1-13", { exact: true }).waitFor();
+  assert.equal(await page.locator('[data-bc-login="hero"], [data-bc-login="extras"]').count(), 0);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
   await page.screenshot({ path: visualDir + "/01-masuk-dari-qr.png", fullPage: true });
   const register = await page.getByRole("link", { name: "Daftar sekarang", exact: true }).getAttribute("href");
@@ -96,6 +97,7 @@ try {
   await page.getByText(/Halaman 2 dari/).waitFor();
   assert.notEqual(await index.getByRole("listitem").first().innerText(), before);
 
+  await index.getByText("Saring menurut kelas dan jenis", { exact: true }).click();
   await page.getByLabel("Kelas", { exact: true }).selectOption("1");
   await page.getByLabel("Jenis aktivitas").selectOption("video");
   await page.getByRole("button", { name: "Saring daftar" }).click();
