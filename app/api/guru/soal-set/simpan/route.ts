@@ -3,6 +3,7 @@ import { getUser } from "@/lib/supabase/server";
 import { db } from "@/lib/db";
 import { isTeacherOrStudent } from "@/lib/teacher/students";
 import { paketSchema, siapkanSemua } from "@/lib/soal/siapkan";
+import { kelasTersimpan } from "@/lib/kelas/nomor";
 
 /** Bank baru selalu pribadi. Berbagi publik lewat pembaruan isPublic terpisah. */
 export async function POST(req: NextRequest) {
@@ -17,14 +18,15 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Periksa soal sebelum menyimpan." }, { status: 400 });
     }
 
-    const siap = siapkanSemua(parsed.data.questions, parsed.data.kelas, dbUser.id, parsed.data.asal);
+    const kelas = kelasTersimpan(parsed.data.kelas);
+    const siap = siapkanSemua(parsed.data.questions, kelas, dbUser.id, parsed.data.asal);
     if (!siap.ok) return NextResponse.json({ error: siap.error }, { status: 400 });
 
     const sekarang = Date.now();
     const set = await db.soalSet.create({
       data: {
         title: parsed.data.title,
-        kelas: parsed.data.kelas,
+        kelas,
         topik: parsed.data.topik || null,
         subject: "Bahasa Indonesia",
         isPublic: false,

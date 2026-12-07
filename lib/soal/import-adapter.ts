@@ -1,15 +1,18 @@
+import { simpanIsian } from "@/lib/soal/jenis";
 import type { DrafSoal, JenisSoal } from "@/lib/soal/tinjau";
 
 /**
  * Memetakan hasil parser Main Bersama (Word/PDF) ke draf Buat Soal.
- * Parser tidak diubah. Isian singkat di luar cakupan MVP.
+ * Parser tidak diubah. Isian singkat dan benar-salah dikenali bila bentuknya jelas.
  */
 type BarisImpor = {
   type?: string;
   prompt?: string;
   options?: string[];
   correctIndex?: number | null;
+  answerText?: string;
   explanation?: string;
+  pairs?: { left?: string; right?: string }[];
 };
 
 function idBaru(): string {
@@ -30,7 +33,36 @@ export function dariImporBerkas(payload: unknown): { soal: DrafSoal[]; peringata
   for (const item of questions) {
     if (!item || typeof item !== "object") continue;
     const row = item as BarisImpor;
+    const textAwal = String(row.prompt ?? "").trim();
     if (row.type === "ISIAN_SINGKAT") {
+      const jawaban = String(row.answerText ?? "").trim();
+      if (!textAwal) continue;
+      soal.push({
+        clientId: idBaru(),
+        text: textAwal,
+        type: "ISIAN_SINGKAT",
+        options: [],
+        correctAnswer: jawaban ? simpanIsian([jawaban]) : "",
+        explanation: String(row.explanation ?? "").trim(),
+      });
+      continue;
+    }
+    if (row.type === "MENJODOHKAN" && Array.isArray(row.pairs)) {
+      const pasangan = row.pairs
+        .map((pasangan) => ({ kiri: String(pasangan.left ?? "").trim(), kanan: String(pasangan.right ?? "").trim() }))
+        .filter((pasangan) => pasangan.kiri && pasangan.kanan);
+      if (!textAwal) continue;
+      soal.push({
+        clientId: idBaru(),
+        text: textAwal,
+        type: "MENJODOHKAN",
+        options: pasangan.map((itemPasang) => itemPasang.kiri),
+        correctAnswer: pasangan.length >= 2 ? simpanIsian(pasangan.map((itemPasang) => itemPasang.kanan)) : "",
+        explanation: String(row.explanation ?? "").trim(),
+      });
+      continue;
+    }
+    if (row.type === "MENJODOHKAN") {
       dilewati += 1;
       continue;
     }
@@ -49,7 +81,7 @@ export function dariImporBerkas(payload: unknown): { soal: DrafSoal[]; peringata
     });
   }
   if (dilewati > 0) {
-    peringatan.push(`${dilewati} isian singkat dilewati. Saat ini hanya pilihan ganda dan benar/salah.`);
+    peringatan.push(`${dilewati} soal menjodohkan belum terbaca dari berkas.`);
   }
   if (soal.length === 0 && peringatan.length === 0) {
     peringatan.push("Tidak ada soal pilihan yang terbaca.");

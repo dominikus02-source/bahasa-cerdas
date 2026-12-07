@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getUser } from "@/lib/supabase/server";
 import { db } from "@/lib/db";
 import { isTeacherOrStudent } from "@/lib/teacher/students";
+import { bentukKelas } from "@/lib/kelas/nomor";
 
 const COVER_COLORS = [
   "from-violet-500 to-purple-600",
@@ -31,7 +32,8 @@ export async function GET(req: NextRequest) {
       scope === "publik"
         ? { isPublic: true, NOT: { creatorId: dbUser.id } }
         : { creatorId: dbUser.id };
-    if (kelas) where.kelas = kelas;
+    const bentuk = kelas ? bentukKelas(kelas) : [];
+    if (bentuk.length > 0) where.kelas = { in: bentuk };
     if (topik) where.topik = topik;
     if (search) {
       where.OR = [

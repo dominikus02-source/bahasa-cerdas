@@ -3,6 +3,7 @@ import { getUser } from "@/lib/supabase/server";
 import { db } from "@/lib/db";
 import { isTeacherOrStudent } from "@/lib/teacher/students";
 import { paketSchema, siapkanSoal } from "@/lib/soal/siapkan";
+import { kelasTersimpan } from "@/lib/kelas/nomor";
 
 export async function PUT(
   req: NextRequest,
@@ -25,8 +26,9 @@ export async function PUT(
       return NextResponse.json({ error: "Paket soal tidak ditemukan." }, { status: 404 });
     }
 
+    const kelas = kelasTersimpan(parsed.data.kelas);
     const siap = parsed.data.questions.map((soal) =>
-      siapkanSoal(soal, parsed.data.kelas, dbUser.id, parsed.data.asal),
+      siapkanSoal(soal, kelas, dbUser.id, parsed.data.asal),
     );
     const gagal = siap.findIndex((item) => !item.ok);
     if (gagal >= 0) {
@@ -40,7 +42,7 @@ export async function PUT(
         where: { id },
         data: {
           title: parsed.data.title,
-          kelas: parsed.data.kelas,
+          kelas,
           topik: parsed.data.topik || null,
         },
       });

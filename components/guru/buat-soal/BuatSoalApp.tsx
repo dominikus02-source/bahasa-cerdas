@@ -10,6 +10,8 @@ import { Sheet } from "@/components/ui/modal";
 import { SkeletonCard } from "@/components/ui/skeleton";
 import { dariImporBerkas } from "@/lib/soal/import-adapter";
 import { dariJawabanAiSoal, keBadanAiSoal, pesanGagalNara } from "@/lib/soal/nara-adapter";
+import { kelasTersimpan, labelKelas } from "@/lib/kelas/nomor";
+import { jenisSoal, simpanIsian } from "@/lib/soal/jenis";
 import type { DrafSoal, JenisSoal } from "@/lib/soal/tinjau";
 import LangkahBuat from "@/components/guru/buat-soal/LangkahBuat";
 import LangkahPakai from "@/components/guru/buat-soal/LangkahPakai";
@@ -40,8 +42,6 @@ type SetLengkap = SetRingkas & {
     explanation: string | null;
   }[];
 };
-
-const KELAS_DASAR = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"];
 
 function idBaru(): string {
   return globalThis.crypto.randomUUID();
@@ -92,17 +92,32 @@ function dariSet(set: SetLengkap): DrafSoal[] {
     clientId: soal.id,
     id: soal.id,
     text: soal.text,
-    type: soal.type === "BENAR_SALAH" ? "BENAR_SALAH" : "PILIHAN_GANDA",
+    type: jenisSoal(soal.type),
     options: soal.options,
     correctAnswer: soal.correctAnswer,
     explanation: soal.explanation ?? "",
   }));
 }
 
-export default function BuatSoalApp({ pratinjau }: { pratinjau?: LayarPratinjau }) {
+export type ContohJenis = "pilihan" | "benar" | "isian" | "jodoh";
+
+function drafContohJenis(contoh: ContohJenis): DrafSoal[] {
+  if (contoh === "benar") {
+    return [{ clientId: "bs-1", text: "Kalimat berita diakhiri tanda titik.", type: "BENAR_SALAH", options: ["Benar", "Salah"], correctAnswer: "0", explanation: "Kalimat berita diakhiri titik." }];
+  }
+  if (contoh === "isian") {
+    return [{ clientId: "is-1", text: "Sinonim kata indah adalah...", type: "ISIAN_SINGKAT", options: [], correctAnswer: simpanIsian(["cantik", "elok"]), explanation: "Keduanya bermakna sama." }];
+  }
+  if (contoh === "jodoh") {
+    return [{ clientId: "jd-1", text: "Jodohkan istilah dengan maknanya.", type: "MENJODOHKAN", options: ["Sinonim", "Antonim"], correctAnswer: simpanIsian(["Persamaan makna", "Lawan makna"]), explanation: "Sinonim sama, antonim berlawanan." }];
+  }
+  return [{ clientId: "pg-1", text: "Manakah kalimat yang efektif?", type: "PILIHAN_GANDA", options: ["Kalimat efektif", "Kalimat rancu", "Kalimat majemuk", "Kalimat tunggal"], correctAnswer: "0", explanation: "Kalimat efektif hemat dan jelas." }];
+}
+
+export default function BuatSoalApp({ pratinjau, contoh, ketik }: { pratinjau?: LayarPratinjau; contoh?: ContohJenis; ketik?: boolean }) {
   const router = useRouter();
-  const contoh = useMemo(() => drafContoh(), []);
-  const [langkah, setLangkah] = useState<Langkah>(pratinjau === "buat" ? "buat" : pratinjau === "tinjau" || pratinjau === "tinjau-kunci" ? "tinjau" : pratinjau === "pakai" || pratinjau === "bagikan" ? "pakai" : "bank");
+  const contohAwal = useMemo(() => drafContoh(), []);
+  const [langkah, setLangkah] = useState<Langkah>(ketik || pratinjau === "buat" ? "buat" : pratinjau === "tinjau" || pratinjau === "tinjau-kunci" ? "tinjau" : pratinjau === "pakai" || pratinjau === "bagikan" ? "pakai" : "bank");
   const [memuat, setMemuat] = useState(!pratinjau);
   const [sibuk, setSibuk] = useState(false);
   const [galat, setGalat] = useState<string | null>(null);
@@ -110,18 +125,17 @@ export default function BuatSoalApp({ pratinjau }: { pratinjau?: LayarPratinjau 
   const [publik, setPublik] = useState<SetRingkas[]>([]);
   const [lembarSalin, setLembarSalin] = useState(false);
   const [dialogBagikan, setDialogBagikan] = useState(pratinjau === "bagikan");
-  const [kelasPilihan, setKelasPilihan] = useState(KELAS_DASAR);
   const [setId, setSetId] = useState<string | null>(pratinjau === "pakai" || pratinjau === "bagikan" ? "pratinjau" : null);
   const [judul, setJudul] = useState(pratinjau && pratinjau !== "kosong" && pratinjau !== "buat" ? "Latihan kalimat efektif" : "");
   const [kelas, setKelas] = useState("7");
   const [materi, setMateri] = useState(pratinjau ? "Kalimat efektif" : "");
-  const [jenis, setJenis] = useState<JenisSoal>("PILIHAN_GANDA");
-  const [cara, setCara] = useState<Cara>("nara");
+  const [jenis, setJenis] = useState<JenisSoal>(contoh === "benar" ? "BENAR_SALAH" : contoh === "isian" ? "ISIAN_SINGKAT" : contoh === "jodoh" ? "MENJODOHKAN" : "PILIHAN_GANDA");
+  const [cara, setCara] = useState<Cara>(ketik ? "ketik" : "nara");
   const [jumlah, setJumlah] = useState(10);
   const [asal, setAsal] = useState<"AI" | "MANUAL">("MANUAL");
   const [isPublic, setIsPublic] = useState(false);
   const [tab, setTab] = useState<"murid" | "kunci">(pratinjau === "tinjau-kunci" ? "kunci" : "murid");
-  const [soal, setSoal] = useState<DrafSoal[]>(pratinjau === "tinjau" || pratinjau === "tinjau-kunci" || pratinjau === "pakai" || pratinjau === "bagikan" ? contoh : []);
+  const [soal, setSoal] = useState<DrafSoal[]>(contoh && pratinjau !== "buat" && pratinjau !== "kosong" ? drafContohJenis(contoh) : pratinjau === "tinjau" || pratinjau === "tinjau-kunci" || pratinjau === "pakai" || pratinjau === "bagikan" ? contohAwal : []);
 
   useEffect(() => {
     if (pratinjau) return;
@@ -135,10 +149,8 @@ export default function BuatSoalApp({ pratinjau }: { pratinjau?: LayarPratinjau 
         if (batal) return;
         if (Array.isArray(bank.data)) setSetSaya(bank.data);
         const nilai = Array.isArray(grup.groups)
-          ? grup.groups.map((item: { grade?: string | null }) => (item.grade ?? "").trim()).filter(Boolean)
+          ? grup.groups.map((item: { grade?: string | null }) => kelasTersimpan(item.grade)).filter(Boolean)
           : [];
-        const gabung = [...new Set([...nilai, ...KELAS_DASAR])];
-        setKelasPilihan(gabung);
         if (nilai[0]) setKelas(nilai[0]);
       } catch {
         if (!batal) setGalat("Bank soal belum termuat. Muat ulang halaman.");
@@ -165,7 +177,7 @@ export default function BuatSoalApp({ pratinjau }: { pratinjau?: LayarPratinjau 
     setSoal(berikut);
     if (meta.id !== undefined) setSetId(meta.id);
     if (meta.judul !== undefined) setJudul(meta.judul);
-    if (meta.kelas) setKelas(meta.kelas);
+    if (meta.kelas) setKelas(kelasTersimpan(meta.kelas));
     if (meta.materi !== undefined) setMateri(meta.materi);
     if (meta.publik !== undefined) setIsPublic(meta.publik);
     if (meta.asal) setAsal(meta.asal);
@@ -195,7 +207,7 @@ export default function BuatSoalApp({ pratinjau }: { pratinjau?: LayarPratinjau 
 
   async function buatNara() {
     if (pratinjau) {
-      bukaDraf(contoh, { id: null, judul: judul || materi, asal: "AI" });
+      bukaDraf(contoh ? drafContohJenis(contoh) : contohAwal, { id: null, judul: judul || materi, asal: "AI" });
       return;
     }
     setSibuk(true);
@@ -226,7 +238,7 @@ export default function BuatSoalApp({ pratinjau }: { pratinjau?: LayarPratinjau 
 
   async function unggah(berkas: File) {
     if (pratinjau) {
-      bukaDraf(contoh, { id: null, judul: judul || berkas.name.replace(/\.[^.]+$/, ""), asal: "MANUAL" });
+      bukaDraf(contoh ? drafContohJenis(contoh) : contohAwal, { id: null, judul: judul || berkas.name.replace(/\.[^.]+$/, ""), asal: "MANUAL" });
       return;
     }
     setSibuk(true);
@@ -276,7 +288,7 @@ export default function BuatSoalApp({ pratinjau }: { pratinjau?: LayarPratinjau 
   async function salin(id: string) {
     if (pratinjau) {
       setLembarSalin(false);
-      bukaDraf(contoh, { id: "salinan", judul: "Salinan puisi", publik: false });
+      bukaDraf(contoh ? drafContohJenis(contoh) : contohAwal, { id: "salinan", judul: "Salinan puisi", publik: false });
       return;
     }
     setSibuk(true);
@@ -460,7 +472,7 @@ export default function BuatSoalApp({ pratinjau }: { pratinjau?: LayarPratinjau 
                 <div className="min-w-0">
                   <h2 className="break-words text-base font-bold text-bc-text">{item.title}</h2>
                   <p className="text-sm text-bc-text-2">
-                    {item._count?.questions ?? 0} soal · Kelas {item.kelas} · {item.isPublic ? "Publik" : "Pribadi"}
+                    {item._count?.questions ?? 0} soal · {labelKelas(item.kelas)} · {item.isPublic ? "Publik" : "Pribadi"}
                   </p>
                 </div>
                 <Button type="button" variant="secondary" onClick={() => bukaSet(item.id)}>Tinjau</Button>
@@ -477,7 +489,6 @@ export default function BuatSoalApp({ pratinjau }: { pratinjau?: LayarPratinjau 
             cara={cara}
             jumlah={jumlah}
             judul={judul}
-            kelasPilihan={kelasPilihan}
             sibuk={sibuk}
             galat={galat}
             adaSoal={soal.length > 0}
@@ -508,6 +519,7 @@ export default function BuatSoalApp({ pratinjau }: { pratinjau?: LayarPratinjau 
             onTab={setTab}
             onTeks={(clientId, nilai) => setSoal((prev) => prev.map((item) => item.clientId === clientId ? { ...item, text: nilai } : item))}
             onKunci={(clientId, indeks) => setSoal((prev) => prev.map((item) => item.clientId === clientId ? { ...item, correctAnswer: String(indeks) } : item))}
+            onUbah={(clientId, ubah) => setSoal((prev) => prev.map((item) => item.clientId === clientId ? { ...item, ...ubah } : item))}
             onPembahasan={(clientId, nilai) => setSoal((prev) => prev.map((item) => item.clientId === clientId ? { ...item, explanation: nilai } : item))}
             onHapus={(clientId) => setSoal((prev) => prev.filter((item) => item.clientId !== clientId))}
             onSimpan={simpan}
@@ -518,13 +530,16 @@ export default function BuatSoalApp({ pratinjau }: { pratinjau?: LayarPratinjau 
         {langkah === "pakai" && setId ? (
           <LangkahPakai
             judul={judul || "Paket soal"}
+            catatanMain={soal.every((item) => item.type === "MENJODOHKAN") ? "Menjodohkan belum bisa dimainkan di Main Bersama." : soal.some((item) => item.type === "MENJODOHKAN") ? "Soal menjodohkan dilewati di Main Bersama." : null}
+            mainMati={soal.length > 0 && soal.every((item) => item.type === "MENJODOHKAN")}
             isPublic={isPublic}
             mengirim={sibuk}
             galat={galat}
             dialogTerbuka={dialogBagikan}
             onKirim={kirim}
             onMain={() => {
-              if (!pratinjau) router.push(`/guru/game/main-bersama?paket=${setId}`);
+              if (pratinjau || soal.every((item) => item.type === "MENJODOHKAN")) return;
+              router.push(`/guru/game/main-bersama?paket=${setId}`);
             }}
             onMintaBagikan={() => setDialogBagikan(true)}
             onTutupBagikan={() => setDialogBagikan(false)}

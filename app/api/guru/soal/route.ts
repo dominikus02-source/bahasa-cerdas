@@ -5,6 +5,7 @@ import { getUser } from "@/lib/supabase/server";
 import { db } from "@/lib/db";
 import { isTeacherOrStudent } from "@/lib/teacher/students";
 import { guardChoiceKey } from "@/lib/soal/answer-key";
+import { bentukKelas } from "@/lib/kelas/nomor";
 
 export async function GET(req: NextRequest) {
   try {
@@ -18,7 +19,8 @@ export async function GET(req: NextRequest) {
     const source = searchParams.get("source");
 
     const where: Prisma.SoalWhereInput = { uploaderId: dbUser.id };
-    if (kelas) where.kelas = kelas;
+    const bentuk = kelas ? bentukKelas(kelas) : [];
+    if (bentuk.length > 0) where.kelas = { in: bentuk };
     if (topik) where.topik = topik;
     if (source) where.source = source;
 

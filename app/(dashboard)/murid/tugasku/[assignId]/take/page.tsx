@@ -24,6 +24,8 @@ export default function QuizTakePage({ params }: { params: Promise<{ assignId: s
   const [submitting, setSubmitting] = useState(false);
   const [currentQ, setCurrentQ] = useState(0);
   const [answers, setAnswers] = useState<Record<string, number | null>>({});
+  const [teksJawaban, setTeksJawaban] = useState<Record<string, string>>({});
+  const [jodoh, setJodoh] = useState<Record<string, string[]>>({});
   const [flagged, setFlagged] = useState<Set<string>>(new Set());
   const [timeLeft, setTimeLeft] = useState<number | null>(null);
   const [startTime, setStartTime] = useState<number>(Date.now());
@@ -81,6 +83,8 @@ export default function QuizTakePage({ params }: { params: Promise<{ assignId: s
       });
     }, 1000);
     return () => clearInterval(timer);
+    // handleSubmit dibaca saat waktu habis; memasukkannya mengulang timer tiap render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [timeLeft, submitted]);
 
   const handleStart = async () => {
@@ -96,17 +100,21 @@ export default function QuizTakePage({ params }: { params: Promise<{ assignId: s
     }
   };
 
-  const selectAnswer = async (questionId: string, answerIndex: number) => {
-    setAnswers(prev => ({ ...prev, [questionId]: answerIndex }));
+  const kirimJawaban = async (questionId: string, badan: { answerIndex?: number; answerText?: string }) => {
     try {
       await fetch(`/api/murid/quiz/${assignId}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "answer", quizQuestionId: questionId, answerIndex }),
+        body: JSON.stringify({ action: "answer", quizQuestionId: questionId, ...badan }),
       });
     } catch (e) {
       console.error(e);
     }
+  };
+
+  const selectAnswer = async (questionId: string, answerIndex: number) => {
+    setAnswers(prev => ({ ...prev, [questionId]: answerIndex }));
+    await kirimJawaban(questionId, { answerIndex });
   };
 
   const toggleFlag = (questionId: string) => {
@@ -201,7 +209,17 @@ export default function QuizTakePage({ params }: { params: Promise<{ assignId: s
 
   const question = quizData.questions[currentQ];
   const soal = question?.soal;
-  const unanswered = quizData.questions.filter(q => answers[q.id] === undefined || answers[q.id] === null).length;
+  const belum = (q: { id: string; soal?: { type?: string; options?: string[]; kanan?: string[] } | null }) => {
+    const jenis = q.soal?.type;
+    if (jenis === "ISIAN_SINGKAT") return !(teksJawaban[q.id] ?? "").trim();
+    if (jenis === "MENJODOHKAN") {
+      const perlu = q.soal?.options?.length ?? 0;
+      const isi = jodoh[q.id] ?? [];
+      return perlu === 0 || isi.length < perlu || isi.some((item) => !item);
+    }
+    return answers[q.id] === undefined || answers[q.id] === null;
+  };
+  const unanswered = quizData.questions.filter(belum).length;
 
   return (
     <div className="p-6 max-w-4xl mx-auto">
@@ -254,7 +272,46 @@ export default function QuizTakePage({ params }: { params: Promise<{ assignId: s
             </button>
           </div>
           <p className="text-lg font-medium text-slate-900 dark:text-slate-100 mb-6">{soal?.text || question.customText}</p>
-          {soal?.options && (
+          {soal?.type === "ISIAN_SINGKAT" ? (
+            <label className="block text-sm font-semibold text-slate-700 dark:text-slate-200">
+              Jawaban singkat
+              <input
+                className="mt-2 w-full rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-3 text-base text-slate-900 dark:text-slate-100"
+                value={teksJawaban[question.id] ?? ""}
+                onChange={(event) => {
+                  const nilai = event.target.value;
+                  setTeksJawaban((prev) => ({ ...prev, [question.id]: nilai }));
+                  void kirimJawaban(question.id, { answerText: nilai });
+                }}
+              />
+            </label>
+          ) : null}
+          {soal?.type === "MENJODOHKAN" && Array.isArray(soal.options) ? (
+            <div className="space-y-3">
+              <p className="text-sm text-slate-500 dark:text-slate-400">Pilih pasangan kanan untuk setiap istilah kiri. Semua pasangan harus tepat.</p>
+              {soal.options.map((kiri: string, i: number) => (
+                <label key={i} className="block">
+                  <span className="mb-1 block text-sm font-semibold text-slate-800 dark:text-slate-100 break-words">{kiri}</span>
+                  <select
+                    className="w-full rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-3 text-sm"
+                    value={(jodoh[question.id] ?? [])[i] ?? ""}
+                    onChange={(event) => {
+                      const berikut = [...(jodoh[question.id] ?? [])];
+                      berikut[i] = event.target.value;
+                      setJodoh((prev) => ({ ...prev, [question.id]: berikut }));
+                      void kirimJawaban(question.id, { answerText: JSON.stringify(berikut) });
+                    }}
+                  >
+                    <option value="">Pilih pasangan</option>
+                    {(soal.kanan ?? []).map((kanan: string) => (
+                      <option key={kanan} value={kanan}>{kanan}</option>
+                    ))}
+                  </select>
+                </label>
+              ))}
+            </div>
+          ) : null}
+          {soal?.type !== "ISIAN_SINGKAT" && soal?.type !== "MENJODOHKAN" && soal?.options && (
             <div className="space-y-3">
               {soal.options.map((opt: string, i: number) => (
                 <button

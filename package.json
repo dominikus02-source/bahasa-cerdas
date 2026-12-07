@@ -243,6 +243,8 @@
     "test:game-question-shuffle": "npx tsx scripts/test-game-question-shuffle.ts",
     "test:soal-answer-key": "npx tsx scripts/test-soal-answer-key.ts",
     "test:soal-tinjau": "npx tsx scripts/test-soal-tinjau.ts",
+    "test:kelas-nomor": "npx tsx scripts/test-kelas-nomor.ts",
+    "test:soal-jenis": "npx tsx scripts/test-soal-jenis.ts",
     "test:tts-generator": "npx tsx scripts/test-tts-generator.ts",
     "test:kuis-tempur-progression": "npx tsx scripts/test-kuis-tempur-progression.ts",
     "test:kuis-tempur-world": "npx tsx scripts/test-kuis-tempur-world.ts",
