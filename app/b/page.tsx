@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { normalisasiKodeBuku } from "@/lib/buku/audio";
 import { daftarKodeBukuSD, KATEGORI_SD, labelBagian, labelEdisi } from "@/lib/buku/indeks-sd";
+import { findQrCode } from "@/lib/qr/resolve";
 
 const FIELD = "min-h-12 w-full rounded-lg border border-bc-line bg-bc-field px-3 text-base focus-visible:ring-2 focus-visible:ring-bc-accent";
 const PER_HALAMAN = 24;
@@ -11,8 +12,11 @@ export default async function CariAudio({ searchParams }: {
   searchParams: Promise<{ kode?: string | string[]; kelas?: string; kategori?: string; halaman?: string }>;
 }) {
   const { kode: input, kelas, kategori, halaman } = await searchParams;
-  const kode = normalisasiKodeBuku(input);
+  const mentah = typeof input === "string" ? input : Array.isArray(input) ? input[0] : undefined;
+  const kode = normalisasiKodeBuku(mentah);
+  const jenjang = mentah ? findQrCode(mentah) : null;
   if (kode) redirect(`/b/${kode}`);
+  if (jenjang) redirect(`/b/${jenjang.kode}`);
   const kelasDipilih = typeof kelas === "string" && /^[1-6]$/.test(kelas) ? Number(kelas) : undefined;
   const kategoriDipilih = typeof kategori === "string" && Object.hasOwn(KATEGORI_SD, kategori) ? kategori : "";
   const daftar = daftarKodeBukuSD(kelasDipilih, kategoriDipilih);
@@ -28,10 +32,10 @@ export default async function CariAudio({ searchParams }: {
   return (
     <>
       <h1 className="text-bc-h1 font-semibold">Buku Interaktif SD</h1>
-      <p className="text-bc-text-2">Pindai QR atau ketik kode di dekat aktivitas pada buku Terang Kata.</p>
+      <p className="text-bc-text-2">Pindai QR atau ketik kode di dekat aktivitas pada buku. Kode SMP dan SMA juga bisa diketik di sini.</p>
       <form action="/b" method="get" className="grid gap-3">
         <label htmlFor="kode" className="font-semibold">Kode dari buku</label>
-        <input id="kode" name="kode" autoComplete="off" maxLength={26} required
+        <input id="kode" name="kode" autoComplete="off" maxLength={48} required
           className={FIELD} placeholder="BC-K4-B1-03" aria-invalid={input !== undefined}
           aria-describedby={input === undefined ? undefined : "kode-error"} />
         {input !== undefined && <p id="kode-error" role="alert">Periksa penulisan kode di buku.</p>}

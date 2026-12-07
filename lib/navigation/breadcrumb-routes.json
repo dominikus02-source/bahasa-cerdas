@@ -105,6 +105,8 @@
   "/auth/akses-ditolak",
   "/auth/arena-login",
   "/auth/pilih-peran",
+  "/b",
+  "/b/[kode]",
   "/cart",
   "/checkout",
   "/confirm",
