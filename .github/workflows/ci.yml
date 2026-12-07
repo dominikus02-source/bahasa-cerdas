@@ -30,6 +30,7 @@ jobs:
     env:
       NEXT_TELEMETRY_DISABLED: "1"
       BC_QA_FIXTURE: "1"
+      BC_REQUIRE_STUDENT_VERIFICATION: "1"
       DATABASE_URL: "postgresql://qa:qa@127.0.0.1:5432/bc_buku_qa"
       DIRECT_URL: "postgresql://qa:qa@127.0.0.1:5432/bc_buku_qa"
       NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:4599"

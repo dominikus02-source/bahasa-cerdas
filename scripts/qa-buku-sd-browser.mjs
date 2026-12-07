@@ -10,7 +10,13 @@ const visualDir = "qa-output/android-visual/buku-interaktif";
 await mkdir(visualDir, { recursive: true });
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined });
 const context = await browser.newContext({ serviceWorkers: "block", hasTouch: true, viewport: { width: 360, height: 800 } });
-await context.route("**/*", route => new URL(route.request().url()).origin === base.origin ? route.continue() : route.abort());
+let allowFixtureSignIn = false;
+await context.route("**/*", route => {
+  const url = new URL(route.request().url());
+  const isolatedAuth = allowFixtureSignIn && url.origin === "http://127.0.0.1:4599"
+    && url.pathname === "/auth/v1/token";
+  return url.origin === base.origin || isolatedAuth ? route.continue() : route.abort();
+});
 await context.addInitScript(() => {
   window.bcGameScriptPolicy = [];
   document.addEventListener("securitypolicyviolation", event => {
@@ -367,6 +373,41 @@ try {
   await page.waitForURL(url => url.pathname === "/login");
   assert.equal(new URL(page.url()).searchParams.get("next"), "/b/BC-K4-B1-08");
   console.log("PASS: QR yang sama kembali meminta login setelah sesi dihapus");
+
+  await fixture.close();
+  fixture = undefined;
+  fixture = await createBukuSessionFixture(base, { provisioned: false });
+  allowFixtureSignIn = true;
+  await page.getByRole("heading", { name: "Masuk untuk lanjut belajar" }).waitFor();
+  await page.locator("#email").fill(fixture.email);
+  await page.locator("#password").fill(fixture.password);
+  await page.getByRole("button", { name: "Masuk Sekarang", exact: true }).click();
+  await page.waitForURL(url => url.pathname === "/auth/pilih-peran" && url.searchParams.get("next") === "/b/BC-K4-B1-08");
+  await page.getByRole("heading", { name: "Lengkapi profil untuk lanjut", exact: true }).waitFor();
+  const pupil = page.getByRole("radio", { name: /Murid/ });
+  await pupil.click();
+  await page.getByRole("button", { name: "Lanjutkan", exact: true }).click();
+  await page.getByText("Persetujuan wali belum terverifikasi.", { exact: true }).waitFor();
+  assert.equal(await fixture.profileCount(), 0);
+  const blocked = await context.request.get(new URL("/b/BC-K4-B1-08", base).href, { maxRedirects: 0 });
+  assert.doesNotMatch(await blocked.text(), /Tebak Kata: Tumbuh Besar|Mulai bermain/);
+  console.log("PASS: murid baru menuju profil; tanpa persetujuan, konten dan profil belum terbuka");
+
+  // Record already-approved guardian evidence in the throwaway database.
+  // This is not a test of a real guardian, external email, or the guardian UI.
+  await fixture.simulateGuardianGrant();
+  await page.getByRole("button", { name: "Lanjutkan", exact: true }).click();
+  await page.waitForURL(url => url.pathname === "/b/BC-K4-B1-08");
+  await page.getByRole("heading", { name: "Tebak Kata: Tumbuh Besar", exact: true }).waitFor();
+  assert.equal(await fixture.profileCount(), 1);
+  const repeated = await context.request.post(new URL("/api/auth/complete-role", base).href, {
+    data: { role: "MURID", next: "/b/BC-K4-B1-08" },
+  });
+  assert.equal(repeated.status(), 200);
+  assert.equal((await repeated.json()).redirect, "/b/BC-K4-B1-08");
+  assert.equal(await fixture.profileCount(), 1);
+  allowFixtureSignIn = false;
+  console.log("PASS: bukti persetujuan sintetis, profil dibuat sekali, kembali ke kode QR asli");
 } finally {
   await browser.close();
   await fixture?.close();

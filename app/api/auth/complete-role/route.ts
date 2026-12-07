@@ -2,6 +2,7 @@ import { requiresStudentVerification, STUDENT_VERIFICATION_REQUIRED } from "@/li
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { rateLimitRoute } from "@/lib/rate-limit";
+import { tujuanBukuDariNext } from "@/lib/buku/akses";
 import {
   dashboardForRole,
   intentClearCookie,
@@ -54,7 +55,7 @@ export async function POST(req: Request) {
     // resolves to the dashboard (never the public landing page).
     redirect: existing
       ? resolvePostAuthDestination(existing.role, body.next)
-      : dashboardForRole(selection.role),
+      : tujuanBukuDariNext(body.next) ?? dashboardForRole(selection.role),
   });
   res.headers.append("Set-Cookie", intentClearCookie());
 
@@ -85,7 +86,7 @@ export async function POST(req: Request) {
  * GET /api/auth/complete-role — provisioning status for the role-selection page.
  * Never creates. { session: bool, provisioned: bool, role, redirect }
  */
-export async function GET() {
+export async function GET(req: Request) {
   const supabase = await createClient();
   const {
     data: { user: authUser },
@@ -94,7 +95,13 @@ export async function GET() {
     return NextResponse.json({ session: false, provisioned: false });
   }
   const existing = await findApplicationUser({ supabaseId: authUser.id, email: authUser.email });
-  if (!existing) return NextResponse.json({ session: true, provisioned: false });
+  if (!existing) {
+    const cekBuku = new URL(req.url).searchParams.get("buku") === "1";
+    return NextResponse.json({
+      session: true, provisioned: false,
+      ...(cekBuku ? { emailVerified: Boolean(authUser.email_confirmed_at) } : {}),
+    }, { headers: { "Cache-Control": "private, no-store" } });
+  }
   return NextResponse.json({
     session: true,
     provisioned: true,

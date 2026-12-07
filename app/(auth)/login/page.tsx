@@ -125,8 +125,12 @@ export default function LoginPage() {
     setError("");
 
     try {
-      const result = await loginWithBrowserPassword({ email, password });
+      const result = await loginWithBrowserPassword({ email, password, bookEntry: Boolean(tujuanBuku) });
       if (!result.ok) {
+        if (result.needsRole && tujuanBuku) {
+          window.location.replace(`/auth/pilih-peran?${new URLSearchParams({ next: tujuanBuku })}`);
+          return;
+        }
         if (result.requiresFounderMfa) {
           window.location.replace("/auth/verifikasi-founder");
           return;
