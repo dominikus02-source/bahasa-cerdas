@@ -15,9 +15,9 @@ export const MATERI_SD: Readonly<Record<string, MateriSD>> = {
     pengantar: "Latihan tambahan Bab 1. Ucapkan kata pelan-pelan, lalu pilih huruf yang kamu dengar.",
     jenis: "latihan", edisi: "UK",
     soal: [
-      { tanya: "Huruf apa yang terdengar di awal kata «ubi»?", pilihan: ["a", "i", "u"], benar: 2, alasan: "Kata ubi dimulai dengan bunyi u." },
+      { tanya: "Huruf apa yang terdengar di awal kata “ubi”?", pilihan: ["a", "i", "u"], benar: 2, alasan: "Kata ubi dimulai dengan bunyi u." },
       { tanya: "Kata mana yang dimulai dengan huruf i?", pilihan: ["ikan", "apel", "obat"], benar: 0, alasan: "Dengarkan bunyi awal saat mengucapkan kata ikan." },
-      { tanya: "Huruf apa yang hilang dari kata b _ l a agar terbaca «bola»?", pilihan: ["e", "o", "a"], benar: 1, alasan: "Huruf o melengkapi kata bola." },
+      { tanya: "Huruf apa yang hilang dari kata b _ l a agar terbaca “bola”?", pilihan: ["e", "o", "a"], benar: 1, alasan: "Huruf o melengkapi kata bola." },
     ],
   },
   "BC-K2-B1-07": {
@@ -55,9 +55,9 @@ export const MATERI_SD: Readonly<Record<string, MateriSD>> = {
     pengantar: "Latihan tambahan Bab 1. Senin, Dira menyiram bibit dan menandai kotak jadwal. Rabu, Dira mengukur tinggi bibit, lalu menulis angkanya di buku.",
     jenis: "latihan", edisi: "UK",
     soal: [
-      { tanya: "Apa yang sama dari kedua catatan Dira?", pilihan: ["Keduanya menceritakan cara membeli bibit.", "Keduanya mencatat kegiatan merawat bibit.", "Keduanya mencatat tinggi bibit."], benar: 1, alasan: "Dira menyiram dan mengamati bibit dalam dua catatan. Tinggi bibit baru dicatat pada Rabu." },
+      { tanya: "Apa yang sama dari kedua catatan Dira?", pilihan: ["Keduanya menceritakan cara membeli bibit.", "Keduanya mencatat kegiatan merawat bibit.", "Keduanya mencatat tinggi bibit."], benar: 1, alasan: "Pada Senin, Dira menyiram bibit. Pada Rabu, ia mengukur tingginya. Kedua tindakan itu bagian dari merawat dan mengamati bibit." },
       { tanya: "Apa yang baru dilakukan Dira pada Rabu?", pilihan: ["Menyiram bibit.", "Menandai kotak jadwal.", "Mengukur tinggi bibit."], benar: 2, alasan: "Tindakan mengukur dan mencatat angka hanya muncul pada catatan Rabu." },
-      { tanya: "Kalimat mana yang berisi fakta dari dua catatan itu?", pilihan: ["Dira memakai jadwal pada Senin.", "Bibit Dira paling subur.", "Kegiatan Rabu pasti paling mudah."], benar: 0, alasan: "Menandai kotak jadwal tertulis pada catatan Senin. Dua pilihan lain tidak didukung teks." },
+      { tanya: "Kalimat mana yang berisi fakta dari catatan hari Senin?", pilihan: ["Dira menandai kotak jadwal pada Senin.", "Bibit Dira paling subur.", "Kegiatan Rabu pasti paling mudah."], benar: 0, alasan: "Menandai kotak jadwal tertulis pada catatan Senin. Dua pilihan lain tidak didukung teks." },
     ],
   },
   "BC-K5-B1-07": {
@@ -78,9 +78,9 @@ export const MATERI_SD: Readonly<Record<string, MateriSD>> = {
     pengantar: "Latihan tambahan Bab 1. Pilih kalimat yang ringkas tanpa menghilangkan maknanya.",
     jenis: "latihan", edisi: "UK",
     soal: [
-      { tanya: "Perbaiki kalimat: «Banyak warga-warga ikut kerja bakti.»", pilihan: ["Banyak warga ikut kerja bakti.", "Warga dia ikut kerja bakti.", "Banyak warga-warga dia ikut kerja bakti."], benar: 0, alasan: "Kata banyak sudah menunjukkan jumlah lebih dari satu sehingga warga tidak perlu diulang." },
-      { tanya: "Manakah versi yang efektif dari «Rini turun ke bawah dari panggung»?", pilihan: ["Rini turun ke bawah sekali dari panggung.", "Rini turun dari panggung.", "Rini dia turun ke bawah panggung."], benar: 1, alasan: "Kata turun sudah menyatakan arah ke bawah." },
-      { tanya: "Perbaiki kalimat: «Mereka saling bantu-membantu menata buku.»", pilihan: ["Mereka saling bantu-membantu semua buku.", "Mereka saling bersama menata buku.", "Mereka saling membantu menata buku."], benar: 2, alasan: "Kata saling sudah menyatakan hubungan timbal balik; tidak perlu bentuk ulang bantu-membantu." },
+      { tanya: "Perbaiki kalimat: “Banyak warga-warga ikut kerja bakti.”", pilihan: ["Banyak warga ikut kerja bakti.", "Warga dia ikut kerja bakti.", "Banyak warga-warga dia ikut kerja bakti."], benar: 0, alasan: "Kata banyak sudah menunjukkan jumlah lebih dari satu sehingga warga tidak perlu diulang." },
+      { tanya: "Manakah versi yang efektif dari “Rini turun ke bawah dari panggung”?", pilihan: ["Rini turun ke bawah sekali dari panggung.", "Rini turun dari panggung.", "Rini dia turun ke bawah panggung."], benar: 1, alasan: "Kata turun sudah menyatakan arah ke bawah." },
+      { tanya: "Perbaiki kalimat: “Mereka saling bantu-membantu menata buku.”", pilihan: ["Mereka saling bantu-membantu semua buku.", "Mereka saling bersama menata buku.", "Mereka saling membantu menata buku."], benar: 2, alasan: "Kata saling sudah menyatakan hubungan timbal balik; tidak perlu bentuk ulang bantu-membantu." },
     ],
   },
 };
