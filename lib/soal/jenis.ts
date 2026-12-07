@@ -54,6 +54,25 @@ export function simpanIsian(jawaban: readonly string[]): string {
   return JSON.stringify(jawaban.map((item) => item.trim()).filter((item) => item.length > 0));
 }
 
+/** Menyimpan urutan pasangan, termasuk sisi yang masih kosong. */
+export function simpanDaftar(nilai: readonly string[]): string {
+  return JSON.stringify(nilai.map((item) => item.trim()));
+}
+
+export function bacaDaftar(correctAnswer: string): string[] {
+  const mentah = correctAnswer.trim();
+  if (!mentah) return [];
+  if (mentah.startsWith("[")) {
+    try {
+      const daftar = JSON.parse(mentah) as unknown;
+      if (Array.isArray(daftar)) return daftar.map((item) => String(item ?? "").trim());
+    } catch {
+      return [mentah];
+    }
+  }
+  return [mentah];
+}
+
 export function pasanganDari(options: readonly string[], correctAnswer: string): Pasangan[] | null {
   const kanan = jawabanDiterima(correctAnswer);
   if (options.length < 2 || kanan.length !== options.length) return null;
@@ -101,8 +120,17 @@ export function periksaKunci(soal: {
     return { ok: true };
   }
   if (jenis === "MENJODOHKAN") {
-    if (!pasanganDari(soal.options, soal.correctAnswer)) {
-      return { ok: false, alasan: "Pasangan kiri dan kanan harus sama banyak, terisi, dan tidak ganda." };
+    const kiri = soal.options.map((item) => item.trim());
+    const kanan = bacaDaftar(soal.correctAnswer);
+    if (kiri.length < 2 || kanan.length < 2) return { ok: false, alasan: "Minimal dua pasangan." };
+    if (kiri.length !== kanan.length || kiri.some((item) => item.length === 0) || kanan.some((item) => item.length === 0)) {
+      return { ok: false, alasan: "Isi kedua sisi pasangan." };
+    }
+    if (new Set(kanan.map((item) => rapikanTeks(item))).size !== kanan.length) {
+      return { ok: false, alasan: "Sisi kanan tidak boleh sama." };
+    }
+    if (new Set(kiri.map((item) => rapikanTeks(item))).size !== kiri.length) {
+      return { ok: false, alasan: "Sisi kiri tidak boleh sama." };
     }
     return { ok: true };
   }

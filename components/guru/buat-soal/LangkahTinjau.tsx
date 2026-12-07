@@ -7,7 +7,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { normalizeAnswerKey } from "@/lib/soal/answer-key";
-import { jawabanDiterima, LABEL_JENIS, pasanganDari, simpanIsian } from "@/lib/soal/jenis";
+import KartuPasangan from "@/components/guru/buat-soal/KartuPasangan";
+import { Select } from "@/components/ui/select";
+import { bacaDaftar, jawabanDiterima, LABEL_JENIS, simpanDaftar, simpanIsian } from "@/lib/soal/jenis";
 import { ringkasSoal, tampilanMurid, tinjauSoal, type DrafSoal } from "@/lib/soal/tinjau";
 
 export default function LangkahTinjau({
@@ -37,7 +39,9 @@ export default function LangkahTinjau({
   onSimpan: () => void;
   onKembali: () => void;
 }) {
-  const siap = soal.length > 0 && soal.every((item) => tinjauSoal(item).valid);
+  const hasilSemua = soal.map((item) => tinjauSoal(item));
+  const siap = soal.length > 0 && hasilSemua.every((item) => item.valid);
+  const alasanSimpan = hasilSemua.find((item) => item.alasan)?.alasan ?? null;
 
   return (
     <div className="flex flex-col gap-4">
@@ -60,19 +64,19 @@ export default function LangkahTinjau({
                   <p className="rounded-bc-ctl border border-dashed border-bc-line px-4 py-3 text-sm text-bc-text-3">Jawaban singkat</p>
                 ) : null}
                 {tampilan.type === "MENJODOHKAN" ? (
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <div className="flex flex-col gap-2">
-                      <p className="text-sm font-semibold text-bc-text-2">Kiri</p>
-                      {tampilan.options.map((opsi, indeks) => (
-                        <div key={indeks} className="break-words rounded-bc-ctl border border-bc-line bg-bc-surface-2 px-4 py-3 text-sm text-bc-text">{opsi}</div>
-                      ))}
-                    </div>
-                    <div className="flex flex-col gap-2">
-                      <p className="text-sm font-semibold text-bc-text-2">Kanan, teracak</p>
-                      {tampilan.kanan.map((opsi, indeks) => (
-                        <div key={indeks} className="break-words rounded-bc-ctl border border-bc-line bg-bc-surface-2 px-4 py-3 text-sm text-bc-text">{opsi}</div>
-                      ))}
-                    </div>
+                  <div className="flex flex-col gap-3">
+                    <p className="text-sm text-bc-text-2">Pilih pasangan dari daftar kanan yang teracak.</p>
+                    {tampilan.options.map((kiri, indeks) => (
+                      <label key={indeks} className="flex flex-col gap-1">
+                        <span className="break-words text-sm font-semibold text-bc-text">{kiri}</span>
+                        <Select aria-label={`Pasangan untuk ${kiri}`} defaultValue="">
+                          <option value="">Pilih pasangan</option>
+                          {tampilan.kanan.map((kanan) => (
+                            <option key={kanan} value={kanan}>{kanan}</option>
+                          ))}
+                        </Select>
+                      </label>
+                    ))}
                   </div>
                 ) : null}
                 {tampilan.type === "PILIHAN_GANDA" || tampilan.type === "BENAR_SALAH" ? (
@@ -106,7 +110,7 @@ export default function LangkahTinjau({
                   <EditorIsian item={item} onUbah={(jawaban) => onUbah(item.clientId, { options: [], correctAnswer: simpanIsian(jawaban) })} />
                 ) : null}
                 {item.type === "MENJODOHKAN" ? (
-                  <EditorJodoh item={item} onUbah={(kiri, kanan) => onUbah(item.clientId, { options: kiri, correctAnswer: simpanIsian(kanan) })} />
+                  <EditorJodoh item={item} onUbah={(kiri, kanan) => onUbah(item.clientId, { options: kiri, correctAnswer: simpanDaftar(kanan) })} />
                 ) : null}
                 {item.type === "PILIHAN_GANDA" || item.type === "BENAR_SALAH" ? (
                   <div role="radiogroup" aria-label={`Kunci soal ${urutan + 1}`} className="mt-3 flex flex-col gap-2">
@@ -138,9 +142,16 @@ export default function LangkahTinjau({
         </TabsContent>
       </Tabs>
       {galat ? <p role="alert" className="text-sm text-bc-danger">{galat}</p> : null}
+      {!siap && alasanSimpan ? <p role="alert" className="text-sm text-bc-danger">{alasanSimpan}</p> : null}
       <div className="flex flex-col gap-2 sm:flex-row">
         <Button type="button" variant="ghost" onClick={onKembali}>Kembali</Button>
-        <Button type="button" variant="primary" block disabled={!siap} loading={menyimpan} onClick={onSimpan}>Simpan</Button>
+        {siap ? (
+          <Button type="button" variant="primary" block loading={menyimpan} onClick={onSimpan}>Simpan</Button>
+        ) : (
+          <button type="button" aria-disabled="true" className="inline-flex min-h-11 w-full cursor-not-allowed items-center justify-center rounded-full border border-bc-line bg-bc-surface-2 px-5 text-sm font-semibold text-bc-text-2 sm:w-auto">
+            Simpan
+          </button>
+        )}
       </div>
     </div>
   );
@@ -167,19 +178,31 @@ function EditorIsian({ item, onUbah }: { item: DrafSoal; onUbah: (jawaban: strin
 }
 
 function EditorJodoh({ item, onUbah }: { item: DrafSoal; onUbah: (kiri: string[], kanan: string[]) => void }) {
-  const sah = pasanganDari(item.options, item.correctAnswer);
-  const baris = sah ?? (item.options.length >= 2 ? item.options : ["", ""]).map((kiri) => ({ kiri, kanan: "" }));
-  const tulis = (berikut: { kiri: string; kanan: string }[]) => onUbah(berikut.map((pasangan) => pasangan.kiri), berikut.map((pasangan) => pasangan.kanan));
+  const kanan = bacaDaftar(item.correctAnswer);
+  const panjang = Math.max(item.options.length, kanan.length, 2);
+  const baris = Array.from({ length: panjang }, (_, index) => ({
+    kiri: item.options[index] ?? "",
+    kanan: kanan[index] ?? "",
+  }));
+  const tulis = (berikut: { kiri: string; kanan: string }[]) => onUbah(
+    berikut.map((pasangan) => pasangan.kiri),
+    berikut.map((pasangan) => pasangan.kanan),
+  );
   return (
     <div className="mt-3 flex flex-col gap-2">
       <p className="text-sm font-semibold text-bc-text">Pasangan</p>
       {baris.map((pasangan, index) => (
-        <div key={index} className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          <Input variant="bc" value={pasangan.kiri} aria-label={`Kiri ${index + 1}`} onChange={(event) => tulis(baris.map((barisItem, posisi) => posisi === index ? { ...barisItem, kiri: event.target.value } : barisItem))} />
-          <Input variant="bc" value={pasangan.kanan} aria-label={`Kanan ${index + 1}`} onChange={(event) => tulis(baris.map((barisItem, posisi) => posisi === index ? { ...barisItem, kanan: event.target.value } : barisItem))} />
-        </div>
+        <KartuPasangan
+          key={index}
+          nomor={index + 1}
+          kiri={pasangan.kiri}
+          kanan={pasangan.kanan}
+          onKiri={(nilai) => tulis(baris.map((barisItem, posisi) => (posisi === index ? { ...barisItem, kiri: nilai } : barisItem)))}
+          onKanan={(nilai) => tulis(baris.map((barisItem, posisi) => (posisi === index ? { ...barisItem, kanan: nilai } : barisItem)))}
+          onHapus={() => tulis(baris.filter((_, posisi) => posisi !== index))}
+        />
       ))}
-      <button type="button" className="self-start text-sm font-semibold text-bc-accent-strong" onClick={() => tulis([...baris, { kiri: "", kanan: "" }])}>Tambah pasangan</button>
+      <button type="button" className="self-start min-h-11 text-sm font-semibold text-bc-accent-strong" onClick={() => tulis([...baris, { kiri: "", kanan: "" }])}>Tambah pasangan</button>
     </div>
   );
 }

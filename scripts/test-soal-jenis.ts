@@ -67,8 +67,12 @@ console.log("\n4. Menjodohkan, nilai utuh");
     correctAnswer: simpanIsian(["Sama", "Lawan"]),
   };
   ok(tinjauSoal(soal).valid, "pasangan seimbang sah");
-  ok(!periksaKunci({ ...soal, options: ["Sinonim"] }).ok, "pasangan timpang ditolak");
-  ok(!periksaKunci({ ...soal, options: ["Sinonim", ""] }).ok, "sisi kosong ditolak");
+  const kurang = periksaKunci({ ...soal, options: ["Sinonim"] });
+  const kosong = periksaKunci({ ...soal, options: ["Sinonim", ""] });
+  const ganda = periksaKunci({ ...soal, correctAnswer: simpanIsian(["Sama", "Sama"]) });
+  ok(!kurang.ok && kurang.alasan === "Minimal dua pasangan.", "kurang dari dua pasangan ditolak");
+  ok(!kosong.ok && kosong.alasan === "Isi kedua sisi pasangan.", "sisi kosong ditolak");
+  ok(!ganda.ok && ganda.alasan === "Sisi kanan tidak boleh sama.", "kanan ganda ditolak");
   ok(nilaiJawaban(soal, { answerText: JSON.stringify(["Sama", "Lawan"]) }), "semua pasangan benar");
   ok(!nilaiJawaban(soal, { answerText: JSON.stringify(["Lawan", "Sama"]) }), "satu pasangan salah membuat seluruh soal salah");
   const sajian = sajianMurid({ id: "jd", ...soal });

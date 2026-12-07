@@ -7,6 +7,7 @@ import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import KartuPasangan from "@/components/guru/buat-soal/KartuPasangan";
 import { LABEL_JENIS, periksaKunci, simpanIsian, type JenisSoal } from "@/lib/soal/jenis";
 import { KODE_KELAS, labelKelas, nomorKelas } from "@/lib/kelas/nomor";
 
@@ -309,12 +310,20 @@ function FormKetik({
       {jenis === "MENJODOHKAN" ? (
         <fieldset className="flex flex-col gap-2">
           <legend className="text-sm font-semibold text-bc-text">Pasangan</legend>
-          <p className="text-sm text-bc-text-3">Kiri dan kanan sama banyak. Murid melihat kanan teracak.</p>
+          <p className="text-sm text-bc-text-3">Minimal dua. Sisi kanan tidak boleh sama. Murid melihat kanan teracak.</p>
           {options.map((item, index) => (
-            <div key={index} className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              <Input variant="bc" value={item} aria-label={`Kiri ${index + 1}`} placeholder="Kiri" onChange={(event) => setOptions(options.map((nilai, posisi) => (posisi === index ? event.target.value : nilai)))} />
-              <Input variant="bc" value={kanan[index] ?? ""} aria-label={`Kanan ${index + 1}`} placeholder="Kanan" onChange={(event) => setKanan(kanan.map((nilai, posisi) => (posisi === index ? event.target.value : nilai)))} />
-            </div>
+            <KartuPasangan
+              key={index}
+              nomor={index + 1}
+              kiri={item}
+              kanan={kanan[index] ?? ""}
+              onKiri={(nilai) => setOptions(options.map((sekarang, posisi) => (posisi === index ? nilai : sekarang)))}
+              onKanan={(nilai) => setKanan(kanan.map((sekarang, posisi) => (posisi === index ? nilai : sekarang)))}
+              onHapus={() => {
+                setOptions(options.filter((_, posisi) => posisi !== index));
+                setKanan(kanan.filter((_, posisi) => posisi !== index));
+              }}
+            />
           ))}
           <button type="button" className="self-start text-sm font-semibold text-bc-accent-strong" onClick={() => { setOptions([...options, ""]); setKanan([...kanan, ""]); }}>Tambah pasangan</button>
         </fieldset>
