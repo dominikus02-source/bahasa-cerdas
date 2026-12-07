@@ -45,14 +45,24 @@ export async function PUT(
         },
       });
 
+      const dipertahankan = parsed.data.questions.flatMap((soal) => (soal.id ? [soal.id] : []));
+      await tx.soal.updateMany({
+        where: {
+          soalSetId: id,
+          uploaderId: dbUser.id,
+          ...(dipertahankan.length > 0 ? { id: { notIn: dipertahankan } } : {}),
+        },
+        data: { soalSetId: null },
+      });
+
       for (let index = 0; index < parsed.data.questions.length; index += 1) {
         const soal = parsed.data.questions[index];
         const data = siap[index];
         if (!data.ok) continue;
         if (soal.id) {
           const updated = await tx.soal.updateMany({
-            where: { id: soal.id, soalSetId: id, uploaderId: dbUser.id },
-            data: data.data,
+            where: { id: soal.id, uploaderId: dbUser.id, OR: [{ soalSetId: id }, { soalSetId: null }] },
+            data: { ...data.data, soalSetId: id },
           });
           if (updated.count !== 1) {
             throw new Error("SOAL_BUKAN_MILIK");

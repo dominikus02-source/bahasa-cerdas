@@ -134,6 +134,8 @@ console.log("\n5. Salinan UI dan bank pribadi");
   const simpan = fs.readFileSync("app/api/guru/soal-set/simpan/route.ts", "utf8");
   ok(simpan.includes("isPublic: false"), "bank baru pribadi");
   ok(!simpan.includes("isPublic: true"), "simpan tidak mempublikasikan");
+  const isi = fs.readFileSync("app/api/guru/soal-set/[id]/isi/route.ts", "utf8");
+  ok(isi.includes("notIn: dipertahankan"), "soal yang dikeluarkan tidak ikut tersimpan");
 }
 
 console.log(`\nHasil: ${pass} lulus, ${fail} gagal`);
