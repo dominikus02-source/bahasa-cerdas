@@ -185,7 +185,11 @@ try {
   };
   const watchGim = req => {
     const url = new URL(req.url());
-    if (url.origin !== base.origin || url.pathname.startsWith("/api/") || url.pathname.startsWith("/arena")) {
+    // Chromium reports page-wide policy diagnostics to the local site. These reports
+    // do not carry game state. Treat all other API and off-site requests as failures.
+    const localBrowserReport = url.origin === base.origin
+      && url.pathname === "/api/csp-report" && req.method() === "POST";
+    if (!localBrowserReport && (url.origin !== base.origin || url.pathname.startsWith("/api/") || url.pathname.startsWith("/arena"))) {
       gameRequests.push(url.href);
     }
   };
