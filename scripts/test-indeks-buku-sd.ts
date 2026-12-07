@@ -16,11 +16,15 @@ assert.ok(daftarKodeBukuSD(1, "video").every(e => e.kelas === 1 && e.kategori ==
 assert.equal(cariKodeBukuSD("BC-K6-B6-99"), null);
 console.log("PASS: 629 kode unik, jalur GET, filter kelas/kategori, rute semester, dan penolakan mutasi.");
 
-assert.deepEqual(new Set(Object.keys(MATERI_SD).map(k => Number(k[4]))), new Set([1, 2, 3, 4, 5, 6]));
+assert.equal(Object.keys(MATERI_SD).length, 12);
+for (const bagian of ["B1", "B2"]) {
+  const kelas = Object.keys(MATERI_SD).map(cariKodeBukuSD).filter(e => e?.bagian === bagian).map(e => e?.kelas);
+  assert.deepEqual(new Set(kelas), new Set([1, 2, 3, 4, 5, 6]));
+}
 for (const [kode, materi] of Object.entries(MATERI_SD)) {
   const entry = cariKodeBukuSD(kode);
   assert.ok(entry);
-  assert.equal(entry.bagian, "B1");
+  assert.ok(entry.bagian === "B1" || entry.bagian === "B2");
   assert.equal(entry.edisi, materi.edisi);
   assert.equal(entry.kategori, materi.jenis);
   if (materi.soal) for (const soal of materi.soal) {
@@ -32,4 +36,4 @@ for (const [kode, materi] of Object.entries(MATERI_SD)) {
 assert.equal(cariMateriSD(null), undefined);
 assert.equal(cariMateriSD("constructor"), undefined);
 assert.equal(cariMateriSD("BC-K2-B1-12"), undefined);
-console.log("PASS: 6 materi, tipe dan edisi cocok dengan QR cetak.");
+console.log("PASS: 12 materi Bab 1–2, tipe dan edisi cocok dengan QR cetak.");

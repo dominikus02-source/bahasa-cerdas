@@ -83,6 +83,67 @@ export const MATERI_SD: Readonly<Record<string, MateriSD>> = {
       { tanya: "Perbaiki kalimat: “Mereka saling bantu-membantu menata buku.”", pilihan: ["Mereka saling bantu-membantu semua buku.", "Mereka saling bersama menata buku.", "Mereka saling membantu menata buku."], benar: 2, alasan: "Kata saling sudah menyatakan hubungan timbal balik; tidak perlu bentuk ulang bantu-membantu." },
     ],
   },
+  "BC-K1-B2-11": {
+    judul: "Membaca suku kata di rumah",
+    pengantar: "Latihan tambahan Bab 2. Baca setiap potongan pelan-pelan, lalu satukan bunyinya.",
+    jenis: "latihan", edisi: "UK",
+    soal: [
+      { tanya: "Gabungkan ba dan ju. Kata apa yang terbaca?", pilihan: ["baju", "buku", "bola"], benar: 0, alasan: "Ba dan ju membentuk kata baju." },
+      { tanya: "Kata mana yang dimulai dengan suku kata bu?", pilihan: ["baju", "buku", "biola"], benar: 1, alasan: "Kata buku dibaca bu-ku." },
+      { tanya: "Mana pasangan suku kata yang membentuk kata “batu”?", pilihan: ["bi-tu", "bu-ta", "ba-tu"], benar: 2, alasan: "Batu dibaca ba-tu: ba diikuti tu." },
+    ],
+  },
+  "BC-K2-B2-14": {
+    judul: "Pilih ungkapan yang tepat",
+    pengantar: "Latihan tambahan Bab 2. Bayangkan kamu sedang berbicara dengan teman. Apa yang kamu katakan?",
+    jenis: "latihan", edisi: "UK",
+    soal: [
+      { tanya: "Gelas milik Sita tersenggol olehmu. Apa yang tepat kamu katakan?", pilihan: ["Tolong carikan gelasku.", "Maaf, gelasmu tersenggol.", "Terima kasih atas gelasnya."], benar: 1, alasan: "Kamu meminta maaf karena gelas Sita tersenggol olehmu." },
+      { tanya: "Ari meminjamkanmu penghapus. Apa jawabanmu setelah menerimanya?", pilihan: ["Terima kasih, Ari.", "Maaf, aku tidak tahu.", "Tolong pinjamkan lagi."], benar: 0, alasan: "Ucapan terima kasih menunjukkan bahwa kamu menghargai bantuan Ari." },
+      { tanya: "Buku di rak terlalu tinggi untukmu. Apa yang bisa kamu katakan kepada kakak?", pilihan: ["Maaf, bukuku tertinggal.", "Terima kasih sudah membaca.", "Kak, tolong ambilkan buku itu."], benar: 2, alasan: "Kata tolong tepat dipakai saat kamu meminta bantuan." },
+    ],
+  },
+  "BC-K3-B2-08": {
+    judul: "Kamus musyawarah",
+    pengantar: "Panduan Bab 2. Buka kata yang ingin kamu kenali, lalu coba pakai saat berdiskusi di kelas.",
+    jenis: "panduan", edisi: "UK",
+    lema: [
+      { kata: "usul", makna: "gagasan yang diajukan untuk dipertimbangkan", contoh: "Rina mengajukan usul untuk menata ulang pojok baca." },
+      { kata: "pendapat", makna: "pikiran atau penilaian seseorang tentang sesuatu", contoh: "Bimo menyampaikan pendapatnya sebelum kelompok mengambil keputusan." },
+      { kata: "musyawarah", makna: "pembicaraan bersama untuk mencari keputusan", contoh: "Kami bermusyawarah sebelum memilih kegiatan kelas." },
+      { kata: "mufakat", makna: "kesepakatan yang dicapai bersama", contoh: "Kelompok kami mencapai mufakat setelah mendengarkan semua usul." },
+    ],
+  },
+  "BC-K4-B2-06": {
+    judul: "Kenali alat, bahan, dan takaran",
+    pengantar: "Latihan pendamping Pojok Kata Bab 2. Baca kalimat perintah dan perhatikan fungsi tiap kata.",
+    jenis: "latihan", edisi: "UK",
+    soal: [
+      { tanya: "Dalam “Aduk adonan dengan sendok kayu”, apa yang disebut alat?", pilihan: ["adonan", "sendok kayu", "mengaduk"], benar: 1, alasan: "Sendok kayu dipakai untuk mengaduk. Itulah alatnya." },
+      { tanya: "Pada perintah “Masukkan dua sendok makan gula”, apa yang menunjukkan takaran?", pilihan: ["masukkan", "gula", "dua sendok makan"], benar: 2, alasan: "Dua sendok makan menyatakan seberapa banyak gula yang diperlukan." },
+      { tanya: "Mana kalimat yang memberi perintah untuk menuang?", pilihan: ["Tuang air ke dalam mangkuk.", "Aduk air dan tepung.", "Cuci mangkuk dengan air."], benar: 0, alasan: "Tuang berarti memindahkan cairan dari satu wadah ke wadah lain." },
+    ],
+  },
+  "BC-K5-B2-06": {
+    judul: "Mengenali sinopsis yang menarik",
+    pengantar: "Latihan tambahan Bab 2. Bayangkan buku tentang Nisa yang menemukan peta lama di perpustakaan. Ia berusaha mencari tempat yang ditandai pada peta itu.",
+    jenis: "latihan", edisi: "UK",
+    soal: [
+      { tanya: "Kalimat mana yang cocok untuk membuka sinopsis cerita itu?", pilihan: ["Buku ini berisi 88 halaman.", "Nisa menemukan peta lama dan penasaran dengan tanda di sudutnya.", "Nisa menyelesaikan pencarian di halaman terakhir."], benar: 1, alasan: "Kalimat itu memperkenalkan tokoh dan pemicu cerita tanpa membocorkan akhir." },
+      { tanya: "Apa yang sebaiknya dimasukkan ke dalam sinopsis singkat cerita ini?", pilihan: ["Kelanjutan setiap bab secara lengkap.", "Harga buku dan alamat toko.", "Tokoh utama dan masalah yang ia hadapi."], benar: 2, alasan: "Tokoh dan masalah utama membantu pembaca memahami gambaran cerita." },
+      { tanya: "Setelah menulis sinopsis, mana yang perlu dicek lebih dulu?", pilihan: ["Apakah ringkasan sesuai isi cerita?", "Apakah semua nama tokoh sudah masuk?", "Apakah ringkasan sudah sepanjang satu bab?"], benar: 0, alasan: "Sinopsis harus setia pada isi buku. Tidak semua rincian perlu dimasukkan." },
+    ],
+  },
+  "BC-K6-B2-06": {
+    judul: "Bedakan tindakan, watak, dan amanat",
+    pengantar: "Latihan pendamping Pojok Kata Bab 2. Baca kisah singkat ini: Wawan menemukan kantong koin di dekat sumur. Ia menyerahkannya kepada penjaga desa agar bisa dikembalikan kepada pemiliknya.",
+    jenis: "latihan", edisi: "UK",
+    soal: [
+      { tanya: "Tindakan apa yang menunjukkan Wawan tidak ingin mengambil milik orang lain?", pilihan: ["Ia lewat di dekat sumur.", "Ia menyerahkan kantong koin kepada penjaga desa.", "Ia melihat kantong koin."], benar: 1, alasan: "Menyerahkan kantong agar dikembalikan menunjukkan pilihan yang dibuat Wawan." },
+      { tanya: "Watak apa yang paling jelas dari tindakan itu?", pilihan: ["tergesa-gesa", "mudah marah", "jujur"], benar: 2, alasan: "Wawan tidak menyimpan koin yang bukan miliknya." },
+      { tanya: "Apa amanat yang paling sesuai dengan kisah itu?", pilihan: ["Jika menemukan barang orang lain, berusahalah mengembalikannya.", "Jangan pernah berjalan dekat sumur.", "Semua orang harus menyimpan uang di kantong."], benar: 0, alasan: "Amanat diambil dari pilihan Wawan untuk mengembalikan barang yang ia temukan." },
+    ],
+  },
 };
 
 export function cariMateriSD(kode: string | null): MateriSD | undefined {

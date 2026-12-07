@@ -95,6 +95,12 @@ try {
     ["BC-K4-B1-06", "Bandingkan dua catatan harian", "Lihat pembahasan"],
     ["BC-K5-B1-07", "Kamus autobiografi dan jati diri", "autobiografi"],
     ["BC-K6-B1-09", "Sunting kalimat agar efektif", "Lihat pembahasan"],
+    ["BC-K1-B2-11", "Membaca suku kata di rumah", "Lihat pembahasan"],
+    ["BC-K2-B2-14", "Pilih ungkapan yang tepat", "Lihat pembahasan"],
+    ["BC-K3-B2-08", "Kamus musyawarah", "usul"],
+    ["BC-K4-B2-06", "Kenali alat, bahan, dan takaran", "Lihat pembahasan"],
+    ["BC-K5-B2-06", "Mengenali sinopsis yang menarik", "Lihat pembahasan"],
+    ["BC-K6-B2-06", "Bedakan tindakan, watak, dan amanat", "Lihat pembahasan"],
   ]) {
     assert.equal((await open("/b/" + code))?.status(), 200);
     await page.getByRole("heading", { name: title, exact: true }).waitFor();
@@ -104,7 +110,7 @@ try {
     assert.equal(await page.locator('input, textarea, audio, video').count(), 0);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
   }
-  console.log("PASS: 6 QR SD membuka materi, pembahasan/kamus dan lebar layar ponsel");
+  console.log("PASS: 12 QR SD membuka materi, pembahasan/kamus dan lebar layar ponsel");
 
   await open("/b/BC-K6-B6-99");
   await page.getByRole("heading", { name: "Kode belum ditemukan" }).waitFor();
