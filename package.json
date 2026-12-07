@@ -244,6 +244,8 @@
     "test:soal-answer-key": "npx tsx scripts/test-soal-answer-key.ts",
     "test:soal-tinjau": "npx tsx scripts/test-soal-tinjau.ts",
     "test:kelas-nomor": "npx tsx scripts/test-kelas-nomor.ts",
+    "test:e2e-local-gate": "npx tsx scripts/test-e2e-local-gate.ts",
+    "test:e2e-soal": "bash e2e/run-soal-murid.sh",
     "test:soal-jenis": "npx tsx scripts/test-soal-jenis.ts",
     "test:tts-generator": "npx tsx scripts/test-tts-generator.ts",
     "test:kuis-tempur-progression": "npx tsx scripts/test-kuis-tempur-progression.ts",

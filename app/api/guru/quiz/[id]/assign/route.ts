@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { sessionAuthId } from "@/lib/supabase/server";
 import { db } from "@/lib/db";
 import { isTeacherOrStudent } from "@/lib/teacher/students";
 import { after } from "next/server";
@@ -11,23 +11,22 @@ export async function POST(
 ) {
   try {
     const { id } = await params;
-    const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const authId = await sessionAuthId();
+    if (!authId) return NextResponse.json({ error: "Masuk sebagai guru untuk mengirim." }, { status: 401 });
 
-    const dbUser = await db.user.findUnique({ where: { supabaseId: user.id } });
-    if (!dbUser || !isTeacherOrStudent(dbUser)) return NextResponse.json({ error: "Guru only" }, { status: 403 });
+    const dbUser = await db.user.findUnique({ where: { supabaseId: authId } });
+    if (!dbUser || !isTeacherOrStudent(dbUser)) return NextResponse.json({ error: "Hanya guru yang bisa mengirim." }, { status: 403 });
 
     const quiz = await db.quiz.findUnique({ where: { id } });
     if (!quiz || quiz.creatorId !== dbUser.id) {
-      return NextResponse.json({ error: "Quiz not found" }, { status: 404 });
+      return NextResponse.json({ error: "Kuis tidak ditemukan." }, { status: 404 });
     }
 
     const body = await req.json();
     const { groupIds, dueDate, notes } = body;
 
     if (!groupIds || !Array.isArray(groupIds) || groupIds.length === 0) {
-      return NextResponse.json({ error: "groupIds array required" }, { status: 400 });
+      return NextResponse.json({ error: "Pilih minimal satu kelas." }, { status: 400 });
     }
 
     const groups = await db.group.findMany({
@@ -35,7 +34,7 @@ export async function POST(
     });
 
     if (groups.length === 0) {
-      return NextResponse.json({ error: "No valid groups found" }, { status: 404 });
+      return NextResponse.json({ error: "Kelas tidak ditemukan." }, { status: 404 });
     }
 
     const assignments = await Promise.all(

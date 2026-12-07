@@ -10,6 +10,7 @@ import { Role } from "@prisma/client";
 import { cache } from "react";
 import { getForwardedIp } from "@/lib/security";
 import { isValidSupabaseUrl } from "@/lib/supabase/url-guard";
+import { E2E_SESSION_COOKIE, readE2eSession } from "@/lib/auth/e2e-local";
 
 // IP Address Forwarding (Authentication → Rate Limits): biar rate limit
 // Supabase dihitung per IP murid, bukan per IP egress Vercel yang dibagi
@@ -86,6 +87,18 @@ export async function createClient() {
  * yang selalu dibaca segar di bawah — JWT hanya menetapkan "siapa".
  */
 const getSessionIdentity = cache(async () => {
+  const e2eSub = readE2eSession((await cookies()).get(E2E_SESSION_COOKIE)?.value);
+  if (e2eSub) {
+    try {
+      const user = await db.user.findUnique({ where: { supabaseId: e2eSub }, include: { subscriptions: identitySelect.subscriptions } });
+      if (!user || user.email.endsWith("@account.invalid")) return null;
+      if (!(await hasStudentConsentAccess(user.role, e2eSub))) return null;
+      return { user: normalizedIdentity(user), needsTotp: false as const };
+    } catch {
+      return null;
+    }
+  }
+
   const supabase = await createClient();
 
   // IMPORTANT: getClaims() is the server-side identity check. Do not fall
@@ -129,6 +142,15 @@ export async function founderVerificationState() {
   const identity = await getSessionIdentity();
   if (!identity) return "anonymous";
   return identity.needsTotp ? "required" : "complete";
+}
+
+/** Id auth (sub) dari sesi uji lokal atau Supabase. */
+export async function sessionAuthId(): Promise<string | null> {
+  const fromCookie = readE2eSession((await cookies()).get(E2E_SESSION_COOKIE)?.value);
+  if (fromCookie) return fromCookie;
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  return user?.id ?? null;
 }
 
 export const getUser = cache(async () => {

@@ -180,22 +180,22 @@ export default function QuizTakePage({ params }: { params: Promise<{ assignId: s
           </div>
           <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100 mb-2">Kuis Selesai!</h2>
           <p className="text-slate-500 dark:text-slate-400 mb-6">{quizData.quiz.title}</p>
-          <div className="grid grid-cols-3 gap-4 mb-6">
-            <div className="bg-slate-50 dark:bg-slate-800/50 rounded-xl p-4">
-              <p className="text-3xl font-bold text-emerald-600 dark:text-emerald-400">{Math.round(result.score)}%</p>
-              <p className="text-xs text-slate-500 dark:text-slate-400">Nilai</p>
+          <div className="grid grid-cols-3 gap-2 mb-6">
+            <div className="bg-slate-50 dark:bg-slate-800/50 rounded-xl p-3">
+              <p className="text-2xl font-bold whitespace-nowrap text-emerald-600 dark:text-emerald-400">{Math.round(result.score)}%</p>
+              <p className="text-xs whitespace-nowrap text-slate-500 dark:text-slate-400">Nilai</p>
             </div>
-            <div className="bg-slate-50 dark:bg-slate-800/50 rounded-xl p-4">
-              <p className="text-3xl font-bold text-green-600 dark:text-green-400">{result.correctCount}</p>
-              <p className="text-xs text-slate-500 dark:text-slate-400">Benar</p>
+            <div className="bg-slate-50 dark:bg-slate-800/50 rounded-xl p-3">
+              <p className="text-2xl font-bold whitespace-nowrap text-green-600 dark:text-green-400">{result.correctCount}</p>
+              <p className="text-xs whitespace-nowrap text-slate-500 dark:text-slate-400">Benar</p>
             </div>
-            <div className="bg-slate-50 dark:bg-slate-800/50 rounded-xl p-4">
-              <p className="text-3xl font-bold text-red-600 dark:text-red-400">{result.wrongCount}</p>
-              <p className="text-xs text-slate-500 dark:text-slate-400">Salah</p>
+            <div className="bg-slate-50 dark:bg-slate-800/50 rounded-xl p-3">
+              <p className="text-2xl font-bold whitespace-nowrap text-red-600 dark:text-red-400">{result.wrongCount}</p>
+              <p className="text-xs whitespace-nowrap text-slate-500 dark:text-slate-400">Salah</p>
             </div>
           </div>
           {quizData.quiz.showResults && (
-            <Link href={`/murid/tugasku/${assignId}/result`}>
+            <Link href={`/murid/tugasku/${result.submission?.id ?? assignId}/result`}>
               <Button className="bg-violet-600 hover:bg-violet-700 text-white w-full">Lihat Detail Jawaban</Button>
             </Link>
           )}
@@ -222,7 +222,7 @@ export default function QuizTakePage({ params }: { params: Promise<{ assignId: s
   const unanswered = quizData.questions.filter(belum).length;
 
   return (
-    <div className="p-6 max-w-4xl mx-auto">
+    <div className="px-4 py-6 max-w-4xl mx-auto">
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <Link aria-label="Kembali ke Tugasku" href={tugasHref} className="p-2 hover:bg-slate-100 dark:bg-slate-800/70 rounded-lg">
@@ -293,7 +293,7 @@ export default function QuizTakePage({ params }: { params: Promise<{ assignId: s
                 <label key={i} className="block">
                   <span className="mb-1 block text-sm font-semibold text-slate-800 dark:text-slate-100 break-words">{kiri}</span>
                   <select
-                    className="w-full rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-3 text-sm"
+                    className="box-border w-full max-w-full rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-3 text-sm"
                     value={(jodoh[question.id] ?? [])[i] ?? ""}
                     onChange={(event) => {
                       const berikut = [...(jodoh[question.id] ?? [])];
@@ -339,7 +339,7 @@ export default function QuizTakePage({ params }: { params: Promise<{ assignId: s
       )}
 
       {/* Navigation */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <button
           onClick={() => setCurrentQ(Math.max(0, currentQ - 1))}
           disabled={currentQ === 0}
