@@ -30,11 +30,12 @@ export default async function HalamanAudio({ params }: { params: Promise<{ kode:
           {heading !== kategori && <Badge tone="info">{kategori}</Badge>}
         </div>
         <h1 className="text-bc-h1 break-words font-semibold">{heading}</h1>
-        <p className="text-sm text-bc-text-2">
-          {kamusTumbuhBesar ? "Bab 1 · Berburu kata di kamus · Buku hlm. 28–29"
-            : item ? `Bab ${item.bab} · Aktivitas ${item.aktivitas}` : labelBagian(indeks.bagian)}{indeks.bagian.startsWith("S") ? "" : ` · ${edisi}`}
-        </p>
-        {indeks.bagian.startsWith("S") && <p className="text-sm text-bc-text-2">{edisi}</p>}
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-bc-text-2">
+          <span>{kamusTumbuhBesar ? "Bab 1 · Berburu kata di kamus · Buku hlm. 28–29"
+            : item ? `Bab ${item.bab} · Aktivitas ${item.aktivitas}` : labelBagian(indeks.bagian)}</span>
+          <span aria-hidden="true">·</span>
+          <span>{edisi}</span>
+        </div>
       </header>
       {item && (
         <p className="text-bc-text-2">
