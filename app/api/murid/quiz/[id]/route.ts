@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { db } from "@/lib/db";
 import { sanitizeSoalForStudent } from "@/lib/security";
+import { answerMatchesKey } from "@/lib/soal/answer-key";
 import { isMasterBankDeliverable, toDeliverySoal } from "@/lib/question-bank/delivery-gate";
 import { LEARNING_EVIDENCE_VERSION, replaceLearningEvidenceBatch } from "@/lib/learning-loop/evidence";
 import { trackAchievement } from "@/lib/gamification/achievement-engine";
@@ -262,7 +263,7 @@ export async function POST(
       const soalIds = submission.assignment.quiz.questions
         .filter(q => q.sourceType === "SOAL")
         .map(q => q.sourceId);
-      const soals = soalIds.length > 0 ? await db.soal.findMany({ where: { id: { in: soalIds } }, select: { id: true, kodeSoal: true, correctAnswer: true } }) : [];
+      const soals = soalIds.length > 0 ? await db.soal.findMany({ where: { id: { in: soalIds } }, select: { id: true, kodeSoal: true, correctAnswer: true, options: true } }) : [];
       const soalMap = new Map(soals.map(s => [s.id, s]));
 
       let correctCount = 0;
@@ -283,7 +284,7 @@ export async function POST(
         if (qq.sourceType === "SOAL") {
           const soal = soalMap.get(qq.sourceId);
           if (soal) {
-            const isCorrect = String(answer.answerIndex) === String(soal.correctAnswer);
+            const isCorrect = answerMatchesKey(soal.options, soal.correctAnswer, answer.answerIndex);
             if (isCorrect) {
               correctCount++;
               pointsEarned += qq.points;

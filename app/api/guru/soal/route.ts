@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getUser } from "@/lib/supabase/server";
 import { db } from "@/lib/db";
 import { isTeacherOrStudent } from "@/lib/teacher/students";
+import { guardChoiceKey } from "@/lib/soal/answer-key";
 
 export async function GET(req: NextRequest) {
   try {
@@ -61,13 +62,19 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Pertanyaan dan kelas diperlukan" }, { status: 400 });
     }
 
+    const optionList = Array.isArray(options) ? options.map((option: unknown) => String(option ?? "")) : [];
+    const kunci = guardChoiceKey(optionList, correctAnswer);
+    if (!kunci.ok) {
+      return NextResponse.json({ error: kunci.error }, { status: kunci.status });
+    }
+
     const soal = await db.soal.create({
       data: {
         text,
         type: type || "PILIHAN_GANDA",
         difficulty: difficulty || "MEDIUM",
-        options: options || [],
-        correctAnswer: String(correctAnswer || ""),
+        options: optionList.map((option) => option.trim()),
+        correctAnswer: kunci.canonical,
         explanation: explanation || null,
         isHOTS: isHOTS || false,
         kelas,
@@ -113,6 +120,18 @@ export async function PUT(req: NextRequest) {
     const existing = await db.soal.findUnique({ where: { id } });
     if (!existing || existing.uploaderId !== dbUser.id) {
       return NextResponse.json({ error: "Not found or not owner" }, { status: 404 });
+    }
+
+    const menyentuhKunci = data.correctAnswer !== undefined || data.options !== undefined;
+    if (menyentuhKunci) {
+      const opsiBerikut = data.options ?? existing.options;
+      const kunciBerikut = data.correctAnswer !== undefined ? data.correctAnswer : existing.correctAnswer;
+      const kunci = guardChoiceKey(opsiBerikut, kunciBerikut);
+      if (!kunci.ok) {
+        return NextResponse.json({ error: kunci.error }, { status: kunci.status });
+      }
+      data.correctAnswer = kunci.canonical;
+      if (data.options) data.options = opsiBerikut.map((option) => option.trim());
     }
 
     const soal = await db.soal.update({ where: { id }, data });

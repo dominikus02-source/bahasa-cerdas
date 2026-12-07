@@ -44,7 +44,7 @@ export async function PUT(
     if (!dbUser || !isTeacherOrStudent(dbUser)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
     const body = await req.json();
-    const { title, description, coverColor, coverEmoji, kelas, topik, maxQuestions } = body;
+    const { title, description, coverColor, coverEmoji, kelas, topik, maxQuestions, isPublic } = body;
 
     const set = await db.soalSet.findUnique({ where: { id } });
     if (!set || set.creatorId !== dbUser.id) {
@@ -61,6 +61,7 @@ export async function PUT(
         kelas: kelas || set.kelas,
         topik: topik !== undefined ? topik : set.topik,
         maxQuestions: maxQuestions || set.maxQuestions,
+        isPublic: typeof isPublic === "boolean" ? isPublic : set.isPublic,
       },
     });
 
