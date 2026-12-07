@@ -34,8 +34,15 @@ try {
     ["/b/BC-K4-B1-03", "/b/BC-K4-B1-03"], ["/b/BC-K4-B1-13", "/b/BC-K4-B1-13"],
     ["/b/BC-K6-S1-01", "/b/BC-K6-S1-01"], ["/b/BC-K1-B1-13", "/b/BC-K1-B1-13"],
   ]) {
+    const original = await context.request.get(new URL(path, base).href, { maxRedirects: 0, timeout: 90_000 });
+    assert.equal(original.status(), 307);
+    assert.match(original.headers()["cache-control"], /no-store/);
+    const redirect = new URL(original.headers().location, base);
+    assert.equal(redirect.pathname, "/login");
+    assert.equal(redirect.searchParams.get("next"), tujuan);
     const response = await page.goto(new URL(path, base).href, { waitUntil: "domcontentloaded", timeout: 90_000 });
     assert.ok(response && response.status() < 400);
+    await page.waitForURL(url => url.pathname === "/login");
     const login = new URL(page.url());
     assert.equal(login.pathname, "/login");
     assert.equal(login.searchParams.get("next"), tujuan);
@@ -319,7 +326,7 @@ try {
   console.log("PASS: five decoded QR paths, semester route, and invalid-code recovery");
   await context.clearCookies();
   await page.goto(new URL("/b/BC-K4-B1-08", base).href, { waitUntil: "domcontentloaded" });
-  assert.equal(new URL(page.url()).pathname, "/login");
+  await page.waitForURL(url => url.pathname === "/login");
   assert.equal(new URL(page.url()).searchParams.get("next"), "/b/BC-K4-B1-08");
   console.log("PASS: QR yang sama kembali meminta login setelah sesi dihapus");
 } finally {

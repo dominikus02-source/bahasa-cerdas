@@ -164,6 +164,13 @@ export async function updateSession(request: NextRequest, nonce?: string) {
     .getAll()
     .some((c) => c.name.startsWith("sb-") || c.name.startsWith("supabase-"));
 
+  if (bukuInteraktif && !punyaCookieSesi) {
+    const kode = pathname === "/b" ? request.nextUrl.searchParams.get("kode") : pathname.slice(3);
+    const response = NextResponse.redirect(new URL(loginBukuInteraktif(kode), request.url));
+    response.headers.set("Cache-Control", "private, no-store");
+    return response;
+  }
+
   // Public/anonymous requests do not need an auth check. Authenticated
   // self-auth routes still pass through this Proxy so that Proxy remains the
   // single server-side owner responsible for refreshing an expiring cookie
