@@ -12,9 +12,16 @@ import { cariLatihanTkaSD } from "@/lib/buku/tka-sd";
 import { PratinjauTkaSD } from "../tka-sd";
 import { cariGimBukuSD } from "@/lib/buku/gim-sd";
 import { RondeGimBukuSD } from "../gim-sd";
+import { HalamanJenjangAtas } from "../jenjang-atas";
 
-export default async function HalamanAudio({ params }: { params: Promise<{ kode: string }> }) {
-  const kode = normalisasiKodeBuku((await params).kode);
+export default async function HalamanKodeBuku({ params }: { params: Promise<{ kode: string }> }) {
+  const mentah = (await params).kode;
+  const kode = normalisasiKodeBuku(mentah);
+  if (!kode) return <HalamanJenjangAtas mentah={mentah} />;
+  return <HalamanAudio kode={kode} />;
+}
+
+async function HalamanAudio({ kode }: { kode: string }) {
   const kamusTumbuhBesar = kode === "BC-K4-B1-07";
   const item = cariAudioBuku(kode);
   const indeks = cariKodeBukuSD(kode);

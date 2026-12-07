@@ -61,7 +61,9 @@ const publicPaths = [
 // /umum (dasbor UMUM) menggerbangi sendiri per halaman lewat requireUmumPage()
 // dengan ?next= agar pengunjung kembali ke dasbornya setelah login;
 // /umum/aku-sastrawan hanya meneruskan ke /aku-sastrawan (yang mewajibkan login).
-const selfAuthPaths = ["/api/", "/arena/", "/guru/", "/admin/", "/murid/", "/game/", "/auth/", "/kompetisi/", "/junior/", "/t/", "/jumpa/", "/umum"];
+// /b/ (QR SMP/SMA) memilah sendiri: kode tak dikenal → 404, publik → langsung,
+// sisanya → /login?next=/b/{KODE}. Kode SD tetap publik lewat jalurPublikAudioBuku.
+const selfAuthPaths = ["/api/", "/arena/", "/guru/", "/admin/", "/murid/", "/game/", "/auth/", "/kompetisi/", "/junior/", "/t/", "/jumpa/", "/umum", "/b/"];
 
 // Dashboard routes that require onboarding
 const dashboardPaths = ["/guru/", "/admin/", "/murid/"];
@@ -227,6 +229,10 @@ export async function updateSession(request: NextRequest, nonce?: string) {
   // app into a browser tab on the very first launch, so arena traffic gets the
   // arena-flavoured login instead. Same screen, reachable without leaving scope.
   const loginPath = pathname.startsWith("/arena") ? "/arena/login" : "/login";
+  // Sesi kedaluwarsa pada QR buku kembali ke kode yang dipindai.
+  const loginTujuan = pathname.startsWith("/b/")
+    ? `/login?next=${encodeURIComponent(pathname)}`
+    : loginPath;
 
   // `/arena` adalah URL yang dibuka APK saat diluncurkan — satu-satunya jalur
   // Arena yang sampai ke pemeriksaan auth jaringan di bawah, karena semua
@@ -284,7 +290,7 @@ export async function updateSession(request: NextRequest, nonce?: string) {
         return supabaseResponse;
       }
 
-      const response = NextResponse.redirect(new URL(loginPath, request.url));
+      const response = NextResponse.redirect(new URL(loginTujuan, request.url));
       request.cookies.getAll()
         .filter((c) => c.name.startsWith("sb-") || c.name.startsWith("supabase-"))
         .forEach((c) => response.cookies.set(c.name, "", { maxAge: 0, path: "/" }));
@@ -303,7 +309,7 @@ export async function updateSession(request: NextRequest, nonce?: string) {
       return supabaseResponse;
     }
 
-    const response = NextResponse.redirect(new URL(loginPath, request.url));
+    const response = NextResponse.redirect(new URL(loginTujuan, request.url));
     request.cookies.getAll()
       .filter((c) => c.name.startsWith("sb-") || c.name.startsWith("supabase-"))
       .forEach((c) => response.cookies.set(c.name, "", { maxAge: 0, path: "/" }));

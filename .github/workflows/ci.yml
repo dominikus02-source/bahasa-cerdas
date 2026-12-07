@@ -89,6 +89,9 @@ jobs:
 
       - name: All printed SD index codes and route validation
         run: npx tsx scripts/test-indeks-buku-sd.ts
+
+      - name: QR SMP dan SMA pada /b/[kode] yang sama
+        run: npx tsx scripts/test-qr-short-links.ts
       - name: Logout clears session and skips login resume
         run: npx tsx scripts/test-logout-clears-session.ts
 
