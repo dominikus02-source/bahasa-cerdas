@@ -1,10 +1,13 @@
 /** Real /b routes on loopback, using a synthetic account in a throwaway database. */
 import assert from "node:assert/strict";
+import { mkdir } from "node:fs/promises";
 import { chromium } from "playwright";
 import { createBukuSessionFixture } from "./ci/buku-session-fixture.mjs";
 
 const base = new URL(process.env.QA_BASE || "http://127.0.0.1:3100");
 assert.ok(["localhost", "127.0.0.1"].includes(base.hostname), "QA must run against a loopback server");
+const visualDir = "qa-output/android-visual/buku-interaktif";
+await mkdir(visualDir, { recursive: true });
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined });
 const context = await browser.newContext({ serviceWorkers: "block", hasTouch: true, viewport: { width: 360, height: 800 } });
 await context.route("**/*", route => new URL(route.request().url()).origin === base.origin ? route.continue() : route.abort());
@@ -48,7 +51,10 @@ try {
     assert.equal(login.searchParams.get("next"), tujuan);
     assert.equal(await page.getByRole("region", { name: "Ronde gim" }).count(), 0);
   }
-  await page.getByText(/Masuk atau daftar untuk membuka materi/).waitFor();
+  await page.getByRole("heading", { name: "Masuk untuk lanjut belajar", exact: true }).waitFor();
+  await page.getByText("BC-K1-B1-13", { exact: true }).waitFor();
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
+  await page.screenshot({ path: visualDir + "/01-masuk-dari-qr.png", fullPage: true });
   const register = await page.getByRole("link", { name: "Daftar sekarang", exact: true }).getAttribute("href");
   assert.equal(new URL(register, base).searchParams.get("next"), "/b/BC-K1-B1-13");
   console.log("PASS: pengunjung tanpa sesi diarahkan ke login dengan tujuan QR asli");
@@ -83,6 +89,9 @@ try {
   const index = page.getByRole("region", { name: "Indeks kelas I–VI" });
   assert.equal(await index.getByRole("listitem").count(), 24);
   const before = await index.getByRole("listitem").first().innerText();
+  assert.match(before, /Bisa dibuka/i);
+  await index.getByText(/27 bisa dibuka/).waitFor();
+  await page.screenshot({ path: visualDir + "/02-indeks-anggota.png" });
   await index.getByRole("link", { name: "Berikutnya" }).click();
   await page.getByText(/Halaman 2 dari/).waitFor();
   assert.notEqual(await index.getByRole("listitem").first().innerText(), before);
@@ -93,7 +102,7 @@ try {
   await page.waitForURL(url => url.searchParams.get("kelas") === "1" && url.searchParams.get("kategori") === "video");
   const rows = await index.getByRole("listitem").allTextContents();
   assert.ok(rows.length > 0);
-  assert.ok(rows.every(row => /BC-K1-/.test(row) && /Video/.test(row)));
+  assert.ok(rows.every(row => /BC-K1-/.test(row) && /Video/i.test(row) && /Belum tersedia/i.test(row)));
   console.log("PASS: member index, 629-code total, pagination and class/category filter");
 
   await page.getByLabel("Kode dari buku").fill("bc-k4-b1-03");
@@ -310,6 +319,9 @@ try {
       }
       assert.equal(await game.getByText("Soal 1 dari 5", { exact: true }).count(), 1);
       assert.equal(await game.getByText("Menyiapkan gim…", { exact: true }).count(), 0);
+      const progress = game.getByRole("progressbar", { name: "Kemajuan ronde" });
+      assert.equal(await progress.getAttribute("aria-valuenow"), "0");
+      if (code === "BC-K4-B1-08") await gamePage.screenshot({ path: visualDir + "/03-gim.png" });
       for (const [i, answer] of answers.entries()) {
         await game.getByText(`Soal ${i + 1} dari 5`, { exact: true }).waitFor();
         const choice = game.getByRole("button", { name: answer, exact: true });
@@ -318,9 +330,11 @@ try {
         else await choice.click();
         await game.getByRole("status").getByText(i === 0 ? "Belum tepat." : "Tepat.", { exact: true }).waitFor();
         assert.equal(await choice.getAttribute("aria-disabled"), "true");
+        assert.equal(await progress.getAttribute("aria-valuenow"), String(i + 1));
         await game.getByRole("button", { name: i === 4 ? "Lihat hasil" : "Soal berikutnya" }).click();
       }
       await game.getByText("4 dari 5 jawaban tepat.", { exact: true }).waitFor();
+      if (code === "BC-K4-B1-08") await gamePage.screenshot({ path: visualDir + "/04-hasil-gim.png" });
       await game.getByRole("button", { name: "Main lagi" }).click();
       await game.getByText("Soal 1 dari 5", { exact: true }).waitFor();
       assert.equal(await game.getByRole("status").innerText(), "");

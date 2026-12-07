@@ -12,6 +12,7 @@ assert.equal(tujuanBukuDariNext("/b/bc-k4-b1-08"), "/b/BC-K4-B1-08");
 for (const next of ["/b/away", "//example.invalid/b/BC-K4-B1-08", "/b/BC-K4-B1-08?next=/admin", "https://example.invalid", "/b/../admin", null]) {
   assert.equal(tujuanBukuDariNext(next), null);
 }
+import { kontenBukuInteraktif } from "../lib/buku/status-sd";
 const all = daftarKodeBukuSD();
 assert.equal(all.length, 629);
 assert.equal(new Set(all.map(e => e.kode)).size, 629);
@@ -87,3 +88,13 @@ for (const [kode, gim] of Object.entries(GIM_BUKU_SD)) {
 assert.equal(cariGimBukuSD("constructor"), undefined);
 assert.equal(cariGimBukuSD("BC-K4-B1-07"), undefined);
 console.log("PASS: 2 ronde gim Kelas IV sesuai indeks.");
+
+const pemetaan = all.map(kontenBukuInteraktif);
+assert.equal(pemetaan.filter(e => e.status === "siap").length, 27);
+assert.equal(pemetaan.filter(e => e.status === "rekaman").length, 6);
+assert.equal(pemetaan.filter(e => e.status === "belum").length, 596);
+const kodeGim = cariKodeBukuSD("BC-K4-B1-08");
+assert.ok(kodeGim);
+assert.equal(kontenBukuInteraktif(kodeGim).status, "siap");
+assert.equal(kontenBukuInteraktif({ ...kodeGim, edisi: "K" }).status, "belum");
+console.log("PASS: status indeks cocok dengan konten, termasuk gim dan rekaman belum siap.");

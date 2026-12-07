@@ -2,7 +2,8 @@
 
 import { authErrorMessage } from "@/lib/auth/auth-error-message";
 import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
+import { Button, buttonClass } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { useState, useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
@@ -12,7 +13,7 @@ import { createClient } from "@/lib/supabase/client";
 import { resumeLoginSession } from "@/lib/auth/resume-login-session";
 import { loginWithBrowserPassword } from "@/lib/auth/browser-password-login";
 import { isSafeNext, resolvePostAuthDestinationForUser } from "@/lib/auth/redirect";
-import { jalurBukuInteraktif } from "@/lib/buku/akses";
+import { tujuanBukuDariNext } from "@/lib/buku/akses";
 import { BRAND_ICON, BRAND_ICON_DARK, BRAND_TAGLINE } from "@/lib/brand";
 import BatikAccent from "@/components/decorations/BatikAccent";
 import { SwRegister } from "@/components/SwRegister";
@@ -74,6 +75,8 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [remember, setRemember] = useState(true);
   const [next, setNext] = useState("");
+  const tujuanBuku = tujuanBukuDariNext(next);
+  const kodeBuku = tujuanBuku?.startsWith("/b/") ? tujuanBuku.slice(3) : null;
   // Tautan undangan (mis. JUMPA) tetap dibawa saat pengguna baru memilih daftar.
   const registerWithNextBase =
     !isArenaEntry && next !== "/" && isSafeNext(next) ? `${registerHref}?next=${encodeURIComponent(next)}` : registerHref;
@@ -286,12 +289,17 @@ export default function LoginPage() {
                 <Image src={BRAND_ICON} alt="" width={48} height={48} className="hidden h-12 w-12 object-contain dark:inline" />
                 <span className="text-lg font-extrabold tracking-tight text-bc-violet">BahasaCerdas</span>
               </div>
-              <h2 className="text-2xl font-extrabold text-slate-900 dark:text-white">Selamat datang kembali!</h2>
+              {tujuanBuku && (
+                <Badge tone="info" className="mb-2" icon={<BookOpen size={14} aria-hidden="true" />}>Buku Interaktif SD</Badge>
+              )}
+              <h2 className="text-2xl font-extrabold text-slate-900 dark:text-white">
+                {tujuanBuku ? "Masuk untuk lanjut belajar" : "Selamat datang kembali!"}
+              </h2>
               <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400">
-                {jalurBukuInteraktif(next)
-                  ? "Masuk atau daftar untuk membuka materi dan gim dari QR buku. Setelah masuk, kamu akan kembali ke aktivitasnya."
+                {tujuanBuku ? "Aktivitas dari QR ini akan terbuka setelah kamu masuk."
                   : "Masuk ke BahasaCerdas untuk melanjutkan perjalanan belajar dan mengajar Anda."}
               </p>
+              {kodeBuku && <p className="mt-2 text-xs text-bc-text-2">Kode buku: <code>{kodeBuku}</code></p>}
             </div>
 
             {recoveryMessage && <Alert tone="success" className="mb-4">{recoveryMessage}</Alert>}
@@ -439,7 +447,8 @@ export default function LoginPage() {
             <div className="mt-6 border-t border-slate-100 pt-5 text-center dark:border-slate-800">
               <p className="text-sm text-slate-500 dark:text-slate-400">
                 Belum punya akun?{" "}
-                <Link href={registerWithNext} className="font-semibold text-violet-600 hover:text-violet-700 hover:underline dark:text-violet-400">
+                <Link href={registerWithNext} className={tujuanBuku ? buttonClass({ variant: "secondary", size: "md", className: "mt-2 w-full" })
+                  : "font-semibold text-violet-600 hover:text-violet-700 hover:underline dark:text-violet-400"}>
                   Daftar sekarang
                 </Link>
               </p>

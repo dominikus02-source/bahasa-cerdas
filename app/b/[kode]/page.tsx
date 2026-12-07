@@ -1,38 +1,41 @@
 import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { kontenBukuInteraktif } from "@/lib/buku/status-sd";
 import { notFound } from "next/navigation";
 import { wajibAnggotaBuku } from "@/lib/buku/akses-server";
-import { cariAudioBuku, normalisasiKodeBuku } from "@/lib/buku/audio";
+import { normalisasiKodeBuku } from "@/lib/buku/audio";
 import { cariKodeBukuSD, KATEGORI_SD, labelBagian, labelEdisi } from "@/lib/buku/indeks-sd";
 import { KamusTumbuhBesar } from "../kamus-tumbuh-besar";
-import { cariMateriSD } from "@/lib/buku/materi-sd";
 import { MateriBukuSD } from "../materi-sd";
-import { cariPanduanKaryaSD } from "@/lib/buku/karya-sd";
 import { PanduanKaryaBukuSD } from "../karya-sd";
-import { cariLatihanTkaSD } from "@/lib/buku/tka-sd";
 import { PratinjauTkaSD } from "../tka-sd";
-import { cariGimBukuSD } from "@/lib/buku/gim-sd";
 import { RondeGimBukuSD } from "../gim-sd";
 
 export default async function HalamanAudio({ params }: { params: Promise<{ kode: string }> }) {
   const kode = normalisasiKodeBuku((await params).kode);
   await wajibAnggotaBuku(kode);
-  const kamusTumbuhBesar = kode === "BC-K4-B1-07";
-  const item = cariAudioBuku(kode);
   const indeks = cariKodeBukuSD(kode);
-  const kandidat = cariMateriSD(kode);
-  const materi = kandidat && indeks?.edisi === kandidat.edisi && indeks.kategori === kandidat.jenis ? kandidat : undefined;
-  const panduan = indeks?.kategori === "karya" && indeks.edisi === "UK" ? cariPanduanKaryaSD(kode) : undefined;
-  const latihanTka = indeks?.kategori === "tka" && indeks.edisi === "UK" ? cariLatihanTkaSD(kode) : undefined;
-  const gim = indeks?.kategori === "gim" && indeks.edisi === "UK" ? cariGimBukuSD(kode) : undefined;
-  if (!item && !indeks) notFound();
-  const kelas = item?.kelas ?? indeks?.kelas;
-  const edisi = item?.edisi ?? (indeks ? labelEdisi(indeks.edisi) : "");
+  if (!indeks) notFound();
+  const { judul, kamusTumbuhBesar, audio: item, materi, panduan, latihanTka, gim } = kontenBukuInteraktif(indeks);
+  const kategori = KATEGORI_SD[indeks.kategori];
+  const heading = judul ?? kategori;
+  const kelas = item?.kelas ?? indeks.kelas;
+  const edisi = item?.edisi ?? labelEdisi(indeks.edisi);
   return (
     <>
-      <p className="text-bc-text-2">Terang Kata · Kelas {kelas} · {edisi}</p>
-      <h1 className="text-bc-h1 break-words font-semibold">{kamusTumbuhBesar ? "Kamus Tumbuh Besar" : materi?.judul ?? panduan?.judul ?? gim?.judul ?? item?.judul ?? (indeks ? KATEGORI_SD[indeks.kategori] : "")}</h1>
-      <p className="text-bc-text-2">{kamusTumbuhBesar ? "Bab 1 · Berburu kata di kamus · Buku hlm. 28–29"
-          : item ? `Bab ${item.bab} · Aktivitas ${item.aktivitas}` : indeks && labelBagian(indeks.bagian)}</p>
+      <header className="space-y-2">
+        <div className="flex flex-wrap items-center gap-2 text-sm text-bc-text-2">
+          <span>Terang Kata · Kelas {kelas}</span>
+          {heading !== kategori && <Badge tone="info">{kategori}</Badge>}
+        </div>
+        <h1 className="text-bc-h1 break-words font-semibold">{heading}</h1>
+        <p className="text-sm text-bc-text-2">
+          {kamusTumbuhBesar ? "Bab 1 · Berburu kata di kamus · Buku hlm. 28–29"
+            : item ? `Bab ${item.bab} · Aktivitas ${item.aktivitas}` : labelBagian(indeks.bagian)}{indeks.bagian.startsWith("S") ? "" : ` · ${edisi}`}
+        </p>
+        {indeks.bagian.startsWith("S") && <p className="text-sm text-bc-text-2">{edisi}</p>}
+      </header>
       {item && (
         <p className="text-bc-text-2">
           {item.halaman.umum === item.halaman.kk
@@ -46,8 +49,12 @@ export default async function HalamanAudio({ params }: { params: Promise<{ kode:
             : "Kode ini tercatat. Materi digitalnya belum tersedia. Ikuti aktivitas yang tercetak di buku terlebih dahulu."}
         </p>
       )}
-      <p className="break-all text-sm">Kode: <code>{kode}</code></p>
-      <Link href="/b" className="underline">Cari kode lain atau lihat indeks SD</Link>
+      <footer className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-bc-line pt-3">
+        <Link href="/b" prefetch={false} className="inline-flex min-h-11 items-center gap-2 rounded-lg text-sm font-semibold text-bc-accent-strong focus-visible:outline-2">
+          <ArrowLeft size={16} aria-hidden="true" /> Cari kode lain
+        </Link>
+        <p className="break-all text-xs text-bc-text-2">Kode: <code>{kode}</code></p>
+      </footer>
     </>
   );
 }

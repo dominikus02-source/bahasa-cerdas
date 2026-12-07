@@ -54,7 +54,7 @@ export function RondeGimBukuSD({ gim }: { gim: GimBukuSD }) {
         <>
           <p>{gim.petunjuk}</p>
           <p className="text-sm text-bc-text-2">{gim.soal.length} soal · Tanpa batas waktu</p>
-          <Button type="button" variant="primary" disabled={!siap} onClick={mulai}>Mulai bermain</Button>
+          <Button type="button" variant="primary" size="lg" className="w-full sm:w-auto" disabled={!siap} onClick={mulai}>Mulai bermain</Button>
           {!siap && <p className="text-sm text-bc-text-2" role="status">Menyiapkan gim…</p>}
           <noscript><p>Buka halaman dengan JavaScript aktif untuk bermain.</p></noscript>
         </>
@@ -62,16 +62,27 @@ export function RondeGimBukuSD({ gim }: { gim: GimBukuSD }) {
         <>
           <h2 ref={judulLangkah} tabIndex={-1} className="text-lg font-semibold">Ronde selesai</h2>
           <p>{poin} dari {gim.soal.length} jawaban tepat.</p>
-          <Button type="button" variant="primary" onClick={mulai}>Main lagi</Button>
+          <Button type="button" variant="primary" size="lg" className="w-full sm:w-auto" onClick={mulai}>Main lagi</Button>
         </>
       ) : (
         <>
-          <p className="text-sm text-bc-text-2">Soal {indeks + 1} dari {gim.soal.length}</p>
+          <div className="space-y-2">
+            <p className="text-sm font-semibold text-bc-text-2">Soal {indeks + 1} dari {gim.soal.length}</p>
+            <div role="progressbar" aria-label="Kemajuan ronde" aria-valuemin={0}
+              aria-valuemax={gim.soal.length} aria-valuenow={indeks + Number(pilihan !== null)}
+              className="flex gap-1.5">
+              {gim.soal.map((step, i) => (
+                <span key={step.tanya} aria-hidden="true"
+                  className={`h-1.5 flex-1 rounded-full ${i < indeks || (i === indeks && pilihan !== null)
+                    ? "bg-bc-accent" : i === indeks ? "bg-bc-violet" : "bg-bc-line-strong"}`} />
+              ))}
+            </div>
+          </div>
           <h2 ref={judulLangkah} tabIndex={-1} className="text-lg font-semibold">{soal.tanya}</h2>
           <div className="grid gap-2">
             {soal.pilihan.map((label, i) => (
               <Button key={label} type="button" variant={pilihan === i ? "soft" : "secondary"}
-                aria-pressed={pilihan === i} aria-disabled={pilihan !== null} onClick={() => jawab(i)}
+                aria-pressed={pilihan === i} aria-disabled={pilihan !== null} tabIndex={pilihan !== null && pilihan !== i ? -1 : undefined} onClick={() => jawab(i)}
                 className="h-auto min-h-11 w-full justify-start whitespace-normal py-2 text-left">
                 {label}
               </Button>
@@ -81,7 +92,7 @@ export function RondeGimBukuSD({ gim }: { gim: GimBukuSD }) {
             {pilihan !== null && <p><strong>{pilihan === soal.benar ? "Tepat." : "Belum tepat."}</strong> {soal.alasan}</p>}
           </div>
           {pilihan !== null && (
-            <Button type="button" variant="primary" onClick={lanjut}>{akhir ? "Lihat hasil" : "Soal berikutnya"}</Button>
+            <Button type="button" variant="primary" size="lg" className="w-full sm:w-auto" onClick={lanjut}>{akhir ? "Lihat hasil" : "Soal berikutnya"}</Button>
           )}
         </>
       )}

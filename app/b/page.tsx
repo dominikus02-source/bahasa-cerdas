@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { ChevronRight } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { kontenBukuInteraktif, LABEL_STATUS_BUKU } from "@/lib/buku/status-sd";
 import { redirect } from "next/navigation";
 import { wajibAnggotaBuku } from "@/lib/buku/akses-server";
 import { Button } from "@/components/ui/button";
@@ -17,7 +20,10 @@ export default async function CariAudio({ searchParams }: {
   if (kode) redirect(`/b/${kode}`);
   const kelasDipilih = typeof kelas === "string" && /^[1-6]$/.test(kelas) ? Number(kelas) : undefined;
   const kategoriDipilih = typeof kategori === "string" && Object.hasOwn(KATEGORI_SD, kategori) ? kategori : "";
-  const daftar = daftarKodeBukuSD(kelasDipilih, kategoriDipilih);
+  const hasil = daftarKodeBukuSD(kelasDipilih, kategoriDipilih).map(e => ({ e, konten: kontenBukuInteraktif(e) }));
+  // Siap digunakan lebih dulu, tetapi kode yang belum terhubung tetap bisa dicari.
+  const siap = hasil.filter(x => x.konten.status === "siap");
+  const daftar = [...siap, ...hasil.filter(x => x.konten.status !== "siap")];
   const total = Math.max(1, Math.ceil(daftar.length / PER_HALAMAN));
   const halamanIni = Math.min(total, typeof halaman === "string" && /^\d{1,3}$/.test(halaman) ? Math.max(1, Number(halaman)) : 1);
   const mulai = (halamanIni - 1) * PER_HALAMAN;
@@ -34,14 +40,14 @@ export default async function CariAudio({ searchParams }: {
       <form action="/b" method="get" className="grid gap-3">
         <label htmlFor="kode" className="font-semibold">Kode dari buku</label>
         <input id="kode" name="kode" autoComplete="off" maxLength={26} required
-          className={FIELD} placeholder="BC-K4-B1-03" aria-invalid={input !== undefined}
+          className={FIELD} placeholder="BC-K4-B1-03" defaultValue={typeof input === "string" ? input : ""} aria-invalid={input !== undefined}
           aria-describedby={input === undefined ? undefined : "kode-error"} />
         {input !== undefined && <p id="kode-error" role="alert">Periksa penulisan kode di buku.</p>}
         <Button type="submit" variant="primary" size="lg">Cari kode</Button>
       </form>
       <section id="indeks" className="space-y-3 border-t border-bc-line pt-5" aria-labelledby="judul-indeks">
         <h2 id="judul-indeks" className="text-bc-h2 font-semibold">Indeks kelas I–VI</h2>
-        <p className="text-sm text-bc-text-2">Kode tercatat tidak berarti materinya sudah bisa diputar atau dikerjakan.</p>
+        <p className="text-sm text-bc-text-2">Aktivitas yang bisa dibuka ditampilkan lebih dulu.</p>
         <form action="/b#indeks" method="get" className="grid gap-3 sm:grid-cols-2">
           <div className="grid gap-1">
             <label htmlFor="filter-kelas">Kelas</label>
@@ -59,14 +65,21 @@ export default async function CariAudio({ searchParams }: {
           </div>
           <Button type="submit" variant="secondary">Saring daftar</Button>
         </form>
-        <p className="text-sm text-bc-text-2">{daftar.length} kode · Halaman {halamanIni} dari {total}</p>
+        <p className="text-sm text-bc-text-2">{daftar.length} kode · {siap.length} bisa dibuka · Halaman {halamanIni} dari {total}</p>
         {daftar.length === 0 ? <p>Tidak ada kode untuk pilihan ini.</p> : (
           <ul className="divide-y divide-bc-line">
-            {daftar.slice(mulai, mulai + PER_HALAMAN).map(e => (
+            {daftar.slice(mulai, mulai + PER_HALAMAN).map(({ e, konten }) => (
               <li key={e.kode}>
-                <Link prefetch={false} href={`/b/${e.kode}`} className="block py-3 focus-visible:outline-2">
-                  <span className="font-semibold">{e.kode}</span><br />
-                  <span className="text-sm text-bc-text-2">Kelas {e.kelas} · {labelBagian(e.bagian)} · {KATEGORI_SD[e.kategori]} · {labelEdisi(e.edisi)}</span>
+                <Link prefetch={false} href={`/b/${e.kode}`} className="flex items-center gap-2 rounded-lg py-3 focus-visible:outline-2">
+                  <span className="min-w-0 flex-1 space-y-1">
+                    <span className="block break-words font-semibold">{konten.judul ?? KATEGORI_SD[e.kategori]}</span>
+                    <span className="block text-sm text-bc-text-2">Kelas {e.kelas} · {labelBagian(e.bagian)} · {labelEdisi(e.edisi)}</span>
+                    <span className="flex flex-wrap items-center gap-2 text-xs text-bc-text-2">
+                      <code>{e.kode}</code>
+                      <Badge tone={konten.status === "siap" ? "success" : "neutral"}>{LABEL_STATUS_BUKU[konten.status]}</Badge>
+                    </span>
+                  </span>
+                  <ChevronRight size={16} aria-hidden="true" className="shrink-0 text-bc-text-2" />
                 </Link>
               </li>
             ))}
