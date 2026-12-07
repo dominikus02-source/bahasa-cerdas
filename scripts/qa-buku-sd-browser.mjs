@@ -382,7 +382,13 @@ try {
   await page.locator("#email").fill(fixture.email);
   await page.locator("#password").fill(fixture.password);
   await page.getByRole("button", { name: "Masuk Sekarang", exact: true }).click();
-  await page.waitForURL(url => url.pathname === "/auth/pilih-peran" && url.searchParams.get("next") === "/b/BC-K4-B1-08");
+  try {
+    await page.waitForURL(url => url.pathname === "/auth/pilih-peran" && url.searchParams.get("next") === "/b/BC-K4-B1-08");
+  } catch (cause) {
+    const issues = await page.getByRole("alert").allTextContents();
+    const current = new URL(page.url());
+    throw new Error(`Murid baru belum tiba di profil: ${current.pathname}; pesan layar: ${JSON.stringify(issues)}`, { cause });
+  }
   await page.getByRole("heading", { name: "Lengkapi profil untuk lanjut", exact: true }).waitFor();
   const pupil = page.getByRole("radio", { name: /Murid/ });
   await pupil.click();

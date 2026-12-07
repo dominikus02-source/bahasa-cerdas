@@ -237,7 +237,7 @@ export default function PilihPeranPage() {
           {saving ? (
             <div className="h-5 w-5 animate-spin rounded-full border-2 border-white/30 border-t-white" />
           ) : (
-            "Lanjutkan"
+            tujuanBuku ? "Lanjutkan" : "LANJUTKAN"
           )}
         </button>
         <p className="mt-3 text-center text-xs text-slate-400 dark:text-slate-500">

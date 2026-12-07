@@ -42,6 +42,12 @@ function buildCsp(nonce: string): string {
     "report-uri": ["/api/csp-report"],
     "upgrade-insecure-requests": [],
   };
+  // Chromium uses an isolated HTTP Auth fixture only in the dev-only QA job.
+  // Keep the production CSP unchanged, even if a QA env flag is set by mistake.
+  if (process.env.NODE_ENV === "development" && process.env.BC_QA_FIXTURE === "1"
+    && process.env.NEXT_PUBLIC_SUPABASE_URL === "http://127.0.0.1:4599") {
+    csp["connect-src"].push("http://127.0.0.1:4599");
+  }
   return Object.entries(csp)
     .map(([key, values]) => (values.length ? `${key} ${values.join(" ")}` : key))
     .join("; ");
