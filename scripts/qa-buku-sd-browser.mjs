@@ -183,87 +183,97 @@ try {
   const watchScriptResponse = response => {
     if (response.status() >= 400 && isLocalScript(response.request())) gameErrors.push(`Script HTTP ${response.status()}: ${new URL(response.url()).pathname}`);
   };
-  page.on("pageerror", watchPageError);
-  page.on("requestfailed", watchScriptFail);
-  page.on("response", watchScriptResponse);
   const watchGim = req => {
     const url = new URL(req.url());
     if (url.origin !== base.origin || url.pathname.startsWith("/api/") || url.pathname.startsWith("/arena")) {
       gameRequests.push(url.href);
     }
   };
-  page.on("request", watchGim);
   for (const [code, title, answers] of [
     ["BC-K4-B1-08", "Tebak Kata: Tumbuh Besar", ["lantang", "lantang", "menepati", "pengingat", "ciri"]],
     ["BC-K4-B1-09", "Benar–Salah: Bahasa Tumbuh Besar", ["Salah", "Salah", "Benar", "Salah", "Benar"]],
   ]) {
-    const game = page.getByRole("region", { name: "Ronde gim" });
-    const start = game.getByRole("button", { name: "Mulai bermain" });
-    const path = "/b/" + code;
-    if (code === "BC-K4-B1-08") {
-      let releaseScripts;
-      let observeScript;
-      const gate = new Promise(resolve => { releaseScripts = resolve; });
-      const held = new Promise(resolve => { observeScript = resolve; });
-      const holdScript = async route => {
-        observeScript();
-        await gate;
-        await route.fallback();
-      };
-      await page.route(nextScript, holdScript);
-      let timer;
-      try {
-        const response = await page.goto(new URL(path, base).href, { waitUntil: "commit", timeout: 90_000 });
-        assert.equal(response?.status(), 200);
-        assert.equal(new URL(page.url()).pathname, path);
-        await page.getByRole("heading", { name: title, exact: true }).waitFor();
-        await Promise.race([held, new Promise((_, reject) => {
-          timer = setTimeout(() => reject(new Error("Tidak ada skrip Next yang tertahan")), 15_000);
-        })]);
-        assert.equal(await start.isDisabled(), true);
-        await game.getByText("Menyiapkan gim…", { exact: true }).waitFor();
-      } finally {
-        clearTimeout(timer);
-        // Keep the handler installed until the page closes. Removing it here can race
-        // the held requests as they resume. Once released, it just delegates to the context.
-        releaseScripts();
-      }
-    } else {
-      assert.equal((await open(path))?.status(), 200);
-      await page.getByRole("heading", { name: title, exact: true }).waitFor();
-    }
-    const ready = start.and(page.locator("button:enabled"));
+    // Each simulated scan opens a new tab. This keeps prior navigation cancellations
+    // from being attributed to the next game's scripts.
+    const gamePage = await context.newPage();
+    gamePage.on("pageerror", watchPageError);
+    gamePage.on("requestfailed", watchScriptFail);
+    gamePage.on("response", watchScriptResponse);
+    gamePage.on("request", watchGim);
     try {
-      await ready.waitFor();
-      if (code === "BC-K4-B1-08") await ready.press("Enter");
-      else await ready.tap();
+      const game = gamePage.getByRole("region", { name: "Ronde gim" });
+      const start = game.getByRole("button", { name: "Mulai bermain" });
+      const path = "/b/" + code;
+      if (code === "BC-K4-B1-08") {
+        let releaseScripts;
+        let observeScript;
+        const gate = new Promise(resolve => { releaseScripts = resolve; });
+        const held = new Promise(resolve => { observeScript = resolve; });
+        const holdScript = async route => {
+          observeScript();
+          await gate;
+          await route.fallback();
+        };
+        await gamePage.route(nextScript, holdScript);
+        let timer;
+        try {
+          const response = await gamePage.goto(new URL(path, base).href, { waitUntil: "commit", timeout: 90_000 });
+          assert.equal(response?.status(), 200);
+          assert.equal(new URL(gamePage.url()).pathname, path);
+          await gamePage.getByRole("heading", { name: title, exact: true }).waitFor();
+          await Promise.race([held, new Promise((_, reject) => {
+            timer = setTimeout(() => reject(new Error("Tidak ada skrip Next yang tertahan")), 15_000);
+          })]);
+          assert.equal(await start.isDisabled(), true);
+          await game.getByText("Menyiapkan gim…", { exact: true }).waitFor();
+        } finally {
+          clearTimeout(timer);
+          // Keep the handler installed until the page closes. Removing it here can race
+          // the held requests as they resume. Once released, it just delegates to the context.
+          releaseScripts();
+        }
+      } else {
+        const response = await gamePage.goto(new URL(path, base).href, { waitUntil: "domcontentloaded", timeout: 90_000 });
+        assert.equal(response?.status(), 200);
+        assert.equal(new URL(gamePage.url()).pathname, path);
+        await gamePage.getByRole("heading", { name: title, exact: true }).waitFor();
+      }
+      const ready = start.and(gamePage.locator("button:enabled"));
+      try {
+        await ready.waitFor();
+        if (code === "BC-K4-B1-08") await ready.press("Enter");
+        else await ready.tap();
+        await game.getByText("Soal 1 dari 5", { exact: true }).waitFor();
+      } catch (cause) {
+        const csp = await gamePage.evaluate(() => window.bcGameScriptPolicy ?? []);
+        throw new Error(`Gim ${code} gagal dimulai; galat browser: ${JSON.stringify(gameErrors)}; kebijakan skrip: ${JSON.stringify(csp)}`, { cause });
+      }
+      assert.equal(await game.getByText("Soal 1 dari 5", { exact: true }).count(), 1);
+      assert.equal(await game.getByText("Menyiapkan gim…", { exact: true }).count(), 0);
+      for (const [i, answer] of answers.entries()) {
+        await game.getByText(`Soal ${i + 1} dari 5`, { exact: true }).waitFor();
+        const choice = game.getByRole("button", { name: answer, exact: true });
+        if (i === 0) await choice.press("Space");
+        else if (i === 1) await choice.tap();
+        else await choice.click();
+        await game.getByRole("status").getByText(i === 0 ? "Belum tepat." : "Tepat.", { exact: true }).waitFor();
+        assert.equal(await choice.getAttribute("aria-disabled"), "true");
+        await game.getByRole("button", { name: i === 4 ? "Lihat hasil" : "Soal berikutnya" }).click();
+      }
+      await game.getByText("4 dari 5 jawaban tepat.", { exact: true }).waitFor();
+      await game.getByRole("button", { name: "Main lagi" }).click();
       await game.getByText("Soal 1 dari 5", { exact: true }).waitFor();
-    } catch (cause) {
-      const csp = await page.evaluate(() => window.bcGameScriptPolicy ?? []);
-      throw new Error(`Gim ${code} gagal dimulai; galat browser: ${JSON.stringify(gameErrors)}; kebijakan skrip: ${JSON.stringify(csp)}`, { cause });
+      assert.equal(await game.getByRole("status").innerText(), "");
+      assert.ok(await gamePage.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
+      console.log(`PASS: ${code} mulai, 5 soal, umpan balik, hasil, dan main lagi`);
+    } finally {
+      gamePage.off("request", watchGim);
+      gamePage.off("pageerror", watchPageError);
+      gamePage.off("requestfailed", watchScriptFail);
+      gamePage.off("response", watchScriptResponse);
+      await gamePage.close();
     }
-    assert.equal(await game.getByText("Soal 1 dari 5", { exact: true }).count(), 1);
-    assert.equal(await game.getByText("Menyiapkan gim…", { exact: true }).count(), 0);
-    for (const [i, answer] of answers.entries()) {
-      await game.getByText(`Soal ${i + 1} dari 5`, { exact: true }).waitFor();
-      const choice = game.getByRole("button", { name: answer, exact: true });
-      if (i === 0) await choice.press("Space");
-      else if (i === 1) await choice.tap();
-      else await choice.click();
-      await game.getByRole("status").getByText(i === 0 ? "Belum tepat." : "Tepat.", { exact: true }).waitFor();
-      assert.equal(await choice.getAttribute("aria-disabled"), "true");
-      await game.getByRole("button", { name: i === 4 ? "Lihat hasil" : "Soal berikutnya" }).click();
-    }
-    await game.getByText("4 dari 5 jawaban tepat.", { exact: true }).waitFor();
-    await game.getByRole("button", { name: "Main lagi" }).click();
-    await game.getByText("Soal 1 dari 5", { exact: true }).waitFor();
-    assert.equal(await game.getByRole("status").innerText(), "");
-    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
   }
-  page.off("request", watchGim);
-  page.off("pageerror", watchPageError);
-  page.off("requestfailed", watchScriptFail);
-  page.off("response", watchScriptResponse);
   assert.deepEqual(gameErrors, []);
   assert.deepEqual(gameRequests, []);
   console.log("PASS: 2 QR gim siap setelah skrip dimuat; mulai lewat Enter/sentuh, umpan balik dan ulang ronde");
