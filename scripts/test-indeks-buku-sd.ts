@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { daftarKodeBukuSD, cariKodeBukuSD } from "../lib/buku/indeks-sd";
 import { normalisasiKodeBuku, jalurPublikAudioBuku } from "../lib/buku/audio";
 import { MATERI_SD, cariMateriSD } from "../lib/buku/materi-sd";
+import { PANDUAN_KARYA_SD, cariPanduanKaryaSD } from "../lib/buku/karya-sd";
 const all = daftarKodeBukuSD();
 assert.equal(all.length, 629);
 assert.equal(new Set(all.map(e => e.kode)).size, 629);
@@ -37,3 +38,16 @@ assert.equal(cariMateriSD(null), undefined);
 assert.equal(cariMateriSD("constructor"), undefined);
 assert.equal(cariMateriSD("BC-K2-B1-12"), undefined);
 console.log("PASS: 12 materi Bab 1–2, tipe dan edisi cocok dengan QR cetak.");
+
+assert.equal(Object.keys(PANDUAN_KARYA_SD).length, 4);
+for (const [kode, panduan] of Object.entries(PANDUAN_KARYA_SD)) {
+  const entry = cariKodeBukuSD(kode);
+  assert.equal(entry?.kelas, 4);
+  assert.equal(entry?.bagian, "B1");
+  assert.equal(entry?.kategori, "karya");
+  assert.equal(entry?.edisi, "UK");
+  assert.equal(panduan.langkah.length, 3);
+}
+assert.equal(cariPanduanKaryaSD("constructor"), undefined);
+assert.equal(cariPanduanKaryaSD("BC-K4-B1-15"), undefined);
+console.log("PASS: 4 panduan karya Bab 1 sesuai kategori dan edisi sumber.");

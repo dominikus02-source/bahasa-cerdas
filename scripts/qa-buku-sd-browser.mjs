@@ -112,6 +112,22 @@ try {
   }
   console.log("PASS: 12 QR SD membuka materi, pembahasan/kamus dan lebar layar ponsel");
 
+  for (const [code, judul] of [
+    ["BC-K4-B1-11", "Rekam presentasi diri"],
+    ["BC-K4-B1-12", "Deskripsi Diriku"],
+    ["BC-K4-B1-13", "Kapsul Waktu"],
+    ["BC-K4-B1-14", "Jurnal Membaca"],
+  ]) {
+    assert.equal((await open("/b/" + code))?.status(), 200);
+    await page.getByRole("heading", { name: judul, exact: true }).waitFor();
+    const section = page.getByRole("region", { name: "Langkah kegiatan" });
+    assert.equal(await section.getByRole("listitem").count(), 3);
+    assert.equal(await page.locator('form, input, textarea, audio, video, a[href^="/murid/karya"]').count(), 0);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
+    assert.equal(await section.getByRole("heading", { name: "Apresiasi karya teman" }).count(), code === "BC-K4-B1-12" ? 1 : 0);
+  }
+  console.log("PASS: 4 QR karya/refleksi, tanpa isian atau tautan unggahan publik");
+
   await open("/b/BC-K6-B6-99");
   await page.getByRole("heading", { name: "Kode belum ditemukan" }).waitFor();
   await page.getByRole("link", { name: "Masukkan kode lagi" }).click();
