@@ -5,7 +5,7 @@ import { chromium } from "playwright";
 const base = new URL(process.env.QA_BASE || "http://127.0.0.1:3100");
 assert.ok(["localhost", "127.0.0.1"].includes(base.hostname), "QA must run against a loopback server");
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined });
-const context = await browser.newContext({ serviceWorkers: "block", viewport: { width: 360, height: 800 } });
+const context = await browser.newContext({ serviceWorkers: "block", hasTouch: true, viewport: { width: 360, height: 800 } });
 await context.route("**/*", route => new URL(route.request().url()).origin === base.origin ? route.continue() : route.abort());
 const page = await context.newPage();
 page.setDefaultTimeout(25_000);
@@ -160,6 +160,42 @@ try {
   assert.deepEqual(attemptRequests, []);
   page.off("request", observeAttempt);
   console.log("PASS: 8 QR TKA menampilkan latihan baca tanpa membuka sesi");
+
+  const gameRequests = [];
+  const watchGim = req => {
+    const url = new URL(req.url());
+    if (url.origin !== base.origin || url.pathname.startsWith("/api/") || url.pathname.startsWith("/arena")) {
+      gameRequests.push(url.href);
+    }
+  };
+  page.on("request", watchGim);
+  for (const [code, title, answers] of [
+    ["BC-K4-B1-08", "Tebak Kata: Tumbuh Besar", ["lantang", "lantang", "menepati", "pengingat", "ciri"]],
+    ["BC-K4-B1-09", "Benar–Salah: Bahasa Tumbuh Besar", ["Salah", "Salah", "Benar", "Salah", "Benar"]],
+  ]) {
+    assert.equal((await open("/b/" + code))?.status(), 200);
+    await page.getByRole("heading", { name: title, exact: true }).waitFor();
+    const game = page.getByRole("region", { name: "Ronde gim" });
+    await game.getByRole("button", { name: "Mulai bermain" }).press("Enter");
+    for (const [i, answer] of answers.entries()) {
+      await game.getByText(`Soal ${i + 1} dari 5`, { exact: true }).waitFor();
+      const choice = game.getByRole("button", { name: answer, exact: true });
+      if (i === 0) await choice.press("Space");
+      else if (i === 1) await choice.tap();
+      else await choice.click();
+      await game.getByRole("status").getByText(i === 0 ? "Belum tepat." : "Tepat.", { exact: true }).waitFor();
+      assert.equal(await choice.getAttribute("aria-disabled"), "true");
+      await game.getByRole("button", { name: i === 4 ? "Lihat hasil" : "Soal berikutnya" }).click();
+    }
+    await game.getByText("4 dari 5 jawaban tepat.", { exact: true }).waitFor();
+    await game.getByRole("button", { name: "Main lagi" }).click();
+    await game.getByText("Soal 1 dari 5", { exact: true }).waitFor();
+    assert.equal(await game.getByRole("status").innerText(), "");
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
+  }
+  page.off("request", watchGim);
+  assert.deepEqual(gameRequests, []);
+  console.log("PASS: 2 QR gim bisa dimainkan dengan papan ketik/klik, umpan balik dan ulang ronde");
 
   await open("/b/BC-K6-B6-99");
   await page.getByRole("heading", { name: "Kode belum ditemukan" }).waitFor();

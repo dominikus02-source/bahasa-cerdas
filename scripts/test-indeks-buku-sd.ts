@@ -4,6 +4,7 @@ import { normalisasiKodeBuku, jalurPublikAudioBuku } from "../lib/buku/audio";
 import { MATERI_SD, cariMateriSD } from "../lib/buku/materi-sd";
 import { PANDUAN_KARYA_SD, cariPanduanKaryaSD } from "../lib/buku/karya-sd";
 import { LATIHAN_TKA_SD, cariLatihanTkaSD } from "../lib/buku/tka-sd";
+import { GIM_BUKU_SD, cariGimBukuSD } from "../lib/buku/gim-sd";
 const all = daftarKodeBukuSD();
 assert.equal(all.length, 629);
 assert.equal(new Set(all.map(e => e.kode)).size, 629);
@@ -63,3 +64,20 @@ for (const [kode, latihan] of Object.entries(LATIHAN_TKA_SD)) {
 assert.equal(cariLatihanTkaSD("constructor"), undefined);
 assert.equal(cariLatihanTkaSD("BC-K6-S1-02"), undefined);
 console.log("PASS: 8 latihan pendamping TKA cocok dengan indeks kelas VI.");
+
+assert.equal(Object.keys(GIM_BUKU_SD).length, 2);
+for (const [kode, gim] of Object.entries(GIM_BUKU_SD)) {
+  const entry = cariKodeBukuSD(kode);
+  assert.equal(entry?.kelas, 4);
+  assert.equal(entry?.bagian, "B1");
+  assert.equal(entry?.kategori, "gim");
+  assert.equal(entry?.edisi, "UK");
+  assert.equal(gim.soal.length, 5);
+  for (const { pilihan, benar } of gim.soal) {
+    assert.equal(new Set(pilihan).size, pilihan.length);
+    assert.ok(Number.isInteger(benar) && benar >= 0 && benar < pilihan.length);
+  }
+}
+assert.equal(cariGimBukuSD("constructor"), undefined);
+assert.equal(cariGimBukuSD("BC-K4-B1-07"), undefined);
+console.log("PASS: 2 ronde gim Kelas IV sesuai indeks.");
