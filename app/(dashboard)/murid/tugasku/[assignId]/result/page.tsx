@@ -19,10 +19,14 @@ interface QuestionResult {
     orderIndex: number;
     soal?: {
       text: string;
+      type?: string;
       options: any[];
       correctOptionIndex: number;
+      kunciTampil?: string;
     } | null;
   };
+  answerIndex?: number | null;
+  answerText?: string | null;
   selectedAnswerIndex: number | null;
   isCorrect: boolean | null;
   pointsEarned: number;
@@ -214,7 +218,7 @@ export default function MuridQuizResultPage() {
               >
                 <div className="flex items-center gap-3">
                   <span className="text-sm font-medium text-slate-500 dark:text-slate-400 w-8">#{i + 1}</span>
-                  <span className="text-sm text-slate-700 dark:text-slate-200 truncate max-w-[300px]">{questionText}</span>
+                  <span className="text-sm text-slate-700 dark:text-slate-200 break-words">{questionText}</span>
                 </div>
                 <div className="flex items-center gap-2">
                   {status === "correct" && <CheckCircle className="w-5 h-5 text-green-500 dark:text-green-400" />}
@@ -228,9 +232,16 @@ export default function MuridQuizResultPage() {
 
               {isExpanded && (
                 <div className="px-4 pb-4 space-y-2">
-                  {options.map((opt: any, optIdx: number) => {
+                  {soal?.kunciTampil && (soal.type === "ISIAN_SINGKAT" || soal.type === "MENJODOHKAN") ? (
+                    <div className="space-y-2 text-sm">
+                      <p className="break-words text-slate-700 dark:text-slate-200">Jawabanmu: {answer.answerText || "Kosong"}</p>
+                      <p className="whitespace-pre-wrap break-words font-semibold text-green-800 dark:text-green-300">Kunci: {soal.kunciTampil}</p>
+                    </div>
+                  ) : null}
+                  {soal?.type === "ISIAN_SINGKAT" || soal?.type === "MENJODOHKAN" ? null : options.map((opt: any, optIdx: number) => {
                     const isCorrect = optIdx === correctIndex;
-                    const isSelected = optIdx === answer.selectedAnswerIndex;
+                    const isSelected = optIdx === (answer.answerIndex ?? answer.selectedAnswerIndex);
+                    const teks = typeof opt === "string" ? opt : String(opt?.text ?? "");
                     return (
                       <div
                         key={optIdx}
@@ -244,7 +255,7 @@ export default function MuridQuizResultPage() {
                           <span className="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold bg-white/60 dark:bg-slate-900/60">
                             {String.fromCharCode(65 + optIdx)}
                           </span>
-                          <span>{opt.text}</span>
+                          <span className="break-words">{teks}</span>
                           {isCorrect && <CheckCircle className="w-4 h-4 ml-auto text-green-600 dark:text-green-400" />}
                           {isSelected && !isCorrect && <XCircle className="w-4 h-4 ml-auto text-red-600 dark:text-red-400" />}
                         </div>

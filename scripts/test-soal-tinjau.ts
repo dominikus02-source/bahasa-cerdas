@@ -42,7 +42,7 @@ console.log("\n1. Ringkasan dan bendera");
   ];
   ok(soal.length === 12, "contoh 12 soal");
   ok(
-    ringkasSoal(soal) === "12 soal · 10 pilihan ganda, 2 benar/salah · 1 tanpa kunci",
+    ringkasSoal(soal) === "12 soal · 10 pilihan ganda, 2 benar-salah · 1 tanpa kunci",
     "ringkasan persis",
   );
   ok(!tinjauSiap(soal), "Simpan terkunci bila ada soal tanpa kunci");
@@ -88,8 +88,8 @@ console.log("\n4. Impor berkas dan penolakan simpan");
     ],
     warnings: [],
   });
-  ok(impor.soal.length === 1 && impor.soal[0].correctAnswer === "0", "pilihan ganda terbaca");
-  ok(impor.peringatan.some((baris) => baris.includes("isian singkat")), "isian dilewati dan disebut");
+  ok(impor.soal.length === 2 && impor.soal[0].correctAnswer === "0", "pilihan ganda terbaca");
+  ok(impor.soal[1].type === "ISIAN_SINGKAT" && impor.soal[1].correctAnswer.includes("ya"), "isian singkat terbaca");
   const tolak = siapkanSoal(
     { text: "Pilih.", type: "PILIHAN_GANDA", options: ["A", "B", "C", "D"], correctAnswer: "9", explanation: "" },
     "7",

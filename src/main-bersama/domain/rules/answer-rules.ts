@@ -62,7 +62,8 @@ export function computeCorrectness(
 ): boolean {
   if (question.type === 'short-answer') {
     const normalize = (value:string) => value.normalize('NFKC').trim().replace(/\s+/g, ' ').toLocaleLowerCase('id-ID');
-    return normalize(question.correctOptionId) === normalize(selectedOptionId);
+    const diterima = question.correctOptionId.split('\n').map(normalize).filter((item) => item.length > 0);
+    return diterima.includes(normalize(selectedOptionId));
   }
   return question.correctOptionId === selectedOptionId;
 }

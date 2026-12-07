@@ -3,10 +3,21 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { db } from "@/lib/db";
 import { sanitizeSoalForStudent } from "@/lib/security";
-import { answerMatchesKey } from "@/lib/soal/answer-key";
+import { jenisSoal, nilaiJawaban, sajianMurid } from "@/lib/soal/jenis";
 import { isMasterBankDeliverable, toDeliverySoal } from "@/lib/question-bank/delivery-gate";
 import { LEARNING_EVIDENCE_VERSION, replaceLearningEvidenceBatch } from "@/lib/learning-loop/evidence";
 import { trackAchievement } from "@/lib/gamification/achievement-engine";
+
+function soalUntukMurid(soal: { id: string; text: string; type: string; options: string[]; correctAnswer: string; difficulty?: string } | undefined) {
+  if (!soal) return null;
+  const aman = sanitizeSoalForStudent(soal);
+  if (!aman) return null;
+  const jenis = jenisSoal(soal.type);
+  const sajian = sajianMurid(soal);
+  if (jenis === "ISIAN_SINGKAT") return { ...aman, type: jenis, options: [] };
+  if (jenis === "MENJODOHKAN") return { ...aman, type: jenis, options: sajian.options, kanan: sajian.kanan };
+  return { ...aman, type: jenis };
+}
 
 export async function GET(
   req: NextRequest,
@@ -93,7 +104,7 @@ export async function GET(
       points: q.points,
       sourceType: q.sourceType,
       sourceId: q.sourceId,
-      soal: q.sourceType === "SOAL" ? sanitizeSoalForStudent(soalMap.get(q.sourceId)) : null,
+      soal: q.sourceType === "SOAL" ? soalUntukMurid(soalMap.get(q.sourceId)) : null,
       customText: q.customText,
       customType: q.customType,
       customOptions: q.customOptions,
@@ -263,7 +274,7 @@ export async function POST(
       const soalIds = submission.assignment.quiz.questions
         .filter(q => q.sourceType === "SOAL")
         .map(q => q.sourceId);
-      const soals = soalIds.length > 0 ? await db.soal.findMany({ where: { id: { in: soalIds } }, select: { id: true, kodeSoal: true, correctAnswer: true, options: true } }) : [];
+      const soals = soalIds.length > 0 ? await db.soal.findMany({ where: { id: { in: soalIds } }, select: { id: true, kodeSoal: true, type: true, correctAnswer: true, options: true } }) : [];
       const soalMap = new Map(soals.map(s => [s.id, s]));
 
       let correctCount = 0;
@@ -284,7 +295,7 @@ export async function POST(
         if (qq.sourceType === "SOAL") {
           const soal = soalMap.get(qq.sourceId);
           if (soal) {
-            const isCorrect = answerMatchesKey(soal.options, soal.correctAnswer, answer.answerIndex);
+            const isCorrect = nilaiJawaban(soal, { answerIndex: answer.answerIndex, answerText: answer.answerText });
             if (isCorrect) {
               correctCount++;
               pointsEarned += qq.points;

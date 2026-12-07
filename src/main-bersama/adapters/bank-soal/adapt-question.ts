@@ -110,25 +110,39 @@ function buildPromptAndPassage(input: BankSoalQuestionInput):
 /** Adaptasi satu soal Bank Soal → MainQuestionSnapshot. */
 export function adaptQuestion(input: BankSoalQuestionInput): QuestionAdaptResult {
   if (!SUPPORTED_SOURCE_TYPES.has(input.type)) {
+    const menjodohkan = input.type === 'MENJODOHKAN';
     return {
       ok: false,
       code: 'UNSUPPORTED_QUESTION_TYPE',
-      reason: `Tipe soal "${input.type}" belum didukung Main Bersama v1 (hanya single-choice / true-false)`,
+      reason: menjodohkan
+        ? 'Menjodohkan belum bisa dimainkan di Main Bersama.'
+        : `Tipe soal "${input.type}" belum didukung Main Bersama.`,
     };
   }
 
   if (input.type === 'ISIAN_SINGKAT') {
     const shaped = buildPromptAndPassage(input);
-    // Older Bank Soal isian stores a single answer option with an index key.
     const rawKey = input.correctAnswer.trim();
     const sourceAnswers: ReadonlyArray<string | { id: string; text: string }> = input.options;
-    const soleAnswer = sourceAnswers.length === 1 ? sourceAnswers[0] : undefined;
-    const answer = rawKey === '0' && soleAnswer !== undefined
-      ? (typeof soleAnswer === 'string' ? soleAnswer : soleAnswer.text).trim()
-      : rawKey;
-    if (sourceAnswers.length > 1)
-      return {ok:false,code:'INVALID_QUESTION',reason:'Isian singkat tidak boleh memakai pilihan ganda'};
-    if (!shaped.ok || !answer || answer.length > 200)
+    const teksOpsi = sourceAnswers
+      .map((item) => (typeof item === 'string' ? item : item.text).trim())
+      .filter((item) => item.length > 0);
+    let diterima: string[] = [];
+    if (rawKey === '0' && teksOpsi.length === 1) {
+      diterima = [teksOpsi[0]!];
+    } else if (rawKey.startsWith('[')) {
+      try {
+        const daftar = JSON.parse(rawKey) as unknown;
+        if (Array.isArray(daftar)) {
+          diterima = daftar.map((item) => String(item ?? '').trim()).filter((item) => item.length > 0);
+        }
+      } catch {
+        diterima = [];
+      }
+    }
+    if (diterima.length === 0 && rawKey && rawKey !== '0') diterima = [rawKey];
+    const answer = diterima.join('\n');
+    if (!shaped.ok || diterima.length === 0 || answer.length > 200)
       return {ok:false,code:'INVALID_QUESTION',reason:'Isian singkat membutuhkan pertanyaan dan kunci maksimal 200 karakter'};
     return {ok:true,question:{id:'',sourceQuestionId:input.sourceQuestionId,type:'short-answer',prompt:shaped.prompt,options:[],correctOptionId:answer,
       ...(shaped.passage ? {passage:shaped.passage}:{}),

@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { db } from "@/lib/db";
 import { sanitizeSoalForStudent } from "@/lib/security";
 import { correctOptionIndex } from "@/lib/soal/answer-key";
+import { tampilkanKunci } from "@/lib/soal/jenis";
 import { isMasterBankDeliverable, toDeliverySoal } from "@/lib/question-bank/delivery-gate";
 
 export async function GET(
@@ -82,7 +83,10 @@ export async function GET(
           customCorrectAnswer: quizQ?.customAnswer,
           orderIndex: quizQ?.orderIndex || 0,
           soal: safeSoal,
-          ...(isPostSubmit && soal ? { correctOptionIndex: correctOptionIndex(soal.options, soal.correctAnswer) } : {}),
+          ...(isPostSubmit && soal ? {
+            correctOptionIndex: correctOptionIndex(soal.options, soal.correctAnswer),
+            kunciTampil: tampilkanKunci(soal),
+          } : {}),
         },
       };
     });

@@ -1,12 +1,13 @@
 import { z } from "zod";
 import { guardChoiceKey } from "@/lib/soal/answer-key";
+import { jawabanDiterima, jenisSoal, pasanganDari, periksaKunci, simpanIsian, type JenisSoal } from "@/lib/soal/jenis";
 
 export const drafSoalSchema = z.object({
   id: z.string().min(1).optional(),
   text: z.string().trim().min(1, "Isi pertanyaan.").max(4000),
-  type: z.enum(["PILIHAN_GANDA", "BENAR_SALAH"]),
-  options: z.array(z.string().max(2000)).min(2).max(5),
-  correctAnswer: z.string().max(2000),
+  type: z.enum(["PILIHAN_GANDA", "BENAR_SALAH", "MENJODOHKAN", "ISIAN_SINGKAT"]),
+  options: z.array(z.string().max(2000)).max(8),
+  correctAnswer: z.string().max(4000),
   explanation: z.string().max(4000).optional().default(""),
 });
 
@@ -22,7 +23,7 @@ export const paketSchema = z.object({
 
 export type SoalSiap = {
   text: string;
-  type: "PILIHAN_GANDA" | "BENAR_SALAH";
+  type: JenisSoal;
   options: string[];
   correctAnswer: string;
   explanation: string | null;
@@ -39,25 +40,38 @@ export function siapkanSoal(
   uploaderId: string,
   source: "AI" | "MANUAL",
 ): { ok: true; data: SoalSiap } | { ok: false; error: string } {
+  const jenis = jenisSoal(input.type);
   const options = input.options.map((option) => option.trim());
-  if (input.type === "BENAR_SALAH" && (options.length !== 2 || options[0] !== "Benar" || options[1] !== "Salah")) {
-    return { ok: false, error: "Benar/salah memakai pilihan Benar dan Salah." };
+  const hasil = periksaKunci({ type: jenis, text: input.text, options, correctAnswer: input.correctAnswer });
+  if (!hasil.ok) return { ok: false, error: hasil.alasan };
+
+  let tersimpanOptions = options;
+  let tersimpanKunci = input.correctAnswer.trim();
+  if (jenis === "ISIAN_SINGKAT") {
+    tersimpanOptions = [];
+    tersimpanKunci = simpanIsian(jawabanDiterima(input.correctAnswer));
+  } else if (jenis === "MENJODOHKAN") {
+    const pasangan = pasanganDari(options, input.correctAnswer);
+    if (!pasangan) return { ok: false, error: "Pasangan kiri dan kanan harus sama banyak, terisi, dan tidak ganda." };
+    tersimpanOptions = pasangan.map((item) => item.kiri);
+    tersimpanKunci = simpanIsian(pasangan.map((item) => item.kanan));
+  } else {
+    if (options.some((option) => option.length === 0)) return { ok: false, error: "Lengkapi pilihan jawaban." };
+    if (new Set(options.map((option) => option.toLocaleLowerCase("id-ID"))).size !== options.length) {
+      return { ok: false, error: "Pilihan jawaban tidak boleh sama." };
+    }
+    const kunci = guardChoiceKey(options, input.correctAnswer);
+    if (!kunci.ok) return { ok: false, error: kunci.error };
+    tersimpanKunci = kunci.canonical;
   }
-  if (options.some((option) => option.length === 0)) {
-    return { ok: false, error: "Lengkapi pilihan jawaban." };
-  }
-  if (new Set(options.map((option) => option.toLowerCase())).size !== options.length) {
-    return { ok: false, error: "Pilihan jawaban tidak boleh sama." };
-  }
-  const kunci = guardChoiceKey(options, input.correctAnswer);
-  if (!kunci.ok) return { ok: false, error: kunci.error };
+
   return {
     ok: true,
     data: {
       text: input.text.trim(),
-      type: input.type,
-      options,
-      correctAnswer: kunci.canonical,
+      type: jenis,
+      options: tersimpanOptions,
+      correctAnswer: tersimpanKunci,
       explanation: input.explanation.trim() || null,
       kelas,
       uploaderId,

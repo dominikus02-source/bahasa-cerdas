@@ -3,7 +3,8 @@ import { z } from "zod";
 import { getUser } from "@/lib/supabase/server";
 import { db } from "@/lib/db";
 import { isTeacherOrStudent } from "@/lib/teacher/students";
-import { normalizeAnswerKey } from "@/lib/soal/answer-key";
+import { periksaKunci } from "@/lib/soal/jenis";
+import { kelasTersimpan } from "@/lib/kelas/nomor";
 
 const badanSchema = z.object({
   jenis: z.enum(["LATIHAN", "TUGAS", "UJIAN"]),
@@ -40,7 +41,7 @@ export async function POST(
     }
 
     const belumSah = set.questions.findIndex(
-      (soal) => !normalizeAnswerKey(soal.options, soal.correctAnswer).ok,
+      (soal) => !periksaKunci(soal).ok,
     );
     if (belumSah >= 0) {
       return NextResponse.json({ error: "Lengkapi kunci sebelum mengirim." }, { status: 422 });
@@ -53,7 +54,7 @@ export async function POST(
         description: `${LABEL[jenis]} dari bank soal pribadi.`,
         type: jenis,
         status: "PUBLISHED",
-        kelas: set.kelas,
+        kelas: kelasTersimpan(set.kelas),
         subject: "Bahasa Indonesia",
         topik: set.topik,
         difficulty: "MEDIUM",

@@ -3,6 +3,7 @@ import { getUser } from "@/lib/supabase/server";
 import { db } from "@/lib/db";
 import { isTeacherOrStudent } from "@/lib/teacher/students";
 import { normalizeAnswerKey } from "@/lib/soal/answer-key";
+import { kelasTersimpan } from "@/lib/kelas/nomor";
 
 /** Salinan selalu pribadi. Kunci ikut tersalin agar paket bisa dipakai. */
 export async function POST(
@@ -32,7 +33,7 @@ export async function POST(
     const set = await db.soalSet.create({
       data: {
         title: judul,
-        kelas: sumber.kelas,
+        kelas: kelasTersimpan(sumber.kelas),
         topik: sumber.topik,
         subject: sumber.subject,
         isPublic: false,
@@ -47,7 +48,7 @@ export async function POST(
               options: soal.options,
               correctAnswer: resolved.ok ? resolved.canonical : soal.correctAnswer,
               explanation: soal.explanation,
-              kelas: sumber.kelas,
+              kelas: kelasTersimpan(sumber.kelas),
               topik: soal.topik,
               subject: soal.subject,
               source: "MANUAL",

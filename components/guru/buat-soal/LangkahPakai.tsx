@@ -15,6 +15,8 @@ const JENIS: { id: JenisKirim; label: string }[] = [
 
 export default function LangkahPakai({
   judul,
+  catatanMain,
+  mainMati,
   isPublic,
   mengirim,
   galat,
@@ -27,6 +29,8 @@ export default function LangkahPakai({
   onKembali,
 }: {
   judul: string;
+  catatanMain: string | null;
+  mainMati: boolean;
   isPublic: boolean;
   mengirim: boolean;
   galat: string | null;
@@ -65,10 +69,10 @@ export default function LangkahPakai({
           </div>
           <Button type="button" variant="primary" className="mt-auto" loading={mengirim} onClick={() => onKirim(jenis)}>Lanjut ke kelas</Button>
         </section>
-        <button type="button" onClick={onMain} className="flex h-full flex-col items-start gap-3 rounded-bc-card border border-bc-line bg-bc-surface p-4 text-left shadow-bc-1">
+        <button type="button" onClick={onMain} disabled={mainMati} aria-disabled={mainMati} className={`flex h-full flex-col items-start gap-3 rounded-bc-card border border-bc-line bg-bc-surface p-4 text-left shadow-bc-1 ${mainMati ? "cursor-not-allowed opacity-70" : ""}`}>
           <span className="ui-icon-box" aria-hidden="true"><Gamepad2 size={22} /></span>
           <span className="text-base font-bold text-bc-text">Mainkan di Main Bersama</span>
-          <span className="text-sm text-bc-text-2">Buka paket ini sebagai permainan kelas.</span>
+          <span className="text-sm text-bc-text-2">{catatanMain ?? "Buka paket ini sebagai permainan kelas."}</span>
         </button>
         <button type="button" onClick={onMintaBagikan} className="flex h-full flex-col items-start gap-3 rounded-bc-card border border-bc-line bg-bc-surface p-4 text-left shadow-bc-1">
           <span className="ui-icon-box" aria-hidden="true"><Share2 size={22} /></span>
