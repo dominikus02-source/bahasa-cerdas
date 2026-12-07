@@ -55,6 +55,7 @@ export function RondeGimBukuSD({ gim }: { gim: GimBukuSD }) {
           <p>{gim.petunjuk}</p>
           <p className="text-sm text-bc-text-2">{gim.soal.length} soal · Tanpa batas waktu</p>
           <Button type="button" variant="primary" disabled={!siap} onClick={mulai}>Mulai bermain</Button>
+          {!siap && <p className="text-sm text-bc-text-2" role="status">Menyiapkan gim…</p>}
           <noscript><p>Buka halaman dengan JavaScript aktif untuk bermain.</p></noscript>
         </>
       ) : tahap === "selesai" ? (

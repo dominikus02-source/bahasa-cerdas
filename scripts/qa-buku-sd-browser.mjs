@@ -208,7 +208,7 @@ try {
       const holdScript = async route => {
         observeScript();
         await gate;
-        await route.continue();
+        await route.fallback();
       };
       await page.route(nextScript, holdScript);
       let timer;
@@ -221,10 +221,12 @@ try {
           timer = setTimeout(() => reject(new Error("Tidak ada skrip Next yang tertahan")), 15_000);
         })]);
         assert.equal(await start.isDisabled(), true);
+        await game.getByText("Menyiapkan gim…", { exact: true }).waitFor();
       } finally {
         clearTimeout(timer);
+        // Keep the handler installed until the page closes. Removing it here can race
+        // the held requests as they resume. Once released, it just delegates to the context.
         releaseScripts();
-        await page.unroute(nextScript, holdScript);
       }
     } else {
       assert.equal((await open(path))?.status(), 200);
@@ -241,6 +243,7 @@ try {
       throw new Error(`Gim ${code} gagal dimulai; galat browser: ${JSON.stringify(gameErrors)}; kebijakan skrip: ${JSON.stringify(csp)}`, { cause });
     }
     assert.equal(await game.getByText("Soal 1 dari 5", { exact: true }).count(), 1);
+    assert.equal(await game.getByText("Menyiapkan gim…", { exact: true }).count(), 0);
     for (const [i, answer] of answers.entries()) {
       await game.getByText(`Soal ${i + 1} dari 5`, { exact: true }).waitFor();
       const choice = game.getByRole("button", { name: answer, exact: true });
