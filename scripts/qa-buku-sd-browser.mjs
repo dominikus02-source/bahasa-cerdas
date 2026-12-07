@@ -88,6 +88,24 @@ try {
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
   console.log("PASS: correct book glossary, interactive term and mobile width");
 
+  for (const [code, title, detail] of [
+    ["BC-K1-B1-13", "Kenali huruf vokal", "Lihat pembahasan"],
+    ["BC-K2-B1-07", "Kamus kata perasaan", "senang"],
+    ["BC-K3-B1-08", "Kamus persahabatan", "menepati"],
+    ["BC-K4-B1-06", "Bandingkan dua catatan harian", "Lihat pembahasan"],
+    ["BC-K5-B1-07", "Kamus autobiografi dan jati diri", "autobiografi"],
+    ["BC-K6-B1-09", "Sunting kalimat agar efektif", "Lihat pembahasan"],
+  ]) {
+    assert.equal((await open("/b/" + code))?.status(), 200);
+    await page.getByRole("heading", { name: title, exact: true }).waitFor();
+    const summary = page.locator("summary").filter({ hasText: new RegExp("^" + detail + "$") }).first();
+    await summary.click();
+    await page.locator("details[open]").waitFor();
+    assert.equal(await page.locator('input, textarea, audio, video').count(), 0);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
+  }
+  console.log("PASS: 6 QR SD membuka materi, pembahasan/kamus dan lebar layar ponsel");
+
   await open("/b/BC-K6-B6-99");
   await page.getByRole("heading", { name: "Kode belum ditemukan" }).waitFor();
   await page.getByRole("link", { name: "Masukkan kode lagi" }).click();

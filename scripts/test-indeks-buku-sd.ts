@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { daftarKodeBukuSD, cariKodeBukuSD } from "../lib/buku/indeks-sd";
 import { normalisasiKodeBuku, jalurPublikAudioBuku } from "../lib/buku/audio";
+import { MATERI_SD, cariMateriSD } from "../lib/buku/materi-sd";
 const all = daftarKodeBukuSD();
 assert.equal(all.length, 629);
 assert.equal(new Set(all.map(e => e.kode)).size, 629);
@@ -14,3 +15,21 @@ assert.equal(cariKodeBukuSD("BC-K6-S1-01")?.kategori, "tka");
 assert.ok(daftarKodeBukuSD(1, "video").every(e => e.kelas === 1 && e.kategori === "video"));
 assert.equal(cariKodeBukuSD("BC-K6-B6-99"), null);
 console.log("PASS: 629 kode unik, jalur GET, filter kelas/kategori, rute semester, dan penolakan mutasi.");
+
+assert.deepEqual(new Set(Object.keys(MATERI_SD).map(k => Number(k[4]))), new Set([1, 2, 3, 4, 5, 6]));
+for (const [kode, materi] of Object.entries(MATERI_SD)) {
+  const entry = cariKodeBukuSD(kode);
+  assert.ok(entry);
+  assert.equal(entry.bagian, "B1");
+  assert.equal(entry.edisi, materi.edisi);
+  assert.equal(entry.kategori, materi.jenis);
+  if (materi.soal) for (const soal of materi.soal) {
+    assert.ok(Number.isInteger(soal.benar) && soal.benar >= 0 && soal.benar < soal.pilihan.length);
+    assert.equal(new Set(soal.pilihan).size, soal.pilihan.length);
+    assert.ok(soal.alasan.length > 10);
+  }
+}
+assert.equal(cariMateriSD(null), undefined);
+assert.equal(cariMateriSD("constructor"), undefined);
+assert.equal(cariMateriSD("BC-K2-B1-12"), undefined);
+console.log("PASS: 6 materi, tipe dan edisi cocok dengan QR cetak.");
