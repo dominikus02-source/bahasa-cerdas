@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { tujuanBukuDariNext } from "@/lib/buku/akses";
 import { mobileOAuthErrorHandoff, mobileOAuthHandoff } from "@/lib/auth/mobile-oauth-handoff";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -20,6 +21,7 @@ export async function GET(request: Request) {
     const token_hash = requestUrl.searchParams.get("token_hash");
     const type = requestUrl.searchParams.get("type");
     const next = requestUrl.searchParams.get("next") ?? "/";
+    const buku = tujuanBukuDariNext(next);
 
     // Android system browser cannot access the PKCE verifier held by WebView.
     // Hand the one-time code back to Android; WebView performs the exchange.
@@ -97,7 +99,7 @@ export async function GET(request: Request) {
             });
             if (!provisioned) return clearOn(NextResponse.redirect(roleSelectionUrl));
             return clearOn(
-              NextResponse.redirect(`${requestUrl.origin}${dashboardForRole(provisioned.user.role)}`)
+              NextResponse.redirect(`${requestUrl.origin}${buku ?? dashboardForRole(provisioned.user.role)}`)
             );
           }
 
@@ -148,7 +150,11 @@ export async function GET(request: Request) {
     }
 
     if (token_hash && type) {
-      return NextResponse.redirect(`${requestUrl.origin}/confirm?token_hash=${token_hash}&type=${type}`);
+      const confirmation = new URL("/confirm", requestUrl.origin);
+      confirmation.searchParams.set("token_hash", token_hash);
+      confirmation.searchParams.set("type", type);
+      if (buku) confirmation.searchParams.set("next", buku);
+      return NextResponse.redirect(confirmation);
     }
 
     // ── Recovery flow (no code exchange — honor directly) ──

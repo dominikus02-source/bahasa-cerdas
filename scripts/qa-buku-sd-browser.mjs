@@ -53,6 +53,22 @@ try {
   assert.equal(new URL(register, base).searchParams.get("next"), "/b/BC-K1-B1-13");
   console.log("PASS: pengunjung tanpa sesi diarahkan ke login dengan tujuan QR asli");
 
+  for (const callbackPath of ["/auth/callback", "/api/auth/callback"]) {
+    const link = new URL(callbackPath, base);
+    link.search = new URLSearchParams({ token_hash: "fixture-not-a-real-token", type: "signup", next: "/b/BC-K4-B1-08" }).toString();
+    const response = await context.request.get(link.href, { maxRedirects: 0 });
+    assert.equal(response.status(), 307);
+    let confirm = new URL(response.headers().location, base);
+    assert.equal(confirm.pathname, "/confirm");
+    assert.equal(confirm.searchParams.get("next"), "/b/BC-K4-B1-08");
+    link.searchParams.set("next", "https://example.invalid/");
+    const unsafe = await context.request.get(link.href, { maxRedirects: 0 });
+    confirm = new URL(unsafe.headers().location, base);
+    assert.equal(confirm.pathname, "/confirm");
+    assert.equal(confirm.searchParams.has("next"), false);
+  }
+  console.log("PASS: kedua jalur konfirmasi mempertahankan QR tanpa memproses token uji");
+
   const tujuan = new URL(page.url()).searchParams.get("next");
   assert.equal(tujuan, "/b/BC-K1-B1-13");
   fixture = await createBukuSessionFixture(base);

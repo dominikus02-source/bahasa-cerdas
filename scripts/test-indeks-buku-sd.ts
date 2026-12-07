@@ -5,8 +5,13 @@ import { MATERI_SD, cariMateriSD } from "../lib/buku/materi-sd";
 import { PANDUAN_KARYA_SD, cariPanduanKaryaSD } from "../lib/buku/karya-sd";
 import { LATIHAN_TKA_SD, cariLatihanTkaSD } from "../lib/buku/tka-sd";
 import { GIM_BUKU_SD, cariGimBukuSD } from "../lib/buku/gim-sd";
-import { loginBukuInteraktif, tujuanBukuInteraktif } from "../lib/buku/akses";
+import { loginBukuInteraktif, tujuanBukuInteraktif, tujuanBukuDariNext } from "../lib/buku/akses";
 assert.equal(tujuanBukuInteraktif("https://example.test"), "/b");
+assert.equal(tujuanBukuDariNext("/b"), "/b");
+assert.equal(tujuanBukuDariNext("/b/bc-k4-b1-08"), "/b/BC-K4-B1-08");
+for (const next of ["/b/away", "//example.invalid/b/BC-K4-B1-08", "/b/BC-K4-B1-08?next=/admin", "https://example.invalid", "/b/../admin", null]) {
+  assert.equal(tujuanBukuDariNext(next), null);
+}
 const all = daftarKodeBukuSD();
 assert.equal(all.length, 629);
 assert.equal(new Set(all.map(e => e.kode)).size, 629);

@@ -9,6 +9,7 @@ import { registerUser } from "@/app/actions/register";
 import { createClient } from "@/lib/supabase/client";
 import { loginWithBrowserPassword } from "@/lib/auth/browser-password-login";
 import { isSafeNext } from "@/lib/auth/redirect";
+import { tujuanBukuDariNext } from "@/lib/buku/akses";
 import { BRAND_ICON, BRAND_ICON_DARK, BRAND_TAGLINE } from "@/lib/brand";
 import BatikAccent from "@/components/decorations/BatikAccent";
 import { useRoleUmumAvailable } from "@/components/auth/useRoleUmumAvailable";
@@ -225,6 +226,7 @@ export default function RegisterPage() {
           password,
           fullName,
           role,
+          bukuNext: tujuanBukuDariNext(next) ?? undefined,
         }),
       });
 
