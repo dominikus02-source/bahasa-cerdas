@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import { FileUp, PenLine, Sparkles } from "lucide-react";
 import { Button, buttonClass } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
@@ -62,7 +62,7 @@ export default function LangkahBuat({
   onLanjut: () => void;
   adaSoal: boolean;
 }) {
-  const [chip, setChip] = useState<"kelas" | "materi" | "jenis" | null>("materi");
+  const [chip, setChip] = useState<"kelas" | "materi" | "jenis" | null>(null);
 
   return (
     <div className="flex flex-col gap-4">
@@ -78,30 +78,39 @@ export default function LangkahBuat({
         )}
       </Field>
 
-      <div className="flex flex-wrap gap-2">
-        <Chip label="Kelas" value={kelas || "Pilih"} open={chip === "kelas"} onToggle={() => setChip(chip === "kelas" ? null : "kelas")}>
-          <div className="flex flex-wrap gap-2">
-            {kelasPilihan.map((item) => (
-              <button
-                key={item}
-                type="button"
-                className={buttonClass({ variant: item === kelas ? "soft" : "ghost", size: "sm" })}
-                onClick={() => onKelas(item)}
-              >
-                {item}
-              </button>
-            ))}
+      <div>
+        <div className="flex flex-wrap gap-2">
+          <ChipTombol label="Kelas" value={kelas || "Pilih"} open={chip === "kelas"} onToggle={() => setChip(chip === "kelas" ? null : "kelas")} />
+          <ChipTombol label="Bab" value={materi || "Isi materi"} open={chip === "materi"} onToggle={() => setChip(chip === "materi" ? null : "materi")} />
+          <ChipTombol label="Jenis" value={jenis === "BENAR_SALAH" ? "Benar/salah" : "Pilihan ganda"} open={chip === "jenis"} onToggle={() => setChip(chip === "jenis" ? null : "jenis")} />
+        </div>
+        {chip ? (
+          <div className="mt-3 w-full rounded-bc-card border border-bc-line bg-bc-surface p-3 shadow-bc-2">
+            {chip === "kelas" ? (
+              <div className="flex flex-wrap gap-2" role="group" aria-label="Pilih kelas">
+                {kelasPilihan.map((item) => (
+                  <button
+                    key={item}
+                    type="button"
+                    className={buttonClass({ variant: item === kelas ? "soft" : "ghost", size: "sm" })}
+                    onClick={() => { onKelas(item); setChip(null); }}
+                  >
+                    {item}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+            {chip === "materi" ? (
+              <Input variant="bc" value={materi} placeholder="Misalnya puisi" aria-label="Bab atau materi" onChange={(event) => onMateri(event.target.value)} />
+            ) : null}
+            {chip === "jenis" ? (
+              <div className="flex flex-wrap gap-2" role="group" aria-label="Jenis soal">
+                <button type="button" className={buttonClass({ variant: jenis === "PILIHAN_GANDA" ? "soft" : "ghost", size: "sm" })} onClick={() => { onJenis("PILIHAN_GANDA"); setChip(null); }}>Pilihan ganda</button>
+                <button type="button" className={buttonClass({ variant: jenis === "BENAR_SALAH" ? "soft" : "ghost", size: "sm" })} onClick={() => { onJenis("BENAR_SALAH"); setChip(null); }}>Benar/salah</button>
+              </div>
+            ) : null}
           </div>
-        </Chip>
-        <Chip label="Bab" value={materi || "Isi materi"} open={chip === "materi"} onToggle={() => setChip(chip === "materi" ? null : "materi")}>
-          <Input variant="bc" value={materi} placeholder="Misalnya puisi" aria-label="Bab atau materi" onChange={(event) => onMateri(event.target.value)} />
-        </Chip>
-        <Chip label="Jenis" value={jenis === "BENAR_SALAH" ? "Benar/salah" : "Pilihan ganda"} open={chip === "jenis"} onToggle={() => setChip(chip === "jenis" ? null : "jenis")}>
-          <div className="flex flex-wrap gap-2">
-            <button type="button" className={buttonClass({ variant: jenis === "PILIHAN_GANDA" ? "soft" : "ghost", size: "sm" })} onClick={() => onJenis("PILIHAN_GANDA")}>Pilihan ganda</button>
-            <button type="button" className={buttonClass({ variant: jenis === "BENAR_SALAH" ? "soft" : "ghost", size: "sm" })} onClick={() => onJenis("BENAR_SALAH")}>Benar/salah</button>
-          </div>
-        </Chip>
+        ) : null}
       </div>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -168,38 +177,43 @@ export default function LangkahBuat({
         <button type="button" className="text-left text-sm font-semibold text-bc-accent-strong underline-offset-2 hover:underline" onClick={onSalin}>
           Salin dari bank
         </button>
-        <Button type="button" variant="primary" disabled={!adaSoal} onClick={onLanjut}>Lanjut tinjau</Button>
+        <button
+          type="button"
+          onClick={onLanjut}
+          disabled={!adaSoal}
+          aria-disabled={!adaSoal}
+          className={adaSoal
+            ? buttonClass({ variant: "primary" })
+            : "inline-flex min-h-11 cursor-not-allowed items-center justify-center rounded-full border border-bc-line bg-bc-surface-2 px-5 text-sm font-semibold text-bc-text-2"}
+        >
+          Lanjut tinjau
+        </button>
       </div>
     </div>
   );
 }
 
-function Chip({
+function ChipTombol({
   label,
   value,
   open,
   onToggle,
-  children,
 }: {
   label: string;
   value: string;
   open: boolean;
   onToggle: () => void;
-  children: ReactNode;
 }) {
   return (
-    <div className="min-w-0 max-w-full">
-      <button
-        type="button"
-        aria-expanded={open}
-        onClick={onToggle}
-        className="inline-flex max-w-full flex-wrap items-center gap-2 rounded-full border border-bc-line bg-bc-surface-2 px-3 py-2 text-left text-sm text-bc-text"
-      >
-        <span className="text-bc-text-3">{label}</span>
-        <span className="break-words font-semibold">{value}</span>
-      </button>
-      {open ? <div className="mt-2 max-w-full">{children}</div> : null}
-    </div>
+    <button
+      type="button"
+      aria-expanded={open}
+      onClick={onToggle}
+      className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-3 py-2 text-sm ${open ? "border-bc-violet bg-bc-violet-soft text-bc-text" : "border-bc-line bg-bc-surface-2 text-bc-text"}`}
+    >
+      <span className="text-bc-text-2">{label}</span>
+      <span className="font-semibold">{value}</span>
+    </button>
   );
 }
 

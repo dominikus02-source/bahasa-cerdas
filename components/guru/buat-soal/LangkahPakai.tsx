@@ -45,12 +45,11 @@ export default function LangkahPakai({
       <p className="text-sm text-bc-text-2">
         {judul} tersimpan di bankmu. Langkah ini boleh dilewati.
       </p>
-      <div className="flex flex-col gap-3">
-        <section className="flex flex-col gap-3 rounded-bc-card border border-bc-line bg-bc-surface p-4 shadow-bc-1">
-          <div className="flex items-center gap-2 text-bc-text">
-            <Send size={18} aria-hidden="true" />
-            <h2 className="text-base font-bold">Kirim ke Kelas</h2>
-          </div>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <section className="flex h-full flex-col gap-3 rounded-bc-card border border-bc-line bg-bc-surface p-4 shadow-bc-1">
+          <span className="ui-icon-box" aria-hidden="true"><Send size={22} /></span>
+          <h2 className="text-base font-bold text-bc-text">Kirim ke Kelas</h2>
+          <p className="text-sm text-bc-text-2">Latihan, tugas, atau ujian. Tenggat diatur berikutnya.</p>
           <div className="flex flex-wrap gap-2">
             {JENIS.map((item) => (
               <button
@@ -58,23 +57,24 @@ export default function LangkahPakai({
                 type="button"
                 aria-pressed={jenis === item.id}
                 onClick={() => setJenis(item.id)}
-                className={`min-h-11 rounded-full px-4 text-sm font-semibold ${jenis === item.id ? "bg-bc-brand text-bc-on-brand" : "bg-bc-surface-2 text-bc-text"}`}
+                className={`min-h-11 rounded-full px-3 text-sm font-semibold ${jenis === item.id ? "bg-bc-brand text-bc-on-brand" : "border border-bc-line bg-bc-surface-2 text-bc-text"}`}
               >
                 {item.label}
               </button>
             ))}
           </div>
-          <Button type="button" variant="primary" loading={mengirim} onClick={() => onKirim(jenis)}>Lanjut ke kelas</Button>
-          <p className="text-sm text-bc-text-3">Tenggat dan pemberitahuan diatur di halaman kirim.</p>
+          <Button type="button" variant="primary" className="mt-auto" loading={mengirim} onClick={() => onKirim(jenis)}>Lanjut ke kelas</Button>
         </section>
-        <Button type="button" variant="secondary" block onClick={onMain}>
-          <Gamepad2 size={18} aria-hidden="true" />
-          Mainkan di Main Bersama
-        </Button>
-        <Button type="button" variant="ghost" block onClick={onMintaBagikan}>
-          <Share2 size={18} aria-hidden="true" />
-          {isPublic ? "Cabut dari publik" : "Bagikan ke Publik"}
-        </Button>
+        <button type="button" onClick={onMain} className="flex h-full flex-col items-start gap-3 rounded-bc-card border border-bc-line bg-bc-surface p-4 text-left shadow-bc-1">
+          <span className="ui-icon-box" aria-hidden="true"><Gamepad2 size={22} /></span>
+          <span className="text-base font-bold text-bc-text">Mainkan di Main Bersama</span>
+          <span className="text-sm text-bc-text-2">Buka paket ini sebagai permainan kelas.</span>
+        </button>
+        <button type="button" onClick={onMintaBagikan} className="flex h-full flex-col items-start gap-3 rounded-bc-card border border-bc-line bg-bc-surface p-4 text-left shadow-bc-1">
+          <span className="ui-icon-box" aria-hidden="true"><Share2 size={22} /></span>
+          <span className="text-base font-bold text-bc-text">{isPublic ? "Cabut dari publik" : "Bagikan ke Publik"}</span>
+          <span className="text-sm text-bc-text-2">Namamu tampil. Bisa dicabut kapan saja.</span>
+        </button>
       </div>
       {galat ? <p role="alert" className="text-sm text-bc-danger">{galat}</p> : null}
       <Button type="button" variant="quiet" onClick={onKembali}>Kembali ke tinjauan</Button>

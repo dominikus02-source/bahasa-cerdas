@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { BookOpen, Library } from "lucide-react";
+import { BookOpen, Check, Library } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
@@ -422,11 +422,17 @@ export default function BuatSoalApp({ pratinjau }: { pratinjau?: LayarPratinjau 
                 <li key={label}>
                   <button
                     type="button"
-                    disabled={!selesai}
-                    onClick={() => setLangkah(index === 0 ? "buat" : index === 1 ? "tinjau" : "pakai")}
-                    className={`flex min-h-11 w-full flex-col items-center gap-1 rounded-bc-ctl px-1 py-2 text-center ${aktif ? "bg-bc-brand text-bc-on-brand" : selesai ? "bg-bc-accent-soft text-bc-accent-strong" : "bg-bc-surface-2 text-bc-text-3"}`}
+                    aria-current={aktif ? "step" : undefined}
+                    aria-disabled={!aktif && !selesai}
+                    onClick={() => {
+                      if (!selesai) return;
+                      setLangkah(index === 0 ? "buat" : "tinjau");
+                    }}
+                    className={`flex min-h-11 w-full flex-col items-center gap-1 rounded-bc-ctl border px-1 py-2 text-center ${aktif ? "border-transparent bg-bc-brand text-bc-on-brand" : selesai ? "border-bc-line bg-bc-surface text-bc-text" : "border-bc-line bg-bc-surface-2 text-bc-text"}`}
                   >
-                    <span className="text-xs font-bold">{index + 1}</span>
+                    <span className={`inline-flex h-5 items-center justify-center text-xs font-bold ${aktif ? "" : "text-bc-accent"}`}>
+                      {selesai ? <Check size={16} aria-hidden="true" /> : index + 1}
+                    </span>
                     <span className="text-xs font-semibold leading-tight sm:text-sm">{label}</span>
                   </button>
                 </li>
