@@ -75,11 +75,13 @@ export function SetupClient({
   packages: initialPackages,
   classes,
   preselectedTheme,
+  preselectedPackageId = null,
 }: {
   teacherName?: string;
   packages: SetupPackage[];
   classes: SetupClass[];
   preselectedTheme?: SetupThemeSelection | null;
+  preselectedPackageId?: string | null;
 }) {
   const router = useRouter();
   const [packages, setPackages] = useState(initialPackages);
@@ -87,7 +89,7 @@ export function SetupClient({
   const mergePackages = useCallback((loaded: SetupPackage[]) => {
     setPackages(current => [...new Map([...current, ...loaded].map(item => [item.id, item])).values()]);
   }, []);
-  const [packageId, setPackageId] = useState<string | null>(null);
+  const [packageId, setPackageId] = useState<string | null>(preselectedPackageId);
   // Tema Bank Soal hasil handoff "Gunakan untuk Main Bersama" (boleh null).
   const [themeSel, setThemeSel] = useState<SetupThemeSelection | null>(
     preselectedTheme ?? null,
@@ -166,6 +168,15 @@ export function SetupClient({
   }
 
   /** Kompatibilitas tema yang baru masuk dari handoff dicek otomatis. */
+  useEffect(() => {
+    if (!preselectedPackageId) return;
+    setThemeSel(null);
+    setPackageId(preselectedPackageId);
+    void checkCompatibility(preselectedPackageId, { kind: "SOAL_SET", soalSetId: preselectedPackageId });
+    // Cukup sekali per paket yang diteruskan.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [preselectedPackageId]);
+
   useEffect(() => {
     if (!preselectedTheme) return;
     void checkCompatibility(themeCacheKey(preselectedTheme), {

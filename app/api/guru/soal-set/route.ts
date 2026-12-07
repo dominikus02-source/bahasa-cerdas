@@ -25,8 +25,12 @@ export async function GET(req: NextRequest) {
     const kelas = searchParams.get("kelas");
     const topik = searchParams.get("topik");
     const search = searchParams.get("search");
+    const scope = searchParams.get("scope");
 
-    const where: Prisma.SoalSetWhereInput = { creatorId: dbUser.id };
+    const where: Prisma.SoalSetWhereInput =
+      scope === "publik"
+        ? { isPublic: true, NOT: { creatorId: dbUser.id } }
+        : { creatorId: dbUser.id };
     if (kelas) where.kelas = kelas;
     if (topik) where.topik = topik;
     if (search) {
@@ -40,6 +44,7 @@ export async function GET(req: NextRequest) {
       where,
       include: {
         _count: { select: { questions: true } },
+        creator: { select: { fullName: true } },
       },
       orderBy: { createdAt: "desc" },
       take: 50,
