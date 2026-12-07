@@ -21,6 +21,15 @@
  * request body, the scoringFn from the route).
  */
 import type { UserAnswerRecord } from "@/lib/types/snapshot";
+import { sameAnswerSet } from "@/lib/question-bank/exam-session";
+
+function answerMatches(question: { type?: string; correctAnswer?: string }, given: string): boolean {
+  const stored = String(question.correctAnswer ?? "");
+  const type = String(question.type || "").toUpperCase();
+  const multi = type.includes("MCMA") || type.includes("KATEGORI") || stored.includes(",") || stored.includes("|");
+  if (!multi) return given === stored;
+  return sameAnswerSet(stored, given);
+}
 
 /**
  * UKBI scoring — difficulty-weighted (verbatim from the submit route).
@@ -28,7 +37,7 @@ import type { UserAnswerRecord } from "@/lib/types/snapshot";
  * An empty/unknown userAnswer simply compares unequal — never throws.
  */
 export function ukbiScoringFn(q: any, ua: string): { isCorrect: boolean; score: number; maxScore: number; seksi: string } {
-  const isCorrect = ua === q.correctAnswer;
+  const isCorrect = answerMatches(q, ua);
   const diff = String(q.difficulty || "MEDIUM");
   const w = diff === "EASY" ? 1 : diff === "MEDIUM" ? 1.5 : diff === "HARD" ? 2 : 2.5;
   return { isCorrect, score: isCorrect ? w * 10 : 0, maxScore: w * 10, seksi: q.seksi || q.section || "UMUM" };
@@ -40,7 +49,7 @@ export function ukbiScoringFn(q: any, ua: string): { isCorrect: boolean; score: 
  * difficulty by design (the GET route zeroes it in the answer map).
  */
 export function tkaScoringFn(q: any, ua: string): { isCorrect: boolean; score: number; maxScore: number; seksi: string } {
-  const isCorrect = ua === q.correctAnswer;
+  const isCorrect = answerMatches(q, ua);
   const wMax = (q.weight || 1) * 10;
   return { isCorrect, score: isCorrect ? wMax : 0, maxScore: wMax, seksi: q.kompetensi || q.section || "UMUM" };
 }

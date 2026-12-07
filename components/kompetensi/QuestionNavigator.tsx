@@ -44,7 +44,7 @@ export default function QuestionNavigator({
   const getStatus = (sIdx: number, qIdx: number) => {
     const q = sections[sIdx]?.questions[qIdx];
     if (!q) return "empty";
-    if (flagged.includes(qIdx) && sIdx === currentSection) return "flagged";
+    if (flagged.includes(getGlobalIndex(sIdx, qIdx))) return "flagged";
     if (answers[q.id]) return "answered";
     return "unanswered";
   };
@@ -76,7 +76,7 @@ export default function QuestionNavigator({
           onClick={() => setOpen(false)}
         >
           {/* Backdrop */}
-          <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" />
+          <div className="absolute inset-0 bg-[var(--clr-scrim)]" />
 
           {/* Panel */}
           <div

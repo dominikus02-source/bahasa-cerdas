@@ -194,6 +194,8 @@
     "seed:tka-all:dry-run": "npx tsx scripts/seed-tka-all-tracks.ts",
     "seed:tka-all": "npx tsx scripts/seed-tka-all-tracks.ts --execute",
     "test:ukbi-tka-test-screen-ui": "npx tsx scripts/test-ukbi-tka-test-screen-ui.ts",
+    "test:exam-cbt": "npx tsx scripts/test-exam-cbt.ts",
+    "audit:sim-bank-structure": "npx tsx scripts/audit-sim-bank-structure.ts",
     "audit:ukbi-tka-test-screen": "npx tsx scripts/audit-ukbi-tka-test-screen.ts",
     "test:existing-penilaian": "npx tsx scripts/test-existing-penilaian-flow.ts",
     "audit:existing-penilaian": "npx tsx scripts/audit-existing-penilaian-flow.ts",

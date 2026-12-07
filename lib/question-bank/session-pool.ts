@@ -88,22 +88,89 @@ export function excludeRecentForSection<T extends { id: string }>(
 }
 
 /**
+ * Bacaan yang sama = satu stimulus (soal grup TKA / satu wacana UKBI).
+ * Teks pendek diabaikan supaya butir tanpa bacaan tetap sendiri.
+ */
+export function passageGroupKey(question: { passage?: unknown }): string | null {
+  if (typeof question.passage !== "string") return null;
+  const text = question.passage.replace(/\s+/g, " ").trim();
+  if (text.length < 40) return null;
+  return text;
+}
+
+function clusterByPassage<T extends { passage?: unknown }>(pool: T[]): T[][] {
+  const groups: T[][] = [];
+  const indexByKey = new Map<string, number>();
+  for (const question of pool) {
+    const key = passageGroupKey(question);
+    if (!key) {
+      groups.push([question]);
+      continue;
+    }
+    const existing = indexByKey.get(key);
+    if (existing === undefined) {
+      indexByKey.set(key, groups.length);
+      groups.push([question]);
+    } else {
+      groups[existing].push(question);
+    }
+  }
+  return groups;
+}
+
+/**
  * Per-session seeded sample honoring the blueprint count. Deterministic for a
  * given seed (same session → same set); different sessions (different seeds)
  * produce different samples when the pool allows it.
  * - count == null/<=0 → keep the whole pool (shuffled).
  * - pool.length <= count → keep the whole pool (shuffled).
+ * - Butir tanpa bacaan diacak satu-satu (perilaku lama, benih yang sama).
+ * - Butir yang berbagi bacaan diacak sebagai satu kelompok. Urutan di dalam
+ *   bacaan tidak dipecah. Kelompok yang tidak muat dilewati, bukan dibelah.
  */
-export function sampleSectionQuestions<T>(
+export function sampleSectionQuestions<T extends { passage?: unknown }>(
   pool: T[],
   count: number | null,
   seed: string
 ): T[] {
   if (!Array.isArray(pool) || pool.length === 0) return [];
-  if (!count || count <= 0 || pool.length <= count) {
-    return fisherYatesShuffle(pool, seed);
+  const groups = clusterByPassage(pool);
+  const allSingletons = groups.every((group) => group.length === 1);
+  if (allSingletons) {
+    if (!count || count <= 0 || pool.length <= count) {
+      return fisherYatesShuffle(pool, seed);
+    }
+    return fisherYatesShuffle(pool, seed).slice(0, count);
   }
-  return fisherYatesShuffle(pool, seed).slice(0, count);
+
+  const shuffled = fisherYatesShuffle(groups, seed);
+  if (!count || count <= 0 || pool.length <= count) {
+    return shuffled.flat();
+  }
+
+  const picked: T[][] = [];
+  let taken = 0;
+  const skipped: T[][] = [];
+  for (const group of shuffled) {
+    if (taken + group.length <= count) {
+      picked.push(group);
+      taken += group.length;
+    } else {
+      skipped.push(group);
+    }
+    if (taken === count) break;
+  }
+  if (taken < count) {
+    for (const group of skipped) {
+      if (taken + group.length <= count) {
+        picked.push(group);
+        taken += group.length;
+      }
+      if (taken === count) break;
+    }
+  }
+  if (picked.length === 0 && shuffled[0]) return [...shuffled[0]];
+  return picked.flat();
 }
 
 /**
