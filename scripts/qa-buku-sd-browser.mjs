@@ -7,6 +7,16 @@ assert.ok(["localhost", "127.0.0.1"].includes(base.hostname), "QA must run again
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined });
 const context = await browser.newContext({ serviceWorkers: "block", hasTouch: true, viewport: { width: 360, height: 800 } });
 await context.route("**/*", route => new URL(route.request().url()).origin === base.origin ? route.continue() : route.abort());
+await context.addInitScript(() => {
+  window.bcGameScriptPolicy = [];
+  document.addEventListener("securitypolicyviolation", event => {
+    if (event.effectiveDirective.startsWith("script-src")) {
+      window.bcGameScriptPolicy.push({
+        directive: event.effectiveDirective, disposition: event.disposition, blocked: event.blockedURI,
+      });
+    }
+  });
+});
 const page = await context.newPage();
 page.setDefaultTimeout(25_000);
 
@@ -162,6 +172,20 @@ try {
   console.log("PASS: 8 QR TKA menampilkan latihan baca tanpa membuka sesi");
 
   const gameRequests = [];
+  const gameErrors = [];
+  const nextScript = /\/_next\/static\/[^?]+\.js(?:\?|$)/;
+  const isLocalScript = request => request.resourceType() === "script"
+    && new URL(request.url()).origin === base.origin;
+  const watchPageError = error => gameErrors.push(error.message);
+  const watchScriptFail = request => {
+    if (isLocalScript(request)) gameErrors.push(`Script failed: ${new URL(request.url()).pathname} (${request.failure()?.errorText})`);
+  };
+  const watchScriptResponse = response => {
+    if (response.status() >= 400 && isLocalScript(response.request())) gameErrors.push(`Script HTTP ${response.status()}: ${new URL(response.url()).pathname}`);
+  };
+  page.on("pageerror", watchPageError);
+  page.on("requestfailed", watchScriptFail);
+  page.on("response", watchScriptResponse);
   const watchGim = req => {
     const url = new URL(req.url());
     if (url.origin !== base.origin || url.pathname.startsWith("/api/") || url.pathname.startsWith("/arena")) {
@@ -173,10 +197,50 @@ try {
     ["BC-K4-B1-08", "Tebak Kata: Tumbuh Besar", ["lantang", "lantang", "menepati", "pengingat", "ciri"]],
     ["BC-K4-B1-09", "Benar–Salah: Bahasa Tumbuh Besar", ["Salah", "Salah", "Benar", "Salah", "Benar"]],
   ]) {
-    assert.equal((await open("/b/" + code))?.status(), 200);
-    await page.getByRole("heading", { name: title, exact: true }).waitFor();
     const game = page.getByRole("region", { name: "Ronde gim" });
-    await game.getByRole("button", { name: "Mulai bermain" }).press("Enter");
+    const start = game.getByRole("button", { name: "Mulai bermain" });
+    const path = "/b/" + code;
+    if (code === "BC-K4-B1-08") {
+      let releaseScripts;
+      let observeScript;
+      const gate = new Promise(resolve => { releaseScripts = resolve; });
+      const held = new Promise(resolve => { observeScript = resolve; });
+      const holdScript = async route => {
+        observeScript();
+        await gate;
+        await route.continue();
+      };
+      await page.route(nextScript, holdScript);
+      let timer;
+      try {
+        const response = await page.goto(new URL(path, base).href, { waitUntil: "commit", timeout: 90_000 });
+        assert.equal(response?.status(), 200);
+        assert.equal(new URL(page.url()).pathname, path);
+        await page.getByRole("heading", { name: title, exact: true }).waitFor();
+        await Promise.race([held, new Promise((_, reject) => {
+          timer = setTimeout(() => reject(new Error("Tidak ada skrip Next yang tertahan")), 15_000);
+        })]);
+        assert.equal(await start.isDisabled(), true);
+      } finally {
+        clearTimeout(timer);
+        releaseScripts();
+        await page.unroute(nextScript, holdScript);
+      }
+    } else {
+      assert.equal((await open(path))?.status(), 200);
+      await page.getByRole("heading", { name: title, exact: true }).waitFor();
+    }
+    const ready = start.and(page.locator("button:enabled"));
+    try {
+      await ready.waitFor();
+      if (code === "BC-K4-B1-08") await ready.press("Enter");
+      else await ready.tap();
+      await game.getByText("Soal 1 dari 5", { exact: true }).waitFor();
+    } catch (cause) {
+      const csp = await page.evaluate(() => window.bcGameScriptPolicy ?? []);
+      throw new Error(`Gim ${code} gagal dimulai; galat browser: ${JSON.stringify(gameErrors)}; kebijakan skrip: ${JSON.stringify(csp)}`, { cause });
+    }
+    assert.equal(await game.getByText("Soal 1 dari 5", { exact: true }).count(), 1);
     for (const [i, answer] of answers.entries()) {
       await game.getByText(`Soal ${i + 1} dari 5`, { exact: true }).waitFor();
       const choice = game.getByRole("button", { name: answer, exact: true });
@@ -194,8 +258,12 @@ try {
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
   }
   page.off("request", watchGim);
+  page.off("pageerror", watchPageError);
+  page.off("requestfailed", watchScriptFail);
+  page.off("response", watchScriptResponse);
+  assert.deepEqual(gameErrors, []);
   assert.deepEqual(gameRequests, []);
-  console.log("PASS: 2 QR gim bisa dimainkan dengan papan ketik/klik, umpan balik dan ulang ronde");
+  console.log("PASS: 2 QR gim siap setelah skrip dimuat; mulai lewat Enter/sentuh, umpan balik dan ulang ronde");
 
   await open("/b/BC-K6-B6-99");
   await page.getByRole("heading", { name: "Kode belum ditemukan" }).waitFor();

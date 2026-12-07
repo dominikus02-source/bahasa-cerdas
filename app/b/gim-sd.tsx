@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
 import type { GimBukuSD } from "@/lib/buku/gim-sd";
 
@@ -13,8 +13,14 @@ type Ronde = {
 
 const baru: Ronde = { tahap: "awal", indeks: 0, poin: 0, pilihan: null };
 
+// The server can render the start button before React can handle its events.
+const subscribeReadiness = () => () => {};
+const readyOnClient = () => true;
+const notReadyOnServer = () => false;
+
 export function RondeGimBukuSD({ gim }: { gim: GimBukuSD }) {
   const [ronde, setRonde] = useState(baru);
+  const siap = useSyncExternalStore(subscribeReadiness, readyOnClient, notReadyOnServer);
   const judulLangkah = useRef<HTMLHeadingElement>(null);
   const { tahap, indeks, poin, pilihan } = ronde;
   const soal = gim.soal[indeks];
@@ -48,7 +54,7 @@ export function RondeGimBukuSD({ gim }: { gim: GimBukuSD }) {
         <>
           <p>{gim.petunjuk}</p>
           <p className="text-sm text-bc-text-2">{gim.soal.length} soal · Tanpa batas waktu</p>
-          <Button type="button" variant="primary" onClick={mulai}>Mulai bermain</Button>
+          <Button type="button" variant="primary" disabled={!siap} onClick={mulai}>Mulai bermain</Button>
           <noscript><p>Buka halaman dengan JavaScript aktif untuk bermain.</p></noscript>
         </>
       ) : tahap === "selesai" ? (
