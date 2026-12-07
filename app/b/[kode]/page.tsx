@@ -11,13 +11,14 @@ import { MateriBukuSD } from "../materi-sd";
 import { PanduanKaryaBukuSD } from "../karya-sd";
 import { PratinjauTkaSD } from "../tka-sd";
 import { RondeGimBukuSD } from "../gim-sd";
+import { ContohPresentasiFelix } from "../felix-sd";
 
 export default async function HalamanAudio({ params }: { params: Promise<{ kode: string }> }) {
   const kode = normalisasiKodeBuku((await params).kode);
   await wajibAnggotaBuku(kode);
   const indeks = cariKodeBukuSD(kode);
   if (!indeks) notFound();
-  const { judul, kamusTumbuhBesar, audio: item, materi, panduan, latihanTka, gim } = kontenBukuInteraktif(indeks);
+  const { judul, contohFelix, kamusTumbuhBesar, audio: item, materi, panduan, latihanTka, gim } = kontenBukuInteraktif(indeks);
   const kategori = KATEGORI_SD[indeks.kategori];
   const heading = judul ?? kategori;
   const kelas = item?.kelas ?? indeks.kelas;
@@ -31,7 +32,7 @@ export default async function HalamanAudio({ params }: { params: Promise<{ kode:
         </div>
         <h1 className="text-bc-h1 break-words font-semibold">{heading}</h1>
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-bc-text-2">
-          <span>{kamusTumbuhBesar ? "Bab 1 · Berburu kata di kamus · Buku hlm. 28–29"
+          <span>{contohFelix ? "Bab 1 · Aktivitas 1.11 · Buku hlm. 35" : kamusTumbuhBesar ? "Bab 1 · Berburu kata di kamus · Buku hlm. 28–29"
             : item ? `Bab ${item.bab} · Aktivitas ${item.aktivitas}` : labelBagian(indeks.bagian)}</span>
           <span aria-hidden="true">·</span>
           <span>{edisi}</span>
@@ -44,7 +45,7 @@ export default async function HalamanAudio({ params }: { params: Promise<{ kode:
             : `Buku Umum hlm. ${item.halaman.umum} · Buku Khusus (KK) hlm. ${item.halaman.kk}`}
         </p>
       )}
-      {kamusTumbuhBesar ? <KamusTumbuhBesar /> : materi ? <MateriBukuSD materi={materi} /> : panduan ? <PanduanKaryaBukuSD panduan={panduan} /> : latihanTka ? <PratinjauTkaSD latihan={latihanTka} /> : gim ? <RondeGimBukuSD key={kode} gim={gim} /> : (
+      {contohFelix ? <ContohPresentasiFelix /> : kamusTumbuhBesar ? <KamusTumbuhBesar /> : materi ? <MateriBukuSD materi={materi} /> : panduan ? <PanduanKaryaBukuSD panduan={panduan} /> : latihanTka ? <PratinjauTkaSD latihan={latihanTka} /> : gim ? <RondeGimBukuSD key={kode} gim={gim} /> : (
         <p role="status" className="rounded-lg bg-bc-surface-2 p-4">
           {item ? "Rekaman belum tersedia. Kembali ke halaman buku di atas untuk melihat petunjuk kegiatan."
             : "Kode ini tercatat. Materi digitalnya belum tersedia. Ikuti aktivitas yang tercetak di buku terlebih dahulu."}

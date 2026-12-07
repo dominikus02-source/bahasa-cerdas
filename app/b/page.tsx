@@ -79,7 +79,7 @@ export default async function CariAudio({ searchParams }: {
                     <span className="block text-sm text-bc-text-2">Kelas {e.kelas} · {labelBagian(e.bagian)} · {labelEdisi(e.edisi)}</span>
                     <span className="flex flex-wrap items-center gap-2 text-xs text-bc-text-2">
                       <code>{e.kode}</code>
-                      <Badge tone={konten.status === "siap" ? "success" : "neutral"}>{LABEL_STATUS_BUKU[konten.status]}</Badge>
+                      <Badge tone={konten.status === "siap" ? "success" : "neutral"}>{konten.contohFelix ? "Contoh teks tersedia" : LABEL_STATUS_BUKU[konten.status]}</Badge>
                     </span>
                   </span>
                   <ChevronRight size={16} aria-hidden="true" className="shrink-0 text-bc-text-2" />

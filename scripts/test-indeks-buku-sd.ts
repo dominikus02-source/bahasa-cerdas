@@ -90,9 +90,16 @@ assert.equal(cariGimBukuSD("BC-K4-B1-07"), undefined);
 console.log("PASS: 2 ronde gim Kelas IV sesuai indeks.");
 
 const pemetaan = all.map(kontenBukuInteraktif);
-assert.equal(pemetaan.filter(e => e.status === "siap").length, 27);
+assert.equal(pemetaan.filter(e => e.status === "siap").length, 28);
 assert.equal(pemetaan.filter(e => e.status === "rekaman").length, 6);
-assert.equal(pemetaan.filter(e => e.status === "belum").length, 596);
+assert.equal(pemetaan.filter(e => e.status === "belum").length, 595);
+const felix = cariKodeBukuSD("BC-K4-B1-10");
+assert.ok(felix);
+assert.equal(kontenBukuInteraktif(felix).contohFelix, true);
+for (const entry of [{ ...felix, kategori: "audio" as const }, { ...felix, edisi: "K" as const }, { ...felix, kelas: 5 }]) {
+  assert.equal(kontenBukuInteraktif(entry).contohFelix, false);
+}
+assert.equal(cariKodeBukuSD("BC-K4-B1-11")?.kategori, "karya");
 const kodeGim = cariKodeBukuSD("BC-K4-B1-08");
 assert.ok(kodeGim);
 assert.equal(kontenBukuInteraktif(kodeGim).status, "siap");

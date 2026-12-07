@@ -40,7 +40,7 @@ let fixture;
 try {
   for (const [path, tujuan] of [
     ["/b", "/b"], ["/b/BC-K4-B1-08", "/b/BC-K4-B1-08"],
-    ["/b/BC-K4-B1-03", "/b/BC-K4-B1-03"], ["/b/BC-K4-B1-13", "/b/BC-K4-B1-13"],
+    ["/b/BC-K4-B1-03", "/b/BC-K4-B1-03"], ["/b/BC-K4-B1-13", "/b/BC-K4-B1-13"], ["/b/BC-K4-B1-10", "/b/BC-K4-B1-10"],
     ["/b/BC-K6-S1-01", "/b/BC-K6-S1-01"], ["/b/BC-K1-B1-13", "/b/BC-K1-B1-13"],
   ]) {
     const original = await context.request.get(new URL(path, base).href, { maxRedirects: 0, timeout: 90_000 });
@@ -97,7 +97,7 @@ try {
   assert.equal(await index.getByRole("listitem").count(), 24);
   const before = await index.getByRole("listitem").first().innerText();
   assert.match(before, /Bisa dibuka/i);
-  await index.getByText(/27 bisa dibuka/).waitFor();
+  await index.getByText(/28 bisa dibuka/).waitFor();
   await page.screenshot({ path: visualDir + "/02-indeks-anggota.png" });
   await index.getByRole("link", { name: "Berikutnya" }).click();
   await page.getByText(/Halaman 2 dari/).waitFor();
@@ -155,6 +155,15 @@ try {
       await page.locator('[role="status"]').filter({ hasText: /Materi digitalnya belum tersedia/ }).waitFor();
     }
   }
+  await open("/b/BC-K4-B1-10");
+  await page.getByRole("heading", { name: "Contoh presentasi Felix", exact: true }).waitFor();
+  await page.getByRole("status").filter({ hasText: /Video belum tersedia/ }).waitFor();
+  await page.getByText(/Nama saya Felix/).waitFor();
+  assert.equal(await page.locator("video, audio, iframe, input[type=file]").count(), 0);
+  await page.getByRole("link", { name: "Siapkan presentasimu" }).click();
+  await page.waitForURL(url => url.pathname === "/b/BC-K4-B1-11");
+  await page.getByRole("heading", { name: "Rekam presentasi diri", exact: true }).waitFor();
+
   const kamus = await open("/b/BC-K4-B1-07");
   assert.equal(kamus?.status(), 200);
   await page.getByRole("heading", { name: "Kamus Tumbuh Besar" }).waitFor();

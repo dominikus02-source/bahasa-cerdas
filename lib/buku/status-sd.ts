@@ -7,6 +7,7 @@ import type { KodeBukuSD } from "./indeks-sd";
 
 export function kontenBukuInteraktif(entry: KodeBukuSD) {
   const { kode, kategori, edisi } = entry;
+  const contohFelix = kode === "BC-K4-B1-10" && kategori === "video" && edisi === "UK" && entry.kelas === 4 && entry.bagian === "B1";
   const kamusTumbuhBesar = kode === "BC-K4-B1-07" && kategori === "panduan" && edisi === "UK";
   const audio = kategori === "audio" && edisi === "UK" ? cariAudioBuku(kode) : null;
   const kandidat = cariMateriSD(kode);
@@ -14,9 +15,9 @@ export function kontenBukuInteraktif(entry: KodeBukuSD) {
   const panduan = kategori === "karya" && edisi === "UK" ? cariPanduanKaryaSD(kode) : undefined;
   const latihanTka = kategori === "tka" && edisi === "UK" ? cariLatihanTkaSD(kode) : undefined;
   const gim = kategori === "gim" && edisi === "UK" ? cariGimBukuSD(kode) : undefined;
-  const status = kamusTumbuhBesar || materi || panduan || latihanTka || gim ? "siap" : audio ? "rekaman" : "belum";
-  const judul = kamusTumbuhBesar ? "Kamus Tumbuh Besar" : materi?.judul ?? panduan?.judul ?? gim?.judul ?? audio?.judul;
-  return { status, judul, kamusTumbuhBesar, audio, materi, panduan, latihanTka, gim } as const;
+  const status = contohFelix || kamusTumbuhBesar || materi || panduan || latihanTka || gim ? "siap" : audio ? "rekaman" : "belum";
+  const judul = contohFelix ? "Contoh presentasi Felix" : kamusTumbuhBesar ? "Kamus Tumbuh Besar" : materi?.judul ?? panduan?.judul ?? gim?.judul ?? audio?.judul;
+  return { status, judul, contohFelix, kamusTumbuhBesar, audio, materi, panduan, latihanTka, gim } as const;
 }
 
 export const LABEL_STATUS_BUKU = {
