@@ -11,6 +11,7 @@ import { Card } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Modal } from "@/components/ui/modal"
+import { normalizeAnswerKey } from "@/lib/soal/answer-key"
 
 const KELAS = ["1","2","3","4","5","6","7","8","9","10","11","12"]
 const KD_OPTIONS = [
@@ -155,7 +156,10 @@ export default function GuruSoalPage() {
     setEditForm({
       text: soal.text,
       options: soal.options && soal.options.length > 0 ? soal.options : [""],
-      correctAnswer: soal.options ? soal.options.indexOf(soal.correctAnswer) : 0,
+      correctAnswer: (() => {
+        const resolved = normalizeAnswerKey(soal.options ?? [], soal.correctAnswer)
+        return resolved.ok ? resolved.index : -1
+      })(),
       explanation: soal.explanation || "",
       kelas: soal.kelas,
       KD: soal.KD || "",
@@ -166,6 +170,10 @@ export default function GuruSoalPage() {
 
   const handleSaveEdit = async () => {
     if (!editSoal || !editForm.text) return
+    if (editForm.correctAnswer < 0 || editForm.correctAnswer >= editForm.options.length) {
+      setSaveMsg("Pilih kunci jawaban.")
+      return
+    }
     setSaving(true)
     try {
       const stored = localStorage.getItem("bc-user")
@@ -178,7 +186,7 @@ export default function GuruSoalPage() {
           id: editSoal.id,
           text: editForm.text,
           options: editForm.options,
-          correctAnswer: editForm.options[editForm.correctAnswer] || "",
+          correctAnswer: String(editForm.correctAnswer),
           explanation: editForm.explanation,
           kelas: editForm.kelas,
           KD: editForm.KD,
