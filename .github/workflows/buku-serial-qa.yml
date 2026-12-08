@@ -5,6 +5,9 @@ on:
       - 'lib/buku/serial-*'
       - 'lib/buku/book-editions.ts'
       - 'lib/buku/pilot-*'
+      - 'lib/buku/guru-rak*'
+      - 'app/**/materi-ajar/**'
+      - 'app/api/guru/buku-hibrida/**'
       - 'app/penerbitan/**'
       - 'app/buku-saya/**'
       - 'app/api/penerbitan/**'
@@ -49,6 +52,8 @@ jobs:
         run: npx tsx scripts/test-buku-serial-core.ts
       - name: Akses PPT guru per edisi
         run: npx tsx scripts/test-buku-serial-ppt.ts
+      - name: Rak Buku Guru dan pembatas baca
+        run: npx tsx scripts/test-buku-serial-guru-rak.ts
       - name: Migrasi terisolasi
         run: |
           npx prisma db execute --file prisma/migrations/20261203214500_book_serial_generator/migration.sql --schema prisma/schema.prisma
