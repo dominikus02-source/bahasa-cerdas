@@ -1,11 +1,12 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 
 type Book = { id: string; label: number; judul: string; edisi: string; bonusFrom: string | null; bonusUntil: string | null };
 const endpoint = "/api/buku-saya/pilot";
 const tanggal = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", dateStyle: "long", timeStyle: "short" });
 
-export function BukuSayaPilot() {
+export function BukuSayaPilot({ tampilPpt, lanjutPpt }: { tampilPpt: boolean; lanjutPpt: boolean }) {
   const [items, setItems] = useState<Book[]>([]);
   const [pesan, setPesan] = useState("");
   const [sibuk, setSibuk] = useState(false);
@@ -32,12 +33,15 @@ export function BukuSayaPilot() {
       const buku: Book = data.buku;
       setItems(prev => [buku, ...prev.filter(p => p.id !== buku.id || p.label !== buku.label)]);
       setPesan("Buku dummy tercatat. Premium akun tidak berubah."); form.reset();
+      if (tampilPpt && lanjutPpt) window.location.assign("/buku-saya/ppt");
     } catch { setPesan("Koneksi terputus. Coba lagi."); }
     finally { setSibuk(false); }
   }
   return <main className="mx-auto max-w-xl space-y-5 p-5 text-bc-text">
     <h1 className="text-2xl font-bold">Buku Saya</h1>
     <p>Lingkungan uji. Gunakan nomor dari label dummy, bukan nomor buku yang dijual.</p>
+    {tampilPpt && <Link href="/buku-saya/ppt" className="inline-flex min-h-11 items-center rounded-lg border border-bc-line px-4 font-semibold">PPT Guru</Link>}
+    {tampilPpt && lanjutPpt && <p role="status">Masukkan kode buku untuk membuka PPT edisi tersebut.</p>}
     <form onSubmit={aktifkan} className="space-y-3 rounded-bc-card border border-bc-line bg-bc-surface p-4">
       <label htmlFor="kode-buku" className="block font-medium">Nomor seri buku</label>
       <input id="kode-buku" name="kode" className="min-h-11 w-full rounded-lg border border-bc-line bg-bc-surface p-2 font-mono uppercase" placeholder="XXXX-XXXX-XXXX-XXXX" required autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={23} />

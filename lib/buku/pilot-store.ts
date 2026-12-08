@@ -70,3 +70,12 @@ export async function klaimPilot(account: string, raw: string, simulasiPremiumSa
     return { ...safe, claimedAt, bonusFrom, bonusUntil };
   }, { isolationLevel: "ReadCommitted" });
 }
+
+export async function kodeBukuPilotAktif(account: string) {
+  const daftar = await db.$queryRaw<{ kode: string }[]>`
+    SELECT DISTINCT b.kode_buku AS kode
+    FROM bc_book_serial.code c JOIN bc_book_serial.batch b ON b.id=c.batch_id
+    WHERE c.claimed_by=${account} AND c.claimed_at IS NOT NULL
+      AND b.pilot AND b.released_at IS NOT NULL AND NOT c.voided`;
+  return daftar.map(row => row.kode);
+}

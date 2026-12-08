@@ -46,6 +46,8 @@ jobs:
       - run: npx prisma generate
       - name: Nomor, manfaat, integritas paket
         run: npx tsx scripts/test-buku-serial-core.ts
+      - name: Akses PPT guru per edisi
+        run: npx tsx scripts/test-buku-serial-ppt.ts
       - name: Migrasi terisolasi
         run: |
           npx prisma db execute --file prisma/migrations/20261203214500_book_serial_generator/migration.sql --schema prisma/schema.prisma
