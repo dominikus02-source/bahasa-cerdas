@@ -1,0 +1,12 @@
+.panggung { perspective: 1100px; touch-action: pan-y pinch-zoom; }
+.bentang { display: grid; grid-template-columns: minmax(0, 1fr); width: min(100%, 31rem); margin-inline: auto; }
+.dua { grid-template-columns: repeat(2, minmax(0, 1fr)); width: min(100%, 60rem); }
+.halaman { display: block; width: 100%; height: auto; background: var(--clr-surface); box-shadow: var(--bc-shadow-1); }
+.bentang:not(.dua) .halaman { border-radius: var(--bc-r-xs); }
+.dua .halaman:first-child { border-radius: var(--bc-r-xs) 0 0 var(--bc-r-xs); }
+.dua .halaman:last-child { border-radius: 0 var(--bc-r-xs) var(--bc-r-xs) 0; }
+.maju { transform-origin: left center; animation: buka-kanan 220ms var(--bc-ease) both; }
+.mundur { transform-origin: right center; animation: buka-kiri 220ms var(--bc-ease) both; }
+@keyframes buka-kanan { from { transform: rotateY(-24deg); opacity: 0.82; } to { transform: rotateY(0); opacity: 1; } }
+@keyframes buka-kiri { from { transform: rotateY(24deg); opacity: 0.82; } to { transform: rotateY(0); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .maju, .mundur { animation: none; } }

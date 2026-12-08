@@ -6,6 +6,7 @@ on:
       - 'lib/buku/book-editions.ts'
       - 'lib/buku/pilot-*'
       - 'lib/buku/guru-rak*'
+      - 'lib/buku/balik-halaman.ts'
       - 'app/**/materi-ajar/**'
       - 'app/api/guru/buku-hibrida/**'
       - 'app/penerbitan/**'

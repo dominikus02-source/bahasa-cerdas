@@ -29,7 +29,7 @@ export async function RakBukuGuru() {
         <div>
           <p className="text-sm font-medium text-bc-text-2">Materi Ajar</p>
           <h2 id="judul-rak-buku" className="text-xl font-bold">Rak Buku Saya</h2>
-          <p className="text-sm text-bc-text-2">Pilih buku aktif untuk membuka PPT atau membaca buku digital.</p>
+          <p className="text-sm text-bc-text-2">Ketuk buku aktif untuk mulai membaca. PPT Guru tetap tersedia dari buku.</p>
         </div>
         <Link href="/buku-saya#kode-buku" className={buttonClass({ variant: "secondary" })}>Aktifkan buku</Link>
       </div>
@@ -38,7 +38,7 @@ export async function RakBukuGuru() {
         <h3 className="text-sm font-semibold text-bc-text-2">{jenjang} · {buku.length} buku</h3>
         <ul className="grid grid-cols-2 gap-3 border-b-4 border-bc-line pb-3 sm:grid-cols-3 lg:grid-cols-5">
           {buku.map(b => <li key={b.kodeBuku} className="min-w-0">
-            <Link href={bukuGuruHref(b.kodeBuku)} prefetch={false} className="group block h-full rounded-bc-sm border border-bc-line bg-bc-surface p-2 focus-visible:outline-2 focus-visible:outline-bc-focus sm:p-3">
+            <Link href={sampul.has(b.kodeBuku) ? `${bukuGuruHref(b.kodeBuku)}/baca` : bukuGuruHref(b.kodeBuku)} prefetch={false} className="group block h-full rounded-bc-sm border border-bc-line bg-bc-surface p-2 focus-visible:outline-2 focus-visible:outline-bc-focus sm:p-3">
               <div className="mx-auto flex aspect-[7/10] w-full max-w-32 items-center justify-center overflow-hidden rounded-bc-xs bg-bc-aud-soft shadow-bc-1">
                 {sampul.has(b.kodeBuku)
                   ? <Image unoptimized src={halamanBukuGuruSrc(b.kodeBuku, 1)} alt="" width={128} height={183} className="h-full w-full object-contain" />

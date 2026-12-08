@@ -33,7 +33,7 @@ export default async function BukuGuru({ params }: { params: Promise<{ kode: str
           <Link href={`${bukuGuruHref(buku.kodeBuku)}/baca`} prefetch={false} className={buttonClass({ variant: "primary" })}>Baca Buku Digital</Link></>
         : <p className="text-sm text-bc-text-2">Buku digital belum tersedia untuk edisi ini.</p>}
     </Card>
-    <Card as="section" variant="surface" className="space-y-3">
+    <Card id="ppt-guru" as="section" variant="surface" className="scroll-mt-4 space-y-3">
       <h2 className="text-lg font-bold">PPT Guru</h2>
       {ppt.length > 0 ? <ul className="space-y-3">
         {ppt.map(({ id, nomor, judul, siap }) => <li key={id} className="flex flex-wrap items-center justify-between gap-2 rounded-bc-sm border border-bc-line p-3">

@@ -1,3 +1,4 @@
+import { bentangBuku, sasaranBalik } from "../lib/buku/balik-halaman";
 import assert from "node:assert/strict";
 import { bukuGuruAktif, bukuGuruHref, halamanBukuGuruSrc, kelompokRakGuru, nomorHalamanBuku } from "../lib/buku/guru-rak";
 
@@ -19,3 +20,16 @@ for (const n of ["0", "061", "-1", "601", "1e2", "", [], undefined]) assert.equa
 assert.equal(nomorHalamanBuku("1"), 1);
 assert.equal(nomorHalamanBuku("600"), 600);
 console.log("LULUS: rak hanya milik guru, edisi terpisah, halaman divalidasi.");
+
+assert.deepEqual(bentangBuku(1, 6, true), [1]);
+assert.deepEqual(bentangBuku(3, 6, true), [2, 3]);
+assert.deepEqual(bentangBuku(6, 6, true), [6]);
+assert.deepEqual(bentangBuku(5, 5, true), [4, 5]);
+assert.deepEqual(bentangBuku(3, 6, false), [3]);
+assert.equal(sasaranBalik(3, 6, true, 1), 4);
+assert.equal(sasaranBalik(3, 6, true, -1), 1);
+assert.equal(sasaranBalik(6, 6, true, 1), null);
+assert.equal(sasaranBalik(1, 6, false, -1), null);
+assert.equal(sasaranBalik(1, 6, false, 1), 2);
+assert.equal(sasaranBalik(3, 6, false, 1), 4);
+console.log("LULUS: flipbook sampul, bentang, batas halaman, dan navigasi seluler.");
