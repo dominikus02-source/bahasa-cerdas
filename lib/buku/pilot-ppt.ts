@@ -13,3 +13,20 @@ export function statusPptPilot(role: string, kodeBukuAktif: readonly string[], k
   if (role !== "GURU") return "khusus-guru";
   return kodeBukuAktif.includes(kodeBuku) ? "aktif" : "butuh-kode";
 }
+
+/** Satu kartu per edisi, bukan per label atau rombongan belajar. */
+export function kelompokBukuAktif<B extends { kodeBuku: string; judul: string; edisi: string }>(items: readonly B[]) {
+  const rak = new Map<string, { buku: B; aktivasi: B[] }>();
+  for (const buku of items) {
+    const group = rak.get(buku.kodeBuku);
+    if (group) group.aktivasi.push(buku);
+    else rak.set(buku.kodeBuku, { buku, aktivasi: [buku] });
+  }
+  const urutan = new Intl.Collator("id", { numeric: true });
+  const kelas = (kode: string) => Number(kode.match(/-(\d+)-(?:UMUM|KK)$/)?.[1] ?? 99);
+  return [...rak.values()].sort((a, b) =>
+    kelas(a.buku.kodeBuku) - kelas(b.buku.kodeBuku) ||
+    urutan.compare(a.buku.judul, b.buku.judul) ||
+    urutan.compare(a.buku.edisi, b.buku.edisi) ||
+    urutan.compare(a.buku.kodeBuku, b.buku.kodeBuku));
+}

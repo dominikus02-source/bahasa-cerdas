@@ -1,8 +1,9 @@
 "use client";
 import Link from "next/link";
+import { PPT_BUKU_PILOT, kelompokBukuAktif } from "@/lib/buku/pilot-ppt";
 import { useEffect, useState, type FormEvent } from "react";
 
-type Book = { id: string; label: number; judul: string; edisi: string; bonusFrom: string | null; bonusUntil: string | null };
+type Book = { id: string; label: number; kodeBuku: string; judul: string; edisi: string; bonusFrom: string | null; bonusUntil: string | null };
 const endpoint = "/api/buku-saya/pilot";
 const tanggal = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", dateStyle: "long", timeStyle: "short" });
 
@@ -37,6 +38,7 @@ export function BukuSayaPilot({ tampilPpt, tujuan }: { tampilPpt: boolean; tujua
     } catch { setPesan("Koneksi terputus. Coba lagi."); }
     finally { setSibuk(false); }
   }
+  const rak = kelompokBukuAktif(items);
   return <main className="mx-auto max-w-xl space-y-5 p-5 text-bc-text">
     <h1 className="text-2xl font-bold">Buku Saya</h1>
     <p>Lingkungan uji. Gunakan nomor dari label dummy, bukan nomor buku yang dijual.</p>
@@ -48,13 +50,26 @@ export function BukuSayaPilot({ tampilPpt, tujuan }: { tampilPpt: boolean; tujua
       <button type="submit" disabled={sibuk || !siap} className="min-h-11 rounded-lg border border-bc-line px-4 font-semibold disabled:opacity-50">{sibuk ? "Memeriksa kode…" : tujuan ? "Aktifkan dan lihat PPT" : "Aktifkan Buku"}</button>
     </form>
     {pesan && <p role="status">{pesan}</p>}
-    <h2 className="font-semibold">Buku uji terdaftar</h2>
+    <h2 className="font-semibold">Buku aktif{siap ? ` (${rak.length})` : ""}</h2>
     {siap && items.length === 0 && <p>Belum ada buku uji di akun ini.</p>}
     <ul className="space-y-2">
-      {items.map(b => <li className="rounded-lg border border-bc-line p-4" key={`${b.id}:${b.label}`}>
-        <strong>{b.judul} · {b.edisi}</strong>
-        <p>{b.bonusFrom && b.bonusUntil ? `Simulasi Premium: ${tanggal.format(new Date(b.bonusFrom))} hingga ${tanggal.format(new Date(b.bonusUntil))} WIB.` : "Aktivasi buku saja."}</p>
-      </li>)}
+      {rak.map(({ buku, aktivasi }) => {
+        const ppt = Object.entries(PPT_BUKU_PILOT).find(([, item]) => item.kodeBuku === buku.kodeBuku);
+        return <li className="space-y-2 rounded-lg border border-bc-line p-4" key={buku.kodeBuku}>
+          <h3 className="break-words font-semibold">{buku.judul} · {buku.edisi}</h3>
+          {tampilPpt && (ppt
+            ? <Link className="inline-flex min-h-11 items-center rounded-lg border border-bc-line px-3 font-semibold" href={`/buku-saya/ppt#${ppt[0]}`}>Pilih PPT buku ini</Link>
+            : <p className="text-sm text-bc-text-2">PPT untuk buku ini belum tersedia di uji coba.</p>)}
+          {aktivasi.some(b => b.bonusFrom && b.bonusUntil) && <details className="text-sm">
+            <summary className="cursor-pointer">Riwayat simulasi Premium</summary>
+            <ul className="mt-2 space-y-1">
+              {aktivasi.map(b => b.bonusFrom && b.bonusUntil && <li key={`${b.id}:${b.label}`}>
+                {tanggal.format(new Date(b.bonusFrom))} hingga {tanggal.format(new Date(b.bonusUntil))} WIB.
+              </li>)}
+            </ul>
+          </details>}
+        </li>;
+      })}
     </ul>
   </main>;
 }
