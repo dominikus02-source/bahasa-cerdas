@@ -2,6 +2,7 @@ import type { Prisma } from "@prisma/client";
 import { NextRequest, NextResponse } from "next/server";
 import { getUser } from "@/lib/supabase/server";
 import { db } from "@/lib/db";
+import { SUMBER_ARSIP } from "@/lib/soal/arsip";
 import { isTeacherOrStudent } from "@/lib/teacher/students";
 import { bentukKelas } from "@/lib/kelas/nomor";
 
@@ -73,7 +74,7 @@ export async function POST(req: NextRequest) {
 
     if (questionIds !== undefined && (!Array.isArray(questionIds) || questionIds.some(value => typeof value !== "string"))) return NextResponse.json({ error: "Daftar soal tidak valid." }, { status: 400 });
     if (questionIds?.length) {
-      const ownCount = await db.soal.count({ where: { id: { in: questionIds }, uploaderId: dbUser.id } });
+      const ownCount = await db.soal.count({ where: { id: { in: questionIds }, uploaderId: dbUser.id, source: { not: SUMBER_ARSIP } } });
       if (ownCount !== new Set(questionIds).size) return NextResponse.json({ error: "Pilih soal milikmu sendiri." }, { status: 404 });
     }
 
@@ -94,7 +95,7 @@ export async function POST(req: NextRequest) {
 
     if (questionIds && questionIds.length > 0) {
       await db.soal.updateMany({
-        where: { id: { in: questionIds }, uploaderId: dbUser.id },
+        where: { id: { in: questionIds }, uploaderId: dbUser.id, source: { not: SUMBER_ARSIP } },
         data: { soalSetId: set.id },
       });
     }

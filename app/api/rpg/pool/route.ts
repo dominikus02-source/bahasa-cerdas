@@ -21,6 +21,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireRpgPlayAccess } from "@/lib/game/rpg/server-access";
 import { db } from "@/lib/db";
+import { SUMBER_ARSIP } from "@/lib/soal/arsip";
 import { isEligibleForGameplay } from "@/lib/game-questions/quality";
 import type { GameQuestion } from "@/lib/game-questions/types";
 import { difficultyFor } from "@/src/game/rpg/learning/rpg-challenge";
@@ -97,7 +98,7 @@ export async function GET(req: NextRequest) {
       where: {
         // MASTER_BANK_RETIRED: baris bank lama yang sudah di-retire — tanpa
         // guard ini, retire justru MEMBUKA mereka ke pool RPG (filter not).
-        source: { notIn: ["MASTER_BANK", "MASTER_BANK_RETIRED"] },
+        source: { notIn: ["MASTER_BANK", "MASTER_BANK_RETIRED", SUMBER_ARSIP] },
         ...(kelas ? { kelas } : {}),
         ...(topik ? { topik } : {}),
       },

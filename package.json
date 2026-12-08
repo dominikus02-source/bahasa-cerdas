@@ -247,6 +247,7 @@
     "test:e2e-local-gate": "npx tsx scripts/test-e2e-local-gate.ts",
     "test:e2e-soal": "bash e2e/run-soal-murid.sh",
     "test:soal-jenis": "npx tsx scripts/test-soal-jenis.ts",
+    "test:soal-arsip": "npx tsx scripts/test-soal-arsip.ts",
     "test:tts-generator": "npx tsx scripts/test-tts-generator.ts",
     "test:kuis-tempur-progression": "npx tsx scripts/test-kuis-tempur-progression.ts",
     "test:kuis-tempur-world": "npx tsx scripts/test-kuis-tempur-world.ts",

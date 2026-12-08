@@ -57,7 +57,7 @@ export function siapkanSoal(
     tersimpanKunci = simpanIsian(pasangan.map((item) => item.kanan));
   } else {
     if (options.some((option) => option.length === 0)) return { ok: false, error: "Lengkapi pilihan jawaban." };
-    if (new Set(options.map((option) => option.toLocaleLowerCase("id-ID"))).size !== options.length) {
+    if (new Set(options).size !== options.length) {
       return { ok: false, error: "Pilihan jawaban tidak boleh sama." };
     }
     const kunci = guardChoiceKey(options, input.correctAnswer);

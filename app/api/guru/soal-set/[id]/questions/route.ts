@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getUser } from "@/lib/supabase/server";
 import { db } from "@/lib/db";
+import { SUMBER_ARSIP } from "@/lib/soal/arsip";
 import { isTeacherOrStudent } from "@/lib/teacher/students";
 
 export async function POST(
@@ -25,7 +26,7 @@ export async function POST(
       return NextResponse.json({ error: "Set not found" }, { status: 404 });
     }
 
-    const ownCount = await db.soal.count({ where: { id: { in: questionIds }, uploaderId: dbUser.id } });
+    const ownCount = await db.soal.count({ where: { id: { in: questionIds }, uploaderId: dbUser.id, source: { not: SUMBER_ARSIP } } });
     if (ownCount !== new Set(questionIds).size) return NextResponse.json({ error: "Pilih soal milikmu sendiri." }, { status: 404 });
 
     const currentCount = await db.soal.count({ where: { soalSetId: id } });
@@ -39,7 +40,7 @@ export async function POST(
     }
 
     await db.soal.updateMany({
-      where: { id: { in: questionIds }, uploaderId: dbUser.id },
+      where: { id: { in: questionIds }, uploaderId: dbUser.id, source: { not: SUMBER_ARSIP } },
       data: { soalSetId: id },
     });
 
