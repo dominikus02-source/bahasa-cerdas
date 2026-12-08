@@ -6,7 +6,7 @@ type Book = { id: string; label: number; judul: string; edisi: string; bonusFrom
 const endpoint = "/api/buku-saya/pilot";
 const tanggal = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", dateStyle: "long", timeStyle: "short" });
 
-export function BukuSayaPilot({ tampilPpt, lanjutPpt }: { tampilPpt: boolean; lanjutPpt: boolean }) {
+export function BukuSayaPilot({ tampilPpt, tujuan }: { tampilPpt: boolean; tujuan: { id: string; edisi: string } | null }) {
   const [items, setItems] = useState<Book[]>([]);
   const [pesan, setPesan] = useState("");
   const [sibuk, setSibuk] = useState(false);
@@ -27,13 +27,13 @@ export function BukuSayaPilot({ tampilPpt, lanjutPpt }: { tampilPpt: boolean; la
     const kode = new FormData(form).get("kode");
     setSibuk(true); setPesan("");
     try {
-      const r = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json", "x-bc-serial-action": "konfirmasi" }, body: JSON.stringify({ kode }) });
+      const r = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json", "x-bc-serial-action": "konfirmasi" }, body: JSON.stringify({ kode, ...(tujuan ? { ppt: tujuan.id } : {}) }) });
       const data = await r.json();
       if (!r.ok) { setPesan(data.error); return; }
       const buku: Book = data.buku;
       setItems(prev => [buku, ...prev.filter(p => p.id !== buku.id || p.label !== buku.label)]);
       setPesan("Buku dummy tercatat. Premium akun tidak berubah."); form.reset();
-      if (tampilPpt && lanjutPpt) window.location.assign("/buku-saya/ppt");
+      if (tujuan) window.location.assign(`/buku-saya/ppt#${tujuan.id}`);
     } catch { setPesan("Koneksi terputus. Coba lagi."); }
     finally { setSibuk(false); }
   }
@@ -41,11 +41,11 @@ export function BukuSayaPilot({ tampilPpt, lanjutPpt }: { tampilPpt: boolean; la
     <h1 className="text-2xl font-bold">Buku Saya</h1>
     <p>Lingkungan uji. Gunakan nomor dari label dummy, bukan nomor buku yang dijual.</p>
     {tampilPpt && <Link href="/buku-saya/ppt" className="inline-flex min-h-11 items-center rounded-lg border border-bc-line px-4 font-semibold">PPT Guru</Link>}
-    {tampilPpt && lanjutPpt && <p role="status">Masukkan kode buku untuk membuka PPT edisi tersebut.</p>}
+    {tujuan && <p id="tujuan-ppt" className="rounded-lg bg-bc-surface-2 p-3">Buka PPT Terang Kata Kelas IV · <strong>{tujuan.edisi}</strong>. Masukkan nomor seri, bukan QR di halaman buku.</p>}
     <form onSubmit={aktifkan} className="space-y-3 rounded-bc-card border border-bc-line bg-bc-surface p-4">
       <label htmlFor="kode-buku" className="block font-medium">Nomor seri buku</label>
-      <input id="kode-buku" name="kode" className="min-h-11 w-full rounded-lg border border-bc-line bg-bc-surface p-2 font-mono uppercase" placeholder="XXXX-XXXX-XXXX-XXXX" required autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={23} />
-      <button type="submit" disabled={sibuk || !siap} className="min-h-11 rounded-lg border border-bc-line px-4 font-semibold disabled:opacity-50">Aktifkan Buku</button>
+      <input id="kode-buku" name="kode" aria-describedby={tujuan ? "tujuan-ppt" : undefined} className="min-h-11 w-full rounded-lg border border-bc-line bg-bc-surface p-2 font-mono uppercase" placeholder="XXXX-XXXX-XXXX-XXXX" required autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={23} />
+      <button type="submit" disabled={sibuk || !siap} className="min-h-11 rounded-lg border border-bc-line px-4 font-semibold disabled:opacity-50">{sibuk ? "Memeriksa kode…" : tujuan ? "Aktifkan dan lihat PPT" : "Aktifkan Buku"}</button>
     </form>
     {pesan && <p role="status">{pesan}</p>}
     <h2 className="font-semibold">Buku uji terdaftar</h2>

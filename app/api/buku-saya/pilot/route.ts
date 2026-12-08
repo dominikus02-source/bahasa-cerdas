@@ -1,6 +1,7 @@
 import { aksesPilot } from "@/lib/buku/pilot-access";
 import { bukuPilotSaya, klaimPilot } from "@/lib/buku/pilot-store";
 import { serialJson } from "@/lib/buku/serial-access";
+import { cariPptPilot } from "@/lib/buku/pilot-ppt";
 import { rateLimit } from "@/lib/rate-limit";
 
 export async function GET() {
@@ -19,8 +20,14 @@ export async function POST(req: Request) {
     }
     const body = await req.json().catch(() => null);
     if (typeof body?.kode !== "string" || body.kode.length > 32) return serialJson({ error: "Periksa nomor seri." }, 400);
-    const buku = await klaimPilot(user.id, body.kode, user.premiumUntil ?? undefined);
-    return buku ? serialJson({ buku }) : serialJson({ error: "Nomor seri tidak dapat dipakai." }, 422);
+    const ppt = typeof body.ppt === "string" ? cariPptPilot(body.ppt) : null;
+    if (body.ppt !== undefined && (!ppt || user.role !== "GURU")) {
+      return serialJson({ error: "Pilihan PPT tidak tersedia. Kembali ke daftar PPT." }, 400);
+    }
+    const buku = await klaimPilot(user.id, body.kode, user.premiumUntil ?? undefined, ppt?.kodeBuku);
+    return buku ? serialJson({ buku }) : serialJson({ error: ppt
+      ? `Nomor seri belum bisa dipakai. Periksa kode di buku edisi ${ppt.edisi}.`
+      : "Nomor seri tidak dapat dipakai." }, 422);
   } catch {
     return serialJson({ error: "Klaim uji belum berhasil. Coba lagi." }, 503);
   }

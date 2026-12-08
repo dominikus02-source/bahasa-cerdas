@@ -24,6 +24,12 @@ async function main() {
   assert.equal(await rilisPilot(batch.id, [10]), "OK");
   assert.equal(await rilisPilot(batch.id, []), "RELEASED");
   assert.equal(await klaimPilot("si-a", codes[9]), null);
+  assert.equal(await klaimPilot("uji-edisi-salah", codes[0], undefined, "TERANG-KATA-4-KK"), null);
+  assert.equal((await bukuPilotSaya("uji-edisi-salah")).length, 0);
+  // The same code remains claimable in the right edition after trying the wrong screen.
+  assert.equal(await klaimPilot("uji-edisi-salah", codes[8], undefined, "TERANG-KATA-4-KK"), null);
+  const benar = await klaimPilot("uji-edisi-benar", codes[8], undefined, BUKU_PILOT.kodeBuku);
+  assert.equal(benar?.kodeBuku, BUKU_PILOT.kodeBuku);
   const paidUntil = new Date(Date.now() + 200 * 86400000);
   const race = await Promise.all([klaimPilot("si-a", codes[0], paidUntil), klaimPilot("si-b", codes[0], paidUntil)]);
   assert.equal(race.filter(Boolean).length, 1);

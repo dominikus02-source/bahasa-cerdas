@@ -38,7 +38,7 @@ export async function bukuPilotSaya(account: string) {
     WHERE c.claimed_by=${account} AND b.pilot ORDER BY c.claimed_at DESC, c.label LIMIT 100`;
 }
 
-export async function klaimPilot(account: string, raw: string, simulasiPremiumSampai?: Date) {
+export async function klaimPilot(account: string, raw: string, simulasiPremiumSampai?: Date, kodeBukuTujuan?: string) {
   // Crockford alphabet excludes I, L, O and U. Reject malformed or huge inputs early.
   const serial = raw.trim().toUpperCase();
   if (!/^[0-9A-HJKMNP-TV-Z]{16}$|^(?:[0-9A-HJKMNP-TV-Z]{4}-){3}[0-9A-HJKMNP-TV-Z]{4}$/.test(serial)) return null;
@@ -53,7 +53,7 @@ export async function klaimPilot(account: string, raw: string, simulasiPremiumSa
         c.claimed_by AS owner,c.claimed_at AS "claimedAt",c.bonus_from AS "bonusFrom",c.bonus_until AS "bonusUntil"
       FROM bc_book_serial.code c JOIN bc_book_serial.batch b ON b.id=c.batch_id
       WHERE c.digest=${digest} AND b.pilot AND b.released_at IS NOT NULL AND NOT c.voided FOR UPDATE OF c`)[0];
-    if (!hit || (hit.owner && hit.owner !== account)) return null;
+    if (!hit || (kodeBukuTujuan && hit.kodeBuku !== kodeBukuTujuan) || (hit.owner && hit.owner !== account)) return null;
     const { owner, ...safe } = hit;
     if (owner === account) return safe;
     const claimedAt = new Date();
