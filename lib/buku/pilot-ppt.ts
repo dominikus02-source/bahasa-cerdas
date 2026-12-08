@@ -1,6 +1,10 @@
+import { buatIdentitasEdisi } from "./book-editions";
+
+const umum4 = buatIdentitasEdisi(4, "UMUM");
+const kk4 = buatIdentitasEdisi(4, "KK");
 export const PPT_BUKU_PILOT = {
-  "kelas-4-umum-bab-01": { kodeBuku: "TERANG-KATA-4-UMUM", edisi: "Umum", nomor: "01", judul: "Tumbuh Besar" },
-  "kelas-4-kk-bab-01": { kodeBuku: "TERANG-KATA-4-KK", edisi: "Khusus (KK)", nomor: "01", judul: "Tumbuh Besar" },
+  "kelas-4-umum-bab-01": { kodeBuku: umum4.kodeBuku, edisi: umum4.edisi, judulBuku: umum4.judul, nomor: "01", judul: "Tumbuh Besar" },
+  "kelas-4-kk-bab-01": { kodeBuku: kk4.kodeBuku, edisi: kk4.edisi, judulBuku: kk4.judul, nomor: "01", judul: "Tumbuh Besar" },
 } as const;
 
 export type PptPilotId = keyof typeof PPT_BUKU_PILOT;

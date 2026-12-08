@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { DAFTAR_EDISI_BUKU, identitasEdisiBuku } from "@/lib/buku/book-editions";
 import type { PublicSerialBatch, SerialBatchInput } from "@/lib/buku/serial-batch";
 
 const API = "/api/admin/buku-interaktif/batch";
@@ -33,12 +34,11 @@ export function GeneratorSerial() {
   function preview(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
-    const judul = String(f.get("judul")).trim();
-    const edisi = String(f.get("edisi")).trim();
-    if (!judul || !edisi) { setError("Judul dan edisi tidak boleh kosong."); return; }
+    const buku = identitasEdisiBuku(f.get("kodeBuku"));
+    if (!buku) { setError("Pilih judul dan edisi buku dari daftar."); return; }
     setError(""); setStatus("");
-    setDraft({ requestId: crypto.randomUUID(), kodeBuku: String(f.get("kodeBuku")).trim().toUpperCase(),
-      judul, edisi, jumlah: Number(f.get("jumlah")),
+    setDraft({ requestId: crypto.randomUUID(), kodeBuku: buku.kodeBuku,
+      judul: buku.judul, edisi: buku.edisi, jumlah: Number(f.get("jumlah")),
       manfaat: f.get("manfaat") === "PREMIUM_1_BULAN" ? "PREMIUM_1_BULAN" : "BUKU_SAJA" });
   }
 
@@ -90,14 +90,11 @@ export function GeneratorSerial() {
         <h2 className="font-bold text-bc-text">1. Data buku dan manfaat</h2>
         <form onSubmit={preview}>
           <fieldset disabled={!ready || !!draft || busy} className="grid gap-4 sm:grid-cols-2">
-            <label className={ttl}>Kode produk buku
-              <input className={field} name="kodeBuku" required maxLength={50} pattern="[A-Za-z0-9][A-Za-z0-9\-]{2,49}" placeholder="Contoh: TERANG-K04-UMUM" />
-            </label>
-            <label className={ttl}>Judul / kelas
-              <input className={field} name="judul" required maxLength={120} placeholder="Terang Kata Kelas IV" />
-            </label>
-            <label className={ttl}>Edisi
-              <input className={field} name="edisi" required maxLength={50} placeholder="Umum / Khusus (KK)" />
+            <label className={ttl}>Judul dan edisi buku
+              <select className={field} name="kodeBuku" required defaultValue="">
+                <option value="" disabled>Pilih buku</option>
+                {DAFTAR_EDISI_BUKU.map(b => <option value={b.kodeBuku} key={b.kodeBuku}>{b.judul} · {b.edisi}</option>)}
+              </select>
             </label>
             <label className={ttl}>Jumlah eksemplar
               <input className={field} name="jumlah" type="number" min={1} max={10000} step={1} defaultValue={10} required />

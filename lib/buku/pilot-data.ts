@@ -1,7 +1,7 @@
+import { buatIdentitasEdisi } from "./book-editions";
+
 export const BUKU_PILOT = {
-  kodeBuku: "TERANG-KATA-4-UMUM",
-  judul: "Terang Kata Kelas 4",
-  edisi: "Umum",
+  ...buatIdentitasEdisi(4, "UMUM"),
   katalog: "https://publikasi.bahasacerdas.com/buku/terang-kata-4-umum/",
   jumlah: 10,
 } as const;

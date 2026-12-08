@@ -3,6 +3,7 @@ on:
   push:
     paths:
       - 'lib/buku/serial-*'
+      - 'lib/buku/book-editions.ts'
       - 'lib/buku/pilot-*'
       - 'app/penerbitan/**'
       - 'app/buku-saya/**'

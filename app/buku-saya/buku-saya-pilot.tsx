@@ -7,7 +7,7 @@ type Book = { id: string; label: number; kodeBuku: string; judul: string; edisi:
 const endpoint = "/api/buku-saya/pilot";
 const tanggal = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", dateStyle: "long", timeStyle: "short" });
 
-export function BukuSayaPilot({ tampilPpt, tujuan }: { tampilPpt: boolean; tujuan: { id: string; edisi: string } | null }) {
+export function BukuSayaPilot({ tampilPpt, tujuan }: { tampilPpt: boolean; tujuan: { id: string; edisi: string; judulBuku: string } | null }) {
   const [items, setItems] = useState<Book[]>([]);
   const [pesan, setPesan] = useState("");
   const [sibuk, setSibuk] = useState(false);
@@ -43,7 +43,7 @@ export function BukuSayaPilot({ tampilPpt, tujuan }: { tampilPpt: boolean; tujua
     <h1 className="text-2xl font-bold">Buku Saya</h1>
     <p>Lingkungan uji. Gunakan nomor dari label dummy, bukan nomor buku yang dijual.</p>
     {tampilPpt && <Link href="/buku-saya/ppt" className="inline-flex min-h-11 items-center rounded-lg border border-bc-line px-4 font-semibold">PPT Guru</Link>}
-    {tujuan && <p id="tujuan-ppt" className="rounded-lg bg-bc-surface-2 p-3">Buka PPT Terang Kata Kelas IV · <strong>{tujuan.edisi}</strong>. Masukkan nomor seri, bukan QR di halaman buku.</p>}
+    {tujuan && <p id="tujuan-ppt" className="rounded-lg bg-bc-surface-2 p-3">Buka PPT {tujuan.judulBuku} · <strong>{tujuan.edisi}</strong>. Masukkan nomor seri, bukan QR di halaman buku.</p>}
     <form onSubmit={aktifkan} className="space-y-3 rounded-bc-card border border-bc-line bg-bc-surface p-4">
       <label htmlFor="kode-buku" className="block font-medium">Nomor seri buku</label>
       <input id="kode-buku" name="kode" aria-describedby={tujuan ? "tujuan-ppt" : undefined} className="min-h-11 w-full rounded-lg border border-bc-line bg-bc-surface p-2 font-mono uppercase" placeholder="XXXX-XXXX-XXXX-XXXX" required autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={23} />

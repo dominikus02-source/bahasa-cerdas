@@ -12,5 +12,5 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
   if (!pilotDiizinkan(user)) notFound();
   const id = (await searchParams).ppt;
   const ppt = user.role === "GURU" && typeof id === "string" ? cariPptPilot(id) : null;
-  return <BukuSayaPilot tampilPpt={user.role === "GURU"} tujuan={ppt && typeof id === "string" ? { id, edisi: ppt.edisi } : null} />;
+  return <BukuSayaPilot tampilPpt={user.role === "GURU"} tujuan={ppt && typeof id === "string" ? { id, edisi: ppt.edisi, judulBuku: ppt.judulBuku } : null} />;
 }
