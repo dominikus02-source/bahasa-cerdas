@@ -237,7 +237,7 @@ async function main() {
   await check("route tidak lagi membaca supabaseId dari request", async () => {
     expect(!/\.get\("supabaseId"\)|body\.supabaseId/.test(src), "masih ada pembacaan supabaseId");
   });
-  const page = noComments(readFileSync("app/(dashboard)/guru/materi-ajar/page.tsx", "utf8"));
+  const page = noComments(readFileSync("app/(dashboard)/guru/materi-ajar/materi-ajar-client.tsx", "utf8"));
   await check("halaman materi-ajar tidak mengirim supabaseId", async () => {
     expect(!/supabaseId/.test(page), "page masih menyebut supabaseId");
   });
