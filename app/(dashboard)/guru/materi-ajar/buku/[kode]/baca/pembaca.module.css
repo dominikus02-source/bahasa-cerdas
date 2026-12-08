@@ -1,4 +1,4 @@
-.panggung { touch-action: pan-y pinch-zoom; }
+.panggung { touch-action: pan-y pinch-zoom; overflow: clip; }
 .bentang {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -16,42 +16,58 @@
   background: var(--clr-surface);
   box-shadow: var(--bc-shadow-1);
 }
-.dua .lembar:first-child { border-radius: var(--bc-r-xs) 0 0 var(--bc-r-xs); }
-.dua .lembar:last-child { border-radius: 0 var(--bc-r-xs) var(--bc-r-xs) 0; }
-.halaman { display: block; width: 100%; height: auto; border-radius: inherit; }
-.dua .lembar::before,
-.lembar[data-gerak]::after {
+
+.dua .lembar:not([data-lipat]):first-child { border-radius: var(--bc-r-xs) 0 0 var(--bc-r-xs); }
+.dua .lembar:not([data-lipat]):nth-child(2) { border-radius: 0 var(--bc-r-xs) var(--bc-r-xs) 0; }
+.muka, .halaman { display: block; width: 100%; height: auto; border-radius: inherit; }
+.dua .lembar:not([data-lipat])::before, .lembar[data-lipat]::after, .lembar[data-lipat] .muka::after {
   position: absolute;
   inset: 0;
   border-radius: inherit;
   pointer-events: none;
   content: "";
 }
-.dua .lembar:first-child::before { background: linear-gradient(to left, rgb(12 22 38 / 13%), transparent 5%); }
-.dua .lembar:last-child::before { background: linear-gradient(to right, rgb(12 22 38 / 13%), transparent 5%); }
-.lembar[data-gerak] {
-  z-index: 1;
-  --durasi-balik: 290ms;
-  animation: balik-lembar var(--durasi-balik) cubic-bezier(.17,.65,.28,1) both;
+.dua .lembar:not([data-lipat]):first-child::before { background: linear-gradient(to left, color-mix(in srgb, var(--bc-paper-ink) 14%, transparent), transparent 7%); }
+.dua .lembar:not([data-lipat]):nth-child(2)::before { background: linear-gradient(to right, color-mix(in srgb, var(--bc-paper-ink) 14%, transparent), transparent 7%); }
+.lembar[data-lipat] {
+  position: absolute;
+  top: 0;
+  width: 100%;
+  z-index: 2;
+  border-radius: 0;
+  pointer-events: none;
+  background: none;
+  box-shadow: none;
+  transform-style: preserve-3d;
+  --durasi-lipat: 470ms;
+  animation: balik-kertas var(--durasi-lipat) cubic-bezier(.27,.52,.27,1) both;
 }
-.lembar[data-gerak="maju"] { transform-origin: right center; --sudut-balik: 48deg; --arah-bayang: to left; }
-.lembar[data-gerak="mundur"] { transform-origin: left center; --sudut-balik: -48deg; --arah-bayang: to right; }
-.lembar[data-gerak]::after {
-  background: linear-gradient(var(--arah-bayang), rgb(11 24 44 / 35%), transparent 76%);
-  animation: bayang-balik var(--durasi-balik) ease-out both;
+.lembar[data-lipat][data-rentang="dua"] { width: 50%; }
+.lembar[data-lipat="maju"] { right: 0; transform-origin: left center; --putar: -176deg; --belok: -2deg; --bayang: to right; }
+.lembar[data-lipat="mundur"] { left: 0; transform-origin: right center; --putar: 176deg; --belok: 2deg; --bayang: to left; }
+.lembar[data-lipat] .muka { position: relative; backface-visibility: hidden; box-shadow: 0 5px 20px color-mix(in srgb, var(--bc-paper-ink) 20%, transparent); background: var(--bc-paper-base); }
+.lembar[data-lipat] .muka::after { background: linear-gradient(var(--bayang), color-mix(in srgb, var(--bc-paper-ink) 30%, transparent), transparent 40%, color-mix(in srgb, var(--bc-paper-ink) 19%, transparent)); }
+.lembar[data-lipat]::after {
+  backface-visibility: hidden;
+  transform: rotateY(180deg);
+  box-shadow: 0 4px 18px color-mix(in srgb, var(--bc-paper-ink) 20%, transparent);
+  background: linear-gradient(var(--bayang), var(--bc-paper-edge), var(--bc-paper-tint) 15%, var(--bc-paper-base) 58%, var(--bc-paper-tint));
 }
-@keyframes balik-lembar {
-  0% { transform: rotateY(var(--sudut-balik)); opacity: .72; }
-  55% { opacity: 1; }
-  100% { transform: rotateY(0); opacity: 1; }
+.lembar[data-lipat="maju"] .muka, .lembar[data-lipat="maju"]::after { animation: lengkung-kanan var(--durasi-lipat) ease-in-out both; }
+.lembar[data-lipat="mundur"] .muka, .lembar[data-lipat="mundur"]::after { animation: lengkung-kiri var(--durasi-lipat) ease-in-out both; }
+@keyframes balik-kertas {
+  0% { transform: rotateY(0) skewY(0); opacity: 1; }
+  44% { transform: rotateY(calc(var(--putar) * .48)) skewY(var(--belok)); opacity: 1; }
+  82% { opacity: .92; }
+  100% { transform: rotateY(var(--putar)) skewY(0); opacity: 0; }
 }
-@keyframes bayang-balik { from { opacity: .82; } to { opacity: 0; } }
-@media (max-width: 899px) {
-  .lembar[data-gerak] { --durasi-balik: 235ms; }
-  .lembar[data-gerak="maju"] { --sudut-balik: 34deg; }
-  .lembar[data-gerak="mundur"] { --sudut-balik: -34deg; }
+@keyframes lengkung-kanan {
+  0%, 100% { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); }
+  45% { clip-path: polygon(0 0, 96% 3%, 100% 30%, 98% 72%, 92% 97%, 0 100%); }
 }
-@media (prefers-reduced-motion: reduce) {
-  .lembar[data-gerak] { animation: none; }
-  .lembar[data-gerak]::after { content: none; }
+@keyframes lengkung-kiri {
+  0%, 100% { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); }
+  45% { clip-path: polygon(4% 3%, 100% 0, 100% 100%, 8% 97%, 2% 72%, 0 30%); }
 }
+@media (max-width: 899px) { .lembar[data-lipat] { --durasi-lipat: 380ms; } }
+@media (prefers-reduced-motion: reduce) { .lembar[data-lipat] { display: none; animation: none; } }

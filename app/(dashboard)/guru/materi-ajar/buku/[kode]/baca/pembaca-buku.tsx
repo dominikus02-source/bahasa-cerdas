@@ -8,6 +8,8 @@ import { halamanBukuGuruSrc } from "@/lib/buku/guru-rak";
 import { bentangBuku, sasaranBalik } from "@/lib/buku/balik-halaman";
 import styles from "./pembaca.module.css";
 
+type LembarBerbalik = { nomor: number; arah: "maju" | "mundur"; lebarGanda: boolean };
+
 type Props = { kode: string; judul: string; edisi: string; jumlah: number; awal: number };
 
 function HalamanFlip({ kode, judul, edisi, n }: Pick<Props, "kode" | "judul" | "edisi"> & { n: number }) {
@@ -28,7 +30,7 @@ function HalamanFlip({ kode, judul, edisi, n }: Pick<Props, "kode" | "judul" | "
 export function PembacaBuku({ kode, judul, edisi, jumlah, awal }: Props) {
   const [halaman, setHalaman] = useState(awal);
   const [dua, setDua] = useState(false);
-  const [gerak, setGerak] = useState<"maju" | "mundur" | null>(null);
+  const [lipatan, setLipatan] = useState<LembarBerbalik | null>(null);
   const sentuh = useRef<{ x: number; y: number } | null>(null);
   const isian = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -38,12 +40,23 @@ export function PembacaBuku({ kode, judul, edisi, jumlah, awal }: Props) {
     media.addEventListener("change", cek);
     return () => media.removeEventListener("change", cek);
   }, []);
+  useEffect(() => {
+    if (!lipatan) return;
+    const timer = window.setTimeout(() => setLipatan(s => s === lipatan ? null : s), 560);
+    return () => window.clearTimeout(timer);
+  }, [lipatan]);
   const bentang = bentangBuku(halaman, jumlah, dua);
   const pertama = bentang[0];
   const terakhir = bentang[bentang.length - 1];
   const ubah = (target: number, animasikan = false) => {
     if (target === halaman || target < 1 || target > jumlah) return;
-    setGerak(animasikan ? (target > halaman ? "maju" : "mundur") : null);
+    const maju = target > halaman;
+    const nomorLama = maju ? terakhir : pertama;
+    const targetBentang = bentangBuku(target, jumlah, dua);
+    const kurangiGerak = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    setLipatan(animasikan && !kurangiGerak && !targetBentang.includes(nomorLama)
+      ? { nomor: nomorLama, arah: maju ? "maju" : "mundur", lebarGanda: bentang.length === 2 }
+      : null);
     setHalaman(target);
     if (isian.current) isian.current.value = String(target);
     const url = new URL(window.location.href);
@@ -96,11 +109,16 @@ export function PembacaBuku({ kode, judul, edisi, jumlah, awal }: Props) {
         sentuh.current = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
       }} onTouchEnd={lepas} onTouchCancel={() => { sentuh.current = null; }}>
       <div className={`${styles.bentang} ${bentang.length === 2 ? styles.dua : ""}`}>
-        {bentang.map((n, i) => {
-          const bergerak = gerak && (bentang.length === 1 || i === (gerak === "maju" ? 0 : 1)) ? gerak : null;
-          return <div key={n} className={styles.lembar} data-gerak={bergerak ?? undefined}
-            onAnimationEnd={e => { if (e.target === e.currentTarget && bergerak) setGerak(null); }}>
-            <HalamanFlip kode={kode} judul={judul} edisi={edisi} n={n} />
+        {[...bentang, ...(lipatan ? [lipatan.nomor] : [])].map(n => {
+          const kertas = lipatan?.nomor === n ? lipatan : null;
+          return <div key={n} className={styles.lembar} data-lipat={kertas?.arah}
+            data-rentang={kertas ? (kertas.lebarGanda ? "dua" : "satu") : undefined}
+            aria-hidden={kertas ? true : undefined}
+            inert={kertas ? true : undefined}
+            onAnimationEnd={e => {
+              if (e.target === e.currentTarget && kertas) setLipatan(s => s === kertas ? null : s);
+            }}>
+            <div className={styles.muka}><HalamanFlip kode={kode} judul={judul} edisi={edisi} n={n} /></div>
           </div>;
         })}
       </div>

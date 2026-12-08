@@ -312,3 +312,11 @@
   :root { --bc-dur-fast: 0s; --bc-dur: 0s; --bc-dur-slow: 0s; }
 }
 
+
+:root {
+  /* Natural tones for the reverse of the reading page; not theme UI colors. */
+  --bc-paper-base: #fffdf6;
+  --bc-paper-tint: #faf5e8;
+  --bc-paper-edge: #e1d2b7;
+  --bc-paper-ink: #151e2c;
+}
