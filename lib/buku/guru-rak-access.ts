@@ -1,10 +1,17 @@
 import "server-only";
+import { getUser } from "@/lib/supabase/server";
 import { aksesPilot } from "./pilot-access";
 import { kodeBukuPilotAktif } from "./pilot-store";
-import { bukuBisaDibacaPilot, peranBacaPilot } from "./guru-rak";
+import { bukuBisaDibacaPilot, daftarRilisFounder, peranBacaFounderRilis, peranBacaPilot } from "./guru-rak";
 
 /** Uses the real application session, MFA, and the existing staging allowlist. */
 export async function pemirsaBukuPilot() {
+  if (process.env.BC_BUKU_SERIAL_PILOT !== "staging-only") {
+    const rilis = daftarRilisFounder(process.env.BC_BUKU_FOUNDER_READONLY, process.env.BC_BUKU_FOUNDER_EDITIONS);
+    if (!rilis.length) return null;
+    const aktor = peranBacaFounderRilis(await getUser(), rilis);
+    return aktor ? { aktor, kodeAktif: async () => [] as string[] } : null;
+  }
   const user = await aksesPilot();
   const aktor = peranBacaPilot(user);
   if (!user || !aktor) return null;

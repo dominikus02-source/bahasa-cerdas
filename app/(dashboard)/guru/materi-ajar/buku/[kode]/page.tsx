@@ -20,17 +20,22 @@ export default async function BukuGuru({ params }: { params: Promise<{ kode: str
   ]);
   ppt.sort((a, b) => Number(a.nomor) - Number(b.nomor));
 
-  return <div className="mx-auto max-w-3xl space-y-4 text-bc-text">
+  const siapPpt = ppt.filter(item => item.siap).length;
+  return <div className="mx-auto max-w-4xl space-y-4 text-bc-text">
     <Link href={rakGuruHref} className={buttonClass({ variant: "quiet" })}>Kembali ke Rak Buku Saya</Link>
-    <header>
-      <h1 className="text-2xl font-bold">{buku.judul}</h1>
+    <header className="space-y-2 rounded-bc-card border border-bc-line bg-bc-aud-soft p-4 sm:p-6">
+      <p className="text-xs font-bold uppercase tracking-widest text-bc-aud">Buku Hibrida</p>
+      <h1 className="text-2xl font-bold sm:text-3xl">{buku.judul}</h1>
       <p className="text-bc-text-2">Edisi {buku.edisi}</p>
+      <div className="flex flex-wrap gap-2">
+        {jumlah && <Link href={`${bukuGuruHref(buku.kodeBuku)}/baca`} prefetch={false} className={buttonClass({ variant: "primary" })}>Baca Buku Digital</Link>}
+        {siapPpt > 0 && <Link href="#ppt-guru" className={buttonClass({ variant: "secondary" })}>Pilih PPT Guru ({siapPpt})</Link>}
+      </div>
     </header>
     <Card as="section" variant="surface" className="space-y-3">
       <h2 className="text-lg font-bold">Buku Digital</h2>
       {jumlah
-        ? <><p className="text-sm text-bc-text-2">{jumlah} halaman · baca di BahasaCerdas.</p>
-          <Link href={`${bukuGuruHref(buku.kodeBuku)}/baca`} prefetch={false} className={buttonClass({ variant: "primary" })}>Baca Buku Digital</Link></>
+        ? <p className="text-sm text-bc-text-2">{jumlah} halaman · khusus baca di BahasaCerdas.</p>
         : <p className="text-sm text-bc-text-2">Buku digital belum tersedia untuk edisi ini.</p>}
     </Card>
     <Card id="ppt-guru" as="section" variant="surface" className="scroll-mt-4 space-y-3">

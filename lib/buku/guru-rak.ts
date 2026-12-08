@@ -29,7 +29,7 @@ export function nomorHalamanBuku(raw: unknown) {
 }
 
 /** Actor only from the server's verified session within the isolated pilot. */
-export type PembacaBukuPilot = { role: string; isFounder: true } | { role: "GURU"; isFounder: false };
+export type PembacaBukuPilot = { role: string; isFounder: true; edisiTerbit?: readonly string[] } | { role: "GURU"; isFounder: false };
 
 export function peranBacaPilot(session: { role: string; isFounder?: boolean | null } | null): PembacaBukuPilot | null {
   if (session?.isFounder === true) return { role: session.role, isFounder: true };
@@ -39,12 +39,28 @@ export function peranBacaPilot(session: { role: string; isFounder?: boolean | nu
 
 export function bukuBisaDibacaPilot(aktor: PembacaBukuPilot | null, aktif: readonly string[], kode: unknown) {
   if (!aktor) return null;
-  if (aktor.isFounder) return identitasEdisiBuku(kode);
+  if (aktor.isFounder) {
+    const buku = identitasEdisiBuku(kode);
+    return buku && (aktor.edisiTerbit === undefined || aktor.edisiTerbit.includes(buku.kodeBuku)) ? buku : null;
+  }
   return bukuGuruAktif(aktor.role, aktif, kode);
 }
 
 export function rakBisaDibacaPilot(aktor: PembacaBukuPilot, aktif: readonly string[]) {
-  const edisi = aktor.isFounder ? DAFTAR_EDISI_BUKU.map(b => b.kodeBuku) : aktif;
+  const edisi = aktor.isFounder ? (aktor.edisiTerbit ?? DAFTAR_EDISI_BUKU.map(b => b.kodeBuku)) : aktif;
   // "GURU" here is the existing sorting helper, not a role assignment.
   return kelompokRakGuru("GURU", edisi);
+}
+
+/** Strict release list: an invalid or empty SKU disables the entire rollout. */
+export function daftarRilisFounder(flag: unknown, daftar: unknown): string[] {
+  if (flag !== "1" || typeof daftar !== "string") return [];
+  const items = daftar.split(",").map(s => s.trim());
+  if (items.some(s => identitasEdisiBuku(s)?.kodeBuku !== s)) return [];
+  return [...new Set(items)];
+}
+
+export function peranBacaFounderRilis(session: { role: string; isFounder?: boolean | null } | null, edisiTerbit: readonly string[]): PembacaBukuPilot | null {
+  if (session?.isFounder !== true || !edisiTerbit.length) return null;
+  return { role: session.role, isFounder: true, edisiTerbit };
 }

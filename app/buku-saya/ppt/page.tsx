@@ -11,7 +11,9 @@ export default async function PptGuru() {
   const pemirsa = await pemirsaBukuPilot();
   if (!pemirsa) notFound();
   const kodeAktif = await pemirsa.kodeAktif();
-  const daftar = await Promise.all(Object.entries(PPT_BUKU_PILOT).map(async ([id, ppt]) => {
+  const katalog = Object.entries(PPT_BUKU_PILOT).filter(([, ppt]) =>
+    !pemirsa.aktor.isFounder || bukuBisaDibacaPilot(pemirsa.aktor, kodeAktif, ppt.kodeBuku));
+  const daftar = await Promise.all(katalog.map(async ([id, ppt]) => {
     const aktif = !!bukuBisaDibacaPilot(pemirsa.aktor, kodeAktif, ppt.kodeBuku);
     const siap = aktif && !!(await filePptPilot(id));
     return { id, ppt, aktif, siap };

@@ -17,7 +17,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   try {
     const kodeAktif = await pemirsa.kodeAktif();
     if (!bukuBisaDibacaPilot(pemirsa.aktor, kodeAktif, ppt.kodeBuku)) {
-      return serialJson({ error: "Masukkan nomor seri buku edisi ini di Buku Saya." }, 403);
+      return pemirsa.aktor.isFounder ? serialJson({ error: "PPT tidak ditemukan." }, 404)
+        : serialJson({ error: "Masukkan nomor seri buku edisi ini di Buku Saya." }, 403);
     }
     const file = await filePptPilot(id);
     if (!file) return serialJson({ error: "Pratinjau belum tersedia." }, 404);
