@@ -120,6 +120,12 @@ jobs:
       - name: Founder compact role switcher labels and access
         run: npm run test:founder-role-labels
 
+      - name: Soal jenis, kunci, dan opsi ejaan
+        run: npm run test:soal-jenis
+
+      - name: Soal arsip tersembunyi
+        run: npm run test:soal-arsip
+
       - name: Android Google OAuth return-to-app regression (behavioural)
         run: npx tsx scripts/test-mobile-oauth-return.ts
 

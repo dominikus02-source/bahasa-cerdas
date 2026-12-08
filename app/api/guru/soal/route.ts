@@ -3,6 +3,7 @@ import type { Prisma } from "@prisma/client";
 import { NextRequest, NextResponse } from "next/server";
 import { getUser } from "@/lib/supabase/server";
 import { db } from "@/lib/db";
+import { SUMBER_ARSIP } from "@/lib/soal/arsip";
 import { isTeacherOrStudent } from "@/lib/teacher/students";
 import { guardChoiceKey } from "@/lib/soal/answer-key";
 import { bentukKelas } from "@/lib/kelas/nomor";
@@ -18,23 +19,23 @@ export async function GET(req: NextRequest) {
     const topik = searchParams.get("topik");
     const source = searchParams.get("source");
 
-    const where: Prisma.SoalWhereInput = { uploaderId: dbUser.id };
+    const where: Prisma.SoalWhereInput = { uploaderId: dbUser.id, source: { not: SUMBER_ARSIP } };
     const bentuk = kelas ? bentukKelas(kelas) : [];
     if (bentuk.length > 0) where.kelas = { in: bentuk };
     if (topik) where.topik = topik;
-    if (source) where.source = source;
+    if (source && source !== SUMBER_ARSIP) where.source = source;
 
     const soals = await db.soal.findMany({ where, orderBy: { createdAt: "desc" }, take: 50 });
 
     const kelasList = await db.soal.findMany({
-      where: { uploaderId: dbUser.id },
+      where: { uploaderId: dbUser.id, source: { not: SUMBER_ARSIP } },
       select: { kelas: true },
       distinct: ["kelas"],
       orderBy: { kelas: "asc" },
     });
 
     const topikList = await db.soal.findMany({
-      where: { uploaderId: dbUser.id, topik: { not: null } },
+      where: { uploaderId: dbUser.id, source: { not: SUMBER_ARSIP }, topik: { not: null } },
       select: { topik: true },
       distinct: ["topik"],
       orderBy: { topik: "asc" },

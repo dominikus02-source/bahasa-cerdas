@@ -141,8 +141,10 @@ export function periksaKunci(soal: {
     }
   }
   if (jenis === "PILIHAN_GANDA" || jenis === "BENAR_SALAH") {
+    // Persis setelah trim saja: soal ejaan sengaja memakai opsi yang hanya beda
+    // huruf kapital, spasi, atau tanda hubung ("di rumah" vs "dirumah").
     const opsi = soal.options.map((item) => item.trim());
-    if (new Set(opsi.map((item) => rapikanTeks(item))).size !== opsi.length) {
+    if (new Set(opsi).size !== opsi.length) {
       return { ok: false, alasan: "Pilihan jawaban tidak boleh sama." };
     }
   }
