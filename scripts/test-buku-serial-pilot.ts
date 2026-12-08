@@ -4,7 +4,7 @@ import { db } from "../lib/db";
 import { BUKU_PILOT, satuBulanWib } from "../lib/buku/pilot-data";
 import { parseSerialBatch, bukaCsvBatch } from "../lib/buku/serial-batch";
 import { ambilPaketSerial, buatBatchSerial } from "../lib/buku/serial-store";
-import { bukuPilotSaya, klaimPilot, rilisPilot } from "../lib/buku/pilot-store";
+import { bukuPilotSaya, klaimPilot, kodeBukuPilotAktif, rilisPilot } from "../lib/buku/pilot-store";
 
 async function main() {
   if (process.env.DATABASE_URL !== "postgresql://bc_ci:bc_ci@127.0.0.1:5432/bc_serial_ci" || process.env.DATABASE_URL_POOLED) {
@@ -50,6 +50,43 @@ async function main() {
   const nonPilot = (await buatBatchSerial("pilot-admin", input("PREMIUM_1_BULAN"), key))!;
   assert.equal(await ambilPaketSerial(nonPilot.id, true), null);
   assert.equal(await rilisPilot(nonPilot.id, []), "MISSING");
+  const skuGuru = [
+    ["TERANG-KATA-1-UMUM", "Umum"],
+    ["TERANG-KATA-3-KK", "Khusus (KK)"],
+    ["TERANG-KATA-4-UMUM", "Umum"],
+    ["JELAJAH-KATA-7-KK", "Khusus (KK)"],
+    ["CAKRAWALA-KATA-12-UMUM", "Umum"],
+  ] as const;
+  const guru = "fixture-guru-lima-buku";
+  const satuNomor = async (kodeBuku: string, edisi: string) => {
+    const data = parseSerialBatch({ kodeBuku, edisi, jumlah: 10, judul: kodeBuku,
+      manfaat: "BUKU_SAJA", requestId: randomUUID() });
+    assert.ok(data);
+    const paket = await buatBatchSerial("pilot-admin", data, key, true);
+    assert.ok(paket);
+    const bytes = await ambilPaketSerial(paket.id, true);
+    assert.ok(bytes);
+    const kode = bukaCsvBatch(paket.id, bytes, key).trim().split("\r\n")[1].split(",")[2];
+    assert.equal(await rilisPilot(paket.id, []), "OK");
+    return kode;
+  };
+  assert.deepEqual(await kodeBukuPilotAktif(guru), []);
+  for (const [i, [sku, edisi]] of skuGuru.entries()) {
+    const kode = await satuNomor(sku, edisi);
+    assert.equal((await klaimPilot(guru, kode, undefined, sku))?.kodeBuku, sku);
+    assert.equal((await klaimPilot(guru, kode, undefined, sku))?.kodeBuku, sku);
+    assert.equal((await bukuPilotSaya(guru)).length, i + 1);
+  }
+  const lima = new Set(skuGuru.map(([sku]) => sku));
+  assert.deepEqual(new Set(await kodeBukuPilotAktif(guru)), lima);
+  assert.deepEqual(await kodeBukuPilotAktif("fixture-guru-lain"), []);
+  const kk = "TERANG-KATA-4-KK";
+  const kodeKk = await satuNomor(kk, "Khusus (KK)");
+  assert.equal(await klaimPilot(guru, kodeKk, undefined, "TERANG-KATA-4-UMUM"), null);
+  assert.deepEqual(new Set(await kodeBukuPilotAktif(guru)), lima);
+  assert.equal((await klaimPilot(guru, kodeKk, undefined, kk))?.kodeBuku, kk);
+  assert.deepEqual(new Set(await kodeBukuPilotAktif(guru)), new Set([...lima, kk]));
+  console.log("LULUS: lima SKU tersimpan tanpa duplikasi; KK menambah akses tanpa menghapus Umum.");
   console.log("LULUS: pilot 10 label, rilis, label rusak ditolak, klaim serentak tunggal, opsi manfaat dan perpanjangan simulasi.");
 }
 main().catch(e => { console.error(e); process.exitCode = 1; }).finally(() => db.$disconnect());
