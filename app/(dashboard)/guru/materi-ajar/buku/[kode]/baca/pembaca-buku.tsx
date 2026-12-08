@@ -28,8 +28,7 @@ function HalamanFlip({ kode, judul, edisi, n }: Pick<Props, "kode" | "judul" | "
 export function PembacaBuku({ kode, judul, edisi, jumlah, awal }: Props) {
   const [halaman, setHalaman] = useState(awal);
   const [dua, setDua] = useState(false);
-  const [gerak, setGerak] = useState<"maju" | "mundur">("maju");
-  const [animasi, setAnimasi] = useState(0);
+  const [gerak, setGerak] = useState<"maju" | "mundur" | null>(null);
   const sentuh = useRef<{ x: number; y: number } | null>(null);
   const isian = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -42,10 +41,9 @@ export function PembacaBuku({ kode, judul, edisi, jumlah, awal }: Props) {
   const bentang = bentangBuku(halaman, jumlah, dua);
   const pertama = bentang[0];
   const terakhir = bentang[bentang.length - 1];
-  const ubah = (target: number) => {
+  const ubah = (target: number, animasikan = false) => {
     if (target === halaman || target < 1 || target > jumlah) return;
-    setGerak(target > halaman ? "maju" : "mundur");
-    setAnimasi(n => n + 1);
+    setGerak(animasikan ? (target > halaman ? "maju" : "mundur") : null);
     setHalaman(target);
     if (isian.current) isian.current.value = String(target);
     const url = new URL(window.location.href);
@@ -54,7 +52,7 @@ export function PembacaBuku({ kode, judul, edisi, jumlah, awal }: Props) {
   };
   const balik = (arah: -1 | 1) => {
     const target = sasaranBalik(halaman, jumlah, dua, arah);
-    if (target !== null) ubah(target);
+    if (target !== null) ubah(target, true);
   };
   function tombol(e: KeyboardEvent<HTMLElement>) {
     if (e.target instanceof HTMLInputElement || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
@@ -97,9 +95,14 @@ export function PembacaBuku({ kode, judul, edisi, jumlah, awal }: Props) {
       onTouchStart={e => {
         sentuh.current = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
       }} onTouchEnd={lepas} onTouchCancel={() => { sentuh.current = null; }}>
-      <div key={`${pertama}:${terakhir}:${animasi}`}
-        className={`${styles.bentang} ${bentang.length === 2 ? styles.dua : ""} ${animasi ? (gerak === "maju" ? styles.maju : styles.mundur) : ""}`}>
-        {bentang.map(n => <HalamanFlip key={n} kode={kode} judul={judul} edisi={edisi} n={n} />)}
+      <div className={`${styles.bentang} ${bentang.length === 2 ? styles.dua : ""}`}>
+        {bentang.map((n, i) => {
+          const bergerak = gerak && (bentang.length === 1 || i === (gerak === "maju" ? 0 : 1)) ? gerak : null;
+          return <div key={n} className={styles.lembar} data-gerak={bergerak ?? undefined}
+            onAnimationEnd={e => { if (e.target === e.currentTarget && bergerak) setGerak(null); }}>
+            <HalamanFlip kode={kode} judul={judul} edisi={edisi} n={n} />
+          </div>;
+        })}
       </div>
     </div>
   </section>;
