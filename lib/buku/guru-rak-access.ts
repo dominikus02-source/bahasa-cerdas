@@ -1,11 +1,22 @@
 import "server-only";
 import { aksesPilot } from "./pilot-access";
 import { kodeBukuPilotAktif } from "./pilot-store";
-import { bukuGuruAktif } from "./guru-rak";
+import { bukuBisaDibacaPilot, peranBacaPilot } from "./guru-rak";
+
+/** Uses the real application session, MFA, and the existing staging allowlist. */
+export async function pemirsaBukuPilot() {
+  const user = await aksesPilot();
+  const aktor = peranBacaPilot(user);
+  if (!user || !aktor) return null;
+  return {
+    aktor,
+    // Founder read access creates no redemption, subscription, or role.
+    kodeAktif: async () => aktor.isFounder ? [] : kodeBukuPilotAktif(user.id),
+  };
+}
 
 export async function aksesEdisiBukuGuru(kode: string) {
-  if (process.env.BC_BUKU_SERIAL_PILOT !== "staging-only") return null;
-  const guru = await aksesPilot();
-  if (!guru || guru.role !== "GURU") return null;
-  return bukuGuruAktif(guru.role, await kodeBukuPilotAktif(guru.id), kode);
+  const pemirsa = await pemirsaBukuPilot();
+  if (!pemirsa) return null;
+  return bukuBisaDibacaPilot(pemirsa.aktor, await pemirsa.kodeAktif(), kode);
 }

@@ -1,4 +1,4 @@
-import { identitasEdisiBuku } from "./book-editions";
+import { DAFTAR_EDISI_BUKU, identitasEdisiBuku } from "./book-editions";
 
 export function bukuGuruAktif(role: string, aktif: readonly string[], kode: unknown) {
   const buku = identitasEdisiBuku(kode);
@@ -26,4 +26,25 @@ export function nomorHalamanBuku(raw: unknown) {
   if (typeof raw !== "string" || !/^[1-9]\d{0,2}$/.test(raw)) return null;
   const nomor = Number(raw);
   return nomor <= MAKS_HALAMAN ? nomor : null;
+}
+
+/** Actor only from the server's verified session within the isolated pilot. */
+export type PembacaBukuPilot = { role: string; isFounder: true } | { role: "GURU"; isFounder: false };
+
+export function peranBacaPilot(session: { role: string; isFounder?: boolean | null } | null): PembacaBukuPilot | null {
+  if (session?.isFounder === true) return { role: session.role, isFounder: true };
+  if (session?.role === "GURU") return { role: "GURU", isFounder: false };
+  return null;
+}
+
+export function bukuBisaDibacaPilot(aktor: PembacaBukuPilot | null, aktif: readonly string[], kode: unknown) {
+  if (!aktor) return null;
+  if (aktor.isFounder) return identitasEdisiBuku(kode);
+  return bukuGuruAktif(aktor.role, aktif, kode);
+}
+
+export function rakBisaDibacaPilot(aktor: PembacaBukuPilot, aktif: readonly string[]) {
+  const edisi = aktor.isFounder ? DAFTAR_EDISI_BUKU.map(b => b.kodeBuku) : aktif;
+  // "GURU" here is the existing sorting helper, not a role assignment.
+  return kelompokRakGuru("GURU", edisi);
 }

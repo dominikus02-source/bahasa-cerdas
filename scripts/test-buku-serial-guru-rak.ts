@@ -1,6 +1,6 @@
 import { bentangBuku, sasaranBalik } from "../lib/buku/balik-halaman";
 import assert from "node:assert/strict";
-import { bukuGuruAktif, bukuGuruHref, halamanBukuGuruSrc, kelompokRakGuru, nomorHalamanBuku } from "../lib/buku/guru-rak";
+import { bukuBisaDibacaPilot, peranBacaPilot, rakBisaDibacaPilot, bukuGuruAktif, bukuGuruHref, halamanBukuGuruSrc, kelompokRakGuru, nomorHalamanBuku } from "../lib/buku/guru-rak";
 
 const umum = "TERANG-KATA-4-UMUM";
 const khusus = "TERANG-KATA-4-KK";
@@ -33,3 +33,20 @@ assert.equal(sasaranBalik(1, 6, false, -1), null);
 assert.equal(sasaranBalik(1, 6, false, 1), 2);
 assert.equal(sasaranBalik(3, 6, false, 1), 4);
 console.log("LULUS: flipbook sampul, bentang, batas halaman, dan navigasi seluler.");
+
+const founder = peranBacaPilot({ role: "ADMIN", isFounder: true });
+assert.ok(founder?.isFounder);
+assert.equal(bukuBisaDibacaPilot(founder, [], umum)?.kodeBuku, umum);
+assert.equal(bukuBisaDibacaPilot(founder, [], khusus)?.kodeBuku, khusus);
+assert.equal(bukuBisaDibacaPilot(founder, [], "../TERANG-KATA-4-KK"), null);
+assert.equal(rakBisaDibacaPilot(founder, []).reduce((n, s) => n + s.buku.length, 0), 24);
+assert.ok(peranBacaPilot({ role: "GURU", isFounder: true })?.isFounder);
+const guruTanpaFounder = peranBacaPilot({ role: "GURU", isFounder: false });
+assert.equal(bukuBisaDibacaPilot(guruTanpaFounder, [], umum), null);
+assert.equal(bukuBisaDibacaPilot(guruTanpaFounder, [khusus], umum), null);
+assert.equal(bukuBisaDibacaPilot(guruTanpaFounder, [khusus], khusus)?.kodeBuku, khusus);
+assert.equal(peranBacaPilot({ role: "ADMIN", isFounder: false }), null);
+assert.equal(peranBacaPilot({ role: "MURID", isFounder: false }), null);
+assert.equal(peranBacaPilot(null), null);
+assert.equal(bukuBisaDibacaPilot(null, [umum], umum), null);
+console.log("LULUS: Founder terverifikasi dapat membaca tanpa serial; guru, murid, tamu dan admin non-Founder tetap dibatasi.");

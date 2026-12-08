@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
-import { aksesPilot } from "@/lib/buku/pilot-access";
-import { kodeBukuPilotAktif } from "@/lib/buku/pilot-store";
-import { cariPptPilot, statusPptPilot } from "@/lib/buku/pilot-ppt";
+import { pemirsaBukuPilot } from "@/lib/buku/guru-rak-access";
+import { bukuBisaDibacaPilot } from "@/lib/buku/guru-rak";
+import { cariPptPilot } from "@/lib/buku/pilot-ppt";
 import { filePptPilot } from "@/lib/buku/pilot-ppt-files";
 import { serialJson } from "@/lib/buku/serial-access";
 
@@ -9,14 +9,14 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const guru = await aksesPilot();
-  if (!guru || guru.role !== "GURU") return serialJson({ error: "PPT tidak ditemukan." }, 404);
+  const pemirsa = await pemirsaBukuPilot();
+  if (!pemirsa) return serialJson({ error: "PPT tidak ditemukan." }, 404);
   const { id } = await params;
   const ppt = cariPptPilot(id);
   if (!ppt) return serialJson({ error: "PPT tidak ditemukan." }, 404);
   try {
-    const kodeAktif = await kodeBukuPilotAktif(guru.id);
-    if (statusPptPilot(guru.role, kodeAktif, ppt.kodeBuku) !== "aktif") {
+    const kodeAktif = await pemirsa.kodeAktif();
+    if (!bukuBisaDibacaPilot(pemirsa.aktor, kodeAktif, ppt.kodeBuku)) {
       return serialJson({ error: "Masukkan nomor seri buku edisi ini di Buku Saya." }, 403);
     }
     const file = await filePptPilot(id);

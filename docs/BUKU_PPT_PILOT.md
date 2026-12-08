@@ -14,3 +14,7 @@
 - Jalankan `python3 scripts/check-buku-reader-bundle.py /direktori/privat TERANG-KATA-4-UMUM TERANG-KATA-4-KK` terhadap bundle yang disetujui sebelum mount. Cek ini struktural saja; tetap bandingkan tampilan dan nomor cetak dengan PDF final. Tolak folder yang berisi PDF, halaman hilang, atau tautan simbolis.
 - Pembaca menamai angka **Posisi digital** karena penghitung memasukkan sampul. Pada dua proof Kelas IV, halaman cetak 17 berada di posisi digital 18, dan halaman cetak 29 di posisi digital 30. Verifikasi ulang pada sumber final sebelum memperkenalkan navigasi berdasarkan nomor cetak.
 - Simulasikan satu permintaan gambar yang gagal dan tekan **Muat ulang halaman ini**. Gambar yang bersisian dan posisi yang sedang dibuka harus tetap sama.
+
+## Akses Founder
+- Founder yang sudah lolos login/verifikasi dan masuk allowlist pilot dapat membuka Rak Buku Saya, Buku Digital dan PPT Guru yang tersedia tanpa mengklaim serial atau membeli Premium. Cek `isFounder` dari sesi server, bukan email yang diketik di UI atau peran ADMIN generik. Guru tetap mendapat edisi dari aktivasi buku.
+- Uji Founder tanpa serial untuk Umum dan KK, serta Admin non-Founder, Founder tanpa sesi/verifikasi, dan Founder di luar daftar pilot. Jangan mengubah status Founder/MFA atau mengaktifkan flag pilot di produksi. Generator batch, keuangan, dan pengelolaan peran tetap punya pembatas terpisah.
