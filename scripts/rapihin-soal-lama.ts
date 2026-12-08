@@ -30,6 +30,10 @@
  *       Hanya baris tanpa riwayat. Beda huruf/spasi/tanda hubung TIDAK disentuh.
  *   G12 Lepas soal ESSAY/isian uraian (perlu tinjauan manusia) dari paket: soalSetId → null.
  *       Soal tidak dihapus.
+ *   G13 Arsipkan 11 soal tinjauan manusia: source → "ARSIP" (lib/soal/arsip.ts).
+ *       HANYA dijalankan setelah PR kode arsip di-merge dan dirilis; sebelum itu
+ *       --execute G13 ditolak kecuali SOAL_ARSIP_SUDAH_RILIS=1.
+ *       Sumber asal (AI/MANUAL) tercatat di keluaran uji kering dan backup.
  */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -46,10 +50,10 @@ export type SoalRow = {
   soalSetId?: string | null;
 };
 
-export const SEMUA_GRUP = ["G2", "G3", "G4", "G6", "G8", "G9", "G10", "G11", "G12"] as const;
+export const SEMUA_GRUP = ["G2", "G3", "G4", "G6", "G8", "G9", "G10", "G11", "G12", "G13"] as const;
 export type Grup = (typeof SEMUA_GRUP)[number];
 
-type Isi = { type: string; options: string[]; correctAnswer: string; soalSetId?: string | null };
+type Isi = { type: string; options: string[]; correctAnswer: string; soalSetId?: string | null; source?: string };
 
 export type Rencana = { id: string; grup: Grup; dari: Isi; ke: Isi };
 
@@ -179,6 +183,12 @@ export function rencanakan(rows: readonly SoalRow[], root = process.cwd()): Renc
       rencana.push({ id: row.id, grup: "G12", dari, ke: { ...dari, soalSetId: null } });
     }
   }
+  for (const row of rows) {
+    if (TINJAUAN_MANUSIA.has(row.id) && row.source !== "ARSIP") {
+      const dari: Isi = { type: row.type, options: [...row.options], correctAnswer: row.correctAnswer, source: row.source };
+      rencana.push({ id: row.id, grup: "G13", dari, ke: { ...dari, source: "ARSIP" } });
+    }
+  }
   return rencana;
 }
 
@@ -222,11 +232,14 @@ async function bacaDariDb(): Promise<Sumber> {
           options: { equals: r.dari.options },
           correctAnswer: r.dari.correctAnswer,
           ...(r.grup === "G12" ? { soalSetId: r.dari.soalSetId ?? null } : {}),
+          ...(r.grup === "G13" ? { source: r.dari.source } : {}),
         },
         data:
           r.grup === "G12"
             ? { soalSetId: null }
-            : { type: r.ke.type, options: r.ke.options, correctAnswer: r.ke.correctAnswer },
+            : r.grup === "G13"
+              ? { source: "ARSIP" }
+              : { type: r.ke.type, options: r.ke.options, correctAnswer: r.ke.correctAnswer },
       });
       return hasil.count;
     },
@@ -255,6 +268,9 @@ async function main() {
     return;
   }
   if (execute && dariJson) throw new Error("--execute tidak bisa dipakai bersama --from-json.");
+  if (execute && process.argv.some((a) => a === "--grup=G13" || a === "G13") && process.env.SOAL_ARSIP_SUDAH_RILIS !== "1") {
+    throw new Error("G13 menunggu PR arsip di-merge dan dirilis. Set SOAL_ARSIP_SUDAH_RILIS=1 setelah itu.");
+  }
   if (execute && process.env.SOAL_RAPIHIN_EXECUTE !== "SAYA-SETUJU") throw new Error("Penulisan ditolak. Set SOAL_RAPIHIN_EXECUTE=SAYA-SETUJU setelah CEO menyetujui.");
   if (execute && grupDiminta.length !== 1) throw new Error("Jalankan satu grup per eksekusi, mis. --grup=G3.");
   if (execute && !SEMUA_GRUP.includes(grupDiminta[0])) throw new Error(`Grup tidak dikenal: ${grupDiminta[0]}`);
