@@ -10,6 +10,21 @@ import styles from "./pembaca.module.css";
 
 type Props = { kode: string; judul: string; edisi: string; jumlah: number; awal: number };
 
+function HalamanFlip({ kode, judul, edisi, n }: Pick<Props, "kode" | "judul" | "edisi"> & { n: number }) {
+  const [coba, setCoba] = useState(0);
+  const [gagal, setGagal] = useState(false);
+  const src = halamanBukuGuruSrc(kode, n) + (coba ? `?coba=${coba}` : "");
+  if (gagal) {
+    return <div className={`${styles.halaman} flex min-h-40 flex-col items-center justify-center gap-3 p-4 text-center`}>
+      <p role="status" className="text-sm">Posisi digital {n} belum bisa dimuat.</p>
+      <Button type="button" variant="secondary" onClick={() => { setGagal(false); setCoba(c => c + 1); }}>Muat ulang halaman ini</Button>
+    </div>;
+  }
+  return <Image unoptimized src={src} width={850} height={1200}
+    alt={`Posisi digital ${n} dari ${judul}, edisi ${edisi}`}
+    className={styles.halaman} draggable={false} onError={() => setGagal(true)} />;
+}
+
 export function PembacaBuku({ kode, judul, edisi, jumlah, awal }: Props) {
   const [halaman, setHalaman] = useState(awal);
   const [dua, setDua] = useState(false);
@@ -66,15 +81,16 @@ export function PembacaBuku({ kode, judul, edisi, jumlah, awal }: Props) {
     <div className="flex flex-wrap items-center justify-between gap-2 rounded-bc-sm border border-bc-line bg-bc-surface p-2">
       <div className="flex items-center gap-1">
         <Button type="button" size="icon" variant="secondary" aria-label="Halaman sebelumnya" onClick={() => balik(-1)} disabled={pertama <= 1}><ChevronLeft size={20} aria-hidden="true" /></Button>
-        <span role="status" className="px-1 text-sm tabular-nums">Halaman {pertama}{terakhir !== pertama ? `–${terakhir}` : ""} / {jumlah}</span>
+        <span role="status" className="px-1 text-sm tabular-nums">Posisi digital {pertama}{terakhir !== pertama ? `–${terakhir}` : ""} / {jumlah}</span>
         <Button type="button" size="icon" variant="secondary" aria-label="Halaman berikutnya" onClick={() => balik(1)} disabled={terakhir >= jumlah}><ChevronRight size={20} aria-hidden="true" /></Button>
       </div>
       <form onSubmit={lompat} className="flex flex-wrap items-center gap-2">
-        <label htmlFor="nomor-halaman" className="text-sm">Ke halaman</label>
-        <input ref={isian} id="nomor-halaman" name="halaman" type="number" inputMode="numeric" min={1} max={jumlah} step={1}
+        <label htmlFor="nomor-halaman" className="text-sm">Ke posisi digital</label>
+        <input ref={isian} id="nomor-halaman" name="halaman" aria-describedby="posisi-buku-hint" type="number" inputMode="numeric" min={1} max={jumlah} step={1}
           required defaultValue={awal} className="min-h-11 w-20 rounded-lg border border-bc-line bg-bc-surface px-2" />
         <Button type="submit" variant="secondary">Buka</Button>
       </form>
+      <p id="posisi-buku-hint" className="w-full px-1 text-xs text-bc-text-2">Hitungan dimulai dari sampul dan bisa berbeda dari nomor halaman cetak.</p>
     </div>
     <div tabIndex={0} aria-label="Halaman buku. Gunakan panah kiri atau kanan untuk membalik."
       className={`${styles.panggung} rounded-bc-card border border-bc-line bg-bc-surface-2 p-2 focus-visible:outline-2 focus-visible:outline-bc-focus sm:p-4`}
@@ -83,9 +99,7 @@ export function PembacaBuku({ kode, judul, edisi, jumlah, awal }: Props) {
       }} onTouchEnd={lepas} onTouchCancel={() => { sentuh.current = null; }}>
       <div key={`${pertama}:${terakhir}:${animasi}`}
         className={`${styles.bentang} ${bentang.length === 2 ? styles.dua : ""} ${animasi ? (gerak === "maju" ? styles.maju : styles.mundur) : ""}`}>
-        {bentang.map(n => <Image key={n} unoptimized src={halamanBukuGuruSrc(kode, n)}
-          width={850} height={1200} alt={`Halaman ${n} dari ${judul}, edisi ${edisi}`}
-          className={styles.halaman} draggable={false} />)}
+        {bentang.map(n => <HalamanFlip key={n} kode={kode} judul={judul} edisi={edisi} n={n} />)}
       </div>
     </div>
   </section>;
