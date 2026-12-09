@@ -114,7 +114,7 @@
       "type": "MCMA",
       "difficulty": 2,
       "passage": "Bengkel sepeda di ujung gang hanya menerima perbaikan rantai dan rem. Pak Jali menolak mengganti rangka karena tidak menyimpan las. Pelanggan dengan roda penyok diarahkan ke bengkel seberang rel.",
-      "stem": "Pilih semua pekerjaan yang diterima Pak Jali.",
+      "stem": "Pilih semua tindakan Pak Jali yang tersurat.",
       "options": [
         { "id": "A", "text": "Perbaikan rantai" },
         { "id": "B", "text": "Perbaikan rem" },
@@ -123,7 +123,7 @@
         { "id": "E", "text": "Mengarahkan roda penyok ke bengkel lain" }
       ],
       "correctAnswer": "A,B,E",
-      "explanation": "Rantai dan rem diterima. Mengarahkan pelanggan juga dilakukannya. Mengganti atau mengelas rangka ditolak karena tidak ada las.",
+      "explanation": "Ia menerima rantai dan rem, serta mengarahkan roda penyok ke bengkel lain. Mengganti atau mengelas rangka tidak dilakukannya karena tidak ada las.",
       "tags": ["pemahaman-tekstual", "mcma"],
       "source": "BC_TKA_ORIGINAL_2026",
       "status": "needs-review",
@@ -138,7 +138,7 @@
       "type": "MCMA",
       "difficulty": 2,
       "passage": "Majalah dinding kelas dua belas terbit setiap awal bulan. Edisi ini memuat ulasan buku pinjaman dan jadwal piket laboratorium. Redaktur menolak kutipan tanpa nama pemilik.",
-      "stem": "Pilih semua isi edisi yang disebut teks.",
+      "stem": "Pilih semua keterangan yang sesuai teks.",
       "options": [
         { "id": "A", "text": "Ulasan buku pinjaman perpustakaan" },
         { "id": "B", "text": "Jadwal piket laboratorium" },

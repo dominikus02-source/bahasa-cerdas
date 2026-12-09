@@ -137,16 +137,16 @@
       "band": "SEDANG",
       "type": "MCMA",
       "difficulty": 2,
-      "stem": "Pilih semua kalimat yang memberi alasan, bukan sekadar perintah. 'Bawa botol minum karena lapangan panas. Duduk di bangku yang teduh.'",
+      "stem": "Pilih semua penilaian yang tepat tentang dua kalimat ini. 'Bawa botol minum karena lapangan panas. Duduk di bangku yang teduh.'",
       "options": [
-        { "id": "A", "text": "Bawa botol minum karena lapangan panas" },
-        { "id": "B", "text": "Duduk di bangku yang teduh" },
-        { "id": "C", "text": "Lapangan panas menjadi alasan membawa botol" },
-        { "id": "D", "text": "Semua kalimat di atas adalah judul cerita" },
-        { "id": "E", "text": "Kalimat kedua hanya menyuruh tanpa menyebut sebab" }
+        { "id": "A", "text": "Kalimat pertama memberi alasan dengan kata karena" },
+        { "id": "B", "text": "Kalimat kedua juga memakai kata karena" },
+        { "id": "C", "text": "Panasnya lapangan menjadi alasan membawa botol" },
+        { "id": "D", "text": "Kedua kalimat adalah judul cerita" },
+        { "id": "E", "text": "Kalimat kedua hanya menyuruh, tanpa sebab" }
       ],
       "correctAnswer": "A,C,E",
-      "explanation": "Kata 'karena' menandai alasan pada kalimat pertama. Kalimat kedua hanya perintah. Pilihan D salah karena keduanya bukan judul.",
+      "explanation": "Kata karena hanya ada pada kalimat pertama dan menandai alasan membawa botol. Kalimat kedua perintah tanpa sebab. Keduanya bukan judul.",
       "tags": ["evaluasi", "mcma"],
       "source": "BC_TKA_ORIGINAL_2026",
       "status": "needs-review",
