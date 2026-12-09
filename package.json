@@ -195,6 +195,7 @@
     "seed:tka-all": "npx tsx scripts/seed-tka-all-tracks.ts --execute",
     "test:ukbi-tka-test-screen-ui": "npx tsx scripts/test-ukbi-tka-test-screen-ui.ts",
     "test:exam-cbt": "npx tsx scripts/test-exam-cbt.ts",
+    "test:teacher-review-access": "npx tsx scripts/test-teacher-review-access.ts",
     "audit:sim-bank-structure": "npx tsx scripts/audit-sim-bank-structure.ts",
     "audit:ukbi-tka-test-screen": "npx tsx scripts/audit-ukbi-tka-test-screen.ts",
     "test:existing-penilaian": "npx tsx scripts/test-existing-penilaian-flow.ts",
