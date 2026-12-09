@@ -112,11 +112,15 @@ Perbedaan huruf besar pada pilihan ejaan (misalnya "Di" dan "di") sengaja tidak 
 
 58 penjelasan kosong tidak diisi. Mengarang pembahasan akan menambah klaim yang tidak ada di sumber soal.
 
-## 6. Keputusan yang ditunda ke pemilik
+## 6. Keputusan pemilik (Desember 2026)
 
-1. Apakah durasi paket TKA di basis data disamakan ke 60 menit (SD/SMP) dan 45 menit (SMA)? Jalur UTBK dan Guru tidak ada di Kepmen 95.
-2. Apakah UKBI latihan tetap satu waktu, atau dipecah per seksi mengikuti maksimum panduan 2023?
-3. Apakah guru kelas boleh membuka tinjauan jawaban murid (datanya ada di `ProgresKompetensi`, layarnya belum)?
-4. Apakah bank TKA SMA ditambah opsi kelima dan butir MCMA/kategori **asli** (bukan salinan contoh Perkaban)? Jumlah butir hari H resmi tetap belum terbit.
-5. Produksi audio Mendengarkan. Tanpa `audioUrl`, seksi itu tidak tampil.
-6. Berkas `soal-tka-ix` yang berstatus blocked: dibuang, ditulis ulang sebagai butir asli, atau dibiarkan di luar ujian.
+1. Durasi TKA: SD dan SMP 60 menit, SMA 45 menit. UTBK dan Guru tidak diubah. SQL manual: `prisma/migrations/manual/2026-12-07_tka_duration.sql` (belum dijalankan ke produksi).
+2. UKBI latihan tetap satu jam untuk seluruh tes.
+3. Guru boleh membuka tinjauan jawaban, hanya untuk murid di kelasnya.
+4. Butir TKA baru (5 opsi, MCMA, kategori) berstatus `needs-review` sampai ahli memeriksa.
+5. Audio Mendengarkan: naskah asli plus skrip pembangkit. Berkas suara hanya ada jika pembangkit benar-benar jalan.
+6. `soal-tka-ix/set-001.json` ditulis ulang sebagai butir asli.
+
+## 7. Yang masih perlu orang
+
+Butir baru berstatus `needs-review`. Ahli mata pelajaran perlu memeriksanya sebelum seed `--include-needs-review` mengaktifkannya. SQL durasi belum dijalankan ke produksi.

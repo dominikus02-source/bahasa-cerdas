@@ -16,6 +16,9 @@ import * as path from "path";
 
 const db = new PrismaClient();
 const isExecute = process.argv.includes("--execute");
+// SD/SMP 60 menit, SMA 45 menit (Kepmendikdasmen 95/M/2025).
+// UTBK dan Guru tidak ada di sini: seed mereka tetap memakai nilai lama (45 di file ini).
+const TKA_OFFICIAL_DURATION: Record<string, number> = { sd: 60, smp: 60, sma: 45 };
 
 const TRACK_CONFIGS: Record<string, { tingkat: string; paketType: string }> = {
   sd: { tingkat: "SD", paketType: "TKA_SD" },
@@ -127,8 +130,9 @@ async function ensurePaket(trackKey: string, questionsCount: number) {
   // Setiap simulasi mengambil 30 soal random dari bank agar murid tidak capek
   const perSimulasi = Math.min(questionsCount, SIM_QUESTIONS_PER_SECTION);
 
+  const duration = TKA_OFFICIAL_DURATION[trackKey] ?? 45;
   const sectionData = [
-    { name: "Membaca", count: perSimulasi, seksi: "MEMBACA", timeLimit: 30 },
+    { name: "Membaca", count: perSimulasi, seksi: "MEMBACA", timeLimit: duration },
   ];
 
   if (existingPk) {
@@ -138,6 +142,7 @@ async function ensurePaket(trackKey: string, questionsCount: number) {
         totalQuestions: perSimulasi,
         sections: sectionData,
         isActive: true,
+        ...(TKA_OFFICIAL_DURATION[trackKey] ? { duration: TKA_OFFICIAL_DURATION[trackKey] } : {}),
       },
     });
     console.log(`  ✅ Updated PaketKompetensi: ${cfg.title} (${existingPk.id}) → ${perSimulasi} soal`);
@@ -148,7 +153,7 @@ async function ensurePaket(trackKey: string, questionsCount: number) {
         description: `Latihan TKA untuk ${trackKey.toUpperCase()}. Soal membaca pemahaman original BahasaCerdas.`,
         type: trackCfg.paketType as any,
         mode: "SIMULASI",
-        duration: 45,
+        duration,
         passingScore: cfg.passingScore,
         passingGrade: cfg.passingGrade,
         sections: sectionData as any,

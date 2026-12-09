@@ -282,6 +282,7 @@ export async function GET(
             }
             return { mode: "completed", session: existing };
           }
+          // Satu jam untuk seluruh paket (UKBI tidak dipecah per seksi).
           const expiresAt = new Date(now.getTime() + (paket.duration || 30) * 60000);
           // updateMany dengan predikat status → hanya SATU request yang bisa
           // me-reset (double-click tidak menggandakan konsumsi).
