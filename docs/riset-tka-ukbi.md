@@ -101,7 +101,7 @@ Ujian resmi tidak memberi pembahasan, tidak menunjukkan kunci setelah selesai, d
 
 | Hitungan | Jumlah |
 |---|---|
-| Butir | 1.647 |
+| Butir | 1.652 |
 | Konstruktif (menulis/berbicara) | 160 |
 | Penjelasan kosong pada butir pilihan | 0 |
 | Kesalahan struktur | 0 |
@@ -118,9 +118,27 @@ Tidak ada penjelasan yang sengaja dikosongkan. Butir yang dulu kosong ikut terha
 2. UKBI latihan tetap satu jam untuk seluruh tes.
 3. Guru boleh membuka tinjauan jawaban, hanya untuk murid di kelasnya.
 4. Butir TKA baru (5 opsi, MCMA, kategori) berstatus `needs-review` sampai ahli memeriksa.
-5. Audio Mendengarkan: tiga naskah asli (SD, SMP, SMA), masing-masing lima butir. Berkas mp3 dihasilkan edge-tts (`id-ID-GadisNeural` untuk SD, `id-ID-ArdiNeural` untuk SMP dan SMA) lewat `scripts/generate-ukbi-listening-audio.ts`. Tidak ada berkas suara palsu.
+5. Audio Mendengarkan: SD, SMP, SMA, dan Guru, masing-masing lima butir pada satu naskah. Berkas mp3 dari edge-tts (`id-ID-GadisNeural` untuk SD, `id-ID-ArdiNeural` untuk SMP, SMA, dan Guru). Tidak ada berkas suara palsu.
 6. `soal-tka-ix/set-001.json` ditulis ulang sebagai butir asli dan lulus audit struktur.
 
-## 7. Yang masih perlu orang
+## 7. Tinjauan 9 Desember 2026
 
-Butir baru, termasuk audio, berstatus `needs-review` dan tidak masuk ujian sampai seed dijalankan dengan `--include-needs-review` setelah ahli memeriksa. SQL durasi `prisma/migrations/manual/2026-12-07_tka_duration.sql` belum dijalankan ke produksi. UTBK dan Guru tidak diubah. UKBI Guru belum punya set audio baru.
+68 butir `needs-review` ditinjau ulang terhadap sumber yang dibuka lagi pada tanggal itu. Catatan per butir ada di `docs/TINJAUAN_BUTIR_UKBI_TKA_2026-12-09.md`. Peninjau tertulis: AI-assisted review, pending human expert sign-off. Tidak ada butir yang dinyatakan lulus ahli manusia.
+
+Sumber yang dibuka 9 Desember 2026:
+
+- Siaran pers TKA 22 Desember 2025: https://www.kemendikdasmen.go.id/siaran-pers/14445-kemendikdasmen-tekankan-tka-jadi-instrumen-pemetaan-capaian-akademik-nasional
+- Siaran pers UKBI 26 Maret 2025: https://www.kemendikdasmen.go.id/siaran-pers/12560-ukbi-adaptif-capai-1-juta-peserta-uji-wujudkan-peningkatan-literasi-kemahiran-berbahasa-indonesia
+- EYD V, kata depan `di`/`ke`/`dari` terpisah: https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-depan/
+- EYD V, tanda titik pada pukul: https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-tanda-baca/tanda-titik/
+- Keputusan Kepala Badan Bahasa 0424/I/BS.00.01/2022: https://badanbahasa.kemendikdasmen.go.id/resource/doc/files/SK_EYD_Edisi_V_16082022.pdf
+- KBBI Daring, lema `ubah` (bentuk tidak baku: rubah): https://kbbi.kemendikdasmen.go.id/entri/ubah
+- KBBI Daring, lema `bohlam`: https://kbbi.kemendikdasmen.go.id/entri/bohlam
+
+Laman KBBI terbuka, tetapi glos lengkap hanya tampil bagi akun terdaftar. Yang dipakai adalah lema dan keterangan bentuk tidak baku yang terlihat tanpa akun.
+
+Lima butir MCMA diperbaiki karena perintah soal tidak sejalan dengan kunci. Sepuluh butir TKA SMA ditandai: teksnya lebih pendek daripada ciri 250–300 kata pada buletin Pusmendik, jadi `readyToActivate` mereka `false`. 58 butir lain dianjurkan siap diaktifkan setelah tanda tangan ahli, tetapi status berkas tetap `needs-review`. Seed tidak membaca `readyToActivate`.
+
+## 8. Yang masih perlu orang
+
+Ahli manusia menandatangani butir sebelum seed `--include-needs-review`. Butir TKA SMA yang ditandai perlu teks yang lebih panjang bila ingin setara ciri buletin. SQL durasi belum dijalankan ke produksi. Langkahnya ada di `docs/RUNBOOK_UKBI_TKA_AKTIVASI.md`.

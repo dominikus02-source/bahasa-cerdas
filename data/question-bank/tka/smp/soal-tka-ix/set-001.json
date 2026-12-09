@@ -21,18 +21,56 @@
       "passage": "Pagi di Halaman\nEmbun menempel di daun singkong\nyang ditanam kelas tujuh kemarin.\nBelum ada lonceng,\ntetapi ember sudah berbunyi.\nSeseorang menyiram pelan\nagar tanah tidak lari ke selokan.\n(Latihan BahasaCerdas, bukan kutipan karya terbitan)",
       "stem": "Latar waktu yang tersurat pada larik awal adalah ...",
       "options": [
-        { "id": "A", "text": "Pagi" },
-        { "id": "B", "text": "Siang setelah lonceng" },
-        { "id": "C", "text": "Malam di selokan" },
-        { "id": "D", "text": "Sore saat panen" },
-        { "id": "E", "text": "Tengah hari di kelas delapan" }
+        {
+          "id": "A",
+          "text": "Pagi"
+        },
+        {
+          "id": "B",
+          "text": "Siang setelah lonceng"
+        },
+        {
+          "id": "C",
+          "text": "Malam di selokan"
+        },
+        {
+          "id": "D",
+          "text": "Sore saat panen"
+        },
+        {
+          "id": "E",
+          "text": "Tengah hari di kelas delapan"
+        }
       ],
       "correctAnswer": "A",
       "explanation": "Judul dan larik pertama menempatkan peristiwa pada pagi. Lonceng belum berbunyi, jadi bukan siang setelah lonceng.",
-      "tags": ["sastra", "latar"],
+      "tags": [
+        "sastra",
+        "latar"
+      ],
       "source": "BC_TKA_ORIGINAL_2026",
       "status": "needs-review",
-      "cognitive": "PEMAHAMAN"
+      "cognitive": "PEMAHAMAN",
+      "reviewRecord": {
+        "reviewer": "AI-assisted review, pending human expert sign-off",
+        "reviewedAt": "2026-12-09",
+        "readyToActivate": true,
+        "hasil": "lulus",
+        "kisi": "Membaca teks fiksi latihan: unsur dan majas. Bukan kutipan karya terbitan.",
+        "sources": [
+          "https://bpmpbabel.kemendikdasmen.go.id/PPID/wp-content/uploads/2025/07/Kepmendikdasmen-No-95-M-2025-tentang-Pedoman-Penyelenggaraan-Tes-Kemampuan-Akademik.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/14445-kemendikdasmen-tekankan-tka-jadi-instrumen-pemetaan-capaian-akademik-nasional (diakses 9 Desember 2026)",
+          "https://repositori.kemendikdasmen.go.id/33742/1/_var_local_website_portal_public_.._storage_buletin_2025_10_Revisi%20%231%20Buletin%20Vol-1%202025.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/12560-ukbi-adaptif-capai-1-juta-peserta-uji-wujudkan-peningkatan-literasi-kemahiran-berbahasa-indonesia (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/post/download_doc/273 (diakses 7 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-depan/ (diakses 9 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-tanda-baca/tanda-titik/ (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/resource/doc/files/SK_EYD_Edisi_V_16082022.pdf (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/ubah (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/bohlam (diakses 9 Desember 2026)"
+        ],
+        "notes": "Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia."
+      }
     },
     {
       "id": "BC-TKA-IX-ASLI-2026-Q02",
@@ -45,18 +83,56 @@
       "passage": "Pagi di Halaman\nEmbun menempel di daun singkong\nyang ditanam kelas tujuh kemarin.\nBelum ada lonceng,\ntetapi ember sudah berbunyi.\nSeseorang menyiram pelan\nagar tanah tidak lari ke selokan.",
       "stem": "Mengapa penyiraman dilakukan pelan?",
       "options": [
-        { "id": "A", "text": "Agar lonceng tidak rusak" },
-        { "id": "B", "text": "Agar tanah tidak hanyut ke selokan" },
-        { "id": "C", "text": "Agar ember tidak berbunyi" },
-        { "id": "D", "text": "Agar daun singkong dipanen hari itu" },
-        { "id": "E", "text": "Agar kelas tujuh pindah ruangan" }
+        {
+          "id": "A",
+          "text": "Agar lonceng tidak rusak"
+        },
+        {
+          "id": "B",
+          "text": "Agar tanah tidak hanyut ke selokan"
+        },
+        {
+          "id": "C",
+          "text": "Agar ember tidak berbunyi"
+        },
+        {
+          "id": "D",
+          "text": "Agar daun singkong dipanen hari itu"
+        },
+        {
+          "id": "E",
+          "text": "Agar kelas tujuh pindah ruangan"
+        }
       ],
       "correctAnswer": "B",
       "explanation": "Larik terakhir menyatakan tujuan menyiram pelan: agar tanah tidak lari ke selokan.",
-      "tags": ["sastra", "makna"],
+      "tags": [
+        "sastra",
+        "makna"
+      ],
       "source": "BC_TKA_ORIGINAL_2026",
       "status": "needs-review",
-      "cognitive": "PEMAHAMAN"
+      "cognitive": "PEMAHAMAN",
+      "reviewRecord": {
+        "reviewer": "AI-assisted review, pending human expert sign-off",
+        "reviewedAt": "2026-12-09",
+        "readyToActivate": true,
+        "hasil": "lulus",
+        "kisi": "Membaca teks fiksi latihan: unsur dan majas. Bukan kutipan karya terbitan.",
+        "sources": [
+          "https://bpmpbabel.kemendikdasmen.go.id/PPID/wp-content/uploads/2025/07/Kepmendikdasmen-No-95-M-2025-tentang-Pedoman-Penyelenggaraan-Tes-Kemampuan-Akademik.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/14445-kemendikdasmen-tekankan-tka-jadi-instrumen-pemetaan-capaian-akademik-nasional (diakses 9 Desember 2026)",
+          "https://repositori.kemendikdasmen.go.id/33742/1/_var_local_website_portal_public_.._storage_buletin_2025_10_Revisi%20%231%20Buletin%20Vol-1%202025.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/12560-ukbi-adaptif-capai-1-juta-peserta-uji-wujudkan-peningkatan-literasi-kemahiran-berbahasa-indonesia (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/post/download_doc/273 (diakses 7 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-depan/ (diakses 9 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-tanda-baca/tanda-titik/ (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/resource/doc/files/SK_EYD_Edisi_V_16082022.pdf (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/ubah (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/bohlam (diakses 9 Desember 2026)"
+        ],
+        "notes": "Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia."
+      }
     },
     {
       "id": "BC-TKA-IX-ASLI-2026-Q03",
@@ -69,18 +145,56 @@
       "passage": "Pagi di Halaman\nEmbun menempel di daun singkong\nyang ditanam kelas tujuh kemarin.\nBelum ada lonceng,\ntetapi ember sudah berbunyi.\nSeseorang menyiram pelan\nagar tanah tidak lari ke selokan.",
       "stem": "Pilih semua yang tersurat.",
       "options": [
-        { "id": "A", "text": "Ada embun di daun singkong" },
-        { "id": "B", "text": "Tanaman itu ditanam kelas tujuh" },
-        { "id": "C", "text": "Lonceng sudah berbunyi dua kali" },
-        { "id": "D", "text": "Ember berbunyi" },
-        { "id": "E", "text": "Selokan sedang diperlebar pemerintah" }
+        {
+          "id": "A",
+          "text": "Ada embun di daun singkong"
+        },
+        {
+          "id": "B",
+          "text": "Tanaman itu ditanam kelas tujuh"
+        },
+        {
+          "id": "C",
+          "text": "Lonceng sudah berbunyi dua kali"
+        },
+        {
+          "id": "D",
+          "text": "Ember berbunyi"
+        },
+        {
+          "id": "E",
+          "text": "Selokan sedang diperlebar pemerintah"
+        }
       ],
       "correctAnswer": "A,B,D",
       "explanation": "Embun, penanam kelas tujuh, dan bunyi ember ada di teks. Lonceng justru belum ada, dan pelebaran selokan tidak disebut.",
-      "tags": ["sastra", "mcma"],
+      "tags": [
+        "sastra",
+        "mcma"
+      ],
       "source": "BC_TKA_ORIGINAL_2026",
       "status": "needs-review",
-      "cognitive": "PEMAHAMAN"
+      "cognitive": "PEMAHAMAN",
+      "reviewRecord": {
+        "reviewer": "AI-assisted review, pending human expert sign-off",
+        "reviewedAt": "2026-12-09",
+        "readyToActivate": true,
+        "hasil": "lulus",
+        "kisi": "Membaca teks fiksi latihan: unsur dan majas. Bukan kutipan karya terbitan.",
+        "sources": [
+          "https://bpmpbabel.kemendikdasmen.go.id/PPID/wp-content/uploads/2025/07/Kepmendikdasmen-No-95-M-2025-tentang-Pedoman-Penyelenggaraan-Tes-Kemampuan-Akademik.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/14445-kemendikdasmen-tekankan-tka-jadi-instrumen-pemetaan-capaian-akademik-nasional (diakses 9 Desember 2026)",
+          "https://repositori.kemendikdasmen.go.id/33742/1/_var_local_website_portal_public_.._storage_buletin_2025_10_Revisi%20%231%20Buletin%20Vol-1%202025.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/12560-ukbi-adaptif-capai-1-juta-peserta-uji-wujudkan-peningkatan-literasi-kemahiran-berbahasa-indonesia (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/post/download_doc/273 (diakses 7 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-depan/ (diakses 9 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-tanda-baca/tanda-titik/ (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/resource/doc/files/SK_EYD_Edisi_V_16082022.pdf (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/ubah (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/bohlam (diakses 9 Desember 2026)"
+        ],
+        "notes": "Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia."
+      }
     },
     {
       "id": "BC-TKA-IX-ASLI-2026-Q04",
@@ -93,16 +207,48 @@
       "passage": "Pagi di Halaman\nEmbun menempel di daun singkong\nyang ditanam kelas tujuh kemarin.\nBelum ada lonceng,\ntetapi ember sudah berbunyi.",
       "stem": "Nilai setiap pernyataan.",
       "options": [
-        { "id": "1", "text": "Peristiwa terjadi saat lonceng sudah lama berbunyi." },
-        { "id": "2", "text": "Daun singkong masih berembun." },
-        { "id": "3", "text": "Ada bunyi ember sebelum lonceng." }
+        {
+          "id": "1",
+          "text": "Peristiwa terjadi saat lonceng sudah lama berbunyi."
+        },
+        {
+          "id": "2",
+          "text": "Daun singkong masih berembun."
+        },
+        {
+          "id": "3",
+          "text": "Ada bunyi ember sebelum lonceng."
+        }
       ],
       "correctAnswer": "0:salah,1:benar,2:benar",
       "explanation": "Lonceng belum berbunyi, jadi pernyataan pertama salah. Embun dan ember sesuai larik.",
-      "tags": ["sastra", "kategori"],
+      "tags": [
+        "sastra",
+        "kategori"
+      ],
       "source": "BC_TKA_ORIGINAL_2026",
       "status": "needs-review",
-      "cognitive": "PEMAHAMAN"
+      "cognitive": "PEMAHAMAN",
+      "reviewRecord": {
+        "reviewer": "AI-assisted review, pending human expert sign-off",
+        "reviewedAt": "2026-12-09",
+        "readyToActivate": true,
+        "hasil": "lulus",
+        "kisi": "Membaca teks fiksi latihan: unsur dan majas. Bukan kutipan karya terbitan.",
+        "sources": [
+          "https://bpmpbabel.kemendikdasmen.go.id/PPID/wp-content/uploads/2025/07/Kepmendikdasmen-No-95-M-2025-tentang-Pedoman-Penyelenggaraan-Tes-Kemampuan-Akademik.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/14445-kemendikdasmen-tekankan-tka-jadi-instrumen-pemetaan-capaian-akademik-nasional (diakses 9 Desember 2026)",
+          "https://repositori.kemendikdasmen.go.id/33742/1/_var_local_website_portal_public_.._storage_buletin_2025_10_Revisi%20%231%20Buletin%20Vol-1%202025.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/12560-ukbi-adaptif-capai-1-juta-peserta-uji-wujudkan-peningkatan-literasi-kemahiran-berbahasa-indonesia (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/post/download_doc/273 (diakses 7 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-depan/ (diakses 9 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-tanda-baca/tanda-titik/ (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/resource/doc/files/SK_EYD_Edisi_V_16082022.pdf (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/ubah (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/bohlam (diakses 9 Desember 2026)"
+        ],
+        "notes": "Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia."
+      }
     },
     {
       "id": "BC-TKA-IX-ASLI-2026-Q05",
@@ -114,18 +260,56 @@
       "difficulty": 2,
       "stem": "Majas pada larik 'agar tanah tidak lari ke selokan' adalah ...",
       "options": [
-        { "id": "A", "text": "Personifikasi, karena tanah digambarkan seperti bisa lari" },
-        { "id": "B", "text": "Hiperbola jumlah ember" },
-        { "id": "C", "text": "Litotes tentang lonceng yang keras" },
-        { "id": "D", "text": "Ironi yang mengejek kelas tujuh" },
-        { "id": "E", "text": "Metafora yang menyamakan embun dengan lonceng" }
+        {
+          "id": "A",
+          "text": "Personifikasi, karena tanah digambarkan seperti bisa lari"
+        },
+        {
+          "id": "B",
+          "text": "Hiperbola jumlah ember"
+        },
+        {
+          "id": "C",
+          "text": "Litotes tentang lonceng yang keras"
+        },
+        {
+          "id": "D",
+          "text": "Ironi yang mengejek kelas tujuh"
+        },
+        {
+          "id": "E",
+          "text": "Metafora yang menyamakan embun dengan lonceng"
+        }
       ],
       "correctAnswer": "A",
       "explanation": "Tanah tidak benar-benar lari. Kata lari memberi sifat makhluk hidup pada tanah, yaitu personifikasi. Pilihan lain menempel pada benda yang tidak dibandingkan seperti itu.",
-      "tags": ["sastra", "majas"],
+      "tags": [
+        "sastra",
+        "majas"
+      ],
       "source": "BC_TKA_ORIGINAL_2026",
       "status": "needs-review",
-      "cognitive": "ANALISIS"
+      "cognitive": "ANALISIS",
+      "reviewRecord": {
+        "reviewer": "AI-assisted review, pending human expert sign-off",
+        "reviewedAt": "2026-12-09",
+        "readyToActivate": true,
+        "hasil": "lulus",
+        "kisi": "Membaca teks fiksi latihan: unsur dan majas. Bukan kutipan karya terbitan.",
+        "sources": [
+          "https://bpmpbabel.kemendikdasmen.go.id/PPID/wp-content/uploads/2025/07/Kepmendikdasmen-No-95-M-2025-tentang-Pedoman-Penyelenggaraan-Tes-Kemampuan-Akademik.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/14445-kemendikdasmen-tekankan-tka-jadi-instrumen-pemetaan-capaian-akademik-nasional (diakses 9 Desember 2026)",
+          "https://repositori.kemendikdasmen.go.id/33742/1/_var_local_website_portal_public_.._storage_buletin_2025_10_Revisi%20%231%20Buletin%20Vol-1%202025.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/12560-ukbi-adaptif-capai-1-juta-peserta-uji-wujudkan-peningkatan-literasi-kemahiran-berbahasa-indonesia (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/post/download_doc/273 (diakses 7 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-depan/ (diakses 9 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-tanda-baca/tanda-titik/ (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/resource/doc/files/SK_EYD_Edisi_V_16082022.pdf (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/ubah (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/bohlam (diakses 9 Desember 2026)"
+        ],
+        "notes": "Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia."
+      }
     },
     {
       "id": "BC-TKA-IX-ASLI-2026-Q06",
@@ -137,18 +321,56 @@
       "difficulty": 2,
       "stem": "Pilih semua unsur yang ada pada teks latihan 'Pagi di Halaman'.",
       "options": [
-        { "id": "A", "text": "Latar tempat: halaman" },
-        { "id": "B", "text": "Benda: ember dan daun singkong" },
-        { "id": "C", "text": "Tokoh yang disebut namanya secara lengkap" },
-        { "id": "D", "text": "Tujuan tindakan: tanah tidak hanyut" },
-        { "id": "E", "text": "Dialog dua tokoh yang bernama" }
+        {
+          "id": "A",
+          "text": "Latar tempat: halaman"
+        },
+        {
+          "id": "B",
+          "text": "Benda: ember dan daun singkong"
+        },
+        {
+          "id": "C",
+          "text": "Tokoh yang disebut namanya secara lengkap"
+        },
+        {
+          "id": "D",
+          "text": "Tujuan tindakan: tanah tidak hanyut"
+        },
+        {
+          "id": "E",
+          "text": "Dialog dua tokoh yang bernama"
+        }
       ],
       "correctAnswer": "A,B,D",
       "explanation": "Halaman, ember, daun, dan tujuan menyiram tersurat. Tidak ada nama tokoh dan tidak ada dialog.",
-      "tags": ["sastra", "unsur"],
+      "tags": [
+        "sastra",
+        "unsur"
+      ],
       "source": "BC_TKA_ORIGINAL_2026",
       "status": "needs-review",
-      "cognitive": "ANALISIS"
+      "cognitive": "ANALISIS",
+      "reviewRecord": {
+        "reviewer": "AI-assisted review, pending human expert sign-off",
+        "reviewedAt": "2026-12-09",
+        "readyToActivate": true,
+        "hasil": "lulus",
+        "kisi": "Membaca teks fiksi latihan: unsur dan majas. Bukan kutipan karya terbitan.",
+        "sources": [
+          "https://bpmpbabel.kemendikdasmen.go.id/PPID/wp-content/uploads/2025/07/Kepmendikdasmen-No-95-M-2025-tentang-Pedoman-Penyelenggaraan-Tes-Kemampuan-Akademik.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/14445-kemendikdasmen-tekankan-tka-jadi-instrumen-pemetaan-capaian-akademik-nasional (diakses 9 Desember 2026)",
+          "https://repositori.kemendikdasmen.go.id/33742/1/_var_local_website_portal_public_.._storage_buletin_2025_10_Revisi%20%231%20Buletin%20Vol-1%202025.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/12560-ukbi-adaptif-capai-1-juta-peserta-uji-wujudkan-peningkatan-literasi-kemahiran-berbahasa-indonesia (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/post/download_doc/273 (diakses 7 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-depan/ (diakses 9 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-tanda-baca/tanda-titik/ (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/resource/doc/files/SK_EYD_Edisi_V_16082022.pdf (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/ubah (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/bohlam (diakses 9 Desember 2026)"
+        ],
+        "notes": "Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia."
+      }
     },
     {
       "id": "BC-TKA-IX-ASLI-2026-Q07",
@@ -161,18 +383,56 @@
       "passage": "Papan pengumuman perpustakaan hanya memuat tiga baris. Baris pertama: pengembalian buku paling lambat Jumat pukul 14.00. Baris kedua: denda dihitung per hari keterlambatan, bukan per buku. Baris ketiga: kartu peminjaman yang basah harus diganti di meja petugas, tanpa antrean khusus.",
       "stem": "Denda dihitung berdasarkan ...",
       "options": [
-        { "id": "A", "text": "Jumlah buku yang dipinjam" },
-        { "id": "B", "text": "Hari keterlambatan" },
-        { "id": "C", "text": "Ketebalan kartu yang basah" },
-        { "id": "D", "text": "Panjang antrean di meja petugas" },
-        { "id": "E", "text": "Jam buka perpustakaan pada Senin" }
+        {
+          "id": "A",
+          "text": "Jumlah buku yang dipinjam"
+        },
+        {
+          "id": "B",
+          "text": "Hari keterlambatan"
+        },
+        {
+          "id": "C",
+          "text": "Ketebalan kartu yang basah"
+        },
+        {
+          "id": "D",
+          "text": "Panjang antrean di meja petugas"
+        },
+        {
+          "id": "E",
+          "text": "Jam buka perpustakaan pada Senin"
+        }
       ],
       "correctAnswer": "B",
       "explanation": "Baris kedua menyatakan denda dihitung per hari keterlambatan, bukan per buku.",
-      "tags": ["membaca", "tersurat"],
+      "tags": [
+        "membaca",
+        "tersurat"
+      ],
       "source": "BC_TKA_ORIGINAL_2026",
       "status": "needs-review",
-      "cognitive": "PEMAHAMAN"
+      "cognitive": "PEMAHAMAN",
+      "reviewRecord": {
+        "reviewer": "AI-assisted review, pending human expert sign-off",
+        "reviewedAt": "2026-12-09",
+        "readyToActivate": true,
+        "hasil": "lulus",
+        "kisi": "TKA membaca: pemahaman tekstual.",
+        "sources": [
+          "https://bpmpbabel.kemendikdasmen.go.id/PPID/wp-content/uploads/2025/07/Kepmendikdasmen-No-95-M-2025-tentang-Pedoman-Penyelenggaraan-Tes-Kemampuan-Akademik.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/14445-kemendikdasmen-tekankan-tka-jadi-instrumen-pemetaan-capaian-akademik-nasional (diakses 9 Desember 2026)",
+          "https://repositori.kemendikdasmen.go.id/33742/1/_var_local_website_portal_public_.._storage_buletin_2025_10_Revisi%20%231%20Buletin%20Vol-1%202025.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/12560-ukbi-adaptif-capai-1-juta-peserta-uji-wujudkan-peningkatan-literasi-kemahiran-berbahasa-indonesia (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/post/download_doc/273 (diakses 7 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-depan/ (diakses 9 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-tanda-baca/tanda-titik/ (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/resource/doc/files/SK_EYD_Edisi_V_16082022.pdf (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/ubah (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/bohlam (diakses 9 Desember 2026)"
+        ],
+        "notes": "Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia."
+      }
     },
     {
       "id": "BC-TKA-IX-ASLI-2026-Q08",
@@ -185,18 +445,56 @@
       "passage": "Papan pengumuman perpustakaan hanya memuat tiga baris. Baris pertama: pengembalian buku paling lambat Jumat pukul 14.00. Baris kedua: denda dihitung per hari keterlambatan, bukan per buku. Baris ketiga: kartu peminjaman yang basah harus diganti di meja petugas, tanpa antrean khusus.",
       "stem": "Tujuan baris ketiga adalah ...",
       "options": [
-        { "id": "A", "text": "Menutup perpustakaan pada Jumat" },
-        { "id": "B", "text": "Menghapus denda keterlambatan" },
-        { "id": "C", "text": "Memberi tahu cara mengganti kartu yang basah" },
-        { "id": "D", "text": "Mewajibkan antrean khusus untuk semua pengunjung" },
-        { "id": "E", "text": "Mengubah batas kembali menjadi Senin pagi" }
+        {
+          "id": "A",
+          "text": "Menutup perpustakaan pada Jumat"
+        },
+        {
+          "id": "B",
+          "text": "Menghapus denda keterlambatan"
+        },
+        {
+          "id": "C",
+          "text": "Memberi tahu cara mengganti kartu yang basah"
+        },
+        {
+          "id": "D",
+          "text": "Mewajibkan antrean khusus untuk semua pengunjung"
+        },
+        {
+          "id": "E",
+          "text": "Mengubah batas kembali menjadi Senin pagi"
+        }
       ],
       "correctAnswer": "C",
       "explanation": "Baris ketiga hanya mengatur penggantian kartu basah di meja petugas dan menyatakan tidak ada antrean khusus.",
-      "tags": ["membaca", "tujuan"],
+      "tags": [
+        "membaca",
+        "tujuan"
+      ],
       "source": "BC_TKA_ORIGINAL_2026",
       "status": "needs-review",
-      "cognitive": "PEMAHAMAN"
+      "cognitive": "PEMAHAMAN",
+      "reviewRecord": {
+        "reviewer": "AI-assisted review, pending human expert sign-off",
+        "reviewedAt": "2026-12-09",
+        "readyToActivate": true,
+        "hasil": "lulus",
+        "kisi": "TKA membaca: pemahaman tekstual.",
+        "sources": [
+          "https://bpmpbabel.kemendikdasmen.go.id/PPID/wp-content/uploads/2025/07/Kepmendikdasmen-No-95-M-2025-tentang-Pedoman-Penyelenggaraan-Tes-Kemampuan-Akademik.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/14445-kemendikdasmen-tekankan-tka-jadi-instrumen-pemetaan-capaian-akademik-nasional (diakses 9 Desember 2026)",
+          "https://repositori.kemendikdasmen.go.id/33742/1/_var_local_website_portal_public_.._storage_buletin_2025_10_Revisi%20%231%20Buletin%20Vol-1%202025.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/12560-ukbi-adaptif-capai-1-juta-peserta-uji-wujudkan-peningkatan-literasi-kemahiran-berbahasa-indonesia (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/post/download_doc/273 (diakses 7 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-depan/ (diakses 9 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-tanda-baca/tanda-titik/ (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/resource/doc/files/SK_EYD_Edisi_V_16082022.pdf (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/ubah (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/bohlam (diakses 9 Desember 2026)"
+        ],
+        "notes": "Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia."
+      }
     },
     {
       "id": "BC-TKA-IX-ASLI-2026-Q09",
@@ -209,18 +507,56 @@
       "passage": "Catatan piket laboratorium: celemek digantung setelah dicuci, bukan dilipat basah di kursi. Alat kaca yang retak diletakkan di nampan merah. Buku panduan tidak boleh keluar dari ruangan.",
       "stem": "Pilih semua aturan yang tersurat.",
       "options": [
-        { "id": "A", "text": "Celemek yang sudah dicuci digantung" },
-        { "id": "B", "text": "Kaca retak masuk nampan merah" },
-        { "id": "C", "text": "Buku panduan tetap di ruangan" },
-        { "id": "D", "text": "Celemek basah dilipat di kursi" },
-        { "id": "E", "text": "Nampan merah dipakai untuk buku panduan" }
+        {
+          "id": "A",
+          "text": "Celemek yang sudah dicuci digantung"
+        },
+        {
+          "id": "B",
+          "text": "Kaca retak masuk nampan merah"
+        },
+        {
+          "id": "C",
+          "text": "Buku panduan tetap di ruangan"
+        },
+        {
+          "id": "D",
+          "text": "Celemek basah dilipat di kursi"
+        },
+        {
+          "id": "E",
+          "text": "Nampan merah dipakai untuk buku panduan"
+        }
       ],
       "correctAnswer": "A,B,C",
       "explanation": "Tiga aturan pertama sesuai catatan. Melipat celemek basah di kursi justru dilarang. Nampan merah untuk kaca retak, bukan untuk buku.",
-      "tags": ["membaca", "mcma"],
+      "tags": [
+        "membaca",
+        "mcma"
+      ],
       "source": "BC_TKA_ORIGINAL_2026",
       "status": "needs-review",
-      "cognitive": "PEMAHAMAN"
+      "cognitive": "PEMAHAMAN",
+      "reviewRecord": {
+        "reviewer": "AI-assisted review, pending human expert sign-off",
+        "reviewedAt": "2026-12-09",
+        "readyToActivate": true,
+        "hasil": "lulus",
+        "kisi": "TKA membaca: pemahaman tekstual.",
+        "sources": [
+          "https://bpmpbabel.kemendikdasmen.go.id/PPID/wp-content/uploads/2025/07/Kepmendikdasmen-No-95-M-2025-tentang-Pedoman-Penyelenggaraan-Tes-Kemampuan-Akademik.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/14445-kemendikdasmen-tekankan-tka-jadi-instrumen-pemetaan-capaian-akademik-nasional (diakses 9 Desember 2026)",
+          "https://repositori.kemendikdasmen.go.id/33742/1/_var_local_website_portal_public_.._storage_buletin_2025_10_Revisi%20%231%20Buletin%20Vol-1%202025.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/12560-ukbi-adaptif-capai-1-juta-peserta-uji-wujudkan-peningkatan-literasi-kemahiran-berbahasa-indonesia (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/post/download_doc/273 (diakses 7 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-depan/ (diakses 9 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-tanda-baca/tanda-titik/ (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/resource/doc/files/SK_EYD_Edisi_V_16082022.pdf (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/ubah (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/bohlam (diakses 9 Desember 2026)"
+        ],
+        "notes": "Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia."
+      }
     },
     {
       "id": "BC-TKA-IX-ASLI-2026-Q10",
@@ -233,16 +569,48 @@
       "passage": "Catatan piket laboratorium: celemek digantung setelah dicuci. Alat kaca yang retak diletakkan di nampan merah. Buku panduan tidak boleh keluar dari ruangan.",
       "stem": "Nilai setiap pernyataan.",
       "options": [
-        { "id": "1", "text": "Celemek basah boleh dilipat di kursi." },
-        { "id": "2", "text": "Kaca retak dipisahkan di nampan merah." },
-        { "id": "3", "text": "Buku panduan boleh dibawa pulang." }
+        {
+          "id": "1",
+          "text": "Celemek basah boleh dilipat di kursi."
+        },
+        {
+          "id": "2",
+          "text": "Kaca retak dipisahkan di nampan merah."
+        },
+        {
+          "id": "3",
+          "text": "Buku panduan boleh dibawa pulang."
+        }
       ],
       "correctAnswer": "0:salah,1:benar,2:salah",
       "explanation": "Celemek harus digantung setelah dicuci. Kaca retak memang di nampan merah. Buku panduan tidak boleh keluar.",
-      "tags": ["membaca", "kategori"],
+      "tags": [
+        "membaca",
+        "kategori"
+      ],
       "source": "BC_TKA_ORIGINAL_2026",
       "status": "needs-review",
-      "cognitive": "PEMAHAMAN"
+      "cognitive": "PEMAHAMAN",
+      "reviewRecord": {
+        "reviewer": "AI-assisted review, pending human expert sign-off",
+        "reviewedAt": "2026-12-09",
+        "readyToActivate": true,
+        "hasil": "lulus",
+        "kisi": "TKA membaca: pemahaman tekstual.",
+        "sources": [
+          "https://bpmpbabel.kemendikdasmen.go.id/PPID/wp-content/uploads/2025/07/Kepmendikdasmen-No-95-M-2025-tentang-Pedoman-Penyelenggaraan-Tes-Kemampuan-Akademik.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/14445-kemendikdasmen-tekankan-tka-jadi-instrumen-pemetaan-capaian-akademik-nasional (diakses 9 Desember 2026)",
+          "https://repositori.kemendikdasmen.go.id/33742/1/_var_local_website_portal_public_.._storage_buletin_2025_10_Revisi%20%231%20Buletin%20Vol-1%202025.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/12560-ukbi-adaptif-capai-1-juta-peserta-uji-wujudkan-peningkatan-literasi-kemahiran-berbahasa-indonesia (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/post/download_doc/273 (diakses 7 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-depan/ (diakses 9 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-tanda-baca/tanda-titik/ (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/resource/doc/files/SK_EYD_Edisi_V_16082022.pdf (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/ubah (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/bohlam (diakses 9 Desember 2026)"
+        ],
+        "notes": "Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia."
+      }
     },
     {
       "id": "BC-TKA-IX-ASLI-2026-Q11",
@@ -254,18 +622,56 @@
       "difficulty": 3,
       "stem": "Simpulan yang paling berdasar dari catatan ini: 'Jumat pukul 14.00 adalah batas kembali. Setelah itu denda dihitung per hari.'",
       "options": [
-        { "id": "A", "text": "Buku yang kembali sebelum batas tidak kena denda hari itu" },
-        { "id": "B", "text": "Semua peminjam didenda pada Jumat" },
-        { "id": "C", "text": "Perpustakaan tutup selamanya setelah pukul 14.00" },
-        { "id": "D", "text": "Denda dibayar dengan buku baru" },
-        { "id": "E", "text": "Batas kembali diganti menjadi setiap pagi" }
+        {
+          "id": "A",
+          "text": "Buku yang kembali sebelum batas tidak kena denda hari itu"
+        },
+        {
+          "id": "B",
+          "text": "Semua peminjam didenda pada Jumat"
+        },
+        {
+          "id": "C",
+          "text": "Perpustakaan tutup selamanya setelah pukul 14.00"
+        },
+        {
+          "id": "D",
+          "text": "Denda dibayar dengan buku baru"
+        },
+        {
+          "id": "E",
+          "text": "Batas kembali diganti menjadi setiap pagi"
+        }
       ],
       "correctAnswer": "A",
       "explanation": "Denda mulai dihitung setelah batas. Yang kembali sebelum batas tidak masuk hitungan hari denda itu. Pilihan lain menambah aturan yang tidak tertulis.",
-      "tags": ["membaca", "simpulan"],
+      "tags": [
+        "membaca",
+        "simpulan"
+      ],
       "source": "BC_TKA_ORIGINAL_2026",
       "status": "needs-review",
-      "cognitive": "PEMAHAMAN"
+      "cognitive": "PEMAHAMAN",
+      "reviewRecord": {
+        "reviewer": "AI-assisted review, pending human expert sign-off",
+        "reviewedAt": "2026-12-09",
+        "readyToActivate": true,
+        "hasil": "lulus",
+        "kisi": "TKA membaca: pemahaman inferensial.",
+        "sources": [
+          "https://bpmpbabel.kemendikdasmen.go.id/PPID/wp-content/uploads/2025/07/Kepmendikdasmen-No-95-M-2025-tentang-Pedoman-Penyelenggaraan-Tes-Kemampuan-Akademik.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/14445-kemendikdasmen-tekankan-tka-jadi-instrumen-pemetaan-capaian-akademik-nasional (diakses 9 Desember 2026)",
+          "https://repositori.kemendikdasmen.go.id/33742/1/_var_local_website_portal_public_.._storage_buletin_2025_10_Revisi%20%231%20Buletin%20Vol-1%202025.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/12560-ukbi-adaptif-capai-1-juta-peserta-uji-wujudkan-peningkatan-literasi-kemahiran-berbahasa-indonesia (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/post/download_doc/273 (diakses 7 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-depan/ (diakses 9 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-tanda-baca/tanda-titik/ (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/resource/doc/files/SK_EYD_Edisi_V_16082022.pdf (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/ubah (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/bohlam (diakses 9 Desember 2026)"
+        ],
+        "notes": "Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia."
+      }
     },
     {
       "id": "BC-TKA-IX-ASLI-2026-Q12",
@@ -278,18 +684,56 @@
       "passage": "Surat singkat ketua kelas: 'Besok kita mengecat kaki meja yang goyah, bukan seluruh dinding. Cat dititipkan di lemari piket. Yang tidak membawa kuas boleh meminjam, asal dicuci sebelum dikembalikan.'",
       "stem": "Pilih semua yang sesuai surat.",
       "options": [
-        { "id": "A", "text": "Yang dicat adalah kaki meja yang goyah" },
-        { "id": "B", "text": "Dinding ikut dicat seluruhnya" },
-        { "id": "C", "text": "Cat ada di lemari piket" },
-        { "id": "D", "text": "Kuas pinjaman dicuci sebelum kembali" },
-        { "id": "E", "text": "Surat menyuruh membeli meja baru" }
+        {
+          "id": "A",
+          "text": "Yang dicat adalah kaki meja yang goyah"
+        },
+        {
+          "id": "B",
+          "text": "Dinding ikut dicat seluruhnya"
+        },
+        {
+          "id": "C",
+          "text": "Cat ada di lemari piket"
+        },
+        {
+          "id": "D",
+          "text": "Kuas pinjaman dicuci sebelum kembali"
+        },
+        {
+          "id": "E",
+          "text": "Surat menyuruh membeli meja baru"
+        }
       ],
       "correctAnswer": "A,C,D",
       "explanation": "Kaki meja, tempat cat, dan syarat cuci kuas tersurat. Dinding sengaja tidak dicat seluruhnya, dan meja baru tidak diminta.",
-      "tags": ["membaca", "mcma"],
+      "tags": [
+        "membaca",
+        "mcma"
+      ],
       "source": "BC_TKA_ORIGINAL_2026",
       "status": "needs-review",
-      "cognitive": "PEMAHAMAN"
+      "cognitive": "PEMAHAMAN",
+      "reviewRecord": {
+        "reviewer": "AI-assisted review, pending human expert sign-off",
+        "reviewedAt": "2026-12-09",
+        "readyToActivate": true,
+        "hasil": "lulus",
+        "kisi": "TKA membaca: pemahaman tekstual.",
+        "sources": [
+          "https://bpmpbabel.kemendikdasmen.go.id/PPID/wp-content/uploads/2025/07/Kepmendikdasmen-No-95-M-2025-tentang-Pedoman-Penyelenggaraan-Tes-Kemampuan-Akademik.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/14445-kemendikdasmen-tekankan-tka-jadi-instrumen-pemetaan-capaian-akademik-nasional (diakses 9 Desember 2026)",
+          "https://repositori.kemendikdasmen.go.id/33742/1/_var_local_website_portal_public_.._storage_buletin_2025_10_Revisi%20%231%20Buletin%20Vol-1%202025.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/12560-ukbi-adaptif-capai-1-juta-peserta-uji-wujudkan-peningkatan-literasi-kemahiran-berbahasa-indonesia (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/post/download_doc/273 (diakses 7 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-depan/ (diakses 9 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-tanda-baca/tanda-titik/ (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/resource/doc/files/SK_EYD_Edisi_V_16082022.pdf (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/ubah (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/bohlam (diakses 9 Desember 2026)"
+        ],
+        "notes": "Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia."
+      }
     },
     {
       "id": "BC-TKA-IX-ASLI-2026-Q13",
@@ -301,18 +745,56 @@
       "difficulty": 1,
       "stem": "Bentuk baku dari kata yang sering ditulis 'merubah' adalah ...",
       "options": [
-        { "id": "A", "text": "mengubah" },
-        { "id": "B", "text": "merubah" },
-        { "id": "C", "text": "merobah" },
-        { "id": "D", "text": "mengrobah" },
-        { "id": "E", "text": "memrubah" }
+        {
+          "id": "A",
+          "text": "mengubah"
+        },
+        {
+          "id": "B",
+          "text": "merubah"
+        },
+        {
+          "id": "C",
+          "text": "merobah"
+        },
+        {
+          "id": "D",
+          "text": "mengrobah"
+        },
+        {
+          "id": "E",
+          "text": "memrubah"
+        }
       ],
       "correctAnswer": "A",
       "explanation": "Bentuk baku adalah mengubah. Awalan meng- pada ubah tidak menjadi merubah.",
-      "tags": ["kebahasaan", "baku"],
+      "tags": [
+        "kebahasaan",
+        "baku"
+      ],
       "source": "BC_TKA_ORIGINAL_2026",
       "status": "needs-review",
-      "cognitive": "PEMAHAMAN"
+      "cognitive": "PEMAHAMAN",
+      "reviewRecord": {
+        "reviewer": "AI-assisted review, pending human expert sign-off",
+        "reviewedAt": "2026-12-09",
+        "readyToActivate": true,
+        "hasil": "lulus",
+        "kisi": "Latihan kaidah EYD V dan KBBI untuk SMP. Bukan fokus membaca SMA pada buletin Pusmendik.",
+        "sources": [
+          "https://bpmpbabel.kemendikdasmen.go.id/PPID/wp-content/uploads/2025/07/Kepmendikdasmen-No-95-M-2025-tentang-Pedoman-Penyelenggaraan-Tes-Kemampuan-Akademik.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/14445-kemendikdasmen-tekankan-tka-jadi-instrumen-pemetaan-capaian-akademik-nasional (diakses 9 Desember 2026)",
+          "https://repositori.kemendikdasmen.go.id/33742/1/_var_local_website_portal_public_.._storage_buletin_2025_10_Revisi%20%231%20Buletin%20Vol-1%202025.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/12560-ukbi-adaptif-capai-1-juta-peserta-uji-wujudkan-peningkatan-literasi-kemahiran-berbahasa-indonesia (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/post/download_doc/273 (diakses 7 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-depan/ (diakses 9 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-tanda-baca/tanda-titik/ (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/resource/doc/files/SK_EYD_Edisi_V_16082022.pdf (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/ubah (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/bohlam (diakses 9 Desember 2026)"
+        ],
+        "notes": "Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia."
+      }
     },
     {
       "id": "BC-TKA-IX-ASLI-2026-Q14",
@@ -324,18 +806,56 @@
       "difficulty": 2,
       "stem": "Kalimat efektif untuk pengumuman piket adalah ...",
       "options": [
-        { "id": "A", "text": "Sapu disimpan di pojok setelah lantai kering." },
-        { "id": "B", "text": "Adalah sapu yang disimpan oleh kami di pojok itu setelah daripada lantai menjadi kering." },
-        { "id": "C", "text": "Sapu disimpan disimpan di pojok lantai kering setelah." },
-        { "id": "D", "text": "Di mana sapu, lantai kering, pojok, setelah." },
-        { "id": "E", "text": "Sapu yang dimana disimpan di pojok yang lantai kering." }
+        {
+          "id": "A",
+          "text": "Sapu disimpan di pojok setelah lantai kering."
+        },
+        {
+          "id": "B",
+          "text": "Adalah sapu yang disimpan oleh kami di pojok itu setelah daripada lantai menjadi kering."
+        },
+        {
+          "id": "C",
+          "text": "Sapu disimpan disimpan di pojok lantai kering setelah."
+        },
+        {
+          "id": "D",
+          "text": "Di mana sapu, lantai kering, pojok, setelah."
+        },
+        {
+          "id": "E",
+          "text": "Sapu yang dimana disimpan di pojok yang lantai kering."
+        }
       ],
       "correctAnswer": "A",
       "explanation": "Pilihan A utuh, hemat, dan urutannya jelas. Pilihan lain berlebih, terbalik, atau memakai yang dimana.",
-      "tags": ["kebahasaan", "kalimat-efektif"],
+      "tags": [
+        "kebahasaan",
+        "kalimat-efektif"
+      ],
       "source": "BC_TKA_ORIGINAL_2026",
       "status": "needs-review",
-      "cognitive": "EVALUASI"
+      "cognitive": "EVALUASI",
+      "reviewRecord": {
+        "reviewer": "AI-assisted review, pending human expert sign-off",
+        "reviewedAt": "2026-12-09",
+        "readyToActivate": true,
+        "hasil": "lulus",
+        "kisi": "Latihan kaidah EYD V dan KBBI untuk SMP. Bukan fokus membaca SMA pada buletin Pusmendik.",
+        "sources": [
+          "https://bpmpbabel.kemendikdasmen.go.id/PPID/wp-content/uploads/2025/07/Kepmendikdasmen-No-95-M-2025-tentang-Pedoman-Penyelenggaraan-Tes-Kemampuan-Akademik.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/14445-kemendikdasmen-tekankan-tka-jadi-instrumen-pemetaan-capaian-akademik-nasional (diakses 9 Desember 2026)",
+          "https://repositori.kemendikdasmen.go.id/33742/1/_var_local_website_portal_public_.._storage_buletin_2025_10_Revisi%20%231%20Buletin%20Vol-1%202025.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/12560-ukbi-adaptif-capai-1-juta-peserta-uji-wujudkan-peningkatan-literasi-kemahiran-berbahasa-indonesia (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/post/download_doc/273 (diakses 7 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-depan/ (diakses 9 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-tanda-baca/tanda-titik/ (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/resource/doc/files/SK_EYD_Edisi_V_16082022.pdf (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/ubah (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/bohlam (diakses 9 Desember 2026)"
+        ],
+        "notes": "Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia."
+      }
     },
     {
       "id": "BC-TKA-IX-ASLI-2026-Q15",
@@ -347,18 +867,56 @@
       "difficulty": 2,
       "stem": "Pilih semua penulisan yang baku.",
       "options": [
-        { "id": "A", "text": "mengubah jadwal" },
-        { "id": "B", "text": "merubah jadwal" },
-        { "id": "C", "text": "tanggal 7 Desember 2026" },
-        { "id": "D", "text": "di rumah" },
-        { "id": "E", "text": "dirumah" }
+        {
+          "id": "A",
+          "text": "mengubah jadwal"
+        },
+        {
+          "id": "B",
+          "text": "merubah jadwal"
+        },
+        {
+          "id": "C",
+          "text": "tanggal 7 Desember 2026"
+        },
+        {
+          "id": "D",
+          "text": "di rumah"
+        },
+        {
+          "id": "E",
+          "text": "dirumah"
+        }
       ],
       "correctAnswer": "A,C,D",
       "explanation": "mengubah baku. Tanggal ditulis dengan angka dan nama bulan. di rumah dipisah karena di adalah kata depan. merubah dan dirumah tidak baku.",
-      "tags": ["kebahasaan", "mcma"],
+      "tags": [
+        "kebahasaan",
+        "mcma"
+      ],
       "source": "BC_TKA_ORIGINAL_2026",
       "status": "needs-review",
-      "cognitive": "PEMAHAMAN"
+      "cognitive": "PEMAHAMAN",
+      "reviewRecord": {
+        "reviewer": "AI-assisted review, pending human expert sign-off",
+        "reviewedAt": "2026-12-09",
+        "readyToActivate": true,
+        "hasil": "lulus",
+        "kisi": "Latihan kaidah EYD V dan KBBI untuk SMP. Bukan fokus membaca SMA pada buletin Pusmendik.",
+        "sources": [
+          "https://bpmpbabel.kemendikdasmen.go.id/PPID/wp-content/uploads/2025/07/Kepmendikdasmen-No-95-M-2025-tentang-Pedoman-Penyelenggaraan-Tes-Kemampuan-Akademik.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/14445-kemendikdasmen-tekankan-tka-jadi-instrumen-pemetaan-capaian-akademik-nasional (diakses 9 Desember 2026)",
+          "https://repositori.kemendikdasmen.go.id/33742/1/_var_local_website_portal_public_.._storage_buletin_2025_10_Revisi%20%231%20Buletin%20Vol-1%202025.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/12560-ukbi-adaptif-capai-1-juta-peserta-uji-wujudkan-peningkatan-literasi-kemahiran-berbahasa-indonesia (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/post/download_doc/273 (diakses 7 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-depan/ (diakses 9 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-tanda-baca/tanda-titik/ (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/resource/doc/files/SK_EYD_Edisi_V_16082022.pdf (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/ubah (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/bohlam (diakses 9 Desember 2026)"
+        ],
+        "notes": "Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia."
+      }
     },
     {
       "id": "BC-TKA-IX-ASLI-2026-Q16",
@@ -370,16 +928,48 @@
       "difficulty": 2,
       "stem": "Nilai setiap pernyataan tentang ejaan.",
       "options": [
-        { "id": "1", "text": "di sekolah ditulis terpisah bila di berarti kata depan." },
-        { "id": "2", "text": "merubah adalah bentuk baku dari ubah." },
-        { "id": "3", "text": "Kalimat efektif menghindari pengulangan yang tidak perlu." }
+        {
+          "id": "1",
+          "text": "di sekolah ditulis terpisah bila di berarti kata depan."
+        },
+        {
+          "id": "2",
+          "text": "merubah adalah bentuk baku dari ubah."
+        },
+        {
+          "id": "3",
+          "text": "Kalimat efektif menghindari pengulangan yang tidak perlu."
+        }
       ],
       "correctAnswer": "0:benar,1:salah,2:benar",
       "explanation": "Kata depan di dipisah. Bentuk baku adalah mengubah, bukan merubah. Kalimat efektif memang menghindari pengulangan yang tidak menambah makna.",
-      "tags": ["kebahasaan", "kategori"],
+      "tags": [
+        "kebahasaan",
+        "kategori"
+      ],
       "source": "BC_TKA_ORIGINAL_2026",
       "status": "needs-review",
-      "cognitive": "EVALUASI"
+      "cognitive": "EVALUASI",
+      "reviewRecord": {
+        "reviewer": "AI-assisted review, pending human expert sign-off",
+        "reviewedAt": "2026-12-09",
+        "readyToActivate": true,
+        "hasil": "lulus",
+        "kisi": "Latihan kaidah EYD V dan KBBI untuk SMP. Bukan fokus membaca SMA pada buletin Pusmendik.",
+        "sources": [
+          "https://bpmpbabel.kemendikdasmen.go.id/PPID/wp-content/uploads/2025/07/Kepmendikdasmen-No-95-M-2025-tentang-Pedoman-Penyelenggaraan-Tes-Kemampuan-Akademik.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/14445-kemendikdasmen-tekankan-tka-jadi-instrumen-pemetaan-capaian-akademik-nasional (diakses 9 Desember 2026)",
+          "https://repositori.kemendikdasmen.go.id/33742/1/_var_local_website_portal_public_.._storage_buletin_2025_10_Revisi%20%231%20Buletin%20Vol-1%202025.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/12560-ukbi-adaptif-capai-1-juta-peserta-uji-wujudkan-peningkatan-literasi-kemahiran-berbahasa-indonesia (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/post/download_doc/273 (diakses 7 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-depan/ (diakses 9 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-tanda-baca/tanda-titik/ (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/resource/doc/files/SK_EYD_Edisi_V_16082022.pdf (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/ubah (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/bohlam (diakses 9 Desember 2026)"
+        ],
+        "notes": "Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia."
+      }
     },
     {
       "id": "BC-TKA-IX-ASLI-2026-Q17",
@@ -391,18 +981,56 @@
       "difficulty": 2,
       "stem": "Imbuhan yang tepat pada kalimat 'Petugas ... kartu yang basah' adalah ...",
       "options": [
-        { "id": "A", "text": "mengganti" },
-        { "id": "B", "text": "menganti" },
-        { "id": "C", "text": "menggantikanlahnya" },
-        { "id": "D", "text": "tergantin" },
-        { "id": "E", "text": "pergantiankan" }
+        {
+          "id": "A",
+          "text": "mengganti"
+        },
+        {
+          "id": "B",
+          "text": "menganti"
+        },
+        {
+          "id": "C",
+          "text": "menggantikanlahnya"
+        },
+        {
+          "id": "D",
+          "text": "tergantin"
+        },
+        {
+          "id": "E",
+          "text": "pergantiankan"
+        }
       ],
       "correctAnswer": "A",
       "explanation": "mengganti berawal meng- dan kata dasar ganti. menganti menghilangkan g. Bentuk lain tidak dipakai sebagai kata kerja pada kalimat itu.",
-      "tags": ["kebahasaan", "imbuhan"],
+      "tags": [
+        "kebahasaan",
+        "imbuhan"
+      ],
       "source": "BC_TKA_ORIGINAL_2026",
       "status": "needs-review",
-      "cognitive": "PENERAPAN"
+      "cognitive": "PENERAPAN",
+      "reviewRecord": {
+        "reviewer": "AI-assisted review, pending human expert sign-off",
+        "reviewedAt": "2026-12-09",
+        "readyToActivate": true,
+        "hasil": "lulus",
+        "kisi": "Latihan kaidah EYD V dan KBBI untuk SMP. Bukan fokus membaca SMA pada buletin Pusmendik.",
+        "sources": [
+          "https://bpmpbabel.kemendikdasmen.go.id/PPID/wp-content/uploads/2025/07/Kepmendikdasmen-No-95-M-2025-tentang-Pedoman-Penyelenggaraan-Tes-Kemampuan-Akademik.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/14445-kemendikdasmen-tekankan-tka-jadi-instrumen-pemetaan-capaian-akademik-nasional (diakses 9 Desember 2026)",
+          "https://repositori.kemendikdasmen.go.id/33742/1/_var_local_website_portal_public_.._storage_buletin_2025_10_Revisi%20%231%20Buletin%20Vol-1%202025.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/12560-ukbi-adaptif-capai-1-juta-peserta-uji-wujudkan-peningkatan-literasi-kemahiran-berbahasa-indonesia (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/post/download_doc/273 (diakses 7 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-depan/ (diakses 9 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-tanda-baca/tanda-titik/ (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/resource/doc/files/SK_EYD_Edisi_V_16082022.pdf (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/ubah (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/bohlam (diakses 9 Desember 2026)"
+        ],
+        "notes": "Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia."
+      }
     },
     {
       "id": "BC-TKA-IX-ASLI-2026-Q18",
@@ -414,18 +1042,56 @@
       "difficulty": 2,
       "stem": "Pilih semua kalimat yang hemat dan jelas.",
       "options": [
-        { "id": "A", "text": "Kembalikan buku paling lambat Jumat pukul 14.00." },
-        { "id": "B", "text": "Buku itu hendaknya agar supaya dikembalikan pada hari Jumat." },
-        { "id": "C", "text": "Kartu basah diganti di meja petugas." },
-        { "id": "D", "text": "Adalah kartu basah yang diganti oleh petugas di meja." },
-        { "id": "E", "text": "Celemek digantung setelah dicuci." }
+        {
+          "id": "A",
+          "text": "Kembalikan buku paling lambat Jumat pukul 14.00."
+        },
+        {
+          "id": "B",
+          "text": "Buku itu hendaknya agar supaya dikembalikan pada hari Jumat."
+        },
+        {
+          "id": "C",
+          "text": "Kartu basah diganti di meja petugas."
+        },
+        {
+          "id": "D",
+          "text": "Adalah kartu basah yang diganti oleh petugas di meja."
+        },
+        {
+          "id": "E",
+          "text": "Celemek digantung setelah dicuci."
+        }
       ],
       "correctAnswer": "A,C,E",
       "explanation": "A, C, dan E langsung. B menumpuk hendaknya, agar, dan supaya. D memakai adalah ... yang secara berlebihan.",
-      "tags": ["kebahasaan", "kalimat-efektif"],
+      "tags": [
+        "kebahasaan",
+        "kalimat-efektif"
+      ],
       "source": "BC_TKA_ORIGINAL_2026",
       "status": "needs-review",
-      "cognitive": "EVALUASI"
+      "cognitive": "EVALUASI",
+      "reviewRecord": {
+        "reviewer": "AI-assisted review, pending human expert sign-off",
+        "reviewedAt": "2026-12-09",
+        "readyToActivate": true,
+        "hasil": "lulus",
+        "kisi": "Latihan kaidah EYD V dan KBBI untuk SMP. Bukan fokus membaca SMA pada buletin Pusmendik.",
+        "sources": [
+          "https://bpmpbabel.kemendikdasmen.go.id/PPID/wp-content/uploads/2025/07/Kepmendikdasmen-No-95-M-2025-tentang-Pedoman-Penyelenggaraan-Tes-Kemampuan-Akademik.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/14445-kemendikdasmen-tekankan-tka-jadi-instrumen-pemetaan-capaian-akademik-nasional (diakses 9 Desember 2026)",
+          "https://repositori.kemendikdasmen.go.id/33742/1/_var_local_website_portal_public_.._storage_buletin_2025_10_Revisi%20%231%20Buletin%20Vol-1%202025.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/12560-ukbi-adaptif-capai-1-juta-peserta-uji-wujudkan-peningkatan-literasi-kemahiran-berbahasa-indonesia (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/post/download_doc/273 (diakses 7 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-depan/ (diakses 9 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-tanda-baca/tanda-titik/ (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/resource/doc/files/SK_EYD_Edisi_V_16082022.pdf (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/ubah (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/bohlam (diakses 9 Desember 2026)"
+        ],
+        "notes": "Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia."
+      }
     }
   ]
 }

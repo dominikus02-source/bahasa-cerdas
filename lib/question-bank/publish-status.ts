@@ -2,6 +2,8 @@
  * Butir "blocked" tidak pernah masuk ujian.
  * Butir "needs-review" menunggu ahli sebelum dipakai sungguhan,
  * kecuali seed dijalankan dengan --include-needs-review.
+ * Kolom reviewRecord.readyToActivate hanya rekomendasi tinjauan.
+ * Seed tidak membaca kolom itu dan tidak mengaktifkan butir.
  */
 export function isBankItemPublishable(status: string | undefined, includeNeedsReview: boolean): boolean {
   const value = (status || "approved").trim().toLowerCase();
