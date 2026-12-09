@@ -10,12 +10,14 @@
  */
 
 import "./load-env";
+import { bankQuestionType, isBankItemPublishable } from "../lib/question-bank/publish-status";
 import { PrismaClient } from "@prisma/client";
 import * as fs from "fs";
 import * as path from "path";
 
 const db = new PrismaClient();
 const isExecute = process.argv.includes("--execute");
+const includeNeedsReview = process.argv.includes("--include-needs-review");
 // SD/SMP 60 menit, SMA 45 menit (Kepmendikdasmen 95/M/2025).
 // UTBK dan Guru tidak ada di sini: seed mereka tetap memakai nilai lama (45 di file ini).
 const TKA_OFFICIAL_DURATION: Record<string, number> = { sd: 60, smp: 60, sma: 45 };
@@ -242,7 +244,7 @@ async function main() {
 
           // status "blocked" = konten & kunci terverifikasi tapi formatnya belum didukung
           // engine scoring saat ini (multi-jawab / grid Benar-Salah) → tidak aktif.
-          const shouldBeActive = item.status !== "blocked";
+          const shouldBeActive = isBankItemPublishable(item.status, includeNeedsReview);
 
           if (existing) {
             const changed =
@@ -263,7 +265,7 @@ async function main() {
                   kompetensi: kompetensi as any,
                   text,
                   passage,
-                  type: "PILIHAN_GANDA",
+                  type: bankQuestionType(item.type),
                   options: item.options || [],
                   correctAnswer: item.correctAnswer || "",
                   explanation,
@@ -286,7 +288,7 @@ async function main() {
                 kompetensi: kompetensi as any,
                 text,
                 passage,
-                type: "PILIHAN_GANDA",
+                type: bankQuestionType(item.type),
                 options: item.options || [],
                 correctAnswer: item.correctAnswer || "",
                 explanation,

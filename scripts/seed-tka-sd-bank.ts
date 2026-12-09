@@ -9,12 +9,14 @@
  */
 
 import "./load-env";
+import { bankQuestionType, isBankItemPublishable } from "../lib/question-bank/publish-status";
 import { PrismaClient } from "@prisma/client";
 import * as fs from "fs";
 import * as path from "path";
 
 const db = new PrismaClient();
 const isExecute = process.argv.includes("--execute");
+const includeNeedsReview = process.argv.includes("--include-needs-review");
 
 const BANKS_DIR = path.join(__dirname, "..", "data", "question-bank", "tka", "sd");
 
@@ -191,14 +193,14 @@ async function main() {
               kompetensi: kompetensi as any,
               text,
               passage: item.passage || null,
-              type: "PILIHAN_GANDA",
+              type: bankQuestionType(item.type),
               options: item.options || [],
               correctAnswer: item.correctAnswer || "",
               explanation,
               difficulty: difficulty as any,
               weight: 1.0,
               source: item.source || "BC_TKA_SD_ORIGINAL",
-              isActive: true,
+              isActive: isBankItemPublishable(item.status, includeNeedsReview),
               isVerified: true,
               tingkat: "SD",
             },
@@ -214,14 +216,14 @@ async function main() {
             kompetensi: kompetensi as any,
             text,
             passage: item.passage || null,
-            type: "PILIHAN_GANDA",
+            type: bankQuestionType(item.type),
             options: item.options || [],
             correctAnswer: item.correctAnswer || "",
             explanation,
             difficulty: difficulty as any,
             weight: 1.0,
             source: item.source || "BC_TKA_SD_ORIGINAL",
-            isActive: true,
+            isActive: isBankItemPublishable(item.status, includeNeedsReview),
             isVerified: true,
             tingkat: "SD",
           },
