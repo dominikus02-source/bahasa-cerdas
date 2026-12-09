@@ -101,16 +101,16 @@ Ujian resmi tidak memberi pembahasan, tidak menunjukkan kunci setelah selesai, d
 
 | Hitungan | Jumlah |
 |---|---|
-| Butir | 1.654 |
+| Butir | 1.647 |
 | Konstruktif (menulis/berbicara) | 160 |
-| Penjelasan kosong pada butir pilihan | 58 |
-| Kesalahan struktur (kunci hilang, kunci di luar opsi, opsi kembar persis, batang kosong) | 0 |
+| Penjelasan kosong pada butir pilihan | 0 |
+| Kesalahan struktur | 0 |
 
-Butir berstatus `blocked` di `data/question-bank/tka/smp/soal-tka-ix/set-001.json` tidak dihitung sebagai bank hidup. Sebagian bertipe kisi benar/salah, kuncinya masih teks gabungan seperti `A. BenarB. BenarC. SalahD. Salah`, dan berkas sumbernya disebut dokumen Word soal TKA. Ada pula kutipan puisi yang bukan karya sendiri. Butir itu tidak diperbaiki dan tidak dihidupkan: merapikan kuncinya sama dengan menerbitkan butir yang tampak disalin. Perlu keputusan pemilik, bukan tebakan kunci.
+`soal-tka-ix/set-001.json` sudah diganti 18 butir asli (sastra, membaca, kebahasaan; lima opsi, MCMA, dan kategori). Salinan dokumen luar dan kutipan karya terbitan tidak ada lagi. Butir baru berstatus `needs-review`.
 
 Perbedaan huruf besar pada pilihan ejaan (misalnya "Di" dan "di") sengaja tidak dianggap opsi kembar, karena itulah yang diuji.
 
-58 penjelasan kosong tidak diisi. Mengarang pembahasan akan menambah klaim yang tidak ada di sumber soal.
+Tidak ada penjelasan yang sengaja dikosongkan. Butir yang dulu kosong ikut terhapus bersama berkas salinan.
 
 ## 6. Keputusan pemilik (Desember 2026)
 
@@ -118,9 +118,9 @@ Perbedaan huruf besar pada pilihan ejaan (misalnya "Di" dan "di") sengaja tidak 
 2. UKBI latihan tetap satu jam untuk seluruh tes.
 3. Guru boleh membuka tinjauan jawaban, hanya untuk murid di kelasnya.
 4. Butir TKA baru (5 opsi, MCMA, kategori) berstatus `needs-review` sampai ahli memeriksa.
-5. Audio Mendengarkan: naskah asli plus skrip pembangkit. Berkas suara hanya ada jika pembangkit benar-benar jalan.
-6. `soal-tka-ix/set-001.json` ditulis ulang sebagai butir asli.
+5. Audio Mendengarkan: tiga naskah asli (SD, SMP, SMA), masing-masing lima butir. Berkas mp3 dihasilkan edge-tts (`id-ID-GadisNeural` untuk SD, `id-ID-ArdiNeural` untuk SMP dan SMA) lewat `scripts/generate-ukbi-listening-audio.ts`. Tidak ada berkas suara palsu.
+6. `soal-tka-ix/set-001.json` ditulis ulang sebagai butir asli dan lulus audit struktur.
 
 ## 7. Yang masih perlu orang
 
-Butir baru berstatus `needs-review`. Ahli mata pelajaran perlu memeriksanya sebelum seed `--include-needs-review` mengaktifkannya. SQL durasi belum dijalankan ke produksi.
+Butir baru, termasuk audio, berstatus `needs-review` dan tidak masuk ujian sampai seed dijalankan dengan `--include-needs-review` setelah ahli memeriksa. SQL durasi `prisma/migrations/manual/2026-12-07_tka_duration.sql` belum dijalankan ke produksi. UTBK dan Guru tidak diubah. UKBI Guru belum punya set audio baru.

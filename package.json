@@ -156,6 +156,7 @@
     "audit:ukbi-lean-target": "npx tsx scripts/audit-ukbi-lean-target.ts",
     "seed:ukbi-lean:dry-run": "npx tsx scripts/seed-ukbi-lean-bank.ts",
     "seed:ukbi-lean": "npx tsx scripts/seed-ukbi-lean-bank.ts --execute",
+    "audio:ukbi-listening": "npx tsx scripts/generate-ukbi-listening-audio.ts",
     "seed:ukbi-tka:dry": "npx tsx scripts/seed-ukbi-tka-question-bank.ts",
     "seed:ukbi-tka": "npx tsx scripts/seed-ukbi-tka-question-bank.ts --execute",
     "audit:ukbi-tka": "npx tsx scripts/audit-ukbi-tka-question-bank.ts",

@@ -1,0 +1,214 @@
+{
+  "meta": {
+    "product": "UKBI_PRACTICE",
+    "track": "UKBI_SMP",
+    "section": "mendengarkan",
+    "set": "set-audio-001",
+    "totalItems": 5,
+    "source": "BC_UKBI_AUDIO_ORIGINAL_2026",
+    "review": "needs-review",
+    "audio": "audioUrl tetap null sampai berkas mp3 sungguhan tertulis."
+  },
+  "questions": [
+    {
+      "id": "BC-UKBI-SMP-AUDIO-2026-Q01",
+      "product": "UKBI_PRACTICE",
+      "track": "UKBI_SMP",
+      "section": "mendengarkan",
+      "band": "SEMENJANA",
+      "type": "pilihan_ganda",
+      "difficulty": 2,
+      "audioScript": "Petugas perpustakaan: Pengembalian buku paling lambat Kamis pukul dua. Denda dihitung per hari, bukan per buku. Kartu yang sobek diganti di meja depan. Hari ini rak puisi ditutup karena sedang dihitung ulang.",
+      "audioUrl": "/audio/ukbi/BC-UKBI-SMP-AUDIO-2026-Q01.mp3",
+      "passage": "Petugas perpustakaan: Pengembalian buku paling lambat Kamis pukul dua. Denda dihitung per hari, bukan per buku. Kartu yang sobek diganti di meja depan. Hari ini rak puisi ditutup karena sedang dihitung ulang.",
+      "stem": "Kapan batas pengembalian buku?",
+      "options": [
+        {
+          "id": "A",
+          "text": "Rabu pukul satu"
+        },
+        {
+          "id": "B",
+          "text": "Kamis pukul dua"
+        },
+        {
+          "id": "C",
+          "text": "Jumat pukul tiga"
+        },
+        {
+          "id": "D",
+          "text": "Sabtu pagi"
+        }
+      ],
+      "correctAnswer": "B",
+      "explanation": "Petugas menyebut batas paling lambat Kamis pukul dua.",
+      "tags": [
+        "informasi-tersurat"
+      ],
+      "source": "BC_UKBI_AUDIO_ORIGINAL_2026",
+      "status": "needs-review",
+      "cognitive": "PEMAHAMAN",
+      "domain": "SINTAS"
+    },
+    {
+      "id": "BC-UKBI-SMP-AUDIO-2026-Q02",
+      "product": "UKBI_PRACTICE",
+      "track": "UKBI_SMP",
+      "section": "mendengarkan",
+      "band": "SEMENJANA",
+      "type": "pilihan_ganda",
+      "difficulty": 2,
+      "audioScript": "Petugas perpustakaan: Pengembalian buku paling lambat Kamis pukul dua. Denda dihitung per hari, bukan per buku. Kartu yang sobek diganti di meja depan. Hari ini rak puisi ditutup karena sedang dihitung ulang.",
+      "audioUrl": "/audio/ukbi/BC-UKBI-SMP-AUDIO-2026-Q01.mp3",
+      "passage": "Petugas perpustakaan: Pengembalian buku paling lambat Kamis pukul dua. Denda dihitung per hari, bukan per buku. Kartu yang sobek diganti di meja depan. Hari ini rak puisi ditutup karena sedang dihitung ulang.",
+      "stem": "Denda dihitung menurut ...",
+      "options": [
+        {
+          "id": "A",
+          "text": "Jumlah buku"
+        },
+        {
+          "id": "B",
+          "text": "Tebal sampul"
+        },
+        {
+          "id": "C",
+          "text": "Hari keterlambatan"
+        },
+        {
+          "id": "D",
+          "text": "Jumlah kartu yang sobek"
+        }
+      ],
+      "correctAnswer": "C",
+      "explanation": "Denda dihitung per hari, bukan per buku.",
+      "tags": [
+        "informasi-tersurat"
+      ],
+      "source": "BC_UKBI_AUDIO_ORIGINAL_2026",
+      "status": "needs-review",
+      "cognitive": "PEMAHAMAN",
+      "domain": "SINTAS"
+    },
+    {
+      "id": "BC-UKBI-SMP-AUDIO-2026-Q03",
+      "product": "UKBI_PRACTICE",
+      "track": "UKBI_SMP",
+      "section": "mendengarkan",
+      "band": "SEMENJANA",
+      "type": "pilihan_ganda",
+      "difficulty": 2,
+      "audioScript": "Petugas perpustakaan: Pengembalian buku paling lambat Kamis pukul dua. Denda dihitung per hari, bukan per buku. Kartu yang sobek diganti di meja depan. Hari ini rak puisi ditutup karena sedang dihitung ulang.",
+      "audioUrl": "/audio/ukbi/BC-UKBI-SMP-AUDIO-2026-Q01.mp3",
+      "passage": "Petugas perpustakaan: Pengembalian buku paling lambat Kamis pukul dua. Denda dihitung per hari, bukan per buku. Kartu yang sobek diganti di meja depan. Hari ini rak puisi ditutup karena sedang dihitung ulang.",
+      "stem": "Kartu sobek diganti di ...",
+      "options": [
+        {
+          "id": "A",
+          "text": "Rak puisi"
+        },
+        {
+          "id": "B",
+          "text": "Meja depan"
+        },
+        {
+          "id": "C",
+          "text": "Kelas masing-masing"
+        },
+        {
+          "id": "D",
+          "text": "Halaman sekolah"
+        }
+      ],
+      "correctAnswer": "B",
+      "explanation": "Penggantian kartu dilakukan di meja depan.",
+      "tags": [
+        "informasi-tersurat"
+      ],
+      "source": "BC_UKBI_AUDIO_ORIGINAL_2026",
+      "status": "needs-review",
+      "cognitive": "PEMAHAMAN",
+      "domain": "SINTAS"
+    },
+    {
+      "id": "BC-UKBI-SMP-AUDIO-2026-Q04",
+      "product": "UKBI_PRACTICE",
+      "track": "UKBI_SMP",
+      "section": "mendengarkan",
+      "band": "SEMENJANA",
+      "type": "pilihan_ganda",
+      "difficulty": 2,
+      "audioScript": "Petugas perpustakaan: Pengembalian buku paling lambat Kamis pukul dua. Denda dihitung per hari, bukan per buku. Kartu yang sobek diganti di meja depan. Hari ini rak puisi ditutup karena sedang dihitung ulang.",
+      "audioUrl": "/audio/ukbi/BC-UKBI-SMP-AUDIO-2026-Q01.mp3",
+      "passage": "Petugas perpustakaan: Pengembalian buku paling lambat Kamis pukul dua. Denda dihitung per hari, bukan per buku. Kartu yang sobek diganti di meja depan. Hari ini rak puisi ditutup karena sedang dihitung ulang.",
+      "stem": "Mengapa rak puisi ditutup hari ini?",
+      "options": [
+        {
+          "id": "A",
+          "text": "Karena sedang dihitung ulang"
+        },
+        {
+          "id": "B",
+          "text": "Karena denda belum dibayar"
+        },
+        {
+          "id": "C",
+          "text": "Karena kartu sobek habis"
+        },
+        {
+          "id": "D",
+          "text": "Karena upacara masih berlangsung"
+        }
+      ],
+      "correctAnswer": "A",
+      "explanation": "Rak ditutup karena sedang dihitung ulang, bukan karena denda atau upacara.",
+      "tags": [
+        "sebab"
+      ],
+      "source": "BC_UKBI_AUDIO_ORIGINAL_2026",
+      "status": "needs-review",
+      "cognitive": "PEMAHAMAN",
+      "domain": "SINTAS"
+    },
+    {
+      "id": "BC-UKBI-SMP-AUDIO-2026-Q05",
+      "product": "UKBI_PRACTICE",
+      "track": "UKBI_SMP",
+      "section": "mendengarkan",
+      "band": "SEMENJANA",
+      "type": "pilihan_ganda",
+      "difficulty": 2,
+      "audioScript": "Petugas perpustakaan: Pengembalian buku paling lambat Kamis pukul dua. Denda dihitung per hari, bukan per buku. Kartu yang sobek diganti di meja depan. Hari ini rak puisi ditutup karena sedang dihitung ulang.",
+      "audioUrl": "/audio/ukbi/BC-UKBI-SMP-AUDIO-2026-Q01.mp3",
+      "passage": "Petugas perpustakaan: Pengembalian buku paling lambat Kamis pukul dua. Denda dihitung per hari, bukan per buku. Kartu yang sobek diganti di meja depan. Hari ini rak puisi ditutup karena sedang dihitung ulang.",
+      "stem": "Yang masih bisa dilakukan hari ini adalah ...",
+      "options": [
+        {
+          "id": "A",
+          "text": "Meminjam buku dari rak puisi"
+        },
+        {
+          "id": "B",
+          "text": "Mengganti kartu sobek di meja depan"
+        },
+        {
+          "id": "C",
+          "text": "Menghapus denda harian"
+        },
+        {
+          "id": "D",
+          "text": "Mengubah batas kembali menjadi Jumat"
+        }
+      ],
+      "correctAnswer": "B",
+      "explanation": "Rak puisi ditutup, jadi meminjam dari situ tidak bisa. Mengganti kartu di meja depan tetap disebut sebagai langkah yang berlaku.",
+      "tags": [
+        "inferensi"
+      ],
+      "source": "BC_UKBI_AUDIO_ORIGINAL_2026",
+      "status": "needs-review",
+      "cognitive": "PEMAHAMAN",
+      "domain": "SINTAS"
+    }
+  ]
+}
