@@ -1,0 +1,214 @@
+{
+  "meta": {
+    "product": "UKBI_PRACTICE",
+    "track": "UKBI_GURU",
+    "section": "mendengarkan",
+    "set": "set-audio-001",
+    "totalItems": 5,
+    "source": "BC_UKBI_AUDIO_ORIGINAL_2026",
+    "review": "needs-review",
+    "audio": "audioUrl diisi pembangkit setelah mp3 sungguhan tertulis."
+  },
+  "questions": [
+    {
+      "id": "BC-UKBI-GURU-AUDIO-2026-Q01",
+      "product": "UKBI_PRACTICE",
+      "track": "UKBI_GURU",
+      "section": "mendengarkan",
+      "band": "MADYA",
+      "type": "pilihan_ganda",
+      "difficulty": 2,
+      "audioScript": "Koordinator musyawarah guru: Rapat bahan ajar dipindah ke ruang guru lantai dua, bukan ke aula. Mulai pukul lima belas tepat. Yang membawa draf lembar kerja menitipkannya di meja depan sebelum rapat. Draf yang belum menyebut sumber kutipan tidak dibahas hari ini.",
+      "audioUrl": "/audio/ukbi/BC-UKBI-GURU-AUDIO-2026-Q01.mp3",
+      "passage": "Koordinator musyawarah guru: Rapat bahan ajar dipindah ke ruang guru lantai dua, bukan ke aula. Mulai pukul lima belas tepat. Yang membawa draf lembar kerja menitipkannya di meja depan sebelum rapat. Draf yang belum menyebut sumber kutipan tidak dibahas hari ini.",
+      "stem": "Di mana rapat dilaksanakan?",
+      "options": [
+        {
+          "id": "A",
+          "text": "Di aula"
+        },
+        {
+          "id": "B",
+          "text": "Di ruang guru lantai dua"
+        },
+        {
+          "id": "C",
+          "text": "Di perpustakaan"
+        },
+        {
+          "id": "D",
+          "text": "Di lapangan"
+        }
+      ],
+      "correctAnswer": "B",
+      "explanation": "Pengumuman memindahkan rapat ke ruang guru lantai dua dan menyebut aula sebagai tempat yang tidak dipakai.",
+      "tags": [
+        "informasi-tersurat"
+      ],
+      "source": "BC_UKBI_AUDIO_ORIGINAL_2026",
+      "status": "needs-review",
+      "cognitive": "PEMAHAMAN",
+      "domain": "AKADEMIK"
+    },
+    {
+      "id": "BC-UKBI-GURU-AUDIO-2026-Q02",
+      "product": "UKBI_PRACTICE",
+      "track": "UKBI_GURU",
+      "section": "mendengarkan",
+      "band": "MADYA",
+      "type": "pilihan_ganda",
+      "difficulty": 2,
+      "audioScript": "Koordinator musyawarah guru: Rapat bahan ajar dipindah ke ruang guru lantai dua, bukan ke aula. Mulai pukul lima belas tepat. Yang membawa draf lembar kerja menitipkannya di meja depan sebelum rapat. Draf yang belum menyebut sumber kutipan tidak dibahas hari ini.",
+      "audioUrl": "/audio/ukbi/BC-UKBI-GURU-AUDIO-2026-Q01.mp3",
+      "passage": "Koordinator musyawarah guru: Rapat bahan ajar dipindah ke ruang guru lantai dua, bukan ke aula. Mulai pukul lima belas tepat. Yang membawa draf lembar kerja menitipkannya di meja depan sebelum rapat. Draf yang belum menyebut sumber kutipan tidak dibahas hari ini.",
+      "stem": "Rapat mulai pada ...",
+      "options": [
+        {
+          "id": "A",
+          "text": "pukul tiga belas"
+        },
+        {
+          "id": "B",
+          "text": "pukul empat belas"
+        },
+        {
+          "id": "C",
+          "text": "pukul lima belas"
+        },
+        {
+          "id": "D",
+          "text": "pukul enam belas"
+        }
+      ],
+      "correctAnswer": "C",
+      "explanation": "Pengumuman menyebut rapat mulai pukul lima belas tepat.",
+      "tags": [
+        "informasi-tersurat"
+      ],
+      "source": "BC_UKBI_AUDIO_ORIGINAL_2026",
+      "status": "needs-review",
+      "cognitive": "PEMAHAMAN",
+      "domain": "AKADEMIK"
+    },
+    {
+      "id": "BC-UKBI-GURU-AUDIO-2026-Q03",
+      "product": "UKBI_PRACTICE",
+      "track": "UKBI_GURU",
+      "section": "mendengarkan",
+      "band": "MADYA",
+      "type": "pilihan_ganda",
+      "difficulty": 2,
+      "audioScript": "Koordinator musyawarah guru: Rapat bahan ajar dipindah ke ruang guru lantai dua, bukan ke aula. Mulai pukul lima belas tepat. Yang membawa draf lembar kerja menitipkannya di meja depan sebelum rapat. Draf yang belum menyebut sumber kutipan tidak dibahas hari ini.",
+      "audioUrl": "/audio/ukbi/BC-UKBI-GURU-AUDIO-2026-Q01.mp3",
+      "passage": "Koordinator musyawarah guru: Rapat bahan ajar dipindah ke ruang guru lantai dua, bukan ke aula. Mulai pukul lima belas tepat. Yang membawa draf lembar kerja menitipkannya di meja depan sebelum rapat. Draf yang belum menyebut sumber kutipan tidak dibahas hari ini.",
+      "stem": "Draf lembar kerja dititipkan di ...",
+      "options": [
+        {
+          "id": "A",
+          "text": "aula"
+        },
+        {
+          "id": "B",
+          "text": "meja depan"
+        },
+        {
+          "id": "C",
+          "text": "laci masing-masing"
+        },
+        {
+          "id": "D",
+          "text": "perpustakaan kota"
+        }
+      ],
+      "correctAnswer": "B",
+      "explanation": "Yang membawa draf menitipkannya di meja depan sebelum rapat.",
+      "tags": [
+        "informasi-tersurat"
+      ],
+      "source": "BC_UKBI_AUDIO_ORIGINAL_2026",
+      "status": "needs-review",
+      "cognitive": "PEMAHAMAN",
+      "domain": "AKADEMIK"
+    },
+    {
+      "id": "BC-UKBI-GURU-AUDIO-2026-Q04",
+      "product": "UKBI_PRACTICE",
+      "track": "UKBI_GURU",
+      "section": "mendengarkan",
+      "band": "MADYA",
+      "type": "pilihan_ganda",
+      "difficulty": 3,
+      "audioScript": "Koordinator musyawarah guru: Rapat bahan ajar dipindah ke ruang guru lantai dua, bukan ke aula. Mulai pukul lima belas tepat. Yang membawa draf lembar kerja menitipkannya di meja depan sebelum rapat. Draf yang belum menyebut sumber kutipan tidak dibahas hari ini.",
+      "audioUrl": "/audio/ukbi/BC-UKBI-GURU-AUDIO-2026-Q01.mp3",
+      "passage": "Koordinator musyawarah guru: Rapat bahan ajar dipindah ke ruang guru lantai dua, bukan ke aula. Mulai pukul lima belas tepat. Yang membawa draf lembar kerja menitipkannya di meja depan sebelum rapat. Draf yang belum menyebut sumber kutipan tidak dibahas hari ini.",
+      "stem": "Draf yang tidak dibahas hari ini adalah draf yang ...",
+      "options": [
+        {
+          "id": "A",
+          "text": "sudah menyebut sumber kutipan"
+        },
+        {
+          "id": "B",
+          "text": "belum menyebut sumber kutipan"
+        },
+        {
+          "id": "C",
+          "text": "dititipkan setelah rapat selesai"
+        },
+        {
+          "id": "D",
+          "text": "dibawa ke aula"
+        }
+      ],
+      "correctAnswer": "B",
+      "explanation": "Syaratnya tersurat: draf yang belum menyebut sumber kutipan tidak dibahas hari ini.",
+      "tags": [
+        "syarat"
+      ],
+      "source": "BC_UKBI_AUDIO_ORIGINAL_2026",
+      "status": "needs-review",
+      "cognitive": "PEMAHAMAN",
+      "domain": "AKADEMIK"
+    },
+    {
+      "id": "BC-UKBI-GURU-AUDIO-2026-Q05",
+      "product": "UKBI_PRACTICE",
+      "track": "UKBI_GURU",
+      "section": "mendengarkan",
+      "band": "MADYA",
+      "type": "pilihan_ganda",
+      "difficulty": 3,
+      "audioScript": "Koordinator musyawarah guru: Rapat bahan ajar dipindah ke ruang guru lantai dua, bukan ke aula. Mulai pukul lima belas tepat. Yang membawa draf lembar kerja menitipkannya di meja depan sebelum rapat. Draf yang belum menyebut sumber kutipan tidak dibahas hari ini.",
+      "audioUrl": "/audio/ukbi/BC-UKBI-GURU-AUDIO-2026-Q01.mp3",
+      "passage": "Koordinator musyawarah guru: Rapat bahan ajar dipindah ke ruang guru lantai dua, bukan ke aula. Mulai pukul lima belas tepat. Yang membawa draf lembar kerja menitipkannya di meja depan sebelum rapat. Draf yang belum menyebut sumber kutipan tidak dibahas hari ini.",
+      "stem": "Simpulan yang sesuai pengumuman adalah ...",
+      "options": [
+        {
+          "id": "A",
+          "text": "Semua draf pasti dibahas, asal sudah dititipkan"
+        },
+        {
+          "id": "B",
+          "text": "Aula menjadi tempat cadangan pada jam yang sama"
+        },
+        {
+          "id": "C",
+          "text": "Sumber kutipan menjadi syarat agar draf dibahas hari ini"
+        },
+        {
+          "id": "D",
+          "text": "Rapat tidak punya jam mulai"
+        }
+      ],
+      "correctAnswer": "C",
+      "explanation": "Draf tanpa sumber kutipan tidak dibahas. Jadi pencantuman sumber adalah syarat pembahasan hari itu. Aula tidak dipakai, dan jam mulai disebut.",
+      "tags": [
+        "inferensi"
+      ],
+      "source": "BC_UKBI_AUDIO_ORIGINAL_2026",
+      "status": "needs-review",
+      "cognitive": "PEMAHAMAN",
+      "domain": "AKADEMIK"
+    }
+  ]
+}
