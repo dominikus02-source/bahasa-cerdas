@@ -11,11 +11,11 @@ Status berkas tetap `needs-review`. Tidak ada butir yang ditandai lulus ahli man
 | | Jumlah |
 |---|---:|
 | Ditinjau | 68 |
-| Siap dianjurkan untuk diaktifkan setelah tanda tangan ahli | 58 |
-| Ditandai, belum dianjurkan | 10 |
+| Siap dianjurkan untuk diaktifkan setelah tanda tangan ahli | 68 |
+| Ditandai, belum dianjurkan | 0 |
 | Diperbaiki pada putaran ini | 5 |
 
-Yang ditandai semuanya butir TKA SMA: teksnya jauh di bawah ciri 250–300 kata pada buletin Pusmendik. Kunci dan ejaannya lulus, tetapi butir itu belum setara stimulus ujian SMA.
+Butir ditandai hanya bila stimulus TKA SMA berada di luar 250–300 kata. Stimulus yang sudah masuk rentang itu dianjurkan siap diaktifkan setelah tanda tangan ahli, tetapi statusnya tetap needs-review.
 
 ## Daftar
 
@@ -41,16 +41,16 @@ Yang ditandai semuanya butir TKA SMA: teksnya jauh di bawah ciri 250–300 kata 
 | BC-TKA-SMP-BENTUK-2026-Q08 | TKA_SMP | membaca | PGK_KATEGORI | lulus | ya | Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia. |
 | BC-TKA-SMP-BENTUK-2026-Q09 | TKA_SMP | membaca | PGK_KATEGORI | lulus | ya | Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia. |
 | BC-TKA-SMP-BENTUK-2026-Q10 | TKA_SMP | membaca | PGK_KATEGORI | lulus | ya | Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia. |
-| BC-TKA-SMA-BENTUK-2026-Q01 | TKA_SMA | membaca | pilihan_ganda | ditandai | tidak | Teks lebih pendek daripada ciri wacana SMA 250–300 kata pada buletin Pusmendik. Jangan diaktifkan sebagai butir setara ujian SMA sebelum teks diperpanjang. Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia. |
-| BC-TKA-SMA-BENTUK-2026-Q02 | TKA_SMA | membaca | pilihan_ganda | ditandai | tidak | Teks lebih pendek daripada ciri wacana SMA 250–300 kata pada buletin Pusmendik. Jangan diaktifkan sebagai butir setara ujian SMA sebelum teks diperpanjang. Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia. |
-| BC-TKA-SMA-BENTUK-2026-Q03 | TKA_SMA | membaca | pilihan_ganda | ditandai | tidak | Teks lebih pendek daripada ciri wacana SMA 250–300 kata pada buletin Pusmendik. Jangan diaktifkan sebagai butir setara ujian SMA sebelum teks diperpanjang. Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia. |
-| BC-TKA-SMA-BENTUK-2026-Q04 | TKA_SMA | membaca | pilihan_ganda | ditandai | tidak | Teks lebih pendek daripada ciri wacana SMA 250–300 kata pada buletin Pusmendik. Jangan diaktifkan sebagai butir setara ujian SMA sebelum teks diperpanjang. Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia. |
-| BC-TKA-SMA-BENTUK-2026-Q05 | TKA_SMA | membaca | MCMA | diperbaiki, ditandai | tidak | Perintah semula menanyakan pekerjaan yang diterima, tetapi kunci memuat pengarahan pelanggan. Perintah diubah menjadi tindakan yang tersurat. Teks lebih pendek daripada ciri wacana SMA 250–300 kata pada buletin Pusmendik. Jangan diaktifkan sebagai butir setara ujian SMA sebelum teks diperpanjang. Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia. |
-| BC-TKA-SMA-BENTUK-2026-Q06 | TKA_SMA | membaca | MCMA | diperbaiki, ditandai | tidak | Perintah semula menanyakan isi edisi, tetapi kunci memuat jadwal terbit. Perintah diubah menjadi keterangan yang sesuai teks. Teks lebih pendek daripada ciri wacana SMA 250–300 kata pada buletin Pusmendik. Jangan diaktifkan sebagai butir setara ujian SMA sebelum teks diperpanjang. Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia. |
-| BC-TKA-SMA-BENTUK-2026-Q07 | TKA_SMA | membaca | MCMA | ditandai | tidak | Teks lebih pendek daripada ciri wacana SMA 250–300 kata pada buletin Pusmendik. Jangan diaktifkan sebagai butir setara ujian SMA sebelum teks diperpanjang. Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia. |
-| BC-TKA-SMA-BENTUK-2026-Q08 | TKA_SMA | membaca | PGK_KATEGORI | ditandai | tidak | Teks lebih pendek daripada ciri wacana SMA 250–300 kata pada buletin Pusmendik. Jangan diaktifkan sebagai butir setara ujian SMA sebelum teks diperpanjang. Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia. |
-| BC-TKA-SMA-BENTUK-2026-Q09 | TKA_SMA | membaca | PGK_KATEGORI | ditandai | tidak | Teks lebih pendek daripada ciri wacana SMA 250–300 kata pada buletin Pusmendik. Jangan diaktifkan sebagai butir setara ujian SMA sebelum teks diperpanjang. Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia. |
-| BC-TKA-SMA-BENTUK-2026-Q10 | TKA_SMA | membaca | PGK_KATEGORI | ditandai | tidak | Teks lebih pendek daripada ciri wacana SMA 250–300 kata pada buletin Pusmendik. Jangan diaktifkan sebagai butir setara ujian SMA sebelum teks diperpanjang. Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia. |
+| BC-TKA-SMA-BENTUK-2026-Q01 | TKA_SMA | membaca | pilihan_ganda | lulus | ya | Stimulus 299 kata. Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia. |
+| BC-TKA-SMA-BENTUK-2026-Q02 | TKA_SMA | membaca | pilihan_ganda | lulus | ya | Stimulus 299 kata. Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia. |
+| BC-TKA-SMA-BENTUK-2026-Q03 | TKA_SMA | membaca | pilihan_ganda | lulus | ya | Stimulus 292 kata. Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia. |
+| BC-TKA-SMA-BENTUK-2026-Q04 | TKA_SMA | membaca | pilihan_ganda | lulus | ya | Stimulus 297 kata. Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia. |
+| BC-TKA-SMA-BENTUK-2026-Q05 | TKA_SMA | membaca | MCMA | diperbaiki, lulus | ya | Perintah semula menanyakan pekerjaan yang diterima, tetapi kunci memuat pengarahan pelanggan. Perintah diubah menjadi tindakan yang tersurat. Stimulus 299 kata. Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia. |
+| BC-TKA-SMA-BENTUK-2026-Q06 | TKA_SMA | membaca | MCMA | diperbaiki, lulus | ya | Perintah semula menanyakan isi edisi, tetapi kunci memuat jadwal terbit. Perintah diubah menjadi keterangan yang sesuai teks. Stimulus 297 kata. Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia. |
+| BC-TKA-SMA-BENTUK-2026-Q07 | TKA_SMA | membaca | MCMA | lulus | ya | Stimulus 292 kata. Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia. |
+| BC-TKA-SMA-BENTUK-2026-Q08 | TKA_SMA | membaca | PGK_KATEGORI | lulus | ya | Stimulus 299 kata. Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia. |
+| BC-TKA-SMA-BENTUK-2026-Q09 | TKA_SMA | membaca | PGK_KATEGORI | lulus | ya | Stimulus 297 kata. Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia. |
+| BC-TKA-SMA-BENTUK-2026-Q10 | TKA_SMA | membaca | PGK_KATEGORI | lulus | ya | Stimulus 292 kata. Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia. |
 | BC-TKA-IX-ASLI-2026-Q01 | TKA_SMP | sastra | pilihan_ganda | lulus | ya | Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia. |
 | BC-TKA-IX-ASLI-2026-Q02 | TKA_SMP | sastra | pilihan_ganda | lulus | ya | Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia. |
 | BC-TKA-IX-ASLI-2026-Q03 | TKA_SMP | sastra | MCMA | lulus | ya | Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia. |

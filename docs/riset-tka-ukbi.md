@@ -137,8 +137,8 @@ Sumber yang dibuka 9 Desember 2026:
 
 Laman KBBI terbuka, tetapi glos lengkap hanya tampil bagi akun terdaftar. Yang dipakai adalah lema dan keterangan bentuk tidak baku yang terlihat tanpa akun.
 
-Lima butir MCMA diperbaiki karena perintah soal tidak sejalan dengan kunci. Sepuluh butir TKA SMA ditandai: teksnya lebih pendek daripada ciri 250–300 kata pada buletin Pusmendik, jadi `readyToActivate` mereka `false`. 58 butir lain dianjurkan siap diaktifkan setelah tanda tangan ahli, tetapi status berkas tetap `needs-review`. Seed tidak membaca `readyToActivate`.
+Lima butir MCMA diperbaiki karena perintah soal tidak sejalan dengan kunci. Sepuluh butir TKA SMA kemudian diberi stimulus asli 250–300 kata (tiga teks kelompok: 299, 292, dan 297 kata) sesuai ciri buletin Pusmendik. Setelah itu `readyToActivate` mereka `true`. Status berkas tetap `needs-review`. Seed tidak membaca `readyToActivate`.
 
 ## 8. Yang masih perlu orang
 
-Ahli manusia menandatangani butir sebelum seed `--include-needs-review`. Butir TKA SMA yang ditandai perlu teks yang lebih panjang bila ingin setara ciri buletin. SQL durasi belum dijalankan ke produksi. Langkahnya ada di `docs/RUNBOOK_UKBI_TKA_AKTIVASI.md`.
+Ahli manusia menandatangani butir sebelum seed `--include-needs-review`. SQL durasi belum dijalankan ke produksi. Langkahnya ada di `docs/RUNBOOK_UKBI_TKA_AKTIVASI.md`.

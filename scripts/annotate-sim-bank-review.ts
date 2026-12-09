@@ -50,9 +50,14 @@ interface Item {
   type: string;
   cognitive?: string;
   stem?: string;
+  passage?: string;
   status: string;
   tags?: string[];
   reviewRecord?: Record<string, unknown>;
+}
+
+function wordCount(text: string | undefined): number {
+  return (text || "").trim().split(/\s+/).filter(Boolean).length;
 }
 
 function kisi(item: Item): string {
@@ -88,14 +93,16 @@ function main(): void {
       if (item.status !== "needs-review") {
         throw new Error(`${item.id} bukan needs-review`);
       }
-      const smaShort = item.track === "TKA_SMA";
+      const words = wordCount(item.passage || item.stem);
+      const smaShort = item.track === "TKA_SMA" && (words < 250 || words > 300);
       const fix = FIXED[item.id];
       const readyToActivate = !smaShort;
       const hasil = fix && smaShort ? "diperbaiki, ditandai" : fix ? "diperbaiki, lulus" : smaShort ? "ditandai" : "lulus";
       const notes = [
         fix || "",
+        item.track === "TKA_SMA" ? `Stimulus ${words} kata.` : "",
         smaShort
-          ? "Teks lebih pendek daripada ciri wacana SMA 250–300 kata pada buletin Pusmendik. Jangan diaktifkan sebagai butir setara ujian SMA sebelum teks diperpanjang."
+          ? "Teks di luar ciri wacana SMA 250–300 kata pada buletin Pusmendik."
           : "",
         "Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta.",
         "Belum ditandatangani ahli manusia.",
@@ -136,7 +143,7 @@ Status berkas tetap \`needs-review\`. Tidak ada butir yang ditandai lulus ahli m
 | Ditandai, belum dianjurkan | ${flagged} |
 | Diperbaiki pada putaran ini | ${fixed} |
 
-Yang ditandai semuanya butir TKA SMA: teksnya jauh di bawah ciri 250–300 kata pada buletin Pusmendik. Kunci dan ejaannya lulus, tetapi butir itu belum setara stimulus ujian SMA.
+Butir ditandai hanya bila stimulus TKA SMA berada di luar 250–300 kata. Stimulus yang sudah masuk rentang itu dianjurkan siap diaktifkan setelah tanda tangan ahli, tetapi statusnya tetap needs-review.
 
 ## Daftar
 
