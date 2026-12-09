@@ -183,7 +183,9 @@ async function main() {
           existing.correctAnswer !== item.correctAnswer ||
           existing.explanation !== explanation ||
           existing.passage !== (item.passage || null) ||
-          existing.tingkat !== "SD";
+          existing.tingkat !== "SD" ||
+          existing.isActive !== isBankItemPublishable(item.status, includeNeedsReview) ||
+          existing.isVerified !== isBankItemPublishable(item.status, includeNeedsReview);
 
         if (changed) {
           console.log(`  🔄 Updating ${item.id} (${item.section})`);
@@ -201,7 +203,7 @@ async function main() {
               weight: 1.0,
               source: item.source || "BC_TKA_SD_ORIGINAL",
               isActive: isBankItemPublishable(item.status, includeNeedsReview),
-              isVerified: true,
+              isVerified: isBankItemPublishable(item.status, includeNeedsReview),
               tingkat: "SD",
             },
           });
@@ -224,7 +226,7 @@ async function main() {
             weight: 1.0,
             source: item.source || "BC_TKA_SD_ORIGINAL",
             isActive: isBankItemPublishable(item.status, includeNeedsReview),
-            isVerified: true,
+            isVerified: isBankItemPublishable(item.status, includeNeedsReview),
             tingkat: "SD",
           },
         });

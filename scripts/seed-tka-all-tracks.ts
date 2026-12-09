@@ -68,24 +68,18 @@ function loadTrackFiles(trackKey: string): { file: string; questions: QuestionIt
   }
 
   const entries = fs.readdirSync(trackDir, { withFileTypes: true });
-
-  // Check if this track has subdirectories (like sd/membaca/)
-  const hasSubdirs = entries.some((e) => e.isDirectory());
   const jsonFiles: string[] = [];
 
-  if (hasSubdirs) {
-    // Subdirectory structure: track/section/*.json
-    for (const entry of entries) {
-      if (!entry.isDirectory()) continue;
+  // Berkas datar dan berkas di subfolder sama-sama dibaca.
+  // Dulu, adanya satu subfolder membuat berkas datar (set-001 SMA/SMP) terlewat.
+  for (const entry of entries) {
+    if (entry.isDirectory()) {
       const sectionDir = path.join(trackDir, entry.name);
       const files = fs.readdirSync(sectionDir).filter((f) => f.endsWith(".json"));
-      for (const f of files) {
-        jsonFiles.push(path.join(entry.name, f));
-      }
+      for (const f of files) jsonFiles.push(path.join(entry.name, f));
+    } else if (entry.name.endsWith(".json")) {
+      jsonFiles.push(entry.name);
     }
-  } else {
-    // Flat structure: track/*.json
-    jsonFiles.push(...entries.filter((e) => e.name.endsWith(".json")).map((e) => e.name));
   }
 
   for (const relPath of jsonFiles) {
@@ -114,6 +108,7 @@ function mapKompetensi(section: string): string {
     membaca: "LITERASI_MEMBACA",
     menulis: "MENULIS",
     kebahasaan: "TATA_BAHASA",
+    sastra: "SASTRA",
   };
   return map[section?.toLowerCase()] || "LITERASI_MEMBACA";
 }
@@ -256,7 +251,8 @@ async function main() {
               existing.explanation !== explanation ||
               existing.passage !== passage ||
               existing.tingkat !== trackCfg.tingkat ||
-              existing.isActive !== shouldBeActive;
+              existing.isActive !== shouldBeActive ||
+              existing.isVerified !== shouldBeActive;
 
             if (changed) {
               await db.tKAQuestion.update({
@@ -273,7 +269,7 @@ async function main() {
                   weight: 1.0,
                   source: item.source || "BC_TKA_ORIGINAL",
                   isActive: shouldBeActive,
-                  isVerified: true,
+                  isVerified: shouldBeActive,
                   tingkat: trackCfg.tingkat,
                 },
               });
@@ -296,7 +292,7 @@ async function main() {
                 weight: 1.0,
                 source: item.source || "BC_TKA_ORIGINAL",
                 isActive: shouldBeActive,
-                isVerified: true,
+                isVerified: shouldBeActive,
                 tingkat: trackCfg.tingkat,
               },
             });

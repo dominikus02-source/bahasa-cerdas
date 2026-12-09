@@ -74,6 +74,19 @@ for (const file of roots.flatMap(walk)) {
     if (new Set(ids).size !== ids.length) hard.push(`${where}: id opsi kembar`);
     if (new Set(texts).size !== texts.length) hard.push(`${where}: teks opsi kembar`);
     const key = String(q.correctAnswer || "").trim();
+    const kategori = type.includes("kategori") || type.includes("true_false") || type.includes("pgk");
+    if (kategori) {
+      const parts = key.split(",").map((p) => p.trim()).filter(Boolean);
+      if (parts.length !== q.options.length) hard.push(`${where}: jumlah nilai kategori tidak sama dengan pernyataan`);
+      parts.forEach((part) => {
+        const [idx, mark] = part.split(":");
+        if (!["benar", "salah"].includes(mark || "")) hard.push(`${where}: nilai kategori harus benar atau salah`);
+        if (!Number.isInteger(Number(idx)) || Number(idx) < 0 || Number(idx) >= q.options.length) {
+          hard.push(`${where}: indeks kategori di luar pernyataan`);
+        }
+      });
+      return;
+    }
     if (!key) hard.push(`${where}: kunci kosong`);
     else if (key.includes(",") || key.includes("|")) {
       const parts = key.split(/[,|]/).map((p) => p.trim()).filter(Boolean);
