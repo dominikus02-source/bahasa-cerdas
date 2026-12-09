@@ -24,7 +24,28 @@ interface QuestionCardProps {
   onSelectAnswer: (questionId: string, optionId: string) => void;
   onToggleFlag: () => void;
   isListening?: boolean;
+  locked?: boolean;
+  fontScale?: "sm" | "md" | "lg";
 }
+
+function isMulti(type?: string): boolean {
+  return String(type || "").toUpperCase().includes("MCMA");
+}
+
+function isKategori(type?: string): boolean {
+  return String(type || "").toUpperCase().includes("KATEGORI");
+}
+
+function selectedSet(value: string | null): Set<string> {
+  if (!value) return new Set();
+  return new Set(value.split(/[,|]/).map((part) => part.trim()).filter(Boolean));
+}
+
+const FONT = {
+  sm: "text-sm",
+  md: "text-base",
+  lg: "text-lg",
+} as const;
 
 export default function QuestionCard({
   questionNumber,
@@ -36,58 +57,66 @@ export default function QuestionCard({
   onSelectAnswer,
   onToggleFlag,
   isListening,
+  locked,
+  fontScale = "md",
 }: QuestionCardProps) {
   const hasPassage = !!question.passage;
+  const multi = isMulti(question.type);
+  const kategori = isKategori(question.type);
+  const chosen = selectedSet(selectedAnswer);
+  const promptClass = FONT[fontScale];
+
+  const commit = (next: string) => {
+    if (locked) return;
+    onSelectAnswer(question.id, next);
+  };
 
   return (
-    // With a passage: split into two columns on large screens (bacaan | soal).
-    // Without: single column. On mobile it's always stacked.
     <div className={hasPassage ? "lg:grid lg:grid-cols-2 lg:gap-5 lg:items-start" : ""}>
-      {/* Passage — capped height with its own scroll so it never pushes the
-          question far down on mobile; sticky beside the question on large screens. */}
       {hasPassage && (
-        <div className="mb-4 lg:mb-0 lg:sticky lg:top-4 bg-slate-50 rounded-xl border border-slate-200/70 p-3.5 sm:p-4">
-          <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+        <div className="mb-4 lg:mb-0 lg:sticky lg:top-4 bg-bc-surface-2 rounded-bc-card border border-bc-line p-3.5 sm:p-4">
+          <div className="text-bc-eyebrow font-bold text-bc-text-3 mb-1.5">
             Bacaan
           </div>
-          <div className="prose prose-sm max-w-none text-xs sm:text-sm text-slate-700 leading-relaxed overflow-y-auto pr-1 max-h-[38vh] lg:max-h-[calc(100vh-9rem)]">
+          <div className={`max-w-none text-bc-text-2 leading-relaxed overflow-y-auto pr-1 max-h-[38vh] lg:max-h-[calc(100vh-9rem)] ${promptClass}`}>
             {question.passage}
           </div>
         </div>
       )}
 
-      {/* Question + options */}
       <div className="space-y-4 sm:space-y-5">
-      {/* Question card */}
-      <div className="bg-white rounded-xl sm:rounded-2xl border border-slate-200/70 shadow-sm">
+      <div className="bg-bc-surface rounded-bc-card border border-bc-line shadow-bc-1">
         <div className="p-4 sm:p-6">
           <div className="flex items-start justify-between gap-3 mb-3">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-[10px] sm:text-xs font-bold text-emerald-600 bg-emerald-50 px-2 sm:px-2.5 py-1 rounded-full border border-emerald-200/50">
+              <span className="text-bc-small font-bold text-bc-accent-strong bg-bc-accent-soft px-2 sm:px-2.5 py-1 rounded-full border border-bc-line">
                 {sectionName}
               </span>
-              <span className="text-[10px] sm:text-xs text-slate-400 font-medium">
+              <span className="text-bc-small text-bc-text-3 font-medium">
                 Soal {questionNumber} dari {totalInSection}
               </span>
             </div>
             <button
+              type="button"
               onClick={onToggleFlag}
-              className={`shrink-0 p-1.5 sm:p-2 rounded-lg transition-colors ${
+              disabled={locked}
+              className={`shrink-0 min-h-11 min-w-11 inline-flex items-center justify-center rounded-bc-sm transition-colors ${
                 isFlagged
-                  ? "bg-amber-50 text-amber-500 border border-amber-200"
-                  : "text-slate-300 hover:text-slate-400 hover:bg-slate-50"
+                  ? "bg-bc-warning-soft text-bc-warning-strong border border-bc-line"
+                  : "text-bc-text-3 hover:text-bc-text hover:bg-bc-surface-2"
               }`}
               title={isFlagged ? "Hapus tanda" : "Tandai ragu-ragu"}
+              aria-pressed={isFlagged}
+              aria-label={isFlagged ? "Hapus tanda ragu-ragu" : "Tandai ragu-ragu"}
             >
               <Flag className="w-4 h-4 sm:w-5 sm:h-5" />
             </button>
           </div>
 
-          {/* Audio player Mendengarkan — kontrol terbatas (maks 1× putar, tanpa seek) */}
           {isListening && question.audioUrl && (
             <div className="mb-4">
-              <p className="mb-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700">
-                Simak audio berikut. Dengarkan dengan saksama sebelum menjawab.
+              <p className="mb-2 rounded-bc-sm border border-bc-line bg-bc-accent-soft px-3 py-2 text-bc-small font-semibold text-bc-accent-strong">
+                Simak audio berikut. Dengarkan dengan saksama sebelum menjawab. Audio diputar satu kali.
               </p>
               <ListeningAudioPlayer
                 src={question.audioUrl.includes("supabase.co") ? `/api/kompetensi/audio/${question.id}` : question.audioUrl}
@@ -97,9 +126,8 @@ export default function QuestionCard({
             </div>
           )}
 
-          {/* Image */}
           {question.imageUrl && (
-            <div className="mb-4 rounded-xl overflow-hidden border border-slate-100">
+            <div className="mb-4 rounded-bc-tile overflow-hidden border border-bc-line">
               <img
                 src={question.imageUrl}
                 alt="Gambar soal"
@@ -108,46 +136,98 @@ export default function QuestionCard({
             </div>
           )}
 
-          {/* Question text */}
-          <div className="mb-1">
-            <p className="text-sm sm:text-base text-slate-800 leading-relaxed font-medium">
-              {question.text}
-            </p>
-          </div>
+          <p className={`${promptClass} text-bc-text leading-relaxed font-medium`}>
+            {question.text}
+          </p>
+          {multi && (
+            <p className="mt-2 text-bc-small text-bc-text-2">Pilih semua jawaban yang benar.</p>
+          )}
+          {kategori && (
+            <p className="mt-2 text-bc-small text-bc-text-2">Nilai setiap pernyataan: Benar atau Salah.</p>
+          )}
         </div>
       </div>
 
-      {/* Options */}
-      <div className="grid gap-2.5 sm:gap-3" role="radiogroup" aria-label="Pilihan jawaban">
+      {kategori ? (
+        <div className="grid gap-2.5" role="group" aria-label="Pernyataan">
+          {question.options?.map((option, index) => {
+            const benarKey = `${index}:benar`;
+            const salahKey = `${index}:salah`;
+            const mark = chosen.has(benarKey) ? "benar" : chosen.has(salahKey) ? "salah" : "";
+            const setMark = (value: "benar" | "salah") => {
+              const next = new Set(chosen);
+              next.delete(benarKey);
+              next.delete(salahKey);
+              next.add(value === "benar" ? benarKey : salahKey);
+              commit([...next].sort().join(","));
+            };
+            return (
+              <div key={`${index}-${option.id || option.text}`} className="rounded-bc-tile border border-bc-line bg-bc-surface p-3.5">
+                <p className={`${promptClass} text-bc-text mb-2`}>{option.text}</p>
+                <div className="flex gap-2">
+                  {(["benar", "salah"] as const).map((value) => (
+                    <button
+                      key={value}
+                      type="button"
+                      disabled={locked}
+                      onClick={() => setMark(value)}
+                      aria-pressed={mark === value}
+                      className={`min-h-11 flex-1 rounded-full text-sm font-semibold border ${
+                        mark === value
+                          ? "bg-bc-accent-soft text-bc-accent-strong border-bc-accent"
+                          : "bg-bc-surface-2 text-bc-text-2 border-bc-line"
+                      }`}
+                    >
+                      {value === "benar" ? "Benar" : "Salah"}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+      <div className="grid gap-2.5 sm:gap-3" role={multi ? "group" : "radiogroup"} aria-label="Pilihan jawaban">
         {question.options?.map((option) => {
           const optId = option.id || option.text;
           const optText = typeof option === "string" ? option : option.text;
-          const isSelected = selectedAnswer === optId;
+          const isSelected = multi ? chosen.has(optId) : selectedAnswer === optId;
+          const toggle = () => {
+            if (!multi) {
+              commit(optId);
+              return;
+            }
+            const next = new Set(chosen);
+            if (next.has(optId)) next.delete(optId);
+            else next.add(optId);
+            commit([...next].sort().join(","));
+          };
 
+          const className = `w-full text-left rounded-bc-tile p-3.5 sm:p-5 min-h-11 transition-colors border-2 ${
+            isSelected
+              ? "bg-bc-accent-soft border-bc-accent"
+              : "bg-bc-surface border-bc-line hover:border-bc-accent hover:bg-bc-surface-2"
+          }`;
+          const label = (
+            <span className={`${promptClass} leading-snug block ${isSelected ? "text-bc-accent-strong font-medium" : "text-bc-text"}`}>
+              {optText}
+            </span>
+          );
+          if (multi) {
+            return (
+              <button key={optId} type="button" onClick={toggle} disabled={locked} role="checkbox" aria-checked={isSelected} aria-label={`Pilihan jawaban: ${optText}`} className={className}>
+                {label}
+              </button>
+            );
+          }
           return (
-            <button
-              key={optId}
-              onClick={() => onSelectAnswer(question.id, optId)}
-              role="radio"
-              aria-checked={isSelected}
-              aria-label={`Pilihan jawaban: ${optText}`}
-              className={`w-full text-left rounded-xl sm:rounded-2xl p-3.5 sm:p-5 transition-all group ${
-                isSelected
-                  ? "bg-emerald-50 border-2 border-emerald-500 shadow-sm"
-                  : "bg-white border-2 border-slate-100 hover:border-emerald-200 hover:bg-emerald-50/30 hover:shadow-sm"
-              }`}
-            >
-              <span
-                className={`text-sm sm:text-base leading-snug block ${
-                  isSelected ? "text-emerald-900 font-medium" : "text-slate-700"
-                }`}
-              >
-                {optText}
-              </span>
+            <button key={optId} type="button" onClick={toggle} disabled={locked} role="radio" aria-checked={isSelected} aria-label={`Pilihan jawaban: ${optText}`} className={className}>
+              {label}
             </button>
           );
         })}
       </div>
+      )}
       </div>
     </div>
   );

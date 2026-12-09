@@ -359,6 +359,9 @@ export function HasilSimulasiView({ guruName, hub = false }: { guruName: string;
                     </td>
                     <td className="px-4 py-3 text-right">
                       <div className="flex justify-end gap-1">
+                        {r.finishedAt && (
+                          <Link href={`/guru/simulasi/tinjauan?murid=${r.userId}&paket=${r.paketId}`} className="text-xs px-2 py-1 rounded-lg bg-bc-accent-soft text-bc-accent-strong font-semibold whitespace-nowrap">Jawaban</Link>
+                        )}
                         {r.pendingReview > 0 && (
                           <Link href={tinjauHref} className="text-xs px-2 py-1 rounded-lg bg-amber-50 text-amber-700 hover:bg-amber-100 font-semibold whitespace-nowrap">Tinjau</Link>
                         )}

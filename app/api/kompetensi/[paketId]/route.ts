@@ -252,6 +252,7 @@ export async function GET(
 
     type AttemptStart =
       | { mode: "replay"; session: Awaited<ReturnType<typeof db.testSession.findUnique>> }
+      | { mode: "expired"; session: Awaited<ReturnType<typeof db.testSession.findUnique>> }
       | { mode: "completed"; session: Awaited<ReturnType<typeof db.testSession.findUnique>> }
       | { mode: "attempt"; session: NonNullable<Awaited<ReturnType<typeof db.testSession.findUnique>>> };
 
@@ -274,8 +275,14 @@ export async function GET(
 
         if (existing && (existing.status === "COMPLETED" || isExpired)) {
           if (!retry) {
+            // Waktu habis bukan alasan membuka soal baru. Kembalikan sesi
+            // beku supaya klien mengirim jawaban yang sudah tersimpan.
+            if (isExpired && existing.status === "IN_PROGRESS") {
+              return { mode: "expired", session: existing };
+            }
             return { mode: "completed", session: existing };
           }
+          // Satu jam untuk seluruh paket (UKBI tidak dipecah per seksi).
           const expiresAt = new Date(now.getTime() + (paket.duration || 30) * 60000);
           // updateMany dengan predikat status → hanya SATU request yang bisa
           // me-reset (double-click tidak menggandakan konsumsi).
@@ -357,16 +364,10 @@ export async function GET(
     }
 
     if (attempt.mode === "completed") {
-      const expired =
-        attempt.session?.status === "IN_PROGRESS" &&
-        attempt.session.expiresAt &&
-        attempt.session.expiresAt < new Date();
-      return err(
-        expired ? "Sesi sebelumnya sudah kadaluarsa" : "Tes sudah selesai",
-        "VALIDATION",
-        400
-      );
+      return err("Tes sudah selesai", "VALIDATION", 400);
     }
+
+    const timeExpired = attempt.mode === "expired";
 
     // Modes "attempt" and "replay" always carry a session (gate block throws
     // otherwise); "completed" already returned above → non-null here.
@@ -384,6 +385,7 @@ export async function GET(
         currentQuestion: session!.currentQuestion,
         answers: session!.answers as Record<string, string>,
         flagged: session!.flagged,
+        expired: timeExpired,
       },
       paket: {
         id: paket.id,
@@ -419,6 +421,10 @@ export async function GET(
 
     if (replayable) {
       return ok({ ...sessionPayload(), questions: storedSnapshot!.clientSections });
+    }
+
+    if (timeExpired) {
+      return ok({ ...sessionPayload(), questions: [] });
     }
 
     const sections = (paket.sectionsData as any[]) || (paket.sections as any[]) || [];
@@ -608,7 +614,7 @@ export async function PATCH(
     }
 
     const body = await req.json();
-    const { answers, flagged } = body;
+    const { answers, flagged, currentSection, currentQuestion } = body;
 
     const session = await db.testSession.findUnique({
       where: { userId_paketId: { userId: dbUser.id, paketId } },
@@ -622,11 +628,21 @@ export async function PATCH(
       return err("Tes sudah selesai", "VALIDATION", 400);
     }
 
+    if (session.expiresAt && session.expiresAt.getTime() <= Date.now()) {
+      return err("Waktu habis", "TIME_UP", 409);
+    }
+
+    const flaggedIds = Array.isArray(flagged)
+      ? flagged.filter((n: unknown) => typeof n === "number" && Number.isInteger(n) && n >= 0)
+      : undefined;
+
     await db.testSession.update({
       where: { id: session.id },
       data: {
-        ...(answers !== undefined ? { answers } : {}),
-        ...(flagged !== undefined ? { flagged } : {}),
+        ...(answers !== undefined && answers && typeof answers === "object" && !Array.isArray(answers) ? { answers } : {}),
+        ...(flaggedIds !== undefined ? { flagged: flaggedIds } : {}),
+        ...(Number.isInteger(currentSection) ? { currentSection } : {}),
+        ...(Number.isInteger(currentQuestion) ? { currentQuestion } : {}),
       },
     });
 

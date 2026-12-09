@@ -1,0 +1,314 @@
+{
+  "meta": {
+    "product": "UKBI_PRACTICE",
+    "track": "UKBI_SMA",
+    "section": "mendengarkan",
+    "set": "set-audio-001",
+    "totalItems": 5,
+    "source": "BC_UKBI_AUDIO_ORIGINAL_2026",
+    "review": "needs-review",
+    "audio": "audioUrl tetap null sampai berkas mp3 sungguhan tertulis."
+  },
+  "questions": [
+    {
+      "id": "BC-UKBI-SMA-AUDIO-2026-Q01",
+      "product": "UKBI_PRACTICE",
+      "track": "UKBI_SMA",
+      "section": "mendengarkan",
+      "band": "MADYA",
+      "type": "pilihan_ganda",
+      "difficulty": 2,
+      "audioScript": "Ketua pelaksana: Latihan paduan suara dipindah ke aula kecil, bukan ke lapangan. Datanglah sepuluh menit lebih awal karena pintu aula dikunci petugas sampai pukul lima belas. Partitur dibagikan di meja depan. Yang belum mengembalikan map minggu lalu tidak menerima partitur baru.",
+      "audioUrl": "/audio/ukbi/BC-UKBI-SMA-AUDIO-2026-Q01.mp3",
+      "passage": "Ketua pelaksana: Latihan paduan suara dipindah ke aula kecil, bukan ke lapangan. Datanglah sepuluh menit lebih awal karena pintu aula dikunci petugas sampai pukul lima belas. Partitur dibagikan di meja depan. Yang belum mengembalikan map minggu lalu tidak menerima partitur baru.",
+      "stem": "Di mana latihan dilaksanakan?",
+      "options": [
+        {
+          "id": "A",
+          "text": "Di lapangan"
+        },
+        {
+          "id": "B",
+          "text": "Di aula kecil"
+        },
+        {
+          "id": "C",
+          "text": "Di perpustakaan"
+        },
+        {
+          "id": "D",
+          "text": "Di kelas masing-masing"
+        }
+      ],
+      "correctAnswer": "B",
+      "explanation": "Latihan dipindah ke aula kecil, dan lapangan disebut sebagai tempat yang tidak dipakai.",
+      "tags": [
+        "informasi-tersurat"
+      ],
+      "source": "BC_UKBI_AUDIO_ORIGINAL_2026",
+      "status": "needs-review",
+      "cognitive": "PEMAHAMAN",
+      "domain": "SINTAS",
+      "reviewRecord": {
+        "reviewer": "AI-assisted review, pending human expert sign-off",
+        "reviewedAt": "2026-12-09",
+        "readyToActivate": true,
+        "hasil": "lulus",
+        "kisi": "UKBI Adaptif, seksi Mendengarkan: stimulus lisan diputar sekali, empat pilihan.",
+        "sources": [
+          "https://bpmpbabel.kemendikdasmen.go.id/PPID/wp-content/uploads/2025/07/Kepmendikdasmen-No-95-M-2025-tentang-Pedoman-Penyelenggaraan-Tes-Kemampuan-Akademik.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/14445-kemendikdasmen-tekankan-tka-jadi-instrumen-pemetaan-capaian-akademik-nasional (diakses 9 Desember 2026)",
+          "https://repositori.kemendikdasmen.go.id/33742/1/_var_local_website_portal_public_.._storage_buletin_2025_10_Revisi%20%231%20Buletin%20Vol-1%202025.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/12560-ukbi-adaptif-capai-1-juta-peserta-uji-wujudkan-peningkatan-literasi-kemahiran-berbahasa-indonesia (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/post/download_doc/273 (diakses 7 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-depan/ (diakses 9 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-tanda-baca/tanda-titik/ (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/resource/doc/files/SK_EYD_Edisi_V_16082022.pdf (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/ubah (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/bohlam (diakses 9 Desember 2026)"
+        ],
+        "notes": "Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia."
+      }
+    },
+    {
+      "id": "BC-UKBI-SMA-AUDIO-2026-Q02",
+      "product": "UKBI_PRACTICE",
+      "track": "UKBI_SMA",
+      "section": "mendengarkan",
+      "band": "MADYA",
+      "type": "pilihan_ganda",
+      "difficulty": 2,
+      "audioScript": "Ketua pelaksana: Latihan paduan suara dipindah ke aula kecil, bukan ke lapangan. Datanglah sepuluh menit lebih awal karena pintu aula dikunci petugas sampai pukul lima belas. Partitur dibagikan di meja depan. Yang belum mengembalikan map minggu lalu tidak menerima partitur baru.",
+      "audioUrl": "/audio/ukbi/BC-UKBI-SMA-AUDIO-2026-Q01.mp3",
+      "passage": "Ketua pelaksana: Latihan paduan suara dipindah ke aula kecil, bukan ke lapangan. Datanglah sepuluh menit lebih awal karena pintu aula dikunci petugas sampai pukul lima belas. Partitur dibagikan di meja depan. Yang belum mengembalikan map minggu lalu tidak menerima partitur baru.",
+      "stem": "Mengapa peserta diminta datang lebih awal?",
+      "options": [
+        {
+          "id": "A",
+          "text": "Karena lapangan sedang hujan"
+        },
+        {
+          "id": "B",
+          "text": "Karena partitur habis dicetak"
+        },
+        {
+          "id": "C",
+          "text": "Karena pintu aula dikunci sampai pukul lima belas"
+        },
+        {
+          "id": "D",
+          "text": "Karena map minggu lalu sudah dikembalikan semua"
+        }
+      ],
+      "correctAnswer": "C",
+      "explanation": "Alasan yang diucapkan adalah pintu aula masih dikunci petugas sampai pukul lima belas.",
+      "tags": [
+        "sebab"
+      ],
+      "source": "BC_UKBI_AUDIO_ORIGINAL_2026",
+      "status": "needs-review",
+      "cognitive": "PEMAHAMAN",
+      "domain": "SINTAS",
+      "reviewRecord": {
+        "reviewer": "AI-assisted review, pending human expert sign-off",
+        "reviewedAt": "2026-12-09",
+        "readyToActivate": true,
+        "hasil": "lulus",
+        "kisi": "UKBI Adaptif, seksi Mendengarkan: stimulus lisan diputar sekali, empat pilihan.",
+        "sources": [
+          "https://bpmpbabel.kemendikdasmen.go.id/PPID/wp-content/uploads/2025/07/Kepmendikdasmen-No-95-M-2025-tentang-Pedoman-Penyelenggaraan-Tes-Kemampuan-Akademik.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/14445-kemendikdasmen-tekankan-tka-jadi-instrumen-pemetaan-capaian-akademik-nasional (diakses 9 Desember 2026)",
+          "https://repositori.kemendikdasmen.go.id/33742/1/_var_local_website_portal_public_.._storage_buletin_2025_10_Revisi%20%231%20Buletin%20Vol-1%202025.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/12560-ukbi-adaptif-capai-1-juta-peserta-uji-wujudkan-peningkatan-literasi-kemahiran-berbahasa-indonesia (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/post/download_doc/273 (diakses 7 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-depan/ (diakses 9 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-tanda-baca/tanda-titik/ (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/resource/doc/files/SK_EYD_Edisi_V_16082022.pdf (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/ubah (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/bohlam (diakses 9 Desember 2026)"
+        ],
+        "notes": "Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia."
+      }
+    },
+    {
+      "id": "BC-UKBI-SMA-AUDIO-2026-Q03",
+      "product": "UKBI_PRACTICE",
+      "track": "UKBI_SMA",
+      "section": "mendengarkan",
+      "band": "MADYA",
+      "type": "pilihan_ganda",
+      "difficulty": 2,
+      "audioScript": "Ketua pelaksana: Latihan paduan suara dipindah ke aula kecil, bukan ke lapangan. Datanglah sepuluh menit lebih awal karena pintu aula dikunci petugas sampai pukul lima belas. Partitur dibagikan di meja depan. Yang belum mengembalikan map minggu lalu tidak menerima partitur baru.",
+      "audioUrl": "/audio/ukbi/BC-UKBI-SMA-AUDIO-2026-Q01.mp3",
+      "passage": "Ketua pelaksana: Latihan paduan suara dipindah ke aula kecil, bukan ke lapangan. Datanglah sepuluh menit lebih awal karena pintu aula dikunci petugas sampai pukul lima belas. Partitur dibagikan di meja depan. Yang belum mengembalikan map minggu lalu tidak menerima partitur baru.",
+      "stem": "Partitur dibagikan di ...",
+      "options": [
+        {
+          "id": "A",
+          "text": "Meja depan"
+        },
+        {
+          "id": "B",
+          "text": "Lapangan"
+        },
+        {
+          "id": "C",
+          "text": "Lemari map"
+        },
+        {
+          "id": "D",
+          "text": "Ruang guru"
+        }
+      ],
+      "correctAnswer": "A",
+      "explanation": "Kalimat ketiga menempatkan pembagian partitur di meja depan.",
+      "tags": [
+        "informasi-tersurat"
+      ],
+      "source": "BC_UKBI_AUDIO_ORIGINAL_2026",
+      "status": "needs-review",
+      "cognitive": "PEMAHAMAN",
+      "domain": "SINTAS",
+      "reviewRecord": {
+        "reviewer": "AI-assisted review, pending human expert sign-off",
+        "reviewedAt": "2026-12-09",
+        "readyToActivate": true,
+        "hasil": "lulus",
+        "kisi": "UKBI Adaptif, seksi Mendengarkan: stimulus lisan diputar sekali, empat pilihan.",
+        "sources": [
+          "https://bpmpbabel.kemendikdasmen.go.id/PPID/wp-content/uploads/2025/07/Kepmendikdasmen-No-95-M-2025-tentang-Pedoman-Penyelenggaraan-Tes-Kemampuan-Akademik.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/14445-kemendikdasmen-tekankan-tka-jadi-instrumen-pemetaan-capaian-akademik-nasional (diakses 9 Desember 2026)",
+          "https://repositori.kemendikdasmen.go.id/33742/1/_var_local_website_portal_public_.._storage_buletin_2025_10_Revisi%20%231%20Buletin%20Vol-1%202025.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/12560-ukbi-adaptif-capai-1-juta-peserta-uji-wujudkan-peningkatan-literasi-kemahiran-berbahasa-indonesia (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/post/download_doc/273 (diakses 7 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-depan/ (diakses 9 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-tanda-baca/tanda-titik/ (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/resource/doc/files/SK_EYD_Edisi_V_16082022.pdf (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/ubah (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/bohlam (diakses 9 Desember 2026)"
+        ],
+        "notes": "Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia."
+      }
+    },
+    {
+      "id": "BC-UKBI-SMA-AUDIO-2026-Q04",
+      "product": "UKBI_PRACTICE",
+      "track": "UKBI_SMA",
+      "section": "mendengarkan",
+      "band": "MADYA",
+      "type": "pilihan_ganda",
+      "difficulty": 3,
+      "audioScript": "Ketua pelaksana: Latihan paduan suara dipindah ke aula kecil, bukan ke lapangan. Datanglah sepuluh menit lebih awal karena pintu aula dikunci petugas sampai pukul lima belas. Partitur dibagikan di meja depan. Yang belum mengembalikan map minggu lalu tidak menerima partitur baru.",
+      "audioUrl": "/audio/ukbi/BC-UKBI-SMA-AUDIO-2026-Q01.mp3",
+      "passage": "Ketua pelaksana: Latihan paduan suara dipindah ke aula kecil, bukan ke lapangan. Datanglah sepuluh menit lebih awal karena pintu aula dikunci petugas sampai pukul lima belas. Partitur dibagikan di meja depan. Yang belum mengembalikan map minggu lalu tidak menerima partitur baru.",
+      "stem": "Siapa yang tidak menerima partitur baru?",
+      "options": [
+        {
+          "id": "A",
+          "text": "Yang datang sepuluh menit lebih awal"
+        },
+        {
+          "id": "B",
+          "text": "Yang belum mengembalikan map minggu lalu"
+        },
+        {
+          "id": "C",
+          "text": "Yang sudah mengembalikan map"
+        },
+        {
+          "id": "D",
+          "text": "Petugas yang mengunci pintu"
+        }
+      ],
+      "correctAnswer": "B",
+      "explanation": "Syaratnya tersurat: yang belum mengembalikan map minggu lalu tidak menerima partitur baru.",
+      "tags": [
+        "syarat"
+      ],
+      "source": "BC_UKBI_AUDIO_ORIGINAL_2026",
+      "status": "needs-review",
+      "cognitive": "PEMAHAMAN",
+      "domain": "SINTAS",
+      "reviewRecord": {
+        "reviewer": "AI-assisted review, pending human expert sign-off",
+        "reviewedAt": "2026-12-09",
+        "readyToActivate": true,
+        "hasil": "lulus",
+        "kisi": "UKBI Adaptif, seksi Mendengarkan: stimulus lisan diputar sekali, empat pilihan.",
+        "sources": [
+          "https://bpmpbabel.kemendikdasmen.go.id/PPID/wp-content/uploads/2025/07/Kepmendikdasmen-No-95-M-2025-tentang-Pedoman-Penyelenggaraan-Tes-Kemampuan-Akademik.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/14445-kemendikdasmen-tekankan-tka-jadi-instrumen-pemetaan-capaian-akademik-nasional (diakses 9 Desember 2026)",
+          "https://repositori.kemendikdasmen.go.id/33742/1/_var_local_website_portal_public_.._storage_buletin_2025_10_Revisi%20%231%20Buletin%20Vol-1%202025.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/12560-ukbi-adaptif-capai-1-juta-peserta-uji-wujudkan-peningkatan-literasi-kemahiran-berbahasa-indonesia (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/post/download_doc/273 (diakses 7 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-depan/ (diakses 9 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-tanda-baca/tanda-titik/ (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/resource/doc/files/SK_EYD_Edisi_V_16082022.pdf (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/ubah (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/bohlam (diakses 9 Desember 2026)"
+        ],
+        "notes": "Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia."
+      }
+    },
+    {
+      "id": "BC-UKBI-SMA-AUDIO-2026-Q05",
+      "product": "UKBI_PRACTICE",
+      "track": "UKBI_SMA",
+      "section": "mendengarkan",
+      "band": "MADYA",
+      "type": "pilihan_ganda",
+      "difficulty": 3,
+      "audioScript": "Ketua pelaksana: Latihan paduan suara dipindah ke aula kecil, bukan ke lapangan. Datanglah sepuluh menit lebih awal karena pintu aula dikunci petugas sampai pukul lima belas. Partitur dibagikan di meja depan. Yang belum mengembalikan map minggu lalu tidak menerima partitur baru.",
+      "audioUrl": "/audio/ukbi/BC-UKBI-SMA-AUDIO-2026-Q01.mp3",
+      "passage": "Ketua pelaksana: Latihan paduan suara dipindah ke aula kecil, bukan ke lapangan. Datanglah sepuluh menit lebih awal karena pintu aula dikunci petugas sampai pukul lima belas. Partitur dibagikan di meja depan. Yang belum mengembalikan map minggu lalu tidak menerima partitur baru.",
+      "stem": "Simpulan yang sesuai pengumuman adalah ...",
+      "options": [
+        {
+          "id": "A",
+          "text": "Lapangan menjadi tempat latihan cadangan pada hari yang sama"
+        },
+        {
+          "id": "B",
+          "text": "Datang lebih awal membantu peserta masuk saat pintu dibuka"
+        },
+        {
+          "id": "C",
+          "text": "Semua peserta pasti menerima partitur baru"
+        },
+        {
+          "id": "D",
+          "text": "Map minggu lalu tidak berkaitan dengan partitur"
+        }
+      ],
+      "correctAnswer": "B",
+      "explanation": "Pintu terkunci sampai pukul lima belas, dan peserta diminta datang lebih awal. Itu mendukung simpulan B. Lapangan justru tidak dipakai, dan tidak semua orang menerima partitur.",
+      "tags": [
+        "inferensi"
+      ],
+      "source": "BC_UKBI_AUDIO_ORIGINAL_2026",
+      "status": "needs-review",
+      "cognitive": "PEMAHAMAN",
+      "domain": "SINTAS",
+      "reviewRecord": {
+        "reviewer": "AI-assisted review, pending human expert sign-off",
+        "reviewedAt": "2026-12-09",
+        "readyToActivate": true,
+        "hasil": "lulus",
+        "kisi": "UKBI Adaptif, seksi Mendengarkan: stimulus lisan diputar sekali, empat pilihan.",
+        "sources": [
+          "https://bpmpbabel.kemendikdasmen.go.id/PPID/wp-content/uploads/2025/07/Kepmendikdasmen-No-95-M-2025-tentang-Pedoman-Penyelenggaraan-Tes-Kemampuan-Akademik.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/14445-kemendikdasmen-tekankan-tka-jadi-instrumen-pemetaan-capaian-akademik-nasional (diakses 9 Desember 2026)",
+          "https://repositori.kemendikdasmen.go.id/33742/1/_var_local_website_portal_public_.._storage_buletin_2025_10_Revisi%20%231%20Buletin%20Vol-1%202025.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/12560-ukbi-adaptif-capai-1-juta-peserta-uji-wujudkan-peningkatan-literasi-kemahiran-berbahasa-indonesia (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/post/download_doc/273 (diakses 7 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-depan/ (diakses 9 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-tanda-baca/tanda-titik/ (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/resource/doc/files/SK_EYD_Edisi_V_16082022.pdf (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/ubah (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/bohlam (diakses 9 Desember 2026)"
+        ],
+        "notes": "Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia."
+      }
+    }
+  ]
+}

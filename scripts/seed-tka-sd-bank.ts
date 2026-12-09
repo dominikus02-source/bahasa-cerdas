@@ -9,12 +9,14 @@
  */
 
 import "./load-env";
+import { bankQuestionType, isBankItemPublishable } from "../lib/question-bank/publish-status";
 import { PrismaClient } from "@prisma/client";
 import * as fs from "fs";
 import * as path from "path";
 
 const db = new PrismaClient();
 const isExecute = process.argv.includes("--execute");
+const includeNeedsReview = process.argv.includes("--include-needs-review");
 
 const BANKS_DIR = path.join(__dirname, "..", "data", "question-bank", "tka", "sd");
 
@@ -181,7 +183,9 @@ async function main() {
           existing.correctAnswer !== item.correctAnswer ||
           existing.explanation !== explanation ||
           existing.passage !== (item.passage || null) ||
-          existing.tingkat !== "SD";
+          existing.tingkat !== "SD" ||
+          existing.isActive !== isBankItemPublishable(item.status, includeNeedsReview) ||
+          existing.isVerified !== isBankItemPublishable(item.status, includeNeedsReview);
 
         if (changed) {
           console.log(`  🔄 Updating ${item.id} (${item.section})`);
@@ -191,15 +195,15 @@ async function main() {
               kompetensi: kompetensi as any,
               text,
               passage: item.passage || null,
-              type: "PILIHAN_GANDA",
+              type: bankQuestionType(item.type),
               options: item.options || [],
               correctAnswer: item.correctAnswer || "",
               explanation,
               difficulty: difficulty as any,
               weight: 1.0,
               source: item.source || "BC_TKA_SD_ORIGINAL",
-              isActive: true,
-              isVerified: true,
+              isActive: isBankItemPublishable(item.status, includeNeedsReview),
+              isVerified: isBankItemPublishable(item.status, includeNeedsReview),
               tingkat: "SD",
             },
           });
@@ -214,15 +218,15 @@ async function main() {
             kompetensi: kompetensi as any,
             text,
             passage: item.passage || null,
-            type: "PILIHAN_GANDA",
+            type: bankQuestionType(item.type),
             options: item.options || [],
             correctAnswer: item.correctAnswer || "",
             explanation,
             difficulty: difficulty as any,
             weight: 1.0,
             source: item.source || "BC_TKA_SD_ORIGINAL",
-            isActive: true,
-            isVerified: true,
+            isActive: isBankItemPublishable(item.status, includeNeedsReview),
+            isVerified: isBankItemPublishable(item.status, includeNeedsReview),
             tingkat: "SD",
           },
         });

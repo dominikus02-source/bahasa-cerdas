@@ -1,0 +1,603 @@
+{
+  "meta": {
+    "product": "TKA_PRACTICE",
+    "track": "TKA_SMP",
+    "section": "membaca",
+    "set": "set-bentuk-001",
+    "totalItems": 10,
+    "source": "BC_TKA_ORIGINAL_2026",
+    "review": "needs-review",
+    "note": "Butir asli. Perlu tinjauan ahli sebelum diaktifkan."
+  },
+  "questions": [
+    {
+      "id": "BC-TKA-SMP-BENTUK-2026-Q01",
+      "product": "TKA_PRACTICE",
+      "track": "TKA_SMP",
+      "section": "membaca",
+      "band": "SEDANG",
+      "type": "pilihan_ganda",
+      "difficulty": 2,
+      "passage": "Radio sekolah hanya mengudara pada jam istirahat. Acara pertama selalu ramalan cuaca buatan sendiri, lalu satu lagu yang dipilih bergiliran. Kemarin giliran Raka. Ia memilih lagu tanpa lirik karena speaker di kantin sering memotong suara vokal. Bu Tari, pembina radio, memuji pilihan itu. Ia berkata, 'Pendengar tetap bisa menikmati irama meski speaker tidak sempurna.'",
+      "stem": "Mengapa Raka memilih lagu tanpa lirik?",
+      "options": [
+        {
+          "id": "A",
+          "text": "Karena Bu Tari melarang lagu berbahasa Indonesia"
+        },
+        {
+          "id": "B",
+          "text": "Karena speaker kantin sering memotong suara vokal"
+        },
+        {
+          "id": "C",
+          "text": "Karena radio hanya boleh menyiarkan berita"
+        },
+        {
+          "id": "D",
+          "text": "Karena ramalan cuaca sudah berisi lagu"
+        },
+        {
+          "id": "E",
+          "text": "Karena giliran Raka jatuh pada malam hari"
+        }
+      ],
+      "correctAnswer": "B",
+      "explanation": "Teks menyebut speaker di kantin sering memotong suara vokal. Itu alasan Raka memilih lagu tanpa lirik. Larangan bahasa, siaran malam, dan larangan lagu tidak ada.",
+      "tags": [
+        "pemahaman-tekstual"
+      ],
+      "source": "BC_TKA_ORIGINAL_2026",
+      "status": "needs-review",
+      "cognitive": "PEMAHAMAN",
+      "reviewRecord": {
+        "reviewer": "AI-assisted review, pending human expert sign-off",
+        "reviewedAt": "2026-12-09",
+        "readyToActivate": true,
+        "hasil": "lulus",
+        "kisi": "TKA membaca: pemahaman inferensial.",
+        "sources": [
+          "https://bpmpbabel.kemendikdasmen.go.id/PPID/wp-content/uploads/2025/07/Kepmendikdasmen-No-95-M-2025-tentang-Pedoman-Penyelenggaraan-Tes-Kemampuan-Akademik.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/14445-kemendikdasmen-tekankan-tka-jadi-instrumen-pemetaan-capaian-akademik-nasional (diakses 9 Desember 2026)",
+          "https://repositori.kemendikdasmen.go.id/33742/1/_var_local_website_portal_public_.._storage_buletin_2025_10_Revisi%20%231%20Buletin%20Vol-1%202025.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/12560-ukbi-adaptif-capai-1-juta-peserta-uji-wujudkan-peningkatan-literasi-kemahiran-berbahasa-indonesia (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/post/download_doc/273 (diakses 7 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-depan/ (diakses 9 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-tanda-baca/tanda-titik/ (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/resource/doc/files/SK_EYD_Edisi_V_16082022.pdf (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/ubah (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/bohlam (diakses 9 Desember 2026)"
+        ],
+        "notes": "Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia."
+      }
+    },
+    {
+      "id": "BC-TKA-SMP-BENTUK-2026-Q02",
+      "product": "TKA_PRACTICE",
+      "track": "TKA_SMP",
+      "section": "membaca",
+      "band": "SEDANG",
+      "type": "pilihan_ganda",
+      "difficulty": 2,
+      "passage": "Radio sekolah hanya mengudara pada jam istirahat. Acara pertama selalu ramalan cuaca buatan sendiri, lalu satu lagu yang dipilih bergiliran. Kemarin giliran Raka. Ia memilih lagu tanpa lirik karena speaker di kantin sering memotong suara vokal. Bu Tari, pembina radio, memuji pilihan itu.",
+      "stem": "Sikap Bu Tari terhadap pilihan Raka adalah ...",
+      "options": [
+        {
+          "id": "A",
+          "text": "Menolak karena lagu itu terlalu pelan"
+        },
+        {
+          "id": "B",
+          "text": "Mengabaikan karena ia tidak mendengar siaran"
+        },
+        {
+          "id": "C",
+          "text": "Menghargai karena irama tetap bisa dinikmati"
+        },
+        {
+          "id": "D",
+          "text": "Menghukum Raka dengan menyita speaker"
+        },
+        {
+          "id": "E",
+          "text": "Memindahkan siaran ke jam pelajaran"
+        }
+      ],
+      "correctAnswer": "C",
+      "explanation": "Bu Tari memuji pilihan Raka dan berkata pendengar tetap bisa menikmati irama. Itu penghargaan, bukan penolakan atau hukuman.",
+      "tags": [
+        "pemahaman-inferensial"
+      ],
+      "source": "BC_TKA_ORIGINAL_2026",
+      "status": "needs-review",
+      "cognitive": "PEMAHAMAN",
+      "reviewRecord": {
+        "reviewer": "AI-assisted review, pending human expert sign-off",
+        "reviewedAt": "2026-12-09",
+        "readyToActivate": true,
+        "hasil": "lulus",
+        "kisi": "TKA membaca: pemahaman inferensial.",
+        "sources": [
+          "https://bpmpbabel.kemendikdasmen.go.id/PPID/wp-content/uploads/2025/07/Kepmendikdasmen-No-95-M-2025-tentang-Pedoman-Penyelenggaraan-Tes-Kemampuan-Akademik.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/14445-kemendikdasmen-tekankan-tka-jadi-instrumen-pemetaan-capaian-akademik-nasional (diakses 9 Desember 2026)",
+          "https://repositori.kemendikdasmen.go.id/33742/1/_var_local_website_portal_public_.._storage_buletin_2025_10_Revisi%20%231%20Buletin%20Vol-1%202025.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/12560-ukbi-adaptif-capai-1-juta-peserta-uji-wujudkan-peningkatan-literasi-kemahiran-berbahasa-indonesia (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/post/download_doc/273 (diakses 7 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-depan/ (diakses 9 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-tanda-baca/tanda-titik/ (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/resource/doc/files/SK_EYD_Edisi_V_16082022.pdf (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/ubah (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/bohlam (diakses 9 Desember 2026)"
+        ],
+        "notes": "Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia."
+      }
+    },
+    {
+      "id": "BC-TKA-SMP-BENTUK-2026-Q03",
+      "product": "TKA_PRACTICE",
+      "track": "TKA_SMP",
+      "section": "membaca",
+      "band": "SEDANG",
+      "type": "pilihan_ganda",
+      "difficulty": 2,
+      "stem": "Judul mana yang paling tepat untuk catatan ini? 'Sungai di belakang sekolah mulai jernih setelah murid mengangkat sampah setiap Kamis. Ikan kecil terlihat lagi di dekat jembatan bambu.'",
+      "options": [
+        {
+          "id": "A",
+          "text": "Jembatan bambu akan dijual"
+        },
+        {
+          "id": "B",
+          "text": "Kerja Kamis membuat sungai lebih bersih"
+        },
+        {
+          "id": "C",
+          "text": "Ikan kecil dilarang mendekati sekolah"
+        },
+        {
+          "id": "D",
+          "text": "Murid berhenti masuk pada hari Kamis"
+        },
+        {
+          "id": "E",
+          "text": "Sampah dipindahkan ke dalam kelas"
+        }
+      ],
+      "correctAnswer": "B",
+      "explanation": "Catatan menghubungkan kerja mengangkat sampah setiap Kamis dengan sungai yang mulai jernih dan ikan yang terlihat lagi. Judul lain menambah informasi yang tidak ada.",
+      "tags": [
+        "evaluasi"
+      ],
+      "source": "BC_TKA_ORIGINAL_2026",
+      "status": "needs-review",
+      "cognitive": "EVALUASI",
+      "reviewRecord": {
+        "reviewer": "AI-assisted review, pending human expert sign-off",
+        "reviewedAt": "2026-12-09",
+        "readyToActivate": true,
+        "hasil": "lulus",
+        "kisi": "TKA membaca: evaluasi atas judul, simpulan, atau penilaian.",
+        "sources": [
+          "https://bpmpbabel.kemendikdasmen.go.id/PPID/wp-content/uploads/2025/07/Kepmendikdasmen-No-95-M-2025-tentang-Pedoman-Penyelenggaraan-Tes-Kemampuan-Akademik.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/14445-kemendikdasmen-tekankan-tka-jadi-instrumen-pemetaan-capaian-akademik-nasional (diakses 9 Desember 2026)",
+          "https://repositori.kemendikdasmen.go.id/33742/1/_var_local_website_portal_public_.._storage_buletin_2025_10_Revisi%20%231%20Buletin%20Vol-1%202025.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/12560-ukbi-adaptif-capai-1-juta-peserta-uji-wujudkan-peningkatan-literasi-kemahiran-berbahasa-indonesia (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/post/download_doc/273 (diakses 7 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-depan/ (diakses 9 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-tanda-baca/tanda-titik/ (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/resource/doc/files/SK_EYD_Edisi_V_16082022.pdf (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/ubah (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/bohlam (diakses 9 Desember 2026)"
+        ],
+        "notes": "Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia."
+      }
+    },
+    {
+      "id": "BC-TKA-SMP-BENTUK-2026-Q04",
+      "product": "TKA_PRACTICE",
+      "track": "TKA_SMP",
+      "section": "membaca",
+      "band": "MUDAH",
+      "type": "pilihan_ganda",
+      "difficulty": 1,
+      "passage": "Pasar tumpah di halaman balai desa hanya buka pada Minggu pagi. Pedagang membawa sayur dalam keranjang sepeda. Pembeli diminta membawa tas sendiri agar kantong plastik berkurang. Tahun ini panitia menambah meja timbang di pintu masuk.",
+      "stem": "Kapan pasar tumpah itu buka?",
+      "options": [
+        {
+          "id": "A",
+          "text": "Setiap malam"
+        },
+        {
+          "id": "B",
+          "text": "Minggu pagi"
+        },
+        {
+          "id": "C",
+          "text": "Jumat sore"
+        },
+        {
+          "id": "D",
+          "text": "Sepanjang bulan puasa saja"
+        },
+        {
+          "id": "E",
+          "text": "Hanya saat hujan"
+        }
+      ],
+      "correctAnswer": "B",
+      "explanation": "Kalimat pertama menyatakan pasar hanya buka pada Minggu pagi.",
+      "tags": [
+        "pemahaman-tekstual"
+      ],
+      "source": "BC_TKA_ORIGINAL_2026",
+      "status": "needs-review",
+      "cognitive": "PEMAHAMAN",
+      "reviewRecord": {
+        "reviewer": "AI-assisted review, pending human expert sign-off",
+        "reviewedAt": "2026-12-09",
+        "readyToActivate": true,
+        "hasil": "lulus",
+        "kisi": "TKA membaca: pemahaman tekstual.",
+        "sources": [
+          "https://bpmpbabel.kemendikdasmen.go.id/PPID/wp-content/uploads/2025/07/Kepmendikdasmen-No-95-M-2025-tentang-Pedoman-Penyelenggaraan-Tes-Kemampuan-Akademik.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/14445-kemendikdasmen-tekankan-tka-jadi-instrumen-pemetaan-capaian-akademik-nasional (diakses 9 Desember 2026)",
+          "https://repositori.kemendikdasmen.go.id/33742/1/_var_local_website_portal_public_.._storage_buletin_2025_10_Revisi%20%231%20Buletin%20Vol-1%202025.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/12560-ukbi-adaptif-capai-1-juta-peserta-uji-wujudkan-peningkatan-literasi-kemahiran-berbahasa-indonesia (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/post/download_doc/273 (diakses 7 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-depan/ (diakses 9 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-tanda-baca/tanda-titik/ (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/resource/doc/files/SK_EYD_Edisi_V_16082022.pdf (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/ubah (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/bohlam (diakses 9 Desember 2026)"
+        ],
+        "notes": "Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia."
+      }
+    },
+    {
+      "id": "BC-TKA-SMP-BENTUK-2026-Q05",
+      "product": "TKA_PRACTICE",
+      "track": "TKA_SMP",
+      "section": "membaca",
+      "band": "SEDANG",
+      "type": "MCMA",
+      "difficulty": 2,
+      "passage": "Radio sekolah hanya mengudara pada jam istirahat. Acara pertama selalu ramalan cuaca buatan sendiri, lalu satu lagu yang dipilih bergiliran.",
+      "stem": "Pilih semua keterangan yang sesuai teks.",
+      "options": [
+        {
+          "id": "A",
+          "text": "Siaran berlangsung pada jam istirahat"
+        },
+        {
+          "id": "B",
+          "text": "Acara pertama adalah ramalan cuaca"
+        },
+        {
+          "id": "C",
+          "text": "Lagu dipilih oleh kepala sekolah setiap hari"
+        },
+        {
+          "id": "D",
+          "text": "Setelah cuaca ada satu lagu"
+        },
+        {
+          "id": "E",
+          "text": "Radio mengudara sepanjang malam"
+        }
+      ],
+      "correctAnswer": "A,B,D",
+      "explanation": "Jam istirahat, ramalan cuaca sebagai acara pertama, dan satu lagu sesudahnya tersurat. Kepala sekolah dan siaran malam tidak disebut.",
+      "tags": [
+        "pemahaman-tekstual",
+        "mcma"
+      ],
+      "source": "BC_TKA_ORIGINAL_2026",
+      "status": "needs-review",
+      "cognitive": "PEMAHAMAN",
+      "reviewRecord": {
+        "reviewer": "AI-assisted review, pending human expert sign-off",
+        "reviewedAt": "2026-12-09",
+        "readyToActivate": true,
+        "hasil": "lulus",
+        "kisi": "TKA membaca: pemahaman tekstual.",
+        "sources": [
+          "https://bpmpbabel.kemendikdasmen.go.id/PPID/wp-content/uploads/2025/07/Kepmendikdasmen-No-95-M-2025-tentang-Pedoman-Penyelenggaraan-Tes-Kemampuan-Akademik.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/14445-kemendikdasmen-tekankan-tka-jadi-instrumen-pemetaan-capaian-akademik-nasional (diakses 9 Desember 2026)",
+          "https://repositori.kemendikdasmen.go.id/33742/1/_var_local_website_portal_public_.._storage_buletin_2025_10_Revisi%20%231%20Buletin%20Vol-1%202025.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/12560-ukbi-adaptif-capai-1-juta-peserta-uji-wujudkan-peningkatan-literasi-kemahiran-berbahasa-indonesia (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/post/download_doc/273 (diakses 7 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-depan/ (diakses 9 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-tanda-baca/tanda-titik/ (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/resource/doc/files/SK_EYD_Edisi_V_16082022.pdf (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/ubah (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/bohlam (diakses 9 Desember 2026)"
+        ],
+        "notes": "Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia."
+      }
+    },
+    {
+      "id": "BC-TKA-SMP-BENTUK-2026-Q06",
+      "product": "TKA_PRACTICE",
+      "track": "TKA_SMP",
+      "section": "membaca",
+      "band": "SEDANG",
+      "type": "MCMA",
+      "difficulty": 2,
+      "passage": "Pasar tumpah di halaman balai desa hanya buka pada Minggu pagi. Pedagang membawa sayur dalam keranjang sepeda. Pembeli diminta membawa tas sendiri agar kantong plastik berkurang.",
+      "stem": "Pilih semua keterangan yang sesuai teks.",
+      "options": [
+        {
+          "id": "A",
+          "text": "Mengurangi kantong plastik"
+        },
+        {
+          "id": "B",
+          "text": "Menjual sepeda di balai desa"
+        },
+        {
+          "id": "C",
+          "text": "Pembeli membawa tas sendiri"
+        },
+        {
+          "id": "D",
+          "text": "Pasar buka pada Minggu pagi"
+        },
+        {
+          "id": "E",
+          "text": "Sayur diangkut dengan truk pendingin"
+        }
+      ],
+      "correctAnswer": "A,C,D",
+      "explanation": "Mengurangi plastik, ajakan membawa tas, dan waktu buka Minggu pagi ada di teks. Sepeda dipakai mengangkut sayur, bukan dijual. Truk pendingin tidak disebut.",
+      "tags": [
+        "pemahaman-tekstual",
+        "mcma"
+      ],
+      "source": "BC_TKA_ORIGINAL_2026",
+      "status": "needs-review",
+      "cognitive": "PEMAHAMAN",
+      "reviewRecord": {
+        "reviewer": "AI-assisted review, pending human expert sign-off",
+        "reviewedAt": "2026-12-09",
+        "readyToActivate": true,
+        "hasil": "diperbaiki, lulus",
+        "kisi": "TKA membaca: pemahaman tekstual.",
+        "sources": [
+          "https://bpmpbabel.kemendikdasmen.go.id/PPID/wp-content/uploads/2025/07/Kepmendikdasmen-No-95-M-2025-tentang-Pedoman-Penyelenggaraan-Tes-Kemampuan-Akademik.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/14445-kemendikdasmen-tekankan-tka-jadi-instrumen-pemetaan-capaian-akademik-nasional (diakses 9 Desember 2026)",
+          "https://repositori.kemendikdasmen.go.id/33742/1/_var_local_website_portal_public_.._storage_buletin_2025_10_Revisi%20%231%20Buletin%20Vol-1%202025.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/12560-ukbi-adaptif-capai-1-juta-peserta-uji-wujudkan-peningkatan-literasi-kemahiran-berbahasa-indonesia (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/post/download_doc/273 (diakses 7 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-depan/ (diakses 9 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-tanda-baca/tanda-titik/ (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/resource/doc/files/SK_EYD_Edisi_V_16082022.pdf (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/ubah (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/bohlam (diakses 9 Desember 2026)"
+        ],
+        "notes": "Perintah semula hanya menanyakan tujuan, tetapi kunci memuat waktu buka pasar. Perintah diubah menjadi keterangan yang sesuai teks. Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia."
+      }
+    },
+    {
+      "id": "BC-TKA-SMP-BENTUK-2026-Q07",
+      "product": "TKA_PRACTICE",
+      "track": "TKA_SMP",
+      "section": "membaca",
+      "band": "SEDANG",
+      "type": "MCMA",
+      "difficulty": 2,
+      "stem": "Pilih semua penilaian yang tepat tentang dua kalimat ini. 'Sungai jernih karena sampah diangkat. Ikan kecil terlihat di dekat jembatan.'",
+      "options": [
+        {
+          "id": "A",
+          "text": "Sampah yang diangkat menjadi sebab sungai jernih"
+        },
+        {
+          "id": "B",
+          "text": "Kata karena menandai hubungan sebab"
+        },
+        {
+          "id": "C",
+          "text": "Ikan kecil adalah penyebab jembatan bambu"
+        },
+        {
+          "id": "D",
+          "text": "Kalimat kedua hanya melaporkan akibat yang terlihat"
+        },
+        {
+          "id": "E",
+          "text": "Kedua kalimat menyuruh pembaca membeli ikan"
+        }
+      ],
+      "correctAnswer": "A,B,D",
+      "explanation": "Sebabnya adalah sampah diangkat. Kata karena menandai itu. Kalimat kedua melaporkan ikan yang terlihat, bukan menyuruh membeli ikan dan bukan sebab jembatan.",
+      "tags": [
+        "evaluasi",
+        "mcma"
+      ],
+      "source": "BC_TKA_ORIGINAL_2026",
+      "status": "needs-review",
+      "cognitive": "EVALUASI",
+      "reviewRecord": {
+        "reviewer": "AI-assisted review, pending human expert sign-off",
+        "reviewedAt": "2026-12-09",
+        "readyToActivate": true,
+        "hasil": "diperbaiki, lulus",
+        "kisi": "TKA membaca: evaluasi atas judul, simpulan, atau penilaian.",
+        "sources": [
+          "https://bpmpbabel.kemendikdasmen.go.id/PPID/wp-content/uploads/2025/07/Kepmendikdasmen-No-95-M-2025-tentang-Pedoman-Penyelenggaraan-Tes-Kemampuan-Akademik.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/14445-kemendikdasmen-tekankan-tka-jadi-instrumen-pemetaan-capaian-akademik-nasional (diakses 9 Desember 2026)",
+          "https://repositori.kemendikdasmen.go.id/33742/1/_var_local_website_portal_public_.._storage_buletin_2025_10_Revisi%20%231%20Buletin%20Vol-1%202025.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/12560-ukbi-adaptif-capai-1-juta-peserta-uji-wujudkan-peningkatan-literasi-kemahiran-berbahasa-indonesia (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/post/download_doc/273 (diakses 7 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-depan/ (diakses 9 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-tanda-baca/tanda-titik/ (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/resource/doc/files/SK_EYD_Edisi_V_16082022.pdf (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/ubah (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/bohlam (diakses 9 Desember 2026)"
+        ],
+        "notes": "Perintah semula menanyakan kalimat sebab, tetapi salah satu kunci adalah penilaian bahwa kalimat kedua bukan sebab. Perintah diubah menjadi penilaian yang tepat. Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia."
+      }
+    },
+    {
+      "id": "BC-TKA-SMP-BENTUK-2026-Q08",
+      "product": "TKA_PRACTICE",
+      "track": "TKA_SMP",
+      "section": "membaca",
+      "band": "SEDANG",
+      "type": "PGK_KATEGORI",
+      "difficulty": 2,
+      "passage": "Pasar tumpah di halaman balai desa hanya buka pada Minggu pagi. Pedagang membawa sayur dalam keranjang sepeda. Pembeli diminta membawa tas sendiri agar kantong plastik berkurang.",
+      "stem": "Nilai setiap pernyataan.",
+      "options": [
+        {
+          "id": "1",
+          "text": "Pasar buka pada Minggu pagi."
+        },
+        {
+          "id": "2",
+          "text": "Sayur diangkut dengan sepeda."
+        },
+        {
+          "id": "3",
+          "text": "Pembeli dilarang membawa tas."
+        }
+      ],
+      "correctAnswer": "0:benar,1:benar,2:salah",
+      "explanation": "Dua pernyataan pertama sesuai teks. Pernyataan ketiga salah karena pembeli justru diminta membawa tas sendiri.",
+      "tags": [
+        "pemahaman-tekstual",
+        "kategori"
+      ],
+      "source": "BC_TKA_ORIGINAL_2026",
+      "status": "needs-review",
+      "cognitive": "PEMAHAMAN",
+      "reviewRecord": {
+        "reviewer": "AI-assisted review, pending human expert sign-off",
+        "reviewedAt": "2026-12-09",
+        "readyToActivate": true,
+        "hasil": "lulus",
+        "kisi": "TKA membaca: pemahaman tekstual.",
+        "sources": [
+          "https://bpmpbabel.kemendikdasmen.go.id/PPID/wp-content/uploads/2025/07/Kepmendikdasmen-No-95-M-2025-tentang-Pedoman-Penyelenggaraan-Tes-Kemampuan-Akademik.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/14445-kemendikdasmen-tekankan-tka-jadi-instrumen-pemetaan-capaian-akademik-nasional (diakses 9 Desember 2026)",
+          "https://repositori.kemendikdasmen.go.id/33742/1/_var_local_website_portal_public_.._storage_buletin_2025_10_Revisi%20%231%20Buletin%20Vol-1%202025.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/12560-ukbi-adaptif-capai-1-juta-peserta-uji-wujudkan-peningkatan-literasi-kemahiran-berbahasa-indonesia (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/post/download_doc/273 (diakses 7 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-depan/ (diakses 9 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-tanda-baca/tanda-titik/ (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/resource/doc/files/SK_EYD_Edisi_V_16082022.pdf (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/ubah (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/bohlam (diakses 9 Desember 2026)"
+        ],
+        "notes": "Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia."
+      }
+    },
+    {
+      "id": "BC-TKA-SMP-BENTUK-2026-Q09",
+      "product": "TKA_PRACTICE",
+      "track": "TKA_SMP",
+      "section": "membaca",
+      "band": "SEDANG",
+      "type": "PGK_KATEGORI",
+      "difficulty": 2,
+      "passage": "Radio sekolah hanya mengudara pada jam istirahat. Acara pertama selalu ramalan cuaca buatan sendiri, lalu satu lagu yang dipilih bergiliran.",
+      "stem": "Nilai setiap pernyataan.",
+      "options": [
+        {
+          "id": "1",
+          "text": "Radio mengudara sepanjang hari."
+        },
+        {
+          "id": "2",
+          "text": "Ramalan cuaca dibuat sendiri."
+        },
+        {
+          "id": "3",
+          "text": "Lagu dipilih secara bergiliran."
+        }
+      ],
+      "correctAnswer": "0:salah,1:benar,2:benar",
+      "explanation": "Radio hanya pada jam istirahat, jadi pernyataan pertama salah. Dua pernyataan lain mengutip teks secara langsung.",
+      "tags": [
+        "pemahaman-tekstual",
+        "kategori"
+      ],
+      "source": "BC_TKA_ORIGINAL_2026",
+      "status": "needs-review",
+      "cognitive": "PEMAHAMAN",
+      "reviewRecord": {
+        "reviewer": "AI-assisted review, pending human expert sign-off",
+        "reviewedAt": "2026-12-09",
+        "readyToActivate": true,
+        "hasil": "lulus",
+        "kisi": "TKA membaca: pemahaman tekstual.",
+        "sources": [
+          "https://bpmpbabel.kemendikdasmen.go.id/PPID/wp-content/uploads/2025/07/Kepmendikdasmen-No-95-M-2025-tentang-Pedoman-Penyelenggaraan-Tes-Kemampuan-Akademik.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/14445-kemendikdasmen-tekankan-tka-jadi-instrumen-pemetaan-capaian-akademik-nasional (diakses 9 Desember 2026)",
+          "https://repositori.kemendikdasmen.go.id/33742/1/_var_local_website_portal_public_.._storage_buletin_2025_10_Revisi%20%231%20Buletin%20Vol-1%202025.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/12560-ukbi-adaptif-capai-1-juta-peserta-uji-wujudkan-peningkatan-literasi-kemahiran-berbahasa-indonesia (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/post/download_doc/273 (diakses 7 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-depan/ (diakses 9 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-tanda-baca/tanda-titik/ (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/resource/doc/files/SK_EYD_Edisi_V_16082022.pdf (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/ubah (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/bohlam (diakses 9 Desember 2026)"
+        ],
+        "notes": "Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia."
+      }
+    },
+    {
+      "id": "BC-TKA-SMP-BENTUK-2026-Q10",
+      "product": "TKA_PRACTICE",
+      "track": "TKA_SMP",
+      "section": "membaca",
+      "band": "SEDANG",
+      "type": "PGK_KATEGORI",
+      "difficulty": 2,
+      "stem": "Nilai setiap pernyataan tentang catatan sungai. 'Sampah diangkat setiap Kamis. Ikan kecil terlihat lagi.'",
+      "options": [
+        {
+          "id": "1",
+          "text": "Kerja membersihkan dilakukan setiap Kamis."
+        },
+        {
+          "id": "2",
+          "text": "Ikan kecil tidak lagi terlihat."
+        },
+        {
+          "id": "3",
+          "text": "Catatan melaporkan perubahan yang bisa diamati."
+        }
+      ],
+      "correctAnswer": "0:benar,1:salah,2:benar",
+      "explanation": "Kamis dan ikan yang terlihat lagi tersurat. Pernyataan kedua menentang kalimat ikan terlihat lagi. Pernyataan ketiga benar karena catatan melaporkan hal yang diamati, bukan perintah.",
+      "tags": [
+        "evaluasi",
+        "kategori"
+      ],
+      "source": "BC_TKA_ORIGINAL_2026",
+      "status": "needs-review",
+      "cognitive": "EVALUASI",
+      "reviewRecord": {
+        "reviewer": "AI-assisted review, pending human expert sign-off",
+        "reviewedAt": "2026-12-09",
+        "readyToActivate": true,
+        "hasil": "lulus",
+        "kisi": "TKA membaca: evaluasi atas judul, simpulan, atau penilaian.",
+        "sources": [
+          "https://bpmpbabel.kemendikdasmen.go.id/PPID/wp-content/uploads/2025/07/Kepmendikdasmen-No-95-M-2025-tentang-Pedoman-Penyelenggaraan-Tes-Kemampuan-Akademik.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/14445-kemendikdasmen-tekankan-tka-jadi-instrumen-pemetaan-capaian-akademik-nasional (diakses 9 Desember 2026)",
+          "https://repositori.kemendikdasmen.go.id/33742/1/_var_local_website_portal_public_.._storage_buletin_2025_10_Revisi%20%231%20Buletin%20Vol-1%202025.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/12560-ukbi-adaptif-capai-1-juta-peserta-uji-wujudkan-peningkatan-literasi-kemahiran-berbahasa-indonesia (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/post/download_doc/273 (diakses 7 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-depan/ (diakses 9 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-tanda-baca/tanda-titik/ (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/resource/doc/files/SK_EYD_Edisi_V_16082022.pdf (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/ubah (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/bohlam (diakses 9 Desember 2026)"
+        ],
+        "notes": "Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia."
+      }
+    }
+  ]
+}
