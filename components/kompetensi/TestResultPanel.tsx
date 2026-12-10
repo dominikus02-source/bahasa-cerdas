@@ -338,7 +338,7 @@ export default function TestResultPanel({ result, paketId, backHref = "/kompetis
           <div className="bg-white rounded-xl sm:rounded-2xl border border-slate-100 p-4 sm:p-6 shadow-sm">
             <div className="flex items-center gap-2 mb-2">
               <Award className="w-4 h-4 sm:w-5 sm:h-5 text-amber-500" />
-              <h3 className="font-bold text-sm sm:text-base text-slate-800">Sertifikat latihan</h3>
+              <h3 className="font-bold text-sm sm:text-base text-bc-text">Sertifikat latihan</h3>
             </div>
             <p className="text-[10px] sm:text-xs text-slate-500 mb-1">Nomor</p>
             <p className="font-mono font-bold text-slate-800 text-xs sm:text-sm">
