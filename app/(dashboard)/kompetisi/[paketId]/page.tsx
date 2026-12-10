@@ -181,10 +181,6 @@ export default function KompetisiPage({ params, searchParams: sp }: { params: Pr
         await mulaiSesi(false);
         return;
       }
-      if (sesi?.expired) {
-        await mulaiSesi(false);
-        return;
-      }
       setIntro({
         title: body.paket?.title || "Simulasi",
         type: body.paket?.type || "",
@@ -193,7 +189,8 @@ export default function KompetisiPage({ params, searchParams: sp }: { params: Pr
         sections: Array.isArray(body.sections) ? body.sections : [],
         hasListening: !!body.hasListening,
         hasSpeaking: !!body.hasSpeaking,
-        alreadyDone: sesi?.status === "COMPLETED",
+        alreadyDone: sesi?.status === "COMPLETED" || !!sesi?.expired,
+        waktuHabis: !!sesi?.expired,
       });
     } catch {
       setError("Gagal memuat petunjuk");
@@ -232,10 +229,11 @@ export default function KompetisiPage({ params, searchParams: sp }: { params: Pr
   });
 
   useEffect(() => {
-    if (timeUp && started && !submittedRef.current) {
+    const adaSoal = (data?.questions || []).some((section) => (section.questions?.length || 0) > 0);
+    if (timeUp && started && adaSoal && !submittedRef.current) {
       void handleSubmitRef.current(true);
     }
-  }, [timeUp, started]);
+  }, [timeUp, started, data]);
 
   // Simpan jawaban, ragu-ragu, dan posisi. Debounce 1,5 dtk setelah berubah
   // plus setiap 15 dtk, dan saat tab ditutup. Bukan debounce yang tertunda

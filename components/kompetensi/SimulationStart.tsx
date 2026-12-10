@@ -19,6 +19,7 @@ export interface SimulationIntro {
   hasListening: boolean;
   hasSpeaking: boolean;
   alreadyDone: boolean;
+  waktuHabis?: boolean;
 }
 
 interface Props {
@@ -123,6 +124,9 @@ export default function SimulationStart({ intro, starting, onStart, onExit, onLi
 
         <div className="mt-4 space-y-2 rounded-bc-card border border-bc-line bg-bc-surface p-4 text-bc-small text-bc-text-2">
           <p>Waktu tidak bisa dijeda. Saat waktu habis, jawaban terkirim sendiri.</p>
+          {intro.waktuHabis && (
+            <p>Waktu percobaan sebelumnya sudah habis. Mulai membuka soal baru dengan waktu penuh.</p>
+          )}
           <p>Sebelum kamu menekan Mulai, memuat ulang halaman tidak memulai waktu.</p>
           <p>Sesudah Mulai, waktu tetap berjalan meski kamu keluar atau memuat ulang. Jawaban yang sudah tersimpan ikut kembali.</p>
           {intro.hasListening && <p>Setiap audio mendengarkan hanya diputar satu kali.</p>}

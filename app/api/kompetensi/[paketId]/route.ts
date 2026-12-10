@@ -11,7 +11,7 @@ import {
 } from "@/lib/question-bank/session-pool";
 import type { AttemptSnapshot, QuestionSnapshot } from "@/lib/types/snapshot";
 import { withQueryTimeout } from "@/lib/db/with-query-timeout";
-import { resumeGate } from "@/lib/kompetensi/mulai-simulasi";
+import { resumeGate, snapshotPunyaSoal } from "@/lib/kompetensi/mulai-simulasi";
 import { ok, err } from "@/lib/api/response";
 import { ERR } from "@/lib/api/errors";
 import { resolvePlan, getFeatureLimit, consumeUsageGuarded, FeatureLimitError } from "@/lib/premium-economy";
@@ -105,7 +105,13 @@ async function fetchSectionByCriteria(
       where.audioUrl = { not: null };
     }
   } else {
-    if (section.kompetensi) where.kompetensi = section.kompetensi;
+    const dikenal = new Set([
+      "LITERASI_MEMBACA", "TATA_BAHASA", "SASTRA", "MENULIS",
+      "PEDAGOGIK", "PROFESIONAL", "SOSIAL", "KEPRIBADIAN",
+    ]);
+    const kompetensi = section.kompetensi
+      || (section.seksi === "MEMBACA" ? "LITERASI_MEMBACA" : section.seksi);
+    if (typeof kompetensi === "string" && dikenal.has(kompetensi)) where.kompetensi = kompetensi;
     if (section.subKompetensi) where.subKompetensi = section.subKompetensi;
   }
 
@@ -177,9 +183,11 @@ async function resolveSectionPool(
       10000,
       `Question fetch timeout (section ${sectionIndex}: by IDs)`
     );
-    sanitizeConstructedPool(pool);
-    if (ukbi && section.seksi === "MENDENGARKAN") sanitizeListeningQuestions(pool);
-    return pool;
+    if (pool.length > 0) {
+      sanitizeConstructedPool(pool);
+      if (ukbi && section.seksi === "MENDENGARKAN") sanitizeListeningQuestions(pool);
+      return pool;
+    }
   }
   if (section.count && section.count > 0) {
     let pool = await withQueryTimeout(
@@ -460,9 +468,9 @@ export async function GET(
     // correctAnswer, so it is the same answer-free payload the client already got.
     const storedSnapshot = session.questionSnapshot as { clientSections?: unknown } | null;
     const replayable =
+      !timeExpired &&
       session.status === "IN_PROGRESS" &&
-      Array.isArray(storedSnapshot?.clientSections) &&
-      storedSnapshot.clientSections.length > 0;
+      snapshotPunyaSoal(storedSnapshot?.clientSections);
 
     if (replayable) {
       return ok({ ...sessionPayload(), questions: storedSnapshot!.clientSections });
@@ -606,6 +614,11 @@ export async function GET(
       }
     }
 
+    const totalQuestions = rawSectionResults.reduce((sum, s) => sum + s.questions.length, 0);
+    if (totalQuestions === 0) {
+      return err("Tidak ada soal tersedia", "NOT_FOUND", 404);
+    }
+
     await withQueryTimeout(
       db.testSession.update({
         where: { id: session.id },
@@ -627,11 +640,6 @@ export async function GET(
       5000,
       "Snapshot save timeout"
     );
-
-    const totalQuestions = rawSectionResults.reduce((sum, s) => sum + s.questions.length, 0);
-    if (totalQuestions === 0) {
-      return err("Tidak ada soal tersedia", "NOT_FOUND", 404);
-    }
 
     return ok({ ...sessionPayload(), questions: rawSectionResults });
   } catch (error: any) {
