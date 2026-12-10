@@ -40,6 +40,7 @@ export async function GET(
     const certificate = await db.kompetensiCertificate.findFirst({
       where: { progresId: latestResult.id },
     });
+    const anggotaKelas = await db.groupMember.count({ where: { userId: dbUser.id } });
 
     const details = latestResult.answerDetails as {
       snapshot?: { questions?: ReviewQuestion[] };
@@ -75,6 +76,7 @@ export async function GET(
         finishedAt: latestResult.finishedAt?.toISOString(),
         timeSpent: latestResult.timeSpent,
         review,
+        guruBisaMelihat: anggotaKelas > 0,
         certificate: certificate
           ? {
               id: certificate.id,

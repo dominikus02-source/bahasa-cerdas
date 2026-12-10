@@ -50,9 +50,12 @@ interface TestResultPanelProps {
    * sent APK students out of scope into a browser tab on the result screen.
    */
   kompetisiHref?: string;
+  waktuHabis?: boolean;
+  guruBisaMelihat?: boolean;
+  riwayatHref?: string;
 }
 
-export default function TestResultPanel({ result, paketId, backHref = "/kompetisi/latihan", certHref = "/murid/dokumen-latihan", kompetisiHref = "/kompetisi" }: TestResultPanelProps) {
+export default function TestResultPanel({ result, paketId, backHref = "/kompetisi/latihan", certHref = "/murid/dokumen-latihan", kompetisiHref = "/kompetisi", waktuHabis = false, guruBisaMelihat = false, riwayatHref = "/murid/simulasi/riwayat" }: TestResultPanelProps) {
   const title = result.paket?.title || result.paketTitle || "Hasil Latihan";
 
   const formatTime = (seconds: number) => {
@@ -90,6 +93,21 @@ export default function TestResultPanel({ result, paketId, backHref = "/kompetis
           <ArrowLeft className="w-4 h-4" />
           Kembali ke Latihan
         </Link>
+
+        <div className="rounded-bc-card border border-bc-line bg-bc-surface p-4">
+          <p className="font-bold text-bc-text">Tes selesai, jawabanmu sudah tersimpan</p>
+          <p className="mt-1 text-bc-small text-bc-text-2">
+            {result.finishedAt
+              ? new Date(result.finishedAt).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" })
+              : "Baru saja"}
+          </p>
+          {waktuHabis && (
+            <p className="mt-1 text-bc-small text-bc-text-2">Waktu habis, jawaban terkirim sendiri.</p>
+          )}
+          {guruBisaMelihat && (
+            <p className="mt-1 text-bc-small text-bc-text-2">Gurumu di kelas juga bisa melihat hasil ini.</p>
+          )}
+        </div>
 
         {/* Hero score — premium branded */}
         <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-slate-800 to-emerald-950 p-6 sm:p-9 text-center shadow-xl shadow-slate-900/20 ring-1 ring-white/10">
@@ -245,7 +263,7 @@ export default function TestResultPanel({ result, paketId, backHref = "/kompetis
         )}
 
         {result.review && result.review.length > 0 && (
-          <div className="bg-bc-surface rounded-bc-card border border-bc-line p-4 sm:p-6 shadow-bc-1">
+          <div id="pembahasan" className="bg-bc-surface rounded-bc-card border border-bc-line p-4 sm:p-6 shadow-bc-1">
             <h3 className="font-bold text-sm sm:text-base text-bc-text mb-3">Tinjauan jawaban</h3>
             <div className="space-y-4">
               {result.review.map((item, index) => (
@@ -282,6 +300,8 @@ export default function TestResultPanel({ result, paketId, backHref = "/kompetis
             </div>
           </div>
         )}
+
+        {!(result.review && result.review.length > 0) && <div id="pembahasan" />}
 
         {/* Recommendation */}
         <div className="bg-white rounded-xl sm:rounded-2xl border border-slate-100 p-4 sm:p-6 shadow-sm">
@@ -329,9 +349,21 @@ export default function TestResultPanel({ result, paketId, backHref = "/kompetis
 
         {/* Actions */}
         <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
+          <a
+            href="#pembahasan"
+            className="flex-1 flex items-center justify-center gap-2 py-2.5 sm:py-3 bg-emerald-600 text-white font-bold rounded-xl hover:bg-emerald-700 transition-colors text-sm sm:text-base"
+          >
+            Lihat Pembahasan
+          </a>
+          <Link
+            href={riwayatHref}
+            className="flex-1 flex items-center justify-center gap-2 py-2.5 sm:py-3 border-2 border-slate-200 text-slate-600 font-bold rounded-xl hover:bg-slate-50 transition-colors text-sm sm:text-base"
+          >
+            Riwayat Hasil
+          </Link>
           <Link
             href={`${kompetisiHref}/${paketId}?retry=1`}
-            className="flex-1 flex items-center justify-center gap-2 py-2.5 sm:py-3 bg-emerald-600 text-white font-bold rounded-xl hover:bg-emerald-700 transition-colors text-sm sm:text-base"
+            className="flex-1 flex items-center justify-center gap-2 py-2.5 sm:py-3 border-2 border-slate-200 text-slate-600 font-bold rounded-xl hover:bg-slate-50 transition-colors text-sm sm:text-base"
           >
             <RefreshCw className="w-4 h-4" />
             Ulangi Latihan
@@ -353,7 +385,7 @@ export default function TestResultPanel({ result, paketId, backHref = "/kompetis
               className="flex items-center justify-center gap-2 py-2.5 sm:py-3 border-2 border-slate-200 text-slate-600 font-bold rounded-xl hover:bg-slate-50 transition-colors text-sm sm:text-base"
             >
               <Award className="w-4 h-4" />
-              Dokumen Hasil Latihan
+              Sertifikat latihan
             </Link>
           )}
         </div>
