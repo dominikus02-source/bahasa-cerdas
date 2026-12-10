@@ -90,6 +90,7 @@ function main(): void {
     const full = path.join(ROOT, rel);
     const data = JSON.parse(fs.readFileSync(full, "utf8")) as { questions: Item[] };
     for (const item of data.questions) {
+      if (item.status === "approved") continue;
       if (item.status !== "needs-review") {
         throw new Error(`${item.id} bukan needs-review`);
       }

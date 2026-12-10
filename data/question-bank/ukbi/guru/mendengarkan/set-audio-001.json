@@ -6,7 +6,7 @@
     "set": "set-audio-001",
     "totalItems": 5,
     "source": "BC_UKBI_AUDIO_ORIGINAL_2026",
-    "review": "needs-review",
+    "review": "approved",
     "audio": "audioUrl diisi pembangkit setelah mp3 sungguhan tertulis."
   },
   "questions": [
@@ -46,11 +46,11 @@
         "informasi-tersurat"
       ],
       "source": "BC_UKBI_AUDIO_ORIGINAL_2026",
-      "status": "needs-review",
+      "status": "approved",
       "cognitive": "PEMAHAMAN",
       "domain": "AKADEMIK",
       "reviewRecord": {
-        "reviewer": "AI-assisted review, pending human expert sign-off",
+        "reviewer": "Dominikus Wahyu (owner) accepted 2026-12-10",
         "reviewedAt": "2026-12-09",
         "readyToActivate": true,
         "hasil": "lulus",
@@ -67,7 +67,9 @@
           "https://kbbi.kemendikdasmen.go.id/entri/ubah (diakses 9 Desember 2026)",
           "https://kbbi.kemendikdasmen.go.id/entri/bohlam (diakses 9 Desember 2026)"
         ],
-        "notes": "Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia."
+        "notes": "Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia.",
+        "aiReviewer": "AI-assisted review, pending human expert sign-off",
+        "ownerAcceptedAt": "2026-12-10"
       }
     },
     {
@@ -106,11 +108,11 @@
         "informasi-tersurat"
       ],
       "source": "BC_UKBI_AUDIO_ORIGINAL_2026",
-      "status": "needs-review",
+      "status": "approved",
       "cognitive": "PEMAHAMAN",
       "domain": "AKADEMIK",
       "reviewRecord": {
-        "reviewer": "AI-assisted review, pending human expert sign-off",
+        "reviewer": "Dominikus Wahyu (owner) accepted 2026-12-10",
         "reviewedAt": "2026-12-09",
         "readyToActivate": true,
         "hasil": "lulus",
@@ -127,7 +129,9 @@
           "https://kbbi.kemendikdasmen.go.id/entri/ubah (diakses 9 Desember 2026)",
           "https://kbbi.kemendikdasmen.go.id/entri/bohlam (diakses 9 Desember 2026)"
         ],
-        "notes": "Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia."
+        "notes": "Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia.",
+        "aiReviewer": "AI-assisted review, pending human expert sign-off",
+        "ownerAcceptedAt": "2026-12-10"
       }
     },
     {
@@ -166,11 +170,11 @@
         "informasi-tersurat"
       ],
       "source": "BC_UKBI_AUDIO_ORIGINAL_2026",
-      "status": "needs-review",
+      "status": "approved",
       "cognitive": "PEMAHAMAN",
       "domain": "AKADEMIK",
       "reviewRecord": {
-        "reviewer": "AI-assisted review, pending human expert sign-off",
+        "reviewer": "Dominikus Wahyu (owner) accepted 2026-12-10",
         "reviewedAt": "2026-12-09",
         "readyToActivate": true,
         "hasil": "lulus",
@@ -187,7 +191,9 @@
           "https://kbbi.kemendikdasmen.go.id/entri/ubah (diakses 9 Desember 2026)",
           "https://kbbi.kemendikdasmen.go.id/entri/bohlam (diakses 9 Desember 2026)"
         ],
-        "notes": "Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia."
+        "notes": "Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia.",
+        "aiReviewer": "AI-assisted review, pending human expert sign-off",
+        "ownerAcceptedAt": "2026-12-10"
       }
     },
     {
@@ -226,11 +232,11 @@
         "syarat"
       ],
       "source": "BC_UKBI_AUDIO_ORIGINAL_2026",
-      "status": "needs-review",
+      "status": "approved",
       "cognitive": "PEMAHAMAN",
       "domain": "AKADEMIK",
       "reviewRecord": {
-        "reviewer": "AI-assisted review, pending human expert sign-off",
+        "reviewer": "Dominikus Wahyu (owner) accepted 2026-12-10",
         "reviewedAt": "2026-12-09",
         "readyToActivate": true,
         "hasil": "lulus",
@@ -247,7 +253,9 @@
           "https://kbbi.kemendikdasmen.go.id/entri/ubah (diakses 9 Desember 2026)",
           "https://kbbi.kemendikdasmen.go.id/entri/bohlam (diakses 9 Desember 2026)"
         ],
-        "notes": "Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia."
+        "notes": "Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia.",
+        "aiReviewer": "AI-assisted review, pending human expert sign-off",
+        "ownerAcceptedAt": "2026-12-10"
       }
     },
     {
@@ -286,11 +294,11 @@
         "inferensi"
       ],
       "source": "BC_UKBI_AUDIO_ORIGINAL_2026",
-      "status": "needs-review",
+      "status": "approved",
       "cognitive": "PEMAHAMAN",
       "domain": "AKADEMIK",
       "reviewRecord": {
-        "reviewer": "AI-assisted review, pending human expert sign-off",
+        "reviewer": "Dominikus Wahyu (owner) accepted 2026-12-10",
         "reviewedAt": "2026-12-09",
         "readyToActivate": true,
         "hasil": "lulus",
@@ -307,7 +315,9 @@
           "https://kbbi.kemendikdasmen.go.id/entri/ubah (diakses 9 Desember 2026)",
           "https://kbbi.kemendikdasmen.go.id/entri/bohlam (diakses 9 Desember 2026)"
         ],
-        "notes": "Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia."
+        "notes": "Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia.",
+        "aiReviewer": "AI-assisted review, pending human expert sign-off",
+        "ownerAcceptedAt": "2026-12-10"
       }
     }
   ]
