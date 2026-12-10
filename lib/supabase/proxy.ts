@@ -1,3 +1,4 @@
+import { jalurBukuInteraktif, loginBukuInteraktif } from "@/lib/buku/akses";
 import { db } from "@/lib/db";
 import { needsFounderTotp } from "@/lib/auth/founder-mfa";
 import { createServerClient } from "@supabase/ssr";
@@ -68,6 +69,7 @@ const dashboardPaths = ["/guru/", "/admin/", "/murid/"];
 export async function updateSession(request: NextRequest, nonce?: string) {
   const { pathname, search } = request.nextUrl;
   const host = request.headers.get("host") || "";
+  const bukuInteraktif = jalurBukuInteraktif(pathname);
 
   // Carry the CSP nonce to the downstream render via a request header so Next.js
   // applies it to its own scripts. Cloned so we don't mutate the original.
@@ -77,7 +79,11 @@ export async function updateSession(request: NextRequest, nonce?: string) {
   // recognise its own login route and skip the auth gate there — without this the
   // gate would redirect the login page to itself, forever.
   requestHeaders.set("x-pathname", pathname);
-  const nextWithNonce = () => NextResponse.next({ request: { headers: requestHeaders } });
+  const nextWithNonce = () => {
+    const response = NextResponse.next({ request: { headers: requestHeaders } });
+    if (bukuInteraktif) response.headers.set("Cache-Control", "private, no-store");
+    return response;
+  };
 
   // Redirect non-primary domains to www.bahasacerdas.com for SEO consistency.
   // Loopback is allowed so VPS/container health probes can hit Next.js directly
@@ -153,10 +159,17 @@ export async function updateSession(request: NextRequest, nonce?: string) {
     return response;
   }
 
-  const isSelfAuth = selfAuthPaths.some((p) => pathname.startsWith(p));
+  const isSelfAuth = bukuInteraktif || selfAuthPaths.some((p) => pathname.startsWith(p));
   const punyaCookieSesi = request.cookies
     .getAll()
     .some((c) => c.name.startsWith("sb-") || c.name.startsWith("supabase-"));
+
+  if (bukuInteraktif && !punyaCookieSesi) {
+    const kode = pathname === "/b" ? request.nextUrl.searchParams.get("kode") : pathname.slice(3);
+    const response = NextResponse.redirect(new URL(loginBukuInteraktif(kode), request.url));
+    response.headers.set("Cache-Control", "private, no-store");
+    return response;
+  }
 
   // Public/anonymous requests do not need an auth check. Authenticated
   // self-auth routes still pass through this Proxy so that Proxy remains the
@@ -224,7 +237,8 @@ export async function updateSession(request: NextRequest, nonce?: string) {
   // unauthenticated visitor there to the shared /login would drop them out of the
   // app into a browser tab on the very first launch, so arena traffic gets the
   // arena-flavoured login instead. Same screen, reachable without leaving scope.
-  const loginPath = pathname.startsWith("/arena") ? "/arena/login" : "/login";
+  const loginPath = bukuInteraktif ? loginBukuInteraktif(pathname.slice(3))
+    : pathname.startsWith("/arena") ? "/arena/login" : "/login";
 
   // `/arena` adalah URL yang dibuka APK saat diluncurkan — satu-satunya jalur
   // Arena yang sampai ke pemeriksaan auth jaringan di bawah, karena semua
@@ -283,6 +297,7 @@ export async function updateSession(request: NextRequest, nonce?: string) {
       }
 
       const response = NextResponse.redirect(new URL(loginPath, request.url));
+      if (bukuInteraktif) response.headers.set("Cache-Control", "private, no-store");
       request.cookies.getAll()
         .filter((c) => c.name.startsWith("sb-") || c.name.startsWith("supabase-"))
         .forEach((c) => response.cookies.set(c.name, "", { maxAge: 0, path: "/" }));
@@ -302,6 +317,7 @@ export async function updateSession(request: NextRequest, nonce?: string) {
     }
 
     const response = NextResponse.redirect(new URL(loginPath, request.url));
+    if (bukuInteraktif) response.headers.set("Cache-Control", "private, no-store");
     request.cookies.getAll()
       .filter((c) => c.name.startsWith("sb-") || c.name.startsWith("supabase-"))
       .forEach((c) => response.cookies.set(c.name, "", { maxAge: 0, path: "/" }));

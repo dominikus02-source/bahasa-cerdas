@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { CheckCircle2, XCircle, Loader2, Mail, ArrowRight, BookOpen } from "lucide-react";
 import Link from "next/link";
+import { tujuanBukuDariNext } from "@/lib/buku/akses";
 
 type Status = "loading" | "success" | "error";
 
@@ -14,6 +15,11 @@ function ConfirmContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const supabase = createClient();
+  const tujuanBuku = tujuanBukuDariNext(searchParams.get("next"));
+  const queryBuku = tujuanBuku ? new URLSearchParams({ next: tujuanBuku }).toString() : "";
+  const loginHref = queryBuku ? `/login?${queryBuku}` : "/login";
+  const registerHref = queryBuku ? `/register?${queryBuku}` : "/register";
+  const berhasilHref = `/login?confirmed=true${queryBuku ? `&${queryBuku}` : ""}`;
 
   useEffect(() => {
     const handleConfirm = async () => {
@@ -42,7 +48,7 @@ function ConfirmContent() {
         setMessage("Email berhasil dikonfirmasi! Anda sekarang bisa login.");
 
         setTimeout(() => {
-          router.push("/login?confirmed=true");
+          router.push(berhasilHref);
         }, 3000);
       } catch (err) {
         setStatus("error");
@@ -51,7 +57,7 @@ function ConfirmContent() {
     };
 
     handleConfirm();
-  }, [searchParams, supabase.auth, router]);
+  }, [searchParams, supabase.auth, router, berhasilHref]);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-emerald-50 via-white to-teal-50 flex items-center justify-center p-4">
@@ -87,7 +93,7 @@ function ConfirmContent() {
                 </p>
               </div>
               <Link
-                href="/login"
+                href={loginHref}
                 className="inline-flex items-center gap-2 px-6 py-3 bg-emerald-600 text-white font-semibold rounded-xl hover:bg-emerald-700 transition-colors"
               >
                 Login Sekarang <ArrowRight className="w-4 h-4" />
@@ -117,13 +123,13 @@ function ConfirmContent() {
               </div>
               <div className="flex gap-3">
                 <Link
-                  href="/register"
+                  href={registerHref}
                   className="flex-1 py-3 border-2 border-slate-200 text-slate-600 font-semibold rounded-xl hover:bg-slate-50 transition-colors text-center"
                 >
                   Daftar Ulang
                 </Link>
                 <Link
-                  href="/login"
+                  href={loginHref}
                   className="flex-1 py-3 bg-emerald-600 text-white font-semibold rounded-xl hover:bg-emerald-700 transition-colors text-center"
                 >
                   Login

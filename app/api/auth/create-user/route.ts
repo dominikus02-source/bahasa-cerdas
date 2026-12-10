@@ -8,6 +8,7 @@ import { rateLimitRoute } from "@/lib/rate-limit";
 import { createClient as createSessionClient } from "@/lib/supabase/server";
 import { resolvePublicAuthOrigin } from "@/lib/auth/public-origin";
 import { parseRoleSelection } from "@/lib/auth/role-intent";
+import { tujuanBukuDariNext } from "@/lib/buku/akses";
 
 const createUserSchema = z.object({
   email: z.string().email("Email tidak valid").max(255),
@@ -21,6 +22,7 @@ const createUserSchema = z.object({
   // parseRoleSelection di bawah. GURU/MURID tak berubah.
   role: z.enum(["GURU", "MURID", "UMUM"]),
   kategoriUmum: z.string().max(20).optional(),
+  bukuNext: z.string().max(64).optional(),
 });
 
 // One message for every "already exists" case (DB row or Auth-only identity),
@@ -93,10 +95,13 @@ export async function POST(req: Request) {
       // GoTrue confirms email ownership. No application User or consent
       // decision is created here. Only complete-role can finish provisioning.
       const auth = await createSessionClient();
+      const callback = new URL("/auth/callback", origin);
+      const buku = tujuanBukuDariNext(parsed.data.bukuNext);
+      if (buku) callback.searchParams.set("next", buku);
       const { data, error } = await auth.auth.signUp({
         email: normalizedEmail,
         password,
-        options: { data: { full_name: sanitizedName }, emailRedirectTo: new URL("/auth/callback", origin).href },
+        options: { data: { full_name: sanitizedName }, emailRedirectTo: callback.href },
       });
       if (error) {
         const status = error.status === 429 ? 429 : error.status && error.status < 500 ? 400 : 503;

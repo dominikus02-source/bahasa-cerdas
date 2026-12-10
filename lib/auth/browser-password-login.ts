@@ -7,7 +7,7 @@ export type BrowserSessionUser = {
 
 export type BrowserPasswordLoginResult =
   | { ok: true; user: BrowserSessionUser }
-  | { ok: false; error: string; requiresFounderMfa?: true; retryAfterSeconds?: number };
+  | { ok: false; error: string; requiresFounderMfa?: true; needsRole?: true; retryAfterSeconds?: number };
 
 type BrowserPasswordLoginFailure = {
   error: string;
@@ -87,6 +87,7 @@ async function loginE2eLocal(input: { email: string; password: string }): Promis
 export async function loginWithBrowserPassword(input: {
   email: string;
   password: string;
+  bookEntry?: boolean;
 }): Promise<BrowserPasswordLoginResult> {
   if (process.env.NEXT_PUBLIC_E2E_LOCAL_AUTH === "1") return loginE2eLocal(input);
   const supabase = createClient();
@@ -107,6 +108,25 @@ export async function loginWithBrowserPassword(input: {
     if (response.status === 403 && payload && typeof payload === "object" && "code" in payload && payload.code === "FOUNDER_MFA_REQUIRED") {
       return { ok: false, requiresFounderMfa: true, error: "Verifikasi dua langkah diperlukan." };
     }
+    if (input.bookEntry && response.status === 404) {
+      // Only the server can identify a verified auth account without an app profile.
+      // A generic missing or failed session is not a role-selection permission.
+      const check = await fetch("/api/auth/complete-role?buku=1", { cache: "no-store", credentials: "same-origin" });
+      const status = await check.json().catch(() => null);
+      if (check.ok && status?.session === true && status.provisioned === false) {
+        if (status.emailVerified === true) {
+          return { ok: false, needsRole: true, error: "Lengkapi profil untuk membuka aktivitas buku." };
+        }
+        if (status.emailVerified === false) {
+          return { ok: false, error: "Email belum dikonfirmasi. Cek email untuk melanjutkan." };
+        }
+      }
+    }
+    if (input.bookEntry && response.status === 403 && payload && typeof payload === "object"
+      && "code" in payload && payload.code === "STUDENT_CONSENT_REQUIRED") {
+      return { ok: false, error: "Akun murid belum mendapat persetujuan wali yang berlaku. Hubungi guru atau admin sekolah." };
+    }
+
     if (!response.ok || !payload || typeof payload !== "object") {
       return { ok: false, error: "Sesi berhasil dibuat, tetapi data akun belum dapat dimuat. Coba lagi sebentar." };
     }

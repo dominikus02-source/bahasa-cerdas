@@ -2,7 +2,8 @@
 
 import { authErrorMessage } from "@/lib/auth/auth-error-message";
 import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
+import { Button, buttonClass } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { useState, useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
@@ -12,6 +13,7 @@ import { createClient } from "@/lib/supabase/client";
 import { resumeLoginSession } from "@/lib/auth/resume-login-session";
 import { loginWithBrowserPassword } from "@/lib/auth/browser-password-login";
 import { isSafeNext, resolvePostAuthDestinationForUser } from "@/lib/auth/redirect";
+import { tujuanBukuDariNext } from "@/lib/buku/akses";
 import { BRAND_ICON, BRAND_ICON_DARK, BRAND_TAGLINE } from "@/lib/brand";
 import BatikAccent from "@/components/decorations/BatikAccent";
 import { SwRegister } from "@/components/SwRegister";
@@ -73,6 +75,8 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [remember, setRemember] = useState(true);
   const [next, setNext] = useState("");
+  const tujuanBuku = tujuanBukuDariNext(next);
+  const kodeBuku = tujuanBuku?.startsWith("/b/") ? tujuanBuku.slice(3) : null;
   // Tautan undangan (mis. JUMPA) tetap dibawa saat pengguna baru memilih daftar.
   const registerWithNextBase =
     !isArenaEntry && next !== "/" && isSafeNext(next) ? `${registerHref}?next=${encodeURIComponent(next)}` : registerHref;
@@ -121,8 +125,12 @@ export default function LoginPage() {
     setError("");
 
     try {
-      const result = await loginWithBrowserPassword({ email, password });
+      const result = await loginWithBrowserPassword({ email, password, bookEntry: Boolean(tujuanBuku) });
       if (!result.ok) {
+        if (result.needsRole && tujuanBuku) {
+          window.location.replace(`/auth/pilih-peran?${new URLSearchParams({ next: tujuanBuku })}`);
+          return;
+        }
         if (result.requiresFounderMfa) {
           window.location.replace("/auth/verifikasi-founder");
           return;
@@ -223,7 +231,7 @@ export default function LoginPage() {
       <BatikAccent />
 
             {/* Tautan kembali hanya di web umum; tautan keluar scope membuka browser eksternal di APK. */}
-      {!isArenaEntry && <div data-bc-login="back" className="relative mx-auto mb-6 flex w-full max-w-6xl">
+      {!isArenaEntry && !tujuanBuku && <div data-bc-login="back" className="relative mx-auto mb-6 flex w-full max-w-6xl">
         <Link
           href="/"
           className="inline-flex h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white/70 px-4 text-sm font-semibold text-slate-600 transition-colors hover:border-violet-300 hover:bg-violet-50 hover:text-violet-700 dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-300 dark:hover:border-violet-700 dark:hover:bg-violet-500/10 dark:hover:text-violet-300"
@@ -237,9 +245,9 @@ export default function LoginPage() {
         </Link>
       </div>}
 
-<div data-bc-login="grid" className="relative mx-auto grid grid-cols-1 w-full max-w-6xl items-center gap-10 lg:grid-cols-2 lg:gap-14">
+<div data-bc-login="grid" className={tujuanBuku ? "relative mx-auto w-full max-w-md" : "relative mx-auto grid grid-cols-1 w-full max-w-6xl items-center gap-10 lg:grid-cols-2 lg:gap-14"}>
         {/* ── BRAND HERO ── */}
-        <div data-bc-login="hero" className="order-2 lg:order-1">
+        {!tujuanBuku && <div data-bc-login="hero" className="order-2 lg:order-1">
                     <Link href={isArenaEntry ? "/arena/login" : "/"} className="inline-flex items-center gap-4" aria-label="BahasaCerdas">
             <Image src={BRAND_ICON_DARK} alt="Logo BahasaCerdas" width={72} height={72} className="h-16 w-16 object-contain dark:hidden md:h-20 md:w-20" />
             <Image src={BRAND_ICON} alt="Logo BahasaCerdas" width={72} height={72} className="hidden h-16 w-16 object-contain dark:inline md:h-20 md:w-20" />
@@ -273,7 +281,7 @@ export default function LoginPage() {
               </div>
             ))}
           </div>
-        </div>
+        </div>}
 
         {/* ── LOGIN CARD ── */}
         <div data-bc-login="card" className="order-1 lg:order-2">
@@ -285,10 +293,17 @@ export default function LoginPage() {
                 <Image src={BRAND_ICON} alt="" width={48} height={48} className="hidden h-12 w-12 object-contain dark:inline" />
                 <span className="text-lg font-extrabold tracking-tight text-bc-violet">BahasaCerdas</span>
               </div>
-              <h2 className="text-2xl font-extrabold text-slate-900 dark:text-white">Selamat datang kembali!</h2>
+              {tujuanBuku && (
+                <Badge tone="info" className="mb-2" icon={<BookOpen size={14} aria-hidden="true" />}>Buku Interaktif SD</Badge>
+              )}
+              <h2 className="text-2xl font-extrabold text-slate-900 dark:text-white">
+                {tujuanBuku ? "Masuk untuk lanjut belajar" : "Selamat datang kembali!"}
+              </h2>
               <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400">
-                Masuk ke BahasaCerdas untuk melanjutkan perjalanan belajar dan mengajar Anda.
+                {tujuanBuku ? "Aktivitas dari QR ini akan terbuka setelah kamu masuk."
+                  : "Masuk ke BahasaCerdas untuk melanjutkan perjalanan belajar dan mengajar Anda."}
               </p>
+              {kodeBuku && <p className="mt-2 text-xs text-bc-text-2">Kode buku: <code>{kodeBuku}</code></p>}
             </div>
 
             {recoveryMessage && <Alert tone="success" className="mb-4">{recoveryMessage}</Alert>}
@@ -436,7 +451,8 @@ export default function LoginPage() {
             <div className="mt-6 border-t border-slate-100 pt-5 text-center dark:border-slate-800">
               <p className="text-sm text-slate-500 dark:text-slate-400">
                 Belum punya akun?{" "}
-                <Link href={registerWithNext} className="font-semibold text-violet-600 hover:text-violet-700 hover:underline dark:text-violet-400">
+                <Link href={registerWithNext} className={tujuanBuku ? buttonClass({ variant: "secondary", size: "md", className: "mt-2 w-full" })
+                  : "font-semibold text-violet-600 hover:text-violet-700 hover:underline dark:text-violet-400"}>
                   Daftar sekarang
                 </Link>
               </p>
@@ -444,7 +460,7 @@ export default function LoginPage() {
           </div>
 
           {/* Mobile: value cards compact (desktop tampil di kiri) */}
-          <div data-bc-login="extras" className="mt-5 grid gap-2 lg:hidden">
+          {!tujuanBuku && <div data-bc-login="extras" className="mt-5 grid gap-2 lg:hidden">
             {valueCards.map((v) => (
               <div key={v.title} className="flex items-center gap-3 rounded-xl border border-slate-200/70 bg-white/70 px-3 py-2.5 dark:border-slate-800 dark:bg-slate-900/50">
                 <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${v.tint}`}>
@@ -456,7 +472,7 @@ export default function LoginPage() {
                 </div>
               </div>
             ))}
-          </div>
+          </div>}
         </div>
       </div>
 

@@ -13,11 +13,27 @@ jobs:
     name: Android visual QA (local fixture, fake data)
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: qa
+          POSTGRES_PASSWORD: qa
+          POSTGRES_DB: bc_buku_qa
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U qa -d bc_buku_qa"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
     env:
       NEXT_TELEMETRY_DISABLED: "1"
       BC_QA_FIXTURE: "1"
-      DATABASE_URL: "postgresql://qa:qa@127.0.0.1:9/qa"
-      NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:9"
+      BC_REQUIRE_STUDENT_VERIFICATION: "1"
+      DATABASE_URL: "postgresql://qa:qa@127.0.0.1:5432/bc_buku_qa"
+      DIRECT_URL: "postgresql://qa:qa@127.0.0.1:5432/bc_buku_qa"
+      NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:4599"
       NEXT_PUBLIC_SUPABASE_ANON_KEY: "qa-placeholder"
       NEXT_PUBLIC_SITE_URL: "http://127.0.0.1:3100"
       CHROME_PATH: /usr/bin/google-chrome
@@ -29,10 +45,14 @@ jobs:
           cache: "npm"
       - run: npm ci
       - run: npx prisma generate
+      - name: Create schema in throwaway book QA database
+        run: npx prisma db push --skip-generate
       - name: Start fixture dev server
         run: |
           nohup npx next dev -p 3100 -H 127.0.0.1 > fixture.log 2>&1 &
           for i in $(seq 1 90); do curl -sf -o /dev/null --max-time 120 "http://127.0.0.1:3100/qa-fixture/frame?view=guru" && break; sleep 2; done
+      - name: Buku Interaktif SD browser flow (loopback, synthetic member)
+        run: node scripts/qa-buku-sd-browser.mjs
       - name: Guardian consent Android portrait and landscape
         run: QA_OUT=qa-output/android-visual/guardian-consent node scripts/qa-android-guardian-consent.mjs
       - name: Rendered checks (320–768, landscape, light/dark)
@@ -85,6 +105,10 @@ jobs:
       - name: Login cold-start session policy tests
         run: npx tsx scripts/test-resume-login-session.ts
 
+      - name: All printed SD index codes and route validation
+        run: |
+          npx tsx scripts/test-indeks-buku-sd.ts
+          npx tsx scripts/test-audio-buku.ts
       - name: Logout clears session and skips login resume
         run: npx tsx scripts/test-logout-clears-session.ts
 

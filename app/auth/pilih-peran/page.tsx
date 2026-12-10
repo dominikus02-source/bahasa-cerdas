@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import { BookOpen, Check, Compass, GraduationCap, Loader2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { Alert } from "@/components/ui/alert";
+import { tujuanBukuDariNext } from "@/lib/buku/akses";
 import { BRAND_ICON, BRAND_ICON_DARK, BRAND_TAGLINE } from "@/lib/brand";
 import BatikAccent from "@/components/decorations/BatikAccent";
 import { useRoleUmumAvailable } from "@/components/auth/useRoleUmumAvailable";
@@ -65,32 +67,36 @@ export default function PilihPeranPage() {
   const [role, setRole] = useState<Role | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [menungguWali, setMenungguWali] = useState(false);
   const [next, setNext] = useState("");
   const umumAvailable = useRoleUmumAvailable();
   const cards = ROLE_CARDS.filter((r) => r.key !== "UMUM" || umumAvailable);
   const canContinue = !!role;
+  const tujuanBuku = tujuanBukuDariNext(next);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const nextParam = params.get("next") || "";
     if (nextParam) setNext(nextParam);
+    const buku = tujuanBukuDariNext(nextParam);
+    const halamanMasuk = buku ? `/login?${new URLSearchParams({ next: buku })}` : "/login";
 
     (async () => {
       try {
         const supabase = createClient();
         const { data } = await supabase.auth.getSession();
         if (!data.session) {
-          window.location.href = "/login";
+          window.location.href = halamanMasuk;
           return;
         }
         const res = await fetch("/api/auth/complete-role", { cache: "no-store" });
         const status = await res.json().catch(() => ({}));
         if (!status.session) {
-          window.location.href = "/login";
+          window.location.href = halamanMasuk;
           return;
         }
         if (status.provisioned && status.redirect) {
-          window.location.href = status.redirect;
+          window.location.href = buku ?? status.redirect;
           return;
         }
       } catch {
@@ -104,6 +110,7 @@ export default function PilihPeranPage() {
     if (!canContinue || saving) return;
     setSaving(true);
     setError("");
+    setMenungguWali(false);
     try {
       const res = await fetch("/api/auth/complete-role", {
         method: "POST",
@@ -115,7 +122,12 @@ export default function PilihPeranPage() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data.error || "Gagal menyimpan peran. Silakan coba lagi.");
+        if (res.status === 401 && tujuanBuku) {
+          window.location.replace(`/login?${new URLSearchParams({ next: tujuanBuku })}`);
+          return;
+        }
+        if (data.code === "STUDENT_VERIFICATION_REQUIRED" && tujuanBuku) setMenungguWali(true);
+        else setError(data.error || "Gagal menyimpan peran. Silakan coba lagi.");
         setSaving(false);
         return;
       }
@@ -153,12 +165,18 @@ export default function PilihPeranPage() {
         </div>
 
         <h1 className="mt-6 text-center text-3xl font-black tracking-tight text-slate-900 dark:text-white">
-          Selamat datang di BahasaCerdas
+          {tujuanBuku ? "Lengkapi profil untuk lanjut" : "Selamat datang di BahasaCerdas"}
         </h1>
         <p className="mt-2 text-center text-sm text-slate-600 dark:text-slate-300">
-          Bagaimana kamu akan menggunakan BahasaCerdas?
+          {tujuanBuku ? "Pilih peranmu. Tujuan dari QR tetap tersimpan." : "Bagaimana kamu akan menggunakan BahasaCerdas?"}
         </p>
 
+        {menungguWali && (
+          <Alert tone="warning" className="mt-4 w-full text-left">
+            <strong>Persetujuan wali belum terverifikasi.</strong>
+            <p>Hubungi guru atau admin sekolah. Setelah persetujuan tercatat, pilih Lanjutkan lagi.</p>
+          </Alert>
+        )}
         {error && (
           <div className="mt-4 flex w-full items-center gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
             <span className="h-2 w-2 shrink-0 rounded-full bg-red-500" />
@@ -182,7 +200,7 @@ export default function PilihPeranPage() {
                 role="radio"
                 aria-checked={active}
                 data-role={r.key}
-                onClick={() => setRole(r.key)}
+                onClick={() => { setRole(r.key); setMenungguWali(false); }}
                 className={`relative flex w-full items-start gap-4 rounded-2xl border-2 p-5 text-left transition-all active:scale-[0.99] ${
                   active
                     ? accent.border
@@ -219,7 +237,7 @@ export default function PilihPeranPage() {
           {saving ? (
             <div className="h-5 w-5 animate-spin rounded-full border-2 border-white/30 border-t-white" />
           ) : (
-            "LANJUTKAN"
+            tujuanBuku ? "Lanjutkan" : "LANJUTKAN"
           )}
         </button>
         <p className="mt-3 text-center text-xs text-slate-400 dark:text-slate-500">
