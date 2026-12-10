@@ -9,7 +9,6 @@ CONFIG_DIR="${BC_CONFIG_DIR:-/opt/bahasacerdas/config}"
 WEB_CONTAINER="${BC_WEB_CONTAINER:-bahasacerdas-prod-web-1}"
 DB_CONTAINER="${BC_DB_CONTAINER:-supabase-db}"
 BACKUP_ROOT="${BC_ACTIVATE_BACKUP_ROOT:-/opt/bahasacerdas/backups/ukbi-tka-activate}"
-SQL_FILE="$REPO_DIR/prisma/migrations/manual/2026-12-07_tka_duration.sql"
 
 die() { echo "STOP: $*" >&2; exit 1; }
 
@@ -98,16 +97,22 @@ if n != 68:
     sys.exit("JSON approved bukan 68")
 PY
   echo "copied_ix_active=$(sql "SELECT COUNT(*) FROM \"TKAQuestion\" WHERE \"isActive\" = true AND (source = 'SOAL_TKA_KELAS_IX_DOCX' OR id LIKE 'BC-TKA-SMP-SOALTKA-%')")"
+  echo "---- simulasi penuh yang akan diubah ----"
+  copy_out "COPY (SELECT type, mode, title, duration FROM \"PaketKompetensi\" WHERE (type IN ('TKA_SD','TKA_SMP') AND mode = 'SIMULASI' AND duration IS DISTINCT FROM 60) OR (type = 'TKA_SMA' AND mode = 'SIMULASI' AND duration IS DISTINCT FROM 45) ORDER BY type, title) TO STDOUT WITH CSV HEADER"
+  echo "---- latihan satu seksi yang tetap ----"
+  copy_out "COPY (SELECT type, mode, title, duration FROM \"PaketKompetensi\" WHERE type IN ('TKA_SD','TKA_SMP','TKA_SMA') AND mode = 'LATIHAN' ORDER BY type, title) TO STDOUT WITH CSV HEADER"
 }
 
 verify() {
   echo "---- verifikasi durasi ----"
   copy_out "COPY (SELECT type, duration, COUNT(*) FROM \"PaketKompetensi\" WHERE type IN ($PAKET_TYPES) GROUP BY type, duration ORDER BY type, duration) TO STDOUT WITH CSV HEADER"
-  local sd smp sma
-  sd="$(sql "SELECT COUNT(*) FROM \"PaketKompetensi\" WHERE type = 'TKA_SD' AND duration IS DISTINCT FROM 60")"
-  smp="$(sql "SELECT COUNT(*) FROM \"PaketKompetensi\" WHERE type = 'TKA_SMP' AND duration IS DISTINCT FROM 60")"
-  sma="$(sql "SELECT COUNT(*) FROM \"PaketKompetensi\" WHERE type = 'TKA_SMA' AND duration IS DISTINCT FROM 45")"
-  [[ "$sd" == "0" && "$smp" == "0" && "$sma" == "0" ]] || die "durasi SD/SMP/SMA tidak sesuai"
+  local sd smp sma latihan
+  sd="$(sql "SELECT COUNT(*) FROM \"PaketKompetensi\" WHERE type = 'TKA_SD' AND mode = 'SIMULASI' AND duration IS DISTINCT FROM 60")"
+  smp="$(sql "SELECT COUNT(*) FROM \"PaketKompetensi\" WHERE type = 'TKA_SMP' AND mode = 'SIMULASI' AND duration IS DISTINCT FROM 60")"
+  sma="$(sql "SELECT COUNT(*) FROM \"PaketKompetensi\" WHERE type = 'TKA_SMA' AND mode = 'SIMULASI' AND duration IS DISTINCT FROM 45")"
+  [[ "$sd" == "0" && "$smp" == "0" && "$sma" == "0" ]] || die "durasi simulasi SD/SMP/SMA tidak sesuai"
+  latihan="$(sql "SELECT COUNT(*) FROM \"PaketKompetensi\" WHERE type IN ('TKA_SMP','TKA_SMA') AND mode = 'LATIHAN' AND duration = 35")"
+  [[ "$latihan" == "2" ]] || die "latihan 35 menit berubah"
   python3 - "$BACKUP_DIR/paket.csv" <<'PY'
 import csv, sys
 want = []
@@ -134,11 +139,25 @@ PY
 }
 
 apply_sql() {
-  {
-    echo "BEGIN;"
-    cat "$SQL_FILE"
-    echo "COMMIT;"
-  } | "${PSQL[@]}"
+  # Salinan prisma/migrations/manual/2026-12-07_tka_duration.sql.
+  # Dibawa skrip ini supaya apply tidak membaca berkas lama di checkout VPS.
+  "${PSQL[@]}" <<'SQL'
+BEGIN;
+UPDATE "PaketKompetensi"
+SET duration = 60,
+    "updatedAt" = NOW()
+WHERE type IN ('TKA_SD', 'TKA_SMP')
+  AND mode = 'SIMULASI'
+  AND duration IS DISTINCT FROM 60;
+
+UPDATE "PaketKompetensi"
+SET duration = 45,
+    "updatedAt" = NOW()
+WHERE type = 'TKA_SMA'
+  AND mode = 'SIMULASI'
+  AND duration IS DISTINCT FROM 45;
+COMMIT;
+SQL
 }
 
 seed_apply() {
@@ -193,7 +212,6 @@ case "$MODE" in
     echo "dry-run: tidak ada penulisan basis data"
     ;;
   apply)
-    [[ -f "$SQL_FILE" ]] || die "berkas SQL tidak ada di repo VPS"
     backup
     preview
     if ! { apply_sql && seed_apply && retire_copied && verify; }; then
