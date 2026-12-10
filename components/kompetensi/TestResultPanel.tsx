@@ -338,7 +338,7 @@ export default function TestResultPanel({ result, paketId, backHref = "/kompetis
           <div className="bg-white rounded-xl sm:rounded-2xl border border-slate-100 p-4 sm:p-6 shadow-sm">
             <div className="flex items-center gap-2 mb-2">
               <Award className="w-4 h-4 sm:w-5 sm:h-5 text-amber-500" />
-              <h3 className="font-bold text-sm sm:text-base text-slate-800">Dokumen Hasil Latihan</h3>
+              <h3 className="font-bold text-sm sm:text-base text-slate-800">Sertifikat latihan</h3>
             </div>
             <p className="text-[10px] sm:text-xs text-slate-500 mb-1">Nomor</p>
             <p className="font-mono font-bold text-slate-800 text-xs sm:text-sm">
@@ -351,26 +351,26 @@ export default function TestResultPanel({ result, paketId, backHref = "/kompetis
         <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
           <a
             href="#pembahasan"
-            className="flex-1 flex items-center justify-center gap-2 py-2.5 sm:py-3 bg-emerald-600 text-white font-bold rounded-xl hover:bg-emerald-700 transition-colors text-sm sm:text-base"
+            className="flex-1 flex items-center justify-center gap-2 py-2.5 sm:py-3 bg-bc-accent text-bc-on-brand font-bold rounded-bc-ctl text-sm sm:text-base"
           >
             Lihat Pembahasan
           </a>
           <Link
             href={riwayatHref}
-            className="flex-1 flex items-center justify-center gap-2 py-2.5 sm:py-3 border-2 border-slate-200 text-slate-600 font-bold rounded-xl hover:bg-slate-50 transition-colors text-sm sm:text-base"
+            className="flex-1 flex items-center justify-center gap-2 py-2.5 sm:py-3 border border-bc-line text-bc-text font-bold rounded-bc-ctl text-sm sm:text-base"
           >
             Riwayat Hasil
           </Link>
           <Link
             href={`${kompetisiHref}/${paketId}?retry=1`}
-            className="flex-1 flex items-center justify-center gap-2 py-2.5 sm:py-3 border-2 border-slate-200 text-slate-600 font-bold rounded-xl hover:bg-slate-50 transition-colors text-sm sm:text-base"
+            className="flex-1 flex items-center justify-center gap-2 py-2.5 sm:py-3 border border-bc-line text-bc-text font-bold rounded-bc-ctl text-sm sm:text-base"
           >
             <RefreshCw className="w-4 h-4" />
             Ulangi Latihan
           </Link>
           <Link
             href={backHref}
-            className="flex-1 flex items-center justify-center gap-2 py-2.5 sm:py-3 border-2 border-slate-200 text-slate-600 font-bold rounded-xl hover:bg-slate-50 transition-colors text-sm sm:text-base"
+            className="flex-1 flex items-center justify-center gap-2 py-2.5 sm:py-3 border border-bc-line text-bc-text font-bold rounded-bc-ctl text-sm sm:text-base"
           >
             <FileText className="w-4 h-4" />
             Paket Lainnya
@@ -382,7 +382,7 @@ export default function TestResultPanel({ result, paketId, backHref = "/kompetis
           {certHref && (
             <Link
               href={certHref}
-              className="flex items-center justify-center gap-2 py-2.5 sm:py-3 border-2 border-slate-200 text-slate-600 font-bold rounded-xl hover:bg-slate-50 transition-colors text-sm sm:text-base"
+              className="flex items-center justify-center gap-2 py-2.5 sm:py-3 border border-bc-line text-bc-text font-bold rounded-bc-ctl text-sm sm:text-base"
             >
               <Award className="w-4 h-4" />
               Sertifikat latihan
