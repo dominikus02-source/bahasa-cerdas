@@ -54,7 +54,7 @@ export default async function GuruUKBISimulasiPage() {
                 <TrackIcon name={track.icon} className="w-5 h-5 text-white" />
               </div>
               <div>
-                <h3 className="font-bold text-gray-900 text-sm">{track.label}</h3>
+                <h3 className="font-bold text-gray-900 text-sm">{track.packageTitle || track.label}</h3>
                 <p className="text-[11px] text-gray-500">{track.target}</p>
               </div>
             </div>
@@ -64,7 +64,7 @@ export default async function GuruUKBISimulasiPage() {
             <div className="flex items-center gap-3 mt-2">
               {track.available && track.paketId && (
                 <Link
-                  href={`/kompetisi/${track.paketId}/device-check`}
+                  href={`/kompetisi/${track.paketId}`}
                   className="text-xs text-emerald-600 font-bold bg-emerald-50 px-3 py-1.5 rounded-lg hover:bg-emerald-100 transition-colors inline-flex items-center gap-1"
                 >
                   <BookOpen size={12} /> Coba Simulasi
