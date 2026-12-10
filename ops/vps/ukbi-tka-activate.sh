@@ -151,7 +151,7 @@ seed_apply() {
     -e NPM_CONFIG_UPDATE_NOTIFIER=false \
     -v "$REPO_DIR":/src:ro \
     node:22-bookworm-slim \
-    bash -lc 'mkdir -p /app && tar -C /src --exclude node_modules --exclude .next -cf - . | tar -C /app -xf - && cd /app && npm ci --ignore-scripts && npx prisma generate && npx tsx scripts/seed-tka-all-tracks.ts --execute && npx tsx scripts/seed-ukbi-lean-bank.ts --execute' \
+    bash -lc 'apt-get update -y && apt-get install -y --no-install-recommends ca-certificates openssl && rm -rf /var/lib/apt/lists/* && mkdir -p /app && tar -C /src --exclude node_modules --exclude .next -cf - . | tar -C /app -xf - && cd /app && npm ci --ignore-scripts --include=dev && npx prisma generate && npx tsx scripts/seed-tka-all-tracks.ts --execute && npx tsx scripts/seed-ukbi-lean-bank.ts --execute' \
     </dev/null
 }
 
