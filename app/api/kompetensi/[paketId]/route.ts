@@ -11,6 +11,7 @@ import {
 } from "@/lib/question-bank/session-pool";
 import type { AttemptSnapshot, QuestionSnapshot } from "@/lib/types/snapshot";
 import { withQueryTimeout } from "@/lib/db/with-query-timeout";
+import { resumeGate } from "@/lib/kompetensi/mulai-simulasi";
 import { ok, err } from "@/lib/api/response";
 import { ERR } from "@/lib/api/errors";
 import { resolvePlan, getFeatureLimit, consumeUsageGuarded, FeatureLimitError } from "@/lib/premium-economy";
@@ -240,6 +241,50 @@ export async function GET(
     const sectionCount = (paket.sectionsData as any[])?.length || (paket.sections as any[])?.length || 0;
     console.log(`[kompetensi] OK user=${dbUser.id} role=${dbUser.role} paket=${paketId} type=${paket.type} sections=${sectionCount}`);
 
+    const sectionList = ((paket.sectionsData as any[]) || (paket.sections as any[]) || []) as any[];
+    if (searchParams.get("preview") === "1") {
+      const existing = await db.testSession.findUnique({
+        where: { userId_paketId: { userId: dbUser.id, paketId } },
+      });
+      const now = new Date();
+      const gate = resumeGate(
+        existing ? { status: existing.status, expiresAt: existing.expiresAt } : null,
+        now
+      );
+      const sections = sectionList.map((section) => ({
+        name: String(section.name || section.seksi || section.kompetensi || "Bagian"),
+        seksi: String(section.seksi || section.kompetensi || ""),
+        count: Number(section.count || 0),
+      }));
+      const fromSections = sections.reduce((sum, section) => sum + section.count, 0);
+      const questionCount = paket.totalQuestions > 0 ? paket.totalQuestions : fromSections;
+      return ok({
+        preview: true,
+        paket: {
+          id: paket.id,
+          title: paket.title,
+          description: paket.description,
+          type: paket.type,
+          mode: paket.mode,
+          duration: paket.duration,
+          totalQuestions: questionCount,
+        },
+        sections,
+        questionCount,
+        hasListening: sections.some((section) => section.seksi.toUpperCase() === "MENDENGARKAN" && section.count > 0),
+        hasSpeaking: sections.some((section) => section.seksi.toUpperCase() === "BERBICARA" && section.count > 0),
+        session: existing
+          ? {
+              id: existing.id,
+              status: existing.status,
+              startedAt: existing.startedAt,
+              expiresAt: existing.expiresAt,
+              expired: gate === "expired",
+            }
+          : null,
+      });
+    }
+
     // ── PREMIUM GATE + SESSION (satu transaksi) ──
     // Kuota simulasi dikonsumsi HANYA saat attempt baru benar-benar dimulai
     // (session dibuat / retry reset). Replay sesi IN_PROGRESS, autosave
@@ -263,21 +308,21 @@ export async function GET(
           where: { userId_paketId: { userId: dbUser.id, paketId } },
         });
         const now = new Date();
-        const isExpired =
-          existing?.status === "IN_PROGRESS" &&
-          existing.expiresAt &&
-          existing.expiresAt < now;
+        const gate = resumeGate(
+          existing ? { status: existing.status, expiresAt: existing.expiresAt } : null,
+          now
+        );
 
-        if (existing && existing.status === "IN_PROGRESS" && !isExpired) {
-          // Replay sesi berjalan — TANPA konsumsi kuota.
+        if (gate === "replay" && existing) {
+          // Replay sesi berjalan. expiresAt tidak diubah dan kuota tidak dipakai.
           return { mode: "replay", session: existing };
         }
 
-        if (existing && (existing.status === "COMPLETED" || isExpired)) {
+        if (existing && (gate === "completed" || gate === "expired")) {
           if (!retry) {
             // Waktu habis bukan alasan membuka soal baru. Kembalikan sesi
             // beku supaya klien mengirim jawaban yang sudah tersimpan.
-            if (isExpired && existing.status === "IN_PROGRESS") {
+            if (gate === "expired") {
               return { mode: "expired", session: existing };
             }
             return { mode: "completed", session: existing };

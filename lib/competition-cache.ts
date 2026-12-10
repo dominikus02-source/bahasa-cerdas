@@ -8,7 +8,8 @@ export interface CacheEntry {
 
 export async function preloadCompetition(paketId: string): Promise<void> {
   try {
-    const res = await fetch(`/api/kompetensi/${paketId}`);
+    // Pratinjau saja. Jangan memanggil mulai sesi, karena itu menghidupkan jam.
+    const res = await fetch(`/api/kompetensi/${paketId}?preview=1`);
     const result = await res.json();
     const body = result.data ?? result;
     if (body?.questions) {
