@@ -6,7 +6,7 @@
     "set": "set-bentuk-001",
     "totalItems": 10,
     "source": "BC_TKA_ORIGINAL_2026",
-    "review": "needs-review",
+    "review": "approved",
     "note": "Tiga stimulus asli, masing-masing sekitar 250–300 kata, untuk kelompok soal. Bukan salinan teks resmi. Perlu tinjauan ahli sebelum diaktifkan."
   },
   "questions": [
@@ -15,7 +15,7 @@
       "track": "TKA_SMA",
       "section": "membaca",
       "source": "BC_TKA_ORIGINAL_2026",
-      "status": "needs-review",
+      "status": "approved",
       "band": "SEDANG",
       "difficulty": 2,
       "id": "BC-TKA-SMA-BENTUK-2026-Q01",
@@ -51,7 +51,7 @@
       ],
       "cognitive": "PEMAHAMAN",
       "reviewRecord": {
-        "reviewer": "AI-assisted review, pending human expert sign-off",
+        "reviewer": "Dominikus Wahyu (owner) accepted 2026-12-10",
         "reviewedAt": "2026-12-09",
         "readyToActivate": true,
         "hasil": "lulus",
@@ -68,7 +68,9 @@
           "https://kbbi.kemendikdasmen.go.id/entri/ubah (diakses 9 Desember 2026)",
           "https://kbbi.kemendikdasmen.go.id/entri/bohlam (diakses 9 Desember 2026)"
         ],
-        "notes": "Stimulus 299 kata. Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia."
+        "notes": "Stimulus 299 kata. Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia.",
+        "aiReviewer": "AI-assisted review, pending human expert sign-off",
+        "ownerAcceptedAt": "2026-12-10"
       }
     },
     {
@@ -76,7 +78,7 @@
       "track": "TKA_SMA",
       "section": "membaca",
       "source": "BC_TKA_ORIGINAL_2026",
-      "status": "needs-review",
+      "status": "approved",
       "band": "SEDANG",
       "difficulty": 2,
       "id": "BC-TKA-SMA-BENTUK-2026-Q02",
@@ -112,7 +114,7 @@
       ],
       "cognitive": "PEMAHAMAN",
       "reviewRecord": {
-        "reviewer": "AI-assisted review, pending human expert sign-off",
+        "reviewer": "Dominikus Wahyu (owner) accepted 2026-12-10",
         "reviewedAt": "2026-12-09",
         "readyToActivate": true,
         "hasil": "lulus",
@@ -129,7 +131,9 @@
           "https://kbbi.kemendikdasmen.go.id/entri/ubah (diakses 9 Desember 2026)",
           "https://kbbi.kemendikdasmen.go.id/entri/bohlam (diakses 9 Desember 2026)"
         ],
-        "notes": "Stimulus 299 kata. Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia."
+        "notes": "Stimulus 299 kata. Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia.",
+        "aiReviewer": "AI-assisted review, pending human expert sign-off",
+        "ownerAcceptedAt": "2026-12-10"
       }
     },
     {
@@ -137,7 +141,7 @@
       "track": "TKA_SMA",
       "section": "membaca",
       "source": "BC_TKA_ORIGINAL_2026",
-      "status": "needs-review",
+      "status": "approved",
       "band": "SULIT",
       "difficulty": 3,
       "id": "BC-TKA-SMA-BENTUK-2026-Q03",
@@ -173,7 +177,7 @@
       ],
       "cognitive": "EVALUASI",
       "reviewRecord": {
-        "reviewer": "AI-assisted review, pending human expert sign-off",
+        "reviewer": "Dominikus Wahyu (owner) accepted 2026-12-10",
         "reviewedAt": "2026-12-09",
         "readyToActivate": true,
         "hasil": "lulus",
@@ -190,7 +194,9 @@
           "https://kbbi.kemendikdasmen.go.id/entri/ubah (diakses 9 Desember 2026)",
           "https://kbbi.kemendikdasmen.go.id/entri/bohlam (diakses 9 Desember 2026)"
         ],
-        "notes": "Stimulus 292 kata. Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia."
+        "notes": "Stimulus 292 kata. Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia.",
+        "aiReviewer": "AI-assisted review, pending human expert sign-off",
+        "ownerAcceptedAt": "2026-12-10"
       }
     },
     {
@@ -198,7 +204,7 @@
       "track": "TKA_SMA",
       "section": "membaca",
       "source": "BC_TKA_ORIGINAL_2026",
-      "status": "needs-review",
+      "status": "approved",
       "band": "SEDANG",
       "difficulty": 2,
       "id": "BC-TKA-SMA-BENTUK-2026-Q04",
@@ -234,7 +240,7 @@
       ],
       "cognitive": "PEMAHAMAN",
       "reviewRecord": {
-        "reviewer": "AI-assisted review, pending human expert sign-off",
+        "reviewer": "Dominikus Wahyu (owner) accepted 2026-12-10",
         "reviewedAt": "2026-12-09",
         "readyToActivate": true,
         "hasil": "lulus",
@@ -251,7 +257,9 @@
           "https://kbbi.kemendikdasmen.go.id/entri/ubah (diakses 9 Desember 2026)",
           "https://kbbi.kemendikdasmen.go.id/entri/bohlam (diakses 9 Desember 2026)"
         ],
-        "notes": "Stimulus 297 kata. Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia."
+        "notes": "Stimulus 297 kata. Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia.",
+        "aiReviewer": "AI-assisted review, pending human expert sign-off",
+        "ownerAcceptedAt": "2026-12-10"
       }
     },
     {
@@ -259,7 +267,7 @@
       "track": "TKA_SMA",
       "section": "membaca",
       "source": "BC_TKA_ORIGINAL_2026",
-      "status": "needs-review",
+      "status": "approved",
       "band": "SEDANG",
       "difficulty": 2,
       "id": "BC-TKA-SMA-BENTUK-2026-Q05",
@@ -296,7 +304,7 @@
       ],
       "cognitive": "PEMAHAMAN",
       "reviewRecord": {
-        "reviewer": "AI-assisted review, pending human expert sign-off",
+        "reviewer": "Dominikus Wahyu (owner) accepted 2026-12-10",
         "reviewedAt": "2026-12-09",
         "readyToActivate": true,
         "hasil": "diperbaiki, lulus",
@@ -313,7 +321,9 @@
           "https://kbbi.kemendikdasmen.go.id/entri/ubah (diakses 9 Desember 2026)",
           "https://kbbi.kemendikdasmen.go.id/entri/bohlam (diakses 9 Desember 2026)"
         ],
-        "notes": "Perintah semula menanyakan pekerjaan yang diterima, tetapi kunci memuat pengarahan pelanggan. Perintah diubah menjadi tindakan yang tersurat. Stimulus 299 kata. Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia."
+        "notes": "Perintah semula menanyakan pekerjaan yang diterima, tetapi kunci memuat pengarahan pelanggan. Perintah diubah menjadi tindakan yang tersurat. Stimulus 299 kata. Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia.",
+        "aiReviewer": "AI-assisted review, pending human expert sign-off",
+        "ownerAcceptedAt": "2026-12-10"
       }
     },
     {
@@ -321,7 +331,7 @@
       "track": "TKA_SMA",
       "section": "membaca",
       "source": "BC_TKA_ORIGINAL_2026",
-      "status": "needs-review",
+      "status": "approved",
       "band": "SEDANG",
       "difficulty": 2,
       "id": "BC-TKA-SMA-BENTUK-2026-Q06",
@@ -358,7 +368,7 @@
       ],
       "cognitive": "PEMAHAMAN",
       "reviewRecord": {
-        "reviewer": "AI-assisted review, pending human expert sign-off",
+        "reviewer": "Dominikus Wahyu (owner) accepted 2026-12-10",
         "reviewedAt": "2026-12-09",
         "readyToActivate": true,
         "hasil": "diperbaiki, lulus",
@@ -375,7 +385,9 @@
           "https://kbbi.kemendikdasmen.go.id/entri/ubah (diakses 9 Desember 2026)",
           "https://kbbi.kemendikdasmen.go.id/entri/bohlam (diakses 9 Desember 2026)"
         ],
-        "notes": "Perintah semula menanyakan isi edisi, tetapi kunci memuat jadwal terbit. Perintah diubah menjadi keterangan yang sesuai teks. Stimulus 297 kata. Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia."
+        "notes": "Perintah semula menanyakan isi edisi, tetapi kunci memuat jadwal terbit. Perintah diubah menjadi keterangan yang sesuai teks. Stimulus 297 kata. Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia.",
+        "aiReviewer": "AI-assisted review, pending human expert sign-off",
+        "ownerAcceptedAt": "2026-12-10"
       }
     },
     {
@@ -383,7 +395,7 @@
       "track": "TKA_SMA",
       "section": "membaca",
       "source": "BC_TKA_ORIGINAL_2026",
-      "status": "needs-review",
+      "status": "approved",
       "band": "SULIT",
       "difficulty": 3,
       "id": "BC-TKA-SMA-BENTUK-2026-Q07",
@@ -420,7 +432,7 @@
       ],
       "cognitive": "EVALUASI",
       "reviewRecord": {
-        "reviewer": "AI-assisted review, pending human expert sign-off",
+        "reviewer": "Dominikus Wahyu (owner) accepted 2026-12-10",
         "reviewedAt": "2026-12-09",
         "readyToActivate": true,
         "hasil": "lulus",
@@ -437,7 +449,9 @@
           "https://kbbi.kemendikdasmen.go.id/entri/ubah (diakses 9 Desember 2026)",
           "https://kbbi.kemendikdasmen.go.id/entri/bohlam (diakses 9 Desember 2026)"
         ],
-        "notes": "Stimulus 292 kata. Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia."
+        "notes": "Stimulus 292 kata. Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia.",
+        "aiReviewer": "AI-assisted review, pending human expert sign-off",
+        "ownerAcceptedAt": "2026-12-10"
       }
     },
     {
@@ -445,7 +459,7 @@
       "track": "TKA_SMA",
       "section": "membaca",
       "source": "BC_TKA_ORIGINAL_2026",
-      "status": "needs-review",
+      "status": "approved",
       "band": "SEDANG",
       "difficulty": 2,
       "id": "BC-TKA-SMA-BENTUK-2026-Q08",
@@ -474,7 +488,7 @@
       ],
       "cognitive": "PEMAHAMAN",
       "reviewRecord": {
-        "reviewer": "AI-assisted review, pending human expert sign-off",
+        "reviewer": "Dominikus Wahyu (owner) accepted 2026-12-10",
         "reviewedAt": "2026-12-09",
         "readyToActivate": true,
         "hasil": "lulus",
@@ -491,7 +505,9 @@
           "https://kbbi.kemendikdasmen.go.id/entri/ubah (diakses 9 Desember 2026)",
           "https://kbbi.kemendikdasmen.go.id/entri/bohlam (diakses 9 Desember 2026)"
         ],
-        "notes": "Stimulus 299 kata. Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia."
+        "notes": "Stimulus 299 kata. Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia.",
+        "aiReviewer": "AI-assisted review, pending human expert sign-off",
+        "ownerAcceptedAt": "2026-12-10"
       }
     },
     {
@@ -499,7 +515,7 @@
       "track": "TKA_SMA",
       "section": "membaca",
       "source": "BC_TKA_ORIGINAL_2026",
-      "status": "needs-review",
+      "status": "approved",
       "band": "SEDANG",
       "difficulty": 2,
       "id": "BC-TKA-SMA-BENTUK-2026-Q09",
@@ -528,7 +544,7 @@
       ],
       "cognitive": "PEMAHAMAN",
       "reviewRecord": {
-        "reviewer": "AI-assisted review, pending human expert sign-off",
+        "reviewer": "Dominikus Wahyu (owner) accepted 2026-12-10",
         "reviewedAt": "2026-12-09",
         "readyToActivate": true,
         "hasil": "lulus",
@@ -545,7 +561,9 @@
           "https://kbbi.kemendikdasmen.go.id/entri/ubah (diakses 9 Desember 2026)",
           "https://kbbi.kemendikdasmen.go.id/entri/bohlam (diakses 9 Desember 2026)"
         ],
-        "notes": "Stimulus 297 kata. Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia."
+        "notes": "Stimulus 297 kata. Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia.",
+        "aiReviewer": "AI-assisted review, pending human expert sign-off",
+        "ownerAcceptedAt": "2026-12-10"
       }
     },
     {
@@ -553,7 +571,7 @@
       "track": "TKA_SMA",
       "section": "membaca",
       "source": "BC_TKA_ORIGINAL_2026",
-      "status": "needs-review",
+      "status": "approved",
       "band": "SULIT",
       "difficulty": 3,
       "id": "BC-TKA-SMA-BENTUK-2026-Q10",
@@ -582,7 +600,7 @@
       ],
       "cognitive": "PEMAHAMAN",
       "reviewRecord": {
-        "reviewer": "AI-assisted review, pending human expert sign-off",
+        "reviewer": "Dominikus Wahyu (owner) accepted 2026-12-10",
         "reviewedAt": "2026-12-09",
         "readyToActivate": true,
         "hasil": "lulus",
@@ -599,7 +617,9 @@
           "https://kbbi.kemendikdasmen.go.id/entri/ubah (diakses 9 Desember 2026)",
           "https://kbbi.kemendikdasmen.go.id/entri/bohlam (diakses 9 Desember 2026)"
         ],
-        "notes": "Stimulus 292 kata. Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia."
+        "notes": "Stimulus 292 kata. Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia.",
+        "aiReviewer": "AI-assisted review, pending human expert sign-off",
+        "ownerAcceptedAt": "2026-12-10"
       }
     }
   ]

@@ -2,9 +2,9 @@
 
 Tanggal tinjauan: 9 Desember 2026.
 
-Peninjau: AI-assisted review, pending human expert sign-off.
+Peninjau awal: AI-assisted review, pending human expert sign-off.
 
-Status berkas tetap `needs-review`. Tidak ada butir yang ditandai lulus ahli manusia. `readyToActivate: true` hanya rekomendasi. Seed mengabaikan tanda itu.
+Persetujuan pemilik: Dominikus Wahyu (owner) accepted 2026-12-10. Status 68 butir di berkas ini diubah menjadi `approved`. Catatan tinjauan AI tetap tersimpan di `reviewRecord.aiReviewer`. Seed produksi belum dijalankan dari commit ini.
 
 ## Hasil
 

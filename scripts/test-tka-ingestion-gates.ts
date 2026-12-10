@@ -69,7 +69,11 @@ async function main(): Promise<void> {
     console.log("═══ Korpus asli menggantikan serapan dokumen Word ═══");
     check("R1: tidak memuat puisi Hartojo Andangdjaja", !/Hartojo|Andangdjaja/i.test(raw));
     check("R2: tidak memuat sumber dokumen Word", !/SOAL_TKA_KELAS_IX_DOCX|\.docx/i.test(raw));
-    check("R3: semua butir needs-review", items.length > 0 && items.every((q) => q.status === "needs-review"), `n=${items.length}`);
+    check(
+      "R3: semua butir approved setelah persetujuan pemilik",
+      items.length > 0 && items.every((q) => q.status === "approved"),
+      `n=${items.length}`
+    );
     check(
       "R4: setiap butir punya penjelasan",
       items.every((q) => typeof (q as { explanation?: string }).explanation === "string" && ((q as { explanation?: string }).explanation || "").trim().length > 20)

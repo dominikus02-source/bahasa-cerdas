@@ -6,7 +6,7 @@
     "set": "set-bentuk-001",
     "totalItems": 10,
     "source": "BC_TKA_ORIGINAL_2026",
-    "review": "needs-review",
+    "review": "approved",
     "note": "Butir asli. Perlu tinjauan ahli sebelum diaktifkan."
   },
   "questions": [
@@ -48,10 +48,10 @@
         "pemahaman-tekstual"
       ],
       "source": "BC_TKA_ORIGINAL_2026",
-      "status": "needs-review",
+      "status": "approved",
       "cognitive": "PEMAHAMAN",
       "reviewRecord": {
-        "reviewer": "AI-assisted review, pending human expert sign-off",
+        "reviewer": "Dominikus Wahyu (owner) accepted 2026-12-10",
         "reviewedAt": "2026-12-09",
         "readyToActivate": true,
         "hasil": "lulus",
@@ -68,7 +68,9 @@
           "https://kbbi.kemendikdasmen.go.id/entri/ubah (diakses 9 Desember 2026)",
           "https://kbbi.kemendikdasmen.go.id/entri/bohlam (diakses 9 Desember 2026)"
         ],
-        "notes": "Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia."
+        "notes": "Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia.",
+        "aiReviewer": "AI-assisted review, pending human expert sign-off",
+        "ownerAcceptedAt": "2026-12-10"
       }
     },
     {
@@ -109,10 +111,10 @@
         "pemahaman-inferensial"
       ],
       "source": "BC_TKA_ORIGINAL_2026",
-      "status": "needs-review",
+      "status": "approved",
       "cognitive": "PEMAHAMAN",
       "reviewRecord": {
-        "reviewer": "AI-assisted review, pending human expert sign-off",
+        "reviewer": "Dominikus Wahyu (owner) accepted 2026-12-10",
         "reviewedAt": "2026-12-09",
         "readyToActivate": true,
         "hasil": "lulus",
@@ -129,7 +131,9 @@
           "https://kbbi.kemendikdasmen.go.id/entri/ubah (diakses 9 Desember 2026)",
           "https://kbbi.kemendikdasmen.go.id/entri/bohlam (diakses 9 Desember 2026)"
         ],
-        "notes": "Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia."
+        "notes": "Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia.",
+        "aiReviewer": "AI-assisted review, pending human expert sign-off",
+        "ownerAcceptedAt": "2026-12-10"
       }
     },
     {
@@ -169,10 +173,10 @@
         "evaluasi"
       ],
       "source": "BC_TKA_ORIGINAL_2026",
-      "status": "needs-review",
+      "status": "approved",
       "cognitive": "EVALUASI",
       "reviewRecord": {
-        "reviewer": "AI-assisted review, pending human expert sign-off",
+        "reviewer": "Dominikus Wahyu (owner) accepted 2026-12-10",
         "reviewedAt": "2026-12-09",
         "readyToActivate": true,
         "hasil": "lulus",
@@ -189,7 +193,9 @@
           "https://kbbi.kemendikdasmen.go.id/entri/ubah (diakses 9 Desember 2026)",
           "https://kbbi.kemendikdasmen.go.id/entri/bohlam (diakses 9 Desember 2026)"
         ],
-        "notes": "Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia."
+        "notes": "Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia.",
+        "aiReviewer": "AI-assisted review, pending human expert sign-off",
+        "ownerAcceptedAt": "2026-12-10"
       }
     },
     {
@@ -230,10 +236,10 @@
         "pemahaman-tekstual"
       ],
       "source": "BC_TKA_ORIGINAL_2026",
-      "status": "needs-review",
+      "status": "approved",
       "cognitive": "PEMAHAMAN",
       "reviewRecord": {
-        "reviewer": "AI-assisted review, pending human expert sign-off",
+        "reviewer": "Dominikus Wahyu (owner) accepted 2026-12-10",
         "reviewedAt": "2026-12-09",
         "readyToActivate": true,
         "hasil": "lulus",
@@ -250,7 +256,9 @@
           "https://kbbi.kemendikdasmen.go.id/entri/ubah (diakses 9 Desember 2026)",
           "https://kbbi.kemendikdasmen.go.id/entri/bohlam (diakses 9 Desember 2026)"
         ],
-        "notes": "Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia."
+        "notes": "Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia.",
+        "aiReviewer": "AI-assisted review, pending human expert sign-off",
+        "ownerAcceptedAt": "2026-12-10"
       }
     },
     {
@@ -292,10 +300,10 @@
         "mcma"
       ],
       "source": "BC_TKA_ORIGINAL_2026",
-      "status": "needs-review",
+      "status": "approved",
       "cognitive": "PEMAHAMAN",
       "reviewRecord": {
-        "reviewer": "AI-assisted review, pending human expert sign-off",
+        "reviewer": "Dominikus Wahyu (owner) accepted 2026-12-10",
         "reviewedAt": "2026-12-09",
         "readyToActivate": true,
         "hasil": "lulus",
@@ -312,7 +320,9 @@
           "https://kbbi.kemendikdasmen.go.id/entri/ubah (diakses 9 Desember 2026)",
           "https://kbbi.kemendikdasmen.go.id/entri/bohlam (diakses 9 Desember 2026)"
         ],
-        "notes": "Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia."
+        "notes": "Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia.",
+        "aiReviewer": "AI-assisted review, pending human expert sign-off",
+        "ownerAcceptedAt": "2026-12-10"
       }
     },
     {
@@ -354,10 +364,10 @@
         "mcma"
       ],
       "source": "BC_TKA_ORIGINAL_2026",
-      "status": "needs-review",
+      "status": "approved",
       "cognitive": "PEMAHAMAN",
       "reviewRecord": {
-        "reviewer": "AI-assisted review, pending human expert sign-off",
+        "reviewer": "Dominikus Wahyu (owner) accepted 2026-12-10",
         "reviewedAt": "2026-12-09",
         "readyToActivate": true,
         "hasil": "diperbaiki, lulus",
@@ -374,7 +384,9 @@
           "https://kbbi.kemendikdasmen.go.id/entri/ubah (diakses 9 Desember 2026)",
           "https://kbbi.kemendikdasmen.go.id/entri/bohlam (diakses 9 Desember 2026)"
         ],
-        "notes": "Perintah semula hanya menanyakan tujuan, tetapi kunci memuat waktu buka pasar. Perintah diubah menjadi keterangan yang sesuai teks. Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia."
+        "notes": "Perintah semula hanya menanyakan tujuan, tetapi kunci memuat waktu buka pasar. Perintah diubah menjadi keterangan yang sesuai teks. Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia.",
+        "aiReviewer": "AI-assisted review, pending human expert sign-off",
+        "ownerAcceptedAt": "2026-12-10"
       }
     },
     {
@@ -415,10 +427,10 @@
         "mcma"
       ],
       "source": "BC_TKA_ORIGINAL_2026",
-      "status": "needs-review",
+      "status": "approved",
       "cognitive": "EVALUASI",
       "reviewRecord": {
-        "reviewer": "AI-assisted review, pending human expert sign-off",
+        "reviewer": "Dominikus Wahyu (owner) accepted 2026-12-10",
         "reviewedAt": "2026-12-09",
         "readyToActivate": true,
         "hasil": "diperbaiki, lulus",
@@ -435,7 +447,9 @@
           "https://kbbi.kemendikdasmen.go.id/entri/ubah (diakses 9 Desember 2026)",
           "https://kbbi.kemendikdasmen.go.id/entri/bohlam (diakses 9 Desember 2026)"
         ],
-        "notes": "Perintah semula menanyakan kalimat sebab, tetapi salah satu kunci adalah penilaian bahwa kalimat kedua bukan sebab. Perintah diubah menjadi penilaian yang tepat. Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia."
+        "notes": "Perintah semula menanyakan kalimat sebab, tetapi salah satu kunci adalah penilaian bahwa kalimat kedua bukan sebab. Perintah diubah menjadi penilaian yang tepat. Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia.",
+        "aiReviewer": "AI-assisted review, pending human expert sign-off",
+        "ownerAcceptedAt": "2026-12-10"
       }
     },
     {
@@ -469,10 +483,10 @@
         "kategori"
       ],
       "source": "BC_TKA_ORIGINAL_2026",
-      "status": "needs-review",
+      "status": "approved",
       "cognitive": "PEMAHAMAN",
       "reviewRecord": {
-        "reviewer": "AI-assisted review, pending human expert sign-off",
+        "reviewer": "Dominikus Wahyu (owner) accepted 2026-12-10",
         "reviewedAt": "2026-12-09",
         "readyToActivate": true,
         "hasil": "lulus",
@@ -489,7 +503,9 @@
           "https://kbbi.kemendikdasmen.go.id/entri/ubah (diakses 9 Desember 2026)",
           "https://kbbi.kemendikdasmen.go.id/entri/bohlam (diakses 9 Desember 2026)"
         ],
-        "notes": "Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia."
+        "notes": "Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia.",
+        "aiReviewer": "AI-assisted review, pending human expert sign-off",
+        "ownerAcceptedAt": "2026-12-10"
       }
     },
     {
@@ -523,10 +539,10 @@
         "kategori"
       ],
       "source": "BC_TKA_ORIGINAL_2026",
-      "status": "needs-review",
+      "status": "approved",
       "cognitive": "PEMAHAMAN",
       "reviewRecord": {
-        "reviewer": "AI-assisted review, pending human expert sign-off",
+        "reviewer": "Dominikus Wahyu (owner) accepted 2026-12-10",
         "reviewedAt": "2026-12-09",
         "readyToActivate": true,
         "hasil": "lulus",
@@ -543,7 +559,9 @@
           "https://kbbi.kemendikdasmen.go.id/entri/ubah (diakses 9 Desember 2026)",
           "https://kbbi.kemendikdasmen.go.id/entri/bohlam (diakses 9 Desember 2026)"
         ],
-        "notes": "Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia."
+        "notes": "Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia.",
+        "aiReviewer": "AI-assisted review, pending human expert sign-off",
+        "ownerAcceptedAt": "2026-12-10"
       }
     },
     {
@@ -576,10 +594,10 @@
         "kategori"
       ],
       "source": "BC_TKA_ORIGINAL_2026",
-      "status": "needs-review",
+      "status": "approved",
       "cognitive": "EVALUASI",
       "reviewRecord": {
-        "reviewer": "AI-assisted review, pending human expert sign-off",
+        "reviewer": "Dominikus Wahyu (owner) accepted 2026-12-10",
         "reviewedAt": "2026-12-09",
         "readyToActivate": true,
         "hasil": "lulus",
@@ -596,7 +614,9 @@
           "https://kbbi.kemendikdasmen.go.id/entri/ubah (diakses 9 Desember 2026)",
           "https://kbbi.kemendikdasmen.go.id/entri/bohlam (diakses 9 Desember 2026)"
         ],
-        "notes": "Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia."
+        "notes": "Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia.",
+        "aiReviewer": "AI-assisted review, pending human expert sign-off",
+        "ownerAcceptedAt": "2026-12-10"
       }
     }
   ]
