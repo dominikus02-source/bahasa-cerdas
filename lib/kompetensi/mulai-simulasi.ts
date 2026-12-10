@@ -6,6 +6,19 @@
 
 export type ResumeGate = "none" | "replay" | "expired" | "completed";
 
+export function snapshotPunyaSoal(sections: unknown): boolean {
+  if (!Array.isArray(sections)) return false;
+  return sections.some((section) => {
+    if (!section || typeof section !== "object") return false;
+    const questions = (section as { questions?: unknown }).questions;
+    return Array.isArray(questions) && questions.length > 0;
+  });
+}
+
+export function mulaiBaru(gate: ResumeGate): boolean {
+  return gate === "expired" || gate === "completed";
+}
+
 export function resumeGate(
   existing: { status: string; expiresAt: Date | null } | null,
   now: Date
@@ -50,6 +63,7 @@ export function kartuDariPaket<T extends { id: string; label: string; track: str
     const track = trackOf(paket.type);
     const def = defs[track];
     if (!def) continue;
+    if ((paket.totalQuestions ?? 0) <= 0) continue;
     const pertama = !sudah.has(track);
     sudah.add(track);
     keluar.push({
