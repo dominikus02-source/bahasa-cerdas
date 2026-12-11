@@ -33,6 +33,7 @@ function isTransientRefreshError(message: string | null): boolean {
 
 // Routes that NEVER need getUser() in middleware — public pages or SSG
 const publicPaths = [
+  "/company-profile",
   "/", "/login", "/arena/login", "/auth/arena-login", "/auth/callback", "/register", "/confirm",
   // Main Bersama: siswa (guest, PIN-gated) & proyektor (read-only) —
   // auth student = credential per-sesi, bukan sesi Supabase.
