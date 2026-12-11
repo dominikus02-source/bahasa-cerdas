@@ -118,8 +118,8 @@ test("9. tiap jalur 3 manfaat + CTA ke rute yang ada", () =>
   peran.includes("MGMP digital"));
 
 console.log("\n── Navigasi & footer ──");
-test("10. nav sederhana: Produk, Penerbit BCI, Toko Karya, dan menu Untuk Siapa", () => {
-  const top = ["Produk", "Penerbit BCI", "Toko Karya"];
+test("10. nav sederhana: Produk, Buku, Toko Karya, dan menu Untuk Siapa", () => {
+  const top = ["Produk", "Buku", "Toko Karya"];
   let last = -1;
   for (const label of top) {
     const i = nav.indexOf(`label: "${label}"`);
@@ -150,13 +150,13 @@ test("10b. navbar logo saja, tanpa slogan/tagline kecil di bawah wordmark", () =
   !brand.includes("BRAND_SLOGAN") &&
   nav.includes("Logo BahasaCerdas") &&
   nav.includes("BahasaCerdas"));
-test("10c. Toko Karya tetap lokal; menu Penerbit BCI dan tautan Publikasi lama menuju situs penerbit", () => {
+test("10c. Toko Karya tetap lokal; menu Buku dan tautan Publikasi lama menuju situs penerbit", () => {
   const marketplace = read("app/marketplace/page.tsx");
   const marketplaceLayout = read("app/marketplace/layout.tsx");
   const marketplaceClient = read("app/marketplace/MarketplaceClient.tsx");
   return [nav, footer].every((menu) =>
     !menu.includes("/marketplace#publikasi") &&
-    menu.includes('href: "https://publikasi.bahasacerdas.com/", label: "Penerbit BCI"') &&
+    menu.includes('href: "https://publikasi.bahasacerdas.com/", label: "Buku"') &&
     menu.includes('href: "/marketplace#toko-karya", label: "Toko Karya"')
   ) &&
     !marketplace.includes("PublisherPublications") &&

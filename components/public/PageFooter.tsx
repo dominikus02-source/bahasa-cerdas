@@ -17,7 +17,7 @@ const footerLinks = [
       { href: "/arena", label: "Arena" },
       { href: "/arena/jalur-cerdas", label: "Jalur Cerdas" },
       { href: "/#bigt", label: "BIGT" },
-      { href: "https://publikasi.bahasacerdas.com/", label: "Penerbit BCI" },
+      { href: "https://publikasi.bahasacerdas.com/", label: "Buku" },
       { href: "/marketplace#toko-karya", label: "Toko Karya" },
     ],
   },
