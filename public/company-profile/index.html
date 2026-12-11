@@ -312,7 +312,8 @@ section{position:relative}
 .mono-c::after{content:"";position:absolute;inset:4px;border-radius:50%;border:1px solid rgba(154,118,51,.45)}
 .person h3{font-family:var(--sans);font-weight:700;font-size:1.02rem;line-height:1.35}
 .person .role{margin-top:4px;font-size:.88rem;color:var(--gold-text);font-weight:600}
-.person .bio{margin-top:10px;font-size:.9rem;color:var(--muted);line-height:1.55}
+.person-photo{display:block;width:64px;height:64px;border-radius:50%;object-fit:cover;border:1px solid var(--line)}
+@media (min-width:1100px){.people.four .person-photo{width:76px;height:76px}}
 @media (min-width:700px){.people{grid-template-columns:1fr 1fr}}
 @media (min-width:1100px){.people.four{grid-template-columns:repeat(4,1fr)}.people.four .person{grid-template-columns:1fr;padding:28px}}
 
@@ -677,15 +678,15 @@ section{position:relative}
   <div class="wrap">
     <div class="sec-head reveal">
       <div><p class="eyebrow">Tim</p><h2 class="h2" id="judul-tim">Dibangun oleh pendidik dan praktisi.</h2></div>
-      <p class="lead">Perusahaan ini dipimpin oleh guru dan pendidik Bahasa Indonesia, didukung oleh penelaah, penasihat, dan tim kreatif buku.</p>
+      <p class="lead">Tim pimpinan BahasaCerdas mengarahkan pengembangan platform, mutu pembelajaran, dan kemitraan. Penelaah dan tim kreatif mendukung mutu buku yang kami terbitkan.</p>
     </div>
     <div class="team-group">
       <h3 class="group-title">Pendiri dan pimpinan</h3>
       <ul class="people four">
-        <li class="person reveal"><span class="mono-c" aria-hidden="true">DC</span><div><h3>Dominikus Wahyu Heru Cahyadi, S.Pd.</h3><p class="role">Founder &amp; CEO (Direktur)</p><p class="bio">Lulusan Pendidikan Bahasa Indonesia (spesialisasi BIPA) Universitas Sanata Dharma, guru Bahasa Indonesia, dan novelis.</p></div></li>
-        <li class="person reveal"><span class="mono-c" aria-hidden="true">AS</span><div><h3>Alexander Suryanta, S.Pd.</h3><p class="role">Co-Founder &amp; Chief Learning Officer</p></div></li>
-        <li class="person reveal"><span class="mono-c" aria-hidden="true">SR</span><div><h3>Sugeng Riyanto, M.Sc.</h3><p class="role">Chief Technology Officer</p></div></li>
-        <li class="person reveal"><span class="mono-c" aria-hidden="true">SN</span><div><h3>Soleh Ahmad Nugraha, S.Pd.</h3><p class="role">Head of Business Development</p></div></li>
+        <li class="person reveal"><img class="person-photo" src="/company-profile/assets/direksi/dominikus.webp" width="76" height="76" alt="" loading="lazy" decoding="async"><div><h3>Dominikus Wahyu Heru Cahyadi, S.Pd.</h3><p class="role">Founder &amp; CEO (Direktur)</p></div></li>
+        <li class="person reveal"><img class="person-photo" src="/company-profile/assets/direksi/alexander.webp" width="76" height="76" alt="" loading="lazy" decoding="async"><div><h3>Alexander Suryanta, S.Pd.</h3><p class="role">Co-Founder &amp; Chief Learning Officer</p></div></li>
+        <li class="person reveal"><img class="person-photo" src="/company-profile/assets/direksi/sugeng.webp" width="76" height="76" alt="" loading="lazy" decoding="async"><div><h3>Sugeng Riyanto, M.Sc.</h3><p class="role">Chief Technology Officer</p></div></li>
+        <li class="person reveal"><img class="person-photo" src="/company-profile/assets/direksi/soleh.webp" width="76" height="76" alt="" loading="lazy" decoding="async"><div><h3>Soleh Ahmad Nugraha, S.Pd.</h3><p class="role">Head of Business Development</p></div></li>
       </ul>
     </div>
     <div class="team-group">
