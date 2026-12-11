@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowDown, ArrowUpRight, BookOpen, Globe2 } from "lucide-react";
+import { ArrowDown, ArrowUpRight, BookOpen, Globe2, Handshake } from "lucide-react";
 import { buttonClass } from "@/components/ui/button";
 import { COMPANY } from "@/lib/company";
 import styles from "./profile.module.css";
@@ -25,11 +25,7 @@ const team = [
   { name: "Soleh Ahmad Nugraha", role: "Pengembangan bisnis" },
 ];
 
-const partnerships = [
-  { title: "Sekolah dan yayasan", detail: "Buku siswa, bahan ajar pendamping, dan pelatihan guru." },
-  { title: "Perusahaan dan program CSR", detail: "Program literasi dan penerbitan cerita yang mengangkat kearifan lokal." },
-  { title: "Lembaga dan mitra strategis", detail: "Pengembangan materi pembelajaran dan inisiatif literasi Bahasa Indonesia." },
-];
+const partnerships = ["Sekolah dan yayasan", "Perusahaan dan CSR", "Lembaga dan komunitas"];
 
 export default function CompanyProfilePage() {
   return (
@@ -48,36 +44,49 @@ export default function CompanyProfilePage() {
               <div>
                 <p className={styles.eyebrow}>{COMPANY.legalName}</p>
                 <h1 id="judul-profil">Bahasa Membuka Dunia</h1>
-                <p className={styles.intro}>Kami mengembangkan buku dan platform pembelajaran Bahasa Indonesia untuk kelas 1–12, serta membuka kemitraan literasi dengan sekolah, yayasan, dan perusahaan.</p>
+                <p className={styles.intro}>Buku dan platform belajar Bahasa Indonesia untuk kelas 1–12.</p>
                 <div className={styles.actions}>
-                  <a href="#kemitraan" className={buttonClass({ variant: "primary" })}>Bahas Kemitraan <ArrowDown size={16} aria-hidden="true" /></a>
-                  <a href="#ekosistem-bci" className={buttonClass({ variant: "secondary" })}>Lihat Ekosistem</a>
+                  <Link href="/" className={buttonClass({ variant: "primary" })}>Buka Platform <ArrowUpRight size={16} aria-hidden="true" /></Link>
+                  <a href={catalog} className={buttonClass({ variant: "secondary" })}>Lihat Publikasi <ArrowUpRight size={16} aria-hidden="true" /></a>
                 </div>
+                <a href="#kemitraan" className={styles.partnershipLink}>Bahas Kemitraan <ArrowDown size={15} aria-hidden="true" /></a>
               </div>
-              <div className={styles.statement}>
-                <p className={styles.eyebrow}>Dari ruang kelas</p>
-                <p>Bahasa dipelajari, dipakai, dan dibagikan.</p>
-                <span>Buku memberi arah. Platform memberi ruang untuk berlatih dan berkarya.</span>
-              </div>
+              <figure className={styles.visual}>
+                <svg className={styles.flow} viewBox="0 0 600 540" preserveAspectRatio="xMidYMid slice" fill="none" aria-hidden="true">
+                  <path d="M-34 463C156 460 138 295 295 263c151-31 247 27 354-213" stroke="currentColor" strokeWidth="96" opacity=".21" />
+                  <path d="M-34 463C156 460 138 295 295 263c151-31 247 27 354-213" stroke="currentColor" strokeWidth="1" opacity=".7" />
+                </svg>
+                <div className={styles.device}>
+                  <div className={styles.deviceBar} aria-hidden="true"><span></span><span></span><span></span><strong>BahasaCerdas</strong></div>
+                  <Image src="/brand/bci-profil-perangkat-guru.webp" alt="Cuplikan perangkat mengajar BahasaCerdas" width={780} height={374} unoptimized preload />
+                </div>
+                <div className={styles.bookBack}>
+                  <Image src="/brand/bci-profil-cakrawala.webp" alt="Sampul Cakrawala Kata kelas 11" width={360} height={511} unoptimized preload />
+                </div>
+                <div className={styles.bookFront}>
+                  <Image src="/brand/bci-profil-terang.webp" alt="Sampul Terang Kata kelas 1" width={360} height={511} unoptimized preload />
+                </div>
+                <figcaption>Buku cetak <span aria-hidden="true">·</span> Platform belajar</figcaption>
+              </figure>
             </div>
-            <p className={styles.trust}>Perusahaan teknologi pendidikan dan penerbitan · Jakarta Selatan</p>
+            <p className={styles.trust}>Teknologi pendidikan & penerbitan  ·  Jakarta Selatan</p>
           </div>
         </section>
         <section id="ekosistem-bci" className={styles.section} aria-labelledby="judul-ekosistem">
           <div className={styles.shell}>
             <p className={styles.eyebrow}>Ekosistem</p>
-            <h2 id="judul-ekosistem">Dari buku ke pengalaman belajar</h2>
+            <h2 id="judul-ekosistem">Dua cara belajar, satu ekosistem</h2>
             <div className={styles.split}>
               <article>
                 <Globe2 className={styles.icon} size={28} aria-hidden="true" />
                 <h3>Platform BahasaCerdas</h3>
-                <p>Ruang digital untuk belajar, berlatih, dan berkarya, dengan perangkat mengajar bagi guru.</p>
+                <p>Belajar, berlatih, dan berkarya. Guru bisa mengelola kelas dan memantau hasil belajar.</p>
                 <Link href="/" className={styles.navLink}>Buka Platform <ArrowUpRight size={16} aria-hidden="true" /></Link>
               </article>
               <article>
                 <BookOpen className={styles.icon} size={28} aria-hidden="true" />
-                <h3>Publikasi Bahasa Cerdas Indonesia</h3>
-                <p>Buku siswa Bahasa Indonesia untuk SD, SMP, dan SMA. Kenali seri serta pilihan edisinya di katalog penerbit.</p>
+                <h3>Buku Bahasa Indonesia</h3>
+                <p>Jelajahi seri buku siswa untuk SD, SMP, dan SMA.</p>
                 <a href={catalog} className={styles.navLink}>Lihat Katalog <ArrowUpRight size={16} aria-hidden="true" /></a>
               </article>
             </div>
@@ -106,12 +115,13 @@ export default function CompanyProfilePage() {
             </div>
           </div>
         </section>
-        <section id="kemitraan" className={styles.section} aria-labelledby="judul-kemitraan">
+        <section id="kemitraan" className={`${styles.section} ${styles.partnershipSection}`} aria-labelledby="judul-kemitraan">
           <div className={styles.shell}>
             <p className={styles.eyebrow}>Kemitraan</p>
             <h2 id="judul-kemitraan">Kerja sama untuk literasi</h2>
+            <p className={styles.partnerIntro}>Mari kembangkan program literasi bersama, dari bahan ajar hingga pendampingan.</p>
             <ul className={styles.partners}>
-              {partnerships.map(({ title, detail }) => <li key={title}><h3>{title}</h3><p>{detail}</p></li>)}
+              {partnerships.map((title) => <li key={title}><Handshake size={16} aria-hidden="true" />{title}</li>)}
             </ul>
             <a href={`mailto:${COMPANY.email}?subject=${encodeURIComponent("Kemitraan | PT Bahasa Cerdas Indonesia")}`} className={buttonClass({ variant: "primary" })}>Hubungi Kami <ArrowUpRight size={16} aria-hidden="true" /></a>
           </div>
