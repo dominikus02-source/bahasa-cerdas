@@ -3,6 +3,9 @@ import Image from "next/image";
 import { Instagram, Youtube, Mail } from "lucide-react";
 import { COMPANY } from "@/lib/company";
 
+const footerLinkClass =
+  "text-sm text-white/70 hover:text-white transition-colors duration-200 focus-ring rounded";
+
 const footerLinks = [
   {
     title: "Produk",
@@ -26,6 +29,8 @@ const footerLinks = [
       { href: "/loker", label: "Kontak & Karier" },
       { href: "/faq", label: "FAQ" },
       { href: "/artikel", label: "AKSARA" },
+      // Static HTML in public/, not a Next route — full navigation, not the client router.
+      { href: "/company-profile", label: "Company Profile", plain: true },
     ],
   },
   {
@@ -99,12 +104,15 @@ export default function PageFooter() {
                 <ul className="space-y-2.5">
                   {group.links.map((link) => (
                     <li key={link.label}>
-                      <Link
-                        href={link.href}
-                        className="text-sm text-white/70 hover:text-white transition-colors duration-200 focus-ring rounded"
-                      >
-                        {link.label}
-                      </Link>
+                      {"plain" in link && link.plain ? (
+                        <a href={link.href} className={footerLinkClass}>
+                          {link.label}
+                        </a>
+                      ) : (
+                        <Link href={link.href} className={footerLinkClass}>
+                          {link.label}
+                        </Link>
+                      )}
                     </li>
                   ))}
                 </ul>
