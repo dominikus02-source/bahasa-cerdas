@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getUser } from "@/lib/supabase/server";
+import { MAX_REKAP_ROWS, parseSimStatus } from "@/lib/simulation/rekap-report-contract";
 import { db } from "@/lib/db";
 import { getTeacherStudentIds } from "@/lib/teacher/students";
 import {
@@ -47,11 +48,21 @@ export async function GET(req: NextRequest) {
     }
 
     const filter: SimulationFilter = { groupId, jenis, search, page, limit };
-    const result = await getRepositoryDocs(user.id, filter);
 
     // Ekspor (format=csv | docx) — aman: hanya skor/nama, tanpa jawaban.
     if (format === "csv" || format === "docx") {
-      const rekap = await getSimulationRekap(user.id, { groupId, jenis, search, page: 1, limit: 5000 });
+      const from = searchParams.get("from") || undefined;
+      const to = searchParams.get("to") || undefined;
+      const status = parseSimStatus(searchParams.get("status"));
+      const rekap = await getSimulationRekap(user.id, {
+        groupId, jenis, search, from, to, status, page: 1, limit: MAX_REKAP_ROWS,
+      });
+      if (rekap.total > rekap.rows.length) {
+        return NextResponse.json(
+          { error: "Terlalu banyak hasil untuk diunduh. Persempit filter kelas atau tanggal." },
+          { status: 422 },
+        );
+      }
       if (format === "csv") {
         const csv = exportRekapCSV(rekap.rows);
         return new Response("\uFEFF" + csv, {
@@ -70,6 +81,7 @@ export async function GET(req: NextRequest) {
       });
     }
 
+    const result = await getRepositoryDocs(user.id, filter);
     return NextResponse.json({
       data: result.items.map((i) => ({
         id: i.id,
