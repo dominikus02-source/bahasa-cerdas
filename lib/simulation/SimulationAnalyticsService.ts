@@ -359,7 +359,9 @@ export async function getSimulationRekap(teacherId: string, filter: SimulationFi
   const certKey = new Set(certs.map((c) => `${c.userId}|${c.paketId}`));
 
   const userIdToGroup = new Map<string, { id: string; name: string }>();
-  for (const g of groups) {
+  // With a class filter, label results with that class, not another membership.
+  const rowGroups = groupId ? groups.filter((group) => group.id === groupId) : groups;
+  for (const g of rowGroups) {
     for (const m of g.members) {
       if (!userIdToGroup.has(m.userId)) userIdToGroup.set(m.userId, { id: g.id, name: g.name });
     }
