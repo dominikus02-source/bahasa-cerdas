@@ -312,3 +312,15 @@
   :root { --bc-dur-fast: 0s; --bc-dur: 0s; --bc-dur-slow: 0s; }
 }
 
+
+/* Approved PT BCI Belah corporate palette; scoped to the company profile. */
+:root {
+  --clr-bci-navy: #10193c;
+  --clr-bci-blue: #2850d5;
+  --clr-bci-violet: #633de1;
+  --clr-bci-gold: #9a7633;
+  --clr-bci-paper: #faf9f6;
+  --clr-bci-white: #ffffff;
+  --clr-bci-muted: #50586b;
+  --clr-bci-line: #dadde5;
+}

@@ -21,6 +21,7 @@ const footerLinks = [
   {
     title: "Perusahaan",
     links: [
+      { href: "/company-profile", label: "Company Profile" },
       { href: "/tentang", label: "Tentang BahasaCerdas" },
       { href: "/tentang#tim", label: "Tim" },
       { href: "/loker", label: "Kontak & Karier" },
