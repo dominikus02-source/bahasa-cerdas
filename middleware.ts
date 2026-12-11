@@ -17,7 +17,7 @@ import { livekitCspOrigins } from "@/lib/jumpa/config";
 // allows that JSON-LD block only; other inline scripts stay blocked.
 // Recompute if the JSON-LD body changes:
 //   python3 -c 'import hashlib,re,base64,pathlib; b=pathlib.Path("public/company-profile/index.html").read_bytes(); m=re.search(rb"<script type=\"application/ld\\+json\">([\\s\\S]*?)</script>", b); print(base64.b64encode(hashlib.sha256(m.group(1)).digest()).decode())'
-const COMPANY_PROFILE_JSONLD_HASH = "'sha256-jZFkAcuxrf+YisimNiAAtfjkquV4/pE3ln7c1OyQp3E='";
+const COMPANY_PROFILE_JSONLD_HASH = "'sha256-BHh3WHkXXLITVRwQWhdv53lK0Jm8jLQf5jq7Z7F6fZg='";
 
 function isCompanyProfileDocument(pathname: string): boolean {
   return (
