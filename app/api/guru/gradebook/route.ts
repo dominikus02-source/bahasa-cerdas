@@ -92,12 +92,20 @@ export async function GET(req: Request) {
     select: {
       id: true,
       assignedAt: true,
-      quiz: { select: { title: true, _count: { select: { questions: {
-        where: { sourceType: { not: "SOAL" }, OR: [{ customAnswer: null }, { customAnswer: "" }] },
-      } } } } },
+      quiz: { select: { title: true } },
       submissions: {
         where: { userId: { in: userIds }, status: { in: ["IN_PROGRESS", "SUBMITTED", "GRADED"] } },
-        select: { userId: true, attemptNumber: true, status: true, score: true },
+        select: {
+          userId: true, attemptNumber: true, status: true, score: true,
+          // Student submit skips blank answers and auto-grades SOAL and keyed custom questions.
+          // Only an answered, still-ungraded keyless custom item makes this attempt provisional.
+          _count: { select: { answers: { where: {
+            manuallyGraded: false,
+            isCorrect: null,
+            OR: [{ answerIndex: { not: null } }, { NOT: [{ answerText: null }, { answerText: "" }] }],
+            quizQuestion: { sourceType: { not: "SOAL" }, OR: [{ customAnswer: null }, { customAnswer: "" }] },
+          } } } },
+        },
       },
     },
   })
@@ -107,7 +115,10 @@ export async function GET(req: Request) {
       id,
       assignedAt,
       title: quiz.title,
-      results: summarizeQuizAttempts(submissions, quiz._count.questions > 0),
+      results: summarizeQuizAttempts(submissions.map(({ _count, ...submission }) => ({
+        ...submission,
+        hasPendingManualAnswer: _count.answers > 0,
+      }))),
     })),
     kategoris: kategoris,
     kategoriStats,

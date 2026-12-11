@@ -3,6 +3,7 @@ type Attempt = {
   attemptNumber: number
   status: string
   score: number | null
+  hasPendingManualAnswer: boolean
 }
 
 export type QuizDisplayScore =
@@ -10,7 +11,7 @@ export type QuizDisplayScore =
   | { state: "manual-review" }
   | { state: "in-progress" }
 
-export function summarizeQuizAttempts(attempts: Attempt[], needsManualReview: boolean) {
+export function summarizeQuizAttempts(attempts: Attempt[]) {
   const latestByUser = new Map<string, Attempt>()
   const isSubmitted = (attempt: Attempt) => attempt.status === "SUBMITTED" || attempt.status === "GRADED"
   for (const attempt of attempts) {
@@ -23,7 +24,7 @@ export function summarizeQuizAttempts(attempts: Attempt[], needsManualReview: bo
   }
   return Array.from(latestByUser, ([userId, attempt]): { userId: string; result: QuizDisplayScore } => {
     if (attempt.status === "IN_PROGRESS") return { userId, result: { state: "in-progress" } }
-    if ((attempt.status === "SUBMITTED" && needsManualReview) || attempt.score === null || !Number.isFinite(attempt.score)) {
+    if ((attempt.status === "SUBMITTED" && attempt.hasPendingManualAnswer) || attempt.score === null || !Number.isFinite(attempt.score)) {
       return { userId, result: { state: "manual-review" } }
     }
     return { userId, result: { state: "scored", score: attempt.score } }
