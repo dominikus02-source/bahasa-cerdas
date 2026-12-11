@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react"
 import Link from "next/link"
 import { Alert } from "@/components/ui/alert"
+import { MAX_REKAP_ROWS } from "@/lib/simulation/rekap-report-contract"
 import { Button } from "@/components/ui/button"
 import {
   Brain, Users, Search, AlertTriangle, Download,
@@ -115,6 +116,8 @@ export function HasilSimulasiView({ guruName, hub = false }: { guruName: string;
   const insight = current?.data?.insight ?? null
   const totalPages = current?.data?.totalPages ?? 1
   const total = current?.data?.total ?? 0
+  const exportTooLarge = total > MAX_REKAP_ROWS
+  const exportDisabled = loading || !!failure || total === 0 || exportTooLarge
 
   useEffect(() => {
     const request = new AbortController()
@@ -164,6 +167,9 @@ export function HasilSimulasiView({ guruName, hub = false }: { guruName: string;
     if (filter.groupId) params.set("groupId", filter.groupId)
     if (filter.jenis !== "SEMUA") params.set("jenis", filter.jenis)
     if (filter.search) params.set("search", filter.search)
+    if (filter.status) params.set("status", filter.status)
+    if (filter.from) params.set("from", filter.from)
+    if (filter.to) params.set("to", filter.to)
     window.open(`/api/guru/dokumen-siswa?${params}`, "_blank")
   }
 
@@ -283,8 +289,8 @@ export function HasilSimulasiView({ guruName, hub = false }: { guruName: string;
         </div>
         <button onClick={reset} className="text-xs text-slate-500 hover:text-slate-700 px-2">Reset</button>
         <div className="flex gap-1.5 ml-auto">
-          <button type="button" disabled={loading || !!failure} onClick={() => exportFile("csv")} className="flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 disabled:opacity-50"><Download size={13} /> CSV</button>
-          <button type="button" disabled={loading || !!failure} onClick={() => exportFile("docx")} className="flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 disabled:opacity-50"><Download size={13} /> DOC</button>
+          <button type="button" disabled={exportDisabled} onClick={() => exportFile("csv")} className="flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 disabled:opacity-50"><Download size={13} /> CSV</button>
+          <button type="button" disabled={exportDisabled} onClick={() => exportFile("docx")} className="flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 disabled:opacity-50"><Download size={13} /> DOC</button>
         </div>
       </div>
 
@@ -334,6 +340,12 @@ export function HasilSimulasiView({ guruName, hub = false }: { guruName: string;
             </button>
           ))}
       </div>
+
+      {exportTooLarge && (
+        <p role="status" className="mb-3 text-sm text-bc-text-2">
+          Persempit filter untuk mengunduh maksimal {MAX_REKAP_ROWS} hasil sekaligus.
+        </p>
+      )}
 
       {/* Tabel hasil */}
       {loading ? (
