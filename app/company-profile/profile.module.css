@@ -16,7 +16,7 @@
 .heroLayout { padding-block: clamp(3.25rem, 8vw, 7rem); display: grid; align-items: center; gap: clamp(2.25rem, 5vw, 5rem); }
 .eyebrow { color: var(--clr-bci-blue); text-transform: uppercase; letter-spacing: .15em; font-size: .75rem; font-weight: 800; margin-bottom: 1rem; }
 .site h1, .site h2, .site h3 { text-wrap: balance; }
-.site h1 { font-size: clamp(2.75rem, 7.7vw, 6.4rem); letter-spacing: -.065em; line-height: .99; font-weight: 800; max-width: 10ch; margin: 0; }
+.site h1 { font-size: clamp(2.75rem, 7.7vw, 6.4rem); letter-spacing: -.065em; line-height: .99; font-weight: 800; max-width: 7em; margin: 0; }
 .site h2 { font-size: clamp(1.95rem, 4.5vw, 3.65rem); line-height: 1.05; letter-spacing: -.05em; font-weight: 800; margin: 0 0 2rem; }
 .site h3 { font-size: 1.2rem; line-height: 1.3; font-weight: 750; margin: 0 0 .6rem; }
 .intro { margin-top: 1.4rem; font-size: clamp(1rem, 1.6vw, 1.2rem); max-width: 46ch; color: var(--clr-bci-muted); }
