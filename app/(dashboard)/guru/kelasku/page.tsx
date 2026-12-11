@@ -740,7 +740,7 @@ export default function KelasKuPage() {
             <ClassInsight groupId={activeGroup.id} />
             <div className="flex flex-wrap gap-2">
               <a href="/guru/penilaian" className="bc-btn-secondary min-h-10 text-xs">Buka Penilaian</a>
-              <a href="/guru/gradebook" className="bc-btn-secondary min-h-10 text-xs">Buka Buku Nilai</a>
+              <a href={"/guru/gradebook?" + new URLSearchParams({ groupId: activeGroup.id })} className="bc-btn-secondary min-h-10 text-xs">Buka Buku Nilai kelas ini</a>
             </div>
           </div>
         ) : tab === "orang" && detail ? (

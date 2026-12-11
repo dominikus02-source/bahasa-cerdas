@@ -1,6 +1,8 @@
 "use client"
 
-import { useEffect, useState, useCallback } from "react"
+import { useEffect, useRef, useState, useCallback } from "react"
+import { Button } from "@/components/ui/button"
+import { QuizScores } from "./quiz-scores"
 import { BookOpen, Download, FileSpreadsheet, Search, Users, BarChart3, FileText, ChevronDown } from "lucide-react"
 
 type Group = { id: string; name: string; grade: string }
@@ -31,24 +33,59 @@ export default function GradebookPage() {
   const [data, setData] = useState<any>(null)
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState("")
-  const [view, setView] = useState<"kategori" | "penugasan">("kategori")
+  const [view, setView] = useState<"kategori" | "penugasan" | "kuis">("kuis")
+  const [failure, setFailure] = useState<string | null>(null)
+  const [reload, setReload] = useState(0)
+  const groupRequest = useRef<AbortController | null>(null)
 
-  useEffect(() => {
-    fetch("/api/guru/gradebook")
-      .then(r => r.json())
-      .then(d => { if (d.data) setGroups(d.data) })
-      .catch(() => {})
-      .finally(() => setLoading(false))
-  }, [])
-
-  const loadGroup = useCallback(async (id: string) => {
-    setSelectedGroup(id)
-    setLoading(true)
-    const res = await fetch(`/api/guru/gradebook?groupId=${id}`)
-    const d = await res.json()
-    if (d.data) setData(d.data)
-    setLoading(false)
-  }, [])
+` ` `c`o`n`s`t` `l`o`a`d`G`r`o`u`p` `=` `u`s`e`C`a`l`l`b`a`c`k`(`a`s`y`n`c` `(`i`d`:` `s`t`r`i`n`g`)` `=`>` `{`
+` ` ` ` `g`r`o`u`p`R`e`q`u`e`s`t`.`c`u`r`r`e`n`t`?`.`a`b`o`r`t`(`)`
+` ` ` ` `c`o`n`s`t` `r`e`q`u`e`s`t` `=` `n`e`w` `A`b`o`r`t`C`o`n`t`r`o`l`l`e`r`(`)`
+` ` ` ` `g`r`o`u`p`R`e`q`u`e`s`t`.`c`u`r`r`e`n`t` `=` `r`e`q`u`e`s`t`
+` ` ` ` `s`e`t`S`e`l`e`c`t`e`d`G`r`o`u`p`(`i`d`)`
+` ` ` ` `s`e`t`D`a`t`a`(`n`u`l`l`)`
+` ` ` ` `s`e`t`F`a`i`l`u`r`e`(`n`u`l`l`)`
+` ` ` ` `s`e`t`L`o`a`d`i`n`g`(`t`r`u`e`)`
+` ` ` ` `t`r`y` `{`
+` ` ` ` ` ` `c`o`n`s`t` `r`e`s` `=` `a`w`a`i`t` `f`e`t`c`h`(`"`/`a`p`i`/`g`u`r`u`/`g`r`a`d`e`b`o`o`k`?`"` `+` `n`e`w` `U`R`L`S`e`a`r`c`h`P`a`r`a`m`s`(`{` `g`r`o`u`p`I`d`:` `i`d` `}`)`,` `{` `s`i`g`n`a`l`:` `r`e`q`u`e`s`t`.`s`i`g`n`a`l` `}`)`
+` ` ` ` ` ` `i`f` `(`!`r`e`s`.`o`k`)` `t`h`r`o`w` `n`e`w` `E`r`r`o`r`(`"`G`a`g`a`l` `m`e`m`u`a`t` `n`i`l`a`i`"`)`
+` ` ` ` ` ` `c`o`n`s`t` `p`a`y`l`o`a`d` `=` `a`w`a`i`t` `r`e`s`.`j`s`o`n`(`)`
+` ` ` ` ` ` `i`f` `(`!`p`a`y`l`o`a`d`.`d`a`t`a`)` `t`h`r`o`w` `n`e`w` `E`r`r`o`r`(`"`D`a`t`a` `n`i`l`a`i` `t`i`d`a`k` `t`e`r`s`e`d`i`a`"`)`
+` ` ` ` ` ` `i`f` `(`!`r`e`q`u`e`s`t`.`s`i`g`n`a`l`.`a`b`o`r`t`e`d`)` `s`e`t`D`a`t`a`(`p`a`y`l`o`a`d`.`d`a`t`a`)`
+` ` ` ` `}` `c`a`t`c`h` `{`
+` ` ` ` ` ` `i`f` `(`!`r`e`q`u`e`s`t`.`s`i`g`n`a`l`.`a`b`o`r`t`e`d`)` `s`e`t`F`a`i`l`u`r`e`(`"`N`i`l`a`i` `k`e`l`a`s` `b`e`l`u`m` `b`i`s`a` `d`i`m`u`a`t`.` `C`o`b`a` `l`a`g`i`.`"`)`
+` ` ` ` `}` `f`i`n`a`l`l`y` `{`
+` ` ` ` ` ` `i`f` `(`!`r`e`q`u`e`s`t`.`s`i`g`n`a`l`.`a`b`o`r`t`e`d`)` `s`e`t`L`o`a`d`i`n`g`(`f`a`l`s`e`)`
+` ` ` ` `}`
+` ` `}`,` `[`]`)`
+`
+` ` `u`s`e`E`f`f`e`c`t`(`(`)` `=`>` `{`
+` ` ` ` `c`o`n`s`t` `r`e`q`u`e`s`t` `=` `n`e`w` `A`b`o`r`t`C`o`n`t`r`o`l`l`e`r`(`)`
+` ` ` ` `s`e`t`F`a`i`l`u`r`e`(`n`u`l`l`)`
+` ` ` ` `s`e`t`L`o`a`d`i`n`g`(`t`r`u`e`)`
+` ` ` ` `f`e`t`c`h`(`"`/`a`p`i`/`g`u`r`u`/`g`r`a`d`e`b`o`o`k`"`,` `{` `s`i`g`n`a`l`:` `r`e`q`u`e`s`t`.`s`i`g`n`a`l` `}`)`
+` ` ` ` ` ` `.`t`h`e`n`(`r`e`s`p`o`n`s`e` `=`>` `{`
+` ` ` ` ` ` ` ` `i`f` `(`!`r`e`s`p`o`n`s`e`.`o`k`)` `t`h`r`o`w` `n`e`w` `E`r`r`o`r`(`"`D`a`f`t`a`r` `k`e`l`a`s` `t`i`d`a`k` `t`e`r`s`e`d`i`a`"`)`
+` ` ` ` ` ` ` ` `r`e`t`u`r`n` `r`e`s`p`o`n`s`e`.`j`s`o`n`(`)`
+` ` ` ` ` ` `}`)`
+` ` ` ` ` ` `.`t`h`e`n`(`(`{` `d`a`t`a`:` `a`v`a`i`l`a`b`l`e`G`r`o`u`p`s` `}`:` `{` `d`a`t`a`:` `G`r`o`u`p`[`]` `}`)` `=`>` `{`
+` ` ` ` ` ` ` ` `i`f` `(`r`e`q`u`e`s`t`.`s`i`g`n`a`l`.`a`b`o`r`t`e`d`)` `r`e`t`u`r`n`
+` ` ` ` ` ` ` ` `s`e`t`G`r`o`u`p`s`(`a`v`a`i`l`a`b`l`e`G`r`o`u`p`s`)`
+` ` ` ` ` ` ` ` `c`o`n`s`t` `r`e`q`u`e`s`t`e`d`I`d` `=` `n`e`w` `U`R`L`S`e`a`r`c`h`P`a`r`a`m`s`(`w`i`n`d`o`w`.`l`o`c`a`t`i`o`n`.`s`e`a`r`c`h`)`.`g`e`t`(`"`g`r`o`u`p`I`d`"`)`
+` ` ` ` ` ` ` ` `c`o`n`s`t` `m`a`t`c`h` `=` `a`v`a`i`l`a`b`l`e`G`r`o`u`p`s`.`f`i`n`d`(`g`r`o`u`p` `=`>` `g`r`o`u`p`.`i`d` `=`=`=` `r`e`q`u`e`s`t`e`d`I`d`)`
+` ` ` ` ` ` ` ` `i`f` `(`m`a`t`c`h`)` `v`o`i`d` `l`o`a`d`G`r`o`u`p`(`m`a`t`c`h`.`i`d`)`
+` ` ` ` ` ` ` ` `e`l`s`e` `s`e`t`L`o`a`d`i`n`g`(`f`a`l`s`e`)`
+` ` ` ` ` ` `}`)`
+` ` ` ` ` ` `.`c`a`t`c`h`(`(`)` `=`>` `{`
+` ` ` ` ` ` ` ` `i`f` `(`r`e`q`u`e`s`t`.`s`i`g`n`a`l`.`a`b`o`r`t`e`d`)` `r`e`t`u`r`n`
+` ` ` ` ` ` ` ` `s`e`t`F`a`i`l`u`r`e`(`"`D`a`f`t`a`r` `k`e`l`a`s` `b`e`l`u`m` `b`i`s`a` `d`i`m`u`a`t`.` `C`o`b`a` `l`a`g`i`.`"`)`
+` ` ` ` ` ` ` ` `s`e`t`L`o`a`d`i`n`g`(`f`a`l`s`e`)`
+` ` ` ` ` ` `}`)`
+` ` ` ` `r`e`t`u`r`n` `(`)` `=`>` `{`
+` ` ` ` ` ` `r`e`q`u`e`s`t`.`a`b`o`r`t`(`)`
+` ` ` ` ` ` `g`r`o`u`p`R`e`q`u`e`s`t`.`c`u`r`r`e`n`t`?`.`a`b`o`r`t`(`)`
+` ` ` ` `}`
+` ` `}`,` `[`l`o`a`d`G`r`o`u`p`,` `r`e`l`o`a`d`]`)`
 
   const filteredStudents = data?.students?.filter((s: any) =>
     s.fullName.toLowerCase().includes(search.toLowerCase())
@@ -110,7 +147,7 @@ export default function GradebookPage() {
           <div>
             <p className="font-bold text-lg">Buku Nilai</p>
             <p className="text-sm text-emerald-200 mt-0.5">
-              Rekap nilai per kategori dan penugasan. Hubungkan dengan Penilaian Siswa untuk input manual.
+              Pilih kelas untuk melihat nilai kuis, latihan Bank Soal, tugas, dan kategori penilaian.
             </p>
           </div>
           <BookOpen size={24} />
@@ -131,12 +168,22 @@ export default function GradebookPage() {
             <span className="text-[10px] bg-gray-100 text-gray-500 px-1.5 py-0.5 rounded">{g.grade}</span>
           </button>
         ))}
-        {groups.length === 0 && !loading && (
+        {groups.length === 0 && !loading && !failure && (
           <p className="text-sm text-gray-400">Belum ada kelas. Buat kelas dulu di KelasKu.</p>
         )}
       </div>
 
-      {selectedGroup && (
+      {failure && (
+        <div className="mb-4 flex flex-wrap items-center gap-3 text-bc-text" role="alert">
+          <p className="text-sm">{failure}</p>
+          <Button type="button" variant="secondary" onClick={() => {
+            if (selectedGroup) void loadGroup(selectedGroup)
+            else setReload(value => value + 1)
+          }}>Coba lagi</Button>
+        </div>
+      )}
+
+      {selectedGroup && !failure && (
         <div className="bg-white rounded-2xl border border-gray-100 overflow-hidden shadow-sm">
           {loading ? (
             <div className="flex justify-center py-20">
@@ -152,7 +199,9 @@ export default function GradebookPage() {
                     placeholder="Cari siswa..."
                     className="w-full pl-9 pr-4 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-200 focus:border-emerald-400" />
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button type="button" variant={view === "kuis" ? "accent" : "secondary"}
+                    aria-pressed={view === "kuis"} onClick={() => setView("kuis")}>Kuis &amp; Latihan</Button>
                   {/* View toggle */}
                   <div className="flex bg-gray-100 rounded-lg p-0.5 text-xs">
                     <button onClick={() => setView("kategori")}
@@ -169,12 +218,12 @@ export default function GradebookPage() {
                     </button>
                   </div>
                   {/* Export */}
-                  <div className="relative group">
+                  {view !== "kuis" && <div className="relative group">
                     <button onClick={exportCSV}
                       className="flex items-center gap-1.5 px-3.5 py-2 border border-gray-200 text-gray-600 rounded-lg text-xs font-semibold hover:bg-gray-50 transition-all">
                       <Download size={14} /> CSV
                     </button>
-                  </div>
+                  </div>}
                 </div>
               </div>
 
@@ -195,8 +244,9 @@ export default function GradebookPage() {
                 </div>
               )}
 
-              {/* Table */}
-              <div className="overflow-x-auto">
+              {view === "kuis" ? (
+                <QuizScores key={selectedGroup} quizzes={data.quizzes ?? []} students={filteredStudents} />
+              ) : <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="bg-gray-50 border-b border-gray-100">
@@ -269,7 +319,7 @@ export default function GradebookPage() {
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </div>}
             </>
           ) : (
             <div className="p-12 text-center text-sm text-gray-400">Tidak ada data</div>
@@ -277,11 +327,11 @@ export default function GradebookPage() {
         </div>
       )}
 
-      {!selectedGroup && !loading && (
+      {!selectedGroup && !loading && !failure && (
         <div className="bg-white rounded-2xl border border-gray-100 p-12 text-center">
           <BarChart3 size={32} className="mx-auto mb-3 text-gray-300" />
           <p className="text-gray-500 font-medium">Pilih kelas untuk melihat Buku Nilai</p>
-          <p className="text-xs text-gray-400 mt-1">Nilai dari penugasan, kuis, game, dan simulasi akan muncul di sini.</p>
+          <p className="text-xs text-gray-400 mt-1">Gunakan Kuis & Latihan untuk membaca hasil Bank Soal.</p>
         </div>
       )}
     </div>
