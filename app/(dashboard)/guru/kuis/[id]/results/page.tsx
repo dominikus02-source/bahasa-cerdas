@@ -33,31 +33,39 @@ export default function QuizResultsPage() {
   const [quiz, setQuiz] = useState<any>(null);
   const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [selectedSubmission, setSelectedSubmission] = useState<string | null>(null);
   const [questionStats, setQuestionStats] = useState<any[]>([]);
 
   useEffect(() => {
     if (!quizId) return;
+    let active = true;
     const fetchData = async () => {
       setLoading(true);
+      setFailed(false);
+      setSubmissions([]);
+      setQuestionStats([]);
       try {
         const [quizRes, resultsRes] = await Promise.all([
           fetch(`/api/guru/quiz/${quizId}`),
-          fetch(`/api/guru/quiz/${quizId}/results`),
+          fetch(`/api/guru/quiz/${quizId}/results` + (groupId ? "?" + new URLSearchParams({ groupId }) : "")),
         ]);
+        if (!quizRes.ok || !resultsRes.ok) throw new Error("Gagal memuat hasil kuis");
         const quizData = await quizRes.json();
         const resultsData = await resultsRes.json();
+        if (!active) return;
         if (quizData.quiz) setQuiz(quizData.quiz);
         if (resultsData.submissions) setSubmissions(resultsData.submissions);
         if (resultsData.questionStats) setQuestionStats(resultsData.questionStats);
       } catch (e) {
-        console.error(e);
+        if (active) setFailed(true);
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     };
     fetchData();
-  }, [quizId]);
+    return () => { active = false; };
+  }, [quizId, groupId]);
 
   if (loading) {
     return (
@@ -65,6 +73,13 @@ export default function QuizResultsPage() {
         <div className="w-12 h-12 border-4 border-emerald-500/30 border-t-emerald-500 rounded-full animate-spin" />
       </div>
     );
+  }
+
+  if (failed) {
+    return <div className="space-y-3 p-6 text-bc-text" role="alert">
+      <p>Hasil kuis belum bisa dimuat.</p>
+      <Link href={backHref} className="text-bc-aud underline">Kembali</Link>
+    </div>;
   }
 
   const gradedSubmissions = submissions.filter(s => s.status === "SUBMITTED" || s.status === "GRADED");
