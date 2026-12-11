@@ -40,6 +40,10 @@ const publicPaths = [
   "/verify-email", "/onboarding", "/tentang", "/fitur",
   "/marketplace", "/artikel", "/video-belajar", "/kamus", "/loker", "/komunitas", "/ai-bc", "/profile/",
   "/kebijakan-privasi", "/syarat-ketentuan", "/hapus-akun",
+  // Profil perusahaan statis (public/company-profile/index.html). Bukan route
+  // Next; rewrite di next.config menyajikan HTML-nya. Harus publik agar
+  // pengunjung tanpa sesi tidak diarahkan ke /login.
+  "/company-profile",
   "/faq", "/cart", "/checkout", "/orders", "/payment", "/reset-password",
   // Pendaftaran webinar publik. Mutasi tetap divalidasi di route handler.
   "/webinar",
