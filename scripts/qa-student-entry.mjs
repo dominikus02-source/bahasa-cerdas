@@ -38,7 +38,9 @@ try {
     await route.fulfill({ status: 200, json: { message: "Cek email untuk pemulihan." } });
   });
 
+  const roleOptionsLoaded = page.waitForResponse("**/api/auth/role-options");
   await page.goto(new URL("/register?next=%2Fmurid%2Fberanda", origin).href, { waitUntil: "domcontentloaded" });
+  await roleOptionsLoaded;
   const continueButton = page.getByRole("button", { name: "Lanjut", exact: true });
   assert.equal(await continueButton.isDisabled(), true);
   await page.getByRole("radio", { name: /^Murid/ }).click();
@@ -72,9 +74,23 @@ try {
 
   const guestHref = await page.getByRole("link", { name: "Mulai belajar dulu" }).getAttribute("href");
   assert.equal(guestHref, "/belajar-dulu?cek_email=1&next=%2Fmurid%2Fberanda");
-  const guest = await context.newPage();
+  await page.getByRole("button", { name: "Perbaiki alamat email" }).click();
+  assert.equal(await page.locator("#password").inputValue(), "");
+
+  // A separate anonymous browser proves the route works without signup cookies.
+  // Relax CSP only on the local Next dev fixture: React's debug eval can emit
+  // noise. The site's CSP and deployment settings are unchanged.
+  const guestContext = await browser.newContext({
+    viewport: { width: 360, height: 760 }, serviceWorkers: "block", bypassCSP: true,
+  });
+  const guest = await guestContext.newPage();
   const guestWrites = [];
-  guest.on("request", (r) => { if (!["GET", "HEAD", "OPTIONS"].includes(r.method()) && new URL(r.url()).pathname !== "/api/csp-report") guestWrites.push(r.method()); });
+  guest.on("request", (r) => {
+    const target = new URL(r.url());
+    if (!["GET", "HEAD", "OPTIONS"].includes(r.method())) {
+      guestWrites.push(r.method() + " " + (target.origin === origin.origin ? "" : "[off-origin] ") + target.pathname);
+    }
+  });
   await guest.goto(new URL(guestHref, origin).href);
   await guest.getByRole("heading", { name: "Belajar dulu" }).waitFor();
   assert.equal(await guest.getByText("Konfirmasi email setelah belajar", { exact: true }).isVisible(), true);
@@ -93,10 +109,8 @@ try {
   await guest.getByRole("heading", { name: "Latihan 1 dari 3" }).waitFor();
   assert.equal(await guest.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
   assert.deepEqual(guestWrites, []);
-  assert.equal((await context.cookies()).some((c) => c.name.includes("auth-token")), false);
-  await guest.close();
-  await page.getByRole("button", { name: "Perbaiki alamat email" }).click();
-  assert.equal(await page.locator("#password").inputValue(), "");
+  assert.equal((await guestContext.cookies()).some((c) => c.name.includes("auth-token")), false);
+  await guestContext.close();
 
   await page.goto(new URL("/login", origin).href, { waitUntil: "domcontentloaded" });
   assert.equal(await page.getByRole("link", { name: "Coba latihan tanpa akun" }).getAttribute("href"), "/belajar-dulu");
@@ -109,7 +123,7 @@ try {
   assert.equal(recoveryCalls, 1);
   await checkWidth();
   await page.screenshot({ path: out + "/masuk.png" });
-  console.log("PASS: rendered 360 px signup, email correction, Google intent, login validation and recovery.");
+  console.log("PASS: rendered 360 px signup, guest practice without session/writes, email correction, Google intent, login validation and recovery.");
 } finally {
   await browser.close();
 }
