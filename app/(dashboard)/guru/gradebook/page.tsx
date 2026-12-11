@@ -38,54 +38,54 @@ export default function GradebookPage() {
   const [reload, setReload] = useState(0)
   const groupRequest = useRef<AbortController | null>(null)
 
-` ` `c`o`n`s`t` `l`o`a`d`G`r`o`u`p` `=` `u`s`e`C`a`l`l`b`a`c`k`(`a`s`y`n`c` `(`i`d`:` `s`t`r`i`n`g`)` `=`>` `{`
-` ` ` ` `g`r`o`u`p`R`e`q`u`e`s`t`.`c`u`r`r`e`n`t`?`.`a`b`o`r`t`(`)`
-` ` ` ` `c`o`n`s`t` `r`e`q`u`e`s`t` `=` `n`e`w` `A`b`o`r`t`C`o`n`t`r`o`l`l`e`r`(`)`
-` ` ` ` `g`r`o`u`p`R`e`q`u`e`s`t`.`c`u`r`r`e`n`t` `=` `r`e`q`u`e`s`t`
-` ` ` ` `s`e`t`S`e`l`e`c`t`e`d`G`r`o`u`p`(`i`d`)`
-` ` ` ` `s`e`t`D`a`t`a`(`n`u`l`l`)`
-` ` ` ` `s`e`t`F`a`i`l`u`r`e`(`n`u`l`l`)`
-` ` ` ` `s`e`t`L`o`a`d`i`n`g`(`t`r`u`e`)`
-` ` ` ` `t`r`y` `{`
-` ` ` ` ` ` `c`o`n`s`t` `r`e`s` `=` `a`w`a`i`t` `f`e`t`c`h`(`"`/`a`p`i`/`g`u`r`u`/`g`r`a`d`e`b`o`o`k`?`"` `+` `n`e`w` `U`R`L`S`e`a`r`c`h`P`a`r`a`m`s`(`{` `g`r`o`u`p`I`d`:` `i`d` `}`)`,` `{` `s`i`g`n`a`l`:` `r`e`q`u`e`s`t`.`s`i`g`n`a`l` `}`)`
-` ` ` ` ` ` `i`f` `(`!`r`e`s`.`o`k`)` `t`h`r`o`w` `n`e`w` `E`r`r`o`r`(`"`G`a`g`a`l` `m`e`m`u`a`t` `n`i`l`a`i`"`)`
-` ` ` ` ` ` `c`o`n`s`t` `p`a`y`l`o`a`d` `=` `a`w`a`i`t` `r`e`s`.`j`s`o`n`(`)`
-` ` ` ` ` ` `i`f` `(`!`p`a`y`l`o`a`d`.`d`a`t`a`)` `t`h`r`o`w` `n`e`w` `E`r`r`o`r`(`"`D`a`t`a` `n`i`l`a`i` `t`i`d`a`k` `t`e`r`s`e`d`i`a`"`)`
-` ` ` ` ` ` `i`f` `(`!`r`e`q`u`e`s`t`.`s`i`g`n`a`l`.`a`b`o`r`t`e`d`)` `s`e`t`D`a`t`a`(`p`a`y`l`o`a`d`.`d`a`t`a`)`
-` ` ` ` `}` `c`a`t`c`h` `{`
-` ` ` ` ` ` `i`f` `(`!`r`e`q`u`e`s`t`.`s`i`g`n`a`l`.`a`b`o`r`t`e`d`)` `s`e`t`F`a`i`l`u`r`e`(`"`N`i`l`a`i` `k`e`l`a`s` `b`e`l`u`m` `b`i`s`a` `d`i`m`u`a`t`.` `C`o`b`a` `l`a`g`i`.`"`)`
-` ` ` ` `}` `f`i`n`a`l`l`y` `{`
-` ` ` ` ` ` `i`f` `(`!`r`e`q`u`e`s`t`.`s`i`g`n`a`l`.`a`b`o`r`t`e`d`)` `s`e`t`L`o`a`d`i`n`g`(`f`a`l`s`e`)`
-` ` ` ` `}`
-` ` `}`,` `[`]`)`
-`
-` ` `u`s`e`E`f`f`e`c`t`(`(`)` `=`>` `{`
-` ` ` ` `c`o`n`s`t` `r`e`q`u`e`s`t` `=` `n`e`w` `A`b`o`r`t`C`o`n`t`r`o`l`l`e`r`(`)`
-` ` ` ` `s`e`t`F`a`i`l`u`r`e`(`n`u`l`l`)`
-` ` ` ` `s`e`t`L`o`a`d`i`n`g`(`t`r`u`e`)`
-` ` ` ` `f`e`t`c`h`(`"`/`a`p`i`/`g`u`r`u`/`g`r`a`d`e`b`o`o`k`"`,` `{` `s`i`g`n`a`l`:` `r`e`q`u`e`s`t`.`s`i`g`n`a`l` `}`)`
-` ` ` ` ` ` `.`t`h`e`n`(`r`e`s`p`o`n`s`e` `=`>` `{`
-` ` ` ` ` ` ` ` `i`f` `(`!`r`e`s`p`o`n`s`e`.`o`k`)` `t`h`r`o`w` `n`e`w` `E`r`r`o`r`(`"`D`a`f`t`a`r` `k`e`l`a`s` `t`i`d`a`k` `t`e`r`s`e`d`i`a`"`)`
-` ` ` ` ` ` ` ` `r`e`t`u`r`n` `r`e`s`p`o`n`s`e`.`j`s`o`n`(`)`
-` ` ` ` ` ` `}`)`
-` ` ` ` ` ` `.`t`h`e`n`(`(`{` `d`a`t`a`:` `a`v`a`i`l`a`b`l`e`G`r`o`u`p`s` `}`:` `{` `d`a`t`a`:` `G`r`o`u`p`[`]` `}`)` `=`>` `{`
-` ` ` ` ` ` ` ` `i`f` `(`r`e`q`u`e`s`t`.`s`i`g`n`a`l`.`a`b`o`r`t`e`d`)` `r`e`t`u`r`n`
-` ` ` ` ` ` ` ` `s`e`t`G`r`o`u`p`s`(`a`v`a`i`l`a`b`l`e`G`r`o`u`p`s`)`
-` ` ` ` ` ` ` ` `c`o`n`s`t` `r`e`q`u`e`s`t`e`d`I`d` `=` `n`e`w` `U`R`L`S`e`a`r`c`h`P`a`r`a`m`s`(`w`i`n`d`o`w`.`l`o`c`a`t`i`o`n`.`s`e`a`r`c`h`)`.`g`e`t`(`"`g`r`o`u`p`I`d`"`)`
-` ` ` ` ` ` ` ` `c`o`n`s`t` `m`a`t`c`h` `=` `a`v`a`i`l`a`b`l`e`G`r`o`u`p`s`.`f`i`n`d`(`g`r`o`u`p` `=`>` `g`r`o`u`p`.`i`d` `=`=`=` `r`e`q`u`e`s`t`e`d`I`d`)`
-` ` ` ` ` ` ` ` `i`f` `(`m`a`t`c`h`)` `v`o`i`d` `l`o`a`d`G`r`o`u`p`(`m`a`t`c`h`.`i`d`)`
-` ` ` ` ` ` ` ` `e`l`s`e` `s`e`t`L`o`a`d`i`n`g`(`f`a`l`s`e`)`
-` ` ` ` ` ` `}`)`
-` ` ` ` ` ` `.`c`a`t`c`h`(`(`)` `=`>` `{`
-` ` ` ` ` ` ` ` `i`f` `(`r`e`q`u`e`s`t`.`s`i`g`n`a`l`.`a`b`o`r`t`e`d`)` `r`e`t`u`r`n`
-` ` ` ` ` ` ` ` `s`e`t`F`a`i`l`u`r`e`(`"`D`a`f`t`a`r` `k`e`l`a`s` `b`e`l`u`m` `b`i`s`a` `d`i`m`u`a`t`.` `C`o`b`a` `l`a`g`i`.`"`)`
-` ` ` ` ` ` ` ` `s`e`t`L`o`a`d`i`n`g`(`f`a`l`s`e`)`
-` ` ` ` ` ` `}`)`
-` ` ` ` `r`e`t`u`r`n` `(`)` `=`>` `{`
-` ` ` ` ` ` `r`e`q`u`e`s`t`.`a`b`o`r`t`(`)`
-` ` ` ` ` ` `g`r`o`u`p`R`e`q`u`e`s`t`.`c`u`r`r`e`n`t`?`.`a`b`o`r`t`(`)`
-` ` ` ` `}`
-` ` `}`,` `[`l`o`a`d`G`r`o`u`p`,` `r`e`l`o`a`d`]`)`
+  const loadGroup = useCallback(async (id: string) => {
+    groupRequest.current?.abort()
+    const request = new AbortController()
+    groupRequest.current = request
+    setSelectedGroup(id)
+    setData(null)
+    setFailure(null)
+    setLoading(true)
+    try {
+      const res = await fetch("/api/guru/gradebook?" + new URLSearchParams({ groupId: id }), { signal: request.signal })
+      if (!res.ok) throw new Error("Gagal memuat nilai")
+      const payload = await res.json()
+      if (!payload.data) throw new Error("Data nilai tidak tersedia")
+      if (!request.signal.aborted) setData(payload.data)
+    } catch {
+      if (!request.signal.aborted) setFailure("Nilai kelas belum bisa dimuat. Coba lagi.")
+    } finally {
+      if (!request.signal.aborted) setLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    const request = new AbortController()
+    setFailure(null)
+    setLoading(true)
+    fetch("/api/guru/gradebook", { signal: request.signal })
+      .then(response => {
+        if (!response.ok) throw new Error("Daftar kelas tidak tersedia")
+        return response.json()
+      })
+      .then(({ data: availableGroups }: { data: Group[] }) => {
+        if (request.signal.aborted) return
+        setGroups(availableGroups)
+        const requestedId = new URLSearchParams(window.location.search).get("groupId")
+        const match = availableGroups.find(group => group.id === requestedId)
+        if (match) void loadGroup(match.id)
+        else setLoading(false)
+      })
+      .catch(() => {
+        if (request.signal.aborted) return
+        setFailure("Daftar kelas belum bisa dimuat. Coba lagi.")
+        setLoading(false)
+      })
+    return () => {
+      request.abort()
+      groupRequest.current?.abort()
+    }
+  }, [loadGroup, reload])
 
   const filteredStudents = data?.students?.filter((s: any) =>
     s.fullName.toLowerCase().includes(search.toLowerCase())
