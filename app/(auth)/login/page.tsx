@@ -3,6 +3,8 @@
 import { authErrorMessage } from "@/lib/auth/auth-error-message";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { isAuthEmail } from "@/lib/auth/registration-form";
 import { useState, useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
@@ -71,7 +73,8 @@ export default function LoginPage() {
   const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [remember, setRemember] = useState(true);
+  const emailInput = useRef<HTMLInputElement>(null);
+  const [emailInvalid, setEmailInvalid] = useState(false);
   const [next, setNext] = useState("");
   // Tautan undangan (mis. JUMPA) tetap dibawa saat pengguna baru memilih daftar.
   const registerWithNextBase =
@@ -113,10 +116,24 @@ export default function LoginPage() {
     setIsInstalled(window.matchMedia("(display-mode: standalone)").matches);
   }, [isArenaEntry]);
 
-  const handleLogin = async (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     resumeAbort.current?.abort(); // explicit login wins over an in-flight cold-start probe
-    if (cooldownSeconds > 0) return;
+    if (cooldownSeconds > 0 || loading || googleLoading) return;
+    setRecoveryMessage("");
+    if (!isAuthEmail(email)) {
+      setEmailInvalid(true);
+      setError("Masukkan alamat email yang dipakai saat mendaftar, bukan nama pengguna.");
+      emailInput.current?.focus();
+      return;
+    }
+    setEmailInvalid(false);
+    if (!password) {
+      setError("Masukkan kata sandi akunmu.");
+      const input = e.currentTarget.elements.namedItem("password");
+      if (input instanceof HTMLInputElement) input.focus();
+      return;
+    }
     setLoading(true);
     setError("");
 
@@ -151,13 +168,8 @@ export default function LoginPage() {
         next || (isArenaEntry && !isUmumAccount ? "/arena" : "")
       );
       window.location.href = target;
-    } catch (err: any) {
-      console.error("Login error:", err);
-      setError(
-        err?.message?.includes("Failed to fetch")
-          ? "Koneksi terputus. Periksa koneksi internet kamu."
-          : "Terjadi kesalahan. Silakan coba lagi."
-      );
+    } catch {
+      setError("Belum bisa masuk. Periksa koneksi internet kamu, lalu coba lagi.");
       setLoading(false);
     }
   };
@@ -196,9 +208,6 @@ export default function LoginPage() {
     }
     setGoogleLoading(false);
   };
-
-  const inputCls =
-    "w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition-colors focus:border-violet-500 focus:ring-2 focus:ring-violet-200 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-violet-500 dark:focus:ring-violet-500/25";
 
   const valueCards = [
     { icon: GraduationCap, tint: "bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-300", title: "Untuk Guru", copy: "Mengajar, membuat materi, kelola kelas, dan pantau perkembangan siswa." },
@@ -293,10 +302,7 @@ export default function LoginPage() {
 
             {recoveryMessage && <Alert tone="success" className="mb-4">{recoveryMessage}</Alert>}
             {error && (
-              <div className="mb-4 flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
-                <span className="h-2 w-2 shrink-0 rounded-full bg-red-500" />
-                {error}
-              </div>
+              <Alert tone="danger" className="mb-4">{error}</Alert>
             )}
             {offerAppReturn && (
               <a href="bahasacerdas://oauth/callback?flow=login&error=failed" data-bc-app-return
@@ -307,7 +313,7 @@ export default function LoginPage() {
 
             <button
               onClick={handleGoogleLogin}
-              disabled={googleLoading}
+              disabled={googleLoading || loading}
               className="flex w-full items-center justify-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-slate-600 dark:hover:bg-slate-800"
             >
               {googleLoading ? (
@@ -332,25 +338,36 @@ export default function LoginPage() {
               </div>
             </div>
 
-            <form onSubmit={handleLogin} className="space-y-4">
+            <form onSubmit={handleLogin} noValidate className="space-y-4">
               <div>
                 <label htmlFor="email" className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-200">
-                  Email atau Username
+                  Email
                 </label>
-                <input
+                <Input
                   id="email"
-                  type="text"
+                  ref={emailInput}
+                  variant="bc"
+                  type="email"
                   inputMode="email"
+                  aria-invalid={emailInvalid || undefined}
+                  aria-describedby="login-email-help"
                   value={email}
-                  onChange={(e) => { resumeAbort.current?.abort(); setEmail(e.target.value); }}
-                  className={inputCls}
-                  placeholder="nama@sekolah.sch.id atau username"
+                  onChange={(e) => {
+                    resumeAbort.current?.abort();
+                    setEmail(e.target.value);
+                    if (emailInvalid) {
+                      setEmailInvalid(false);
+                      setError("");
+                    }
+                  }}
+                  placeholder="nama@contoh.com"
                   autoComplete="username"
                   autoCapitalize="none"
                   autoCorrect="off"
                   spellCheck={false}
                   required
                 />
+                <p id="login-email-help" className="mt-1 text-xs leading-relaxed text-bc-text-2">Gunakan email yang dipakai saat mendaftar.</p>
               </div>
 
               <div>
@@ -360,7 +377,13 @@ export default function LoginPage() {
                   </label>
                   <Button type="button" variant="quiet" size="sm" disabled={recoveryLoading || recoveryCooldown > 0 || loading} onClick={async () => {
                     const emailVal = email.trim();
-                    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal)) { setError("Masukkan alamat email yang valid terlebih dahulu."); return; }
+                     if (!isAuthEmail(emailVal)) {
+                       setEmailInvalid(true);
+                       setError("Isi email akunmu dulu untuk mengirim tautan pemulihan.");
+                       emailInput.current?.focus();
+                       return;
+                     }
+                     setEmailInvalid(false);
                     resumeAbort.current?.abort();
                     setRecoveryLoading(true);
                     setError("");
@@ -386,12 +409,14 @@ export default function LoginPage() {
                   </Button>
                 </div>
                 <div className="relative">
-                  <input
+                  <Input
                     id="password"
+                    name="password"
+                    variant="bc"
                     type={showPassword ? "text" : "password"}
                     value={password}
                     onChange={(e) => { resumeAbort.current?.abort(); setPassword(e.target.value); }}
-                    className={`${inputCls} pr-11`}
+                    className="pr-12"
                     placeholder="Masukkan kata sandi"
                     autoComplete="current-password"
                     required
@@ -407,19 +432,9 @@ export default function LoginPage() {
                 </div>
               </div>
 
-              <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
-                <input
-                  type="checkbox"
-                  checked={remember}
-                  onChange={(e) => setRemember(e.target.checked)}
-                  className="h-4 w-4 rounded border-slate-300 text-violet-600 accent-violet-600"
-                />
-                Ingat saya
-              </label>
-
               <button
                 type="submit"
-                disabled={loading || cooldownSeconds > 0}
+                disabled={loading || googleLoading || cooldownSeconds > 0}
                 className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-violet-700 text-base font-bold text-white shadow-lg shadow-violet-600/25 transition-all hover:from-violet-700 hover:to-violet-800 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 dark:from-violet-500 dark:to-violet-600 dark:hover:from-violet-600 dark:hover:to-violet-700"
               >
                 {loading ? (

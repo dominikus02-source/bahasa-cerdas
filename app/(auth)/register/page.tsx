@@ -1,7 +1,11 @@
 "use client";
 
 import { authErrorMessage } from "@/lib/auth/auth-error-message";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Alert } from "@/components/ui/alert";
+import { Button, buttonClass } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { validateRegistrationFields } from "@/lib/auth/registration-form";
 import Link from "next/link";
 import Image from "next/image";
 import { GraduationCap, BookOpen, Compass, ArrowRight, ArrowLeft, Check, Eye, EyeOff, ShieldCheck, AlertTriangle } from "lucide-react";
@@ -17,7 +21,8 @@ import { parseRegisterRoleParam } from "@/lib/auth/register-role-param";
 /**
  * REGISTER 4.0 — Role Gate 1.0
  *
- * 4-step wizard: Pilih Peran → Formulir → Konfirmasi Peran → Konfirmasi Data
+ * Murid: Pilih Peran → Formulir → Konfirmasi Data (atau Google dari formulir).
+ * Guru/Umum mempertahankan konfirmasi peran terpisah.
  * No default role — user MUST explicitly choose GURU, MURID, or (when the
  * server flag ENABLE_ROLE_UMUM is on) UMUM. No kategori question: the server
  * stores kategoriUmum = UMUM by default.
@@ -27,7 +32,6 @@ import { parseRegisterRoleParam } from "@/lib/auth/register-role-param";
 type Role = "GURU" | "MURID" | "UMUM";
 
 const STEPS = ["Pilih Peran", "Formulir", "Konfirmasi Peran", "Konfirmasi Data"];
-const TOTAL_STEPS = 4;
 
 const ROLE_CONFIG: Record<Role, {
   borderActive: string;
@@ -100,13 +104,15 @@ function RoleIcon({ role, className }: { role: Role; className?: string }) {
   return <BookOpen className={className} />;
 }
 
-function StepBadge({ current }: { current: number }) {
+function StepBadge({ current, student }: { current: number; student: boolean }) {
+  const labels = student ? STEPS.filter((_, index) => index !== 2) : STEPS;
+  const visibleStep = student && current === 4 ? 3 : current;
   return (
     <div className="mb-6 flex items-center justify-center gap-2" role="navigation" aria-label="Langkah pendaftaran">
-      {STEPS.map((s, i) => {
+      {labels.map((s, i) => {
         const num = i + 1;
-        const isActive = num === current;
-        const isDone = num < current;
+        const isActive = num === visibleStep;
+        const isDone = num < visibleStep;
         return (
           <div key={s} className="flex items-center gap-2">
             <div
@@ -117,11 +123,12 @@ function StepBadge({ current }: { current: number }) {
                   ? "bg-violet-600 text-white dark:bg-violet-500"
                   : "bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-500"
               }`}
+              aria-label={`${num}. ${s}`}
               aria-current={isActive ? "step" : undefined}
             >
               {isDone ? <Check className="h-4 w-4" /> : num}
             </div>
-            {i < TOTAL_STEPS - 1 && (
+            {i < labels.length - 1 && (
               <div
                 className={`h-px w-6 md:w-10 ${
                   isDone ? "bg-emerald-300 dark:bg-emerald-600" : "bg-slate-200 dark:bg-slate-700"
@@ -148,6 +155,7 @@ export default function RegisterPage() {
   const umumAvailable = useRoleUmumAvailable();
   const roleCards = ROLE_CARDS.filter((r) => r.key !== "UMUM" || umumAvailable);
   const isUmumRole = role === "UMUM";
+  const isStudentRole = role === "MURID";
   const roleReady = !!role;
   // Tujuan setelah daftar (mis. tautan undangan JUMPA). Divalidasi isSafeNext.
   const [next, setNext] = useState("");
@@ -176,8 +184,13 @@ export default function RegisterPage() {
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState("");
-  const [registered, setRegistered] = useState(false);
   const [confirmationRequired, setConfirmationRequired] = useState(false);
+  const [invalidField, setInvalidField] = useState<"fullName" | "email" | "password" | null>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const submissionInProgress = useRef(false);
+  useEffect(() => {
+    if (confirmationRequired) heading.current?.focus();
+  }, [confirmationRequired]);
 
   const config = role ? ROLE_CONFIG[role] : null;
 
@@ -190,9 +203,18 @@ export default function RegisterPage() {
     setStep(2);
   };
 
-  const goToStep3 = () => {
-    if (!roleReady) return;
-    setStep(3);
+  const goToStep3 = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!roleReady || googleLoading) return;
+    const invalid = validateRegistrationFields({ fullName, email, password });
+    setInvalidField(invalid?.field ?? null);
+    setError(invalid?.message ?? "");
+    if (invalid) {
+      const input = event.currentTarget.elements.namedItem(invalid.field);
+      if (input instanceof HTMLInputElement) input.focus();
+      return;
+    }
+    setStep(isStudentRole ? 4 : 3);
   };
 
   const goToStep4 = () => {
@@ -201,21 +223,21 @@ export default function RegisterPage() {
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!role || !roleReady) return;
-
-    const passwordValid = password.length >= 8 && password.length <= 128;
-
-    if (!passwordValid) {
-      setError("Kata sandi harus terdiri dari 8–128 karakter.");
+    if (!role || !roleReady || submissionInProgress.current || googleLoading) return;
+    const invalid = validateRegistrationFields({ fullName, email, password });
+    if (invalid) {
+      setInvalidField(invalid.field);
+      setError(invalid.message);
       setStep(2);
       return;
     }
 
+    submissionInProgress.current = true;
     setLoading(true);
     setError("");
 
     try {
-      const normalizedEmail = email.toLowerCase();
+      const normalizedEmail = email.trim().toLowerCase();
 
       const createRes = await fetch("/api/auth/create-user", {
         method: "POST",
@@ -223,18 +245,21 @@ export default function RegisterPage() {
         body: JSON.stringify({
           email: normalizedEmail,
           password,
-          fullName,
+          fullName: fullName.trim(),
           role,
         }),
       });
 
-      const createData = await createRes.json();
-      if (createRes.status === 202 && createData.code === "EMAIL_CONFIRMATION_REQUIRED") {
+      const createData = await createRes.json().catch(() => null);
+      if (createRes.status === 202 && createData?.code === "EMAIL_CONFIRMATION_REQUIRED") {
         setConfirmationRequired(true);
         return;
       }
-      if (!createRes.ok) {
-        setError(createData.error || "Gagal mendaftar. Silakan coba lagi.");
+      if (!createRes.ok || !createData) {
+        const hint = createRes.status === 429
+          ? "Terlalu banyak percobaan. Tunggu sebentar sebelum mencoba lagi."
+          : "Pendaftaran belum dapat diproses. Coba lagi sebentar.";
+        setError(createRes.status < 500 && typeof createData?.error === "string" ? createData.error : hint);
         setLoading(false);
         return;
       }
@@ -275,8 +300,10 @@ export default function RegisterPage() {
       const redirectUrl =
         next || (role === "MURID" ? "/arena" : role === "UMUM" ? "/umum" : "/guru/beranda");
       window.location.href = redirectUrl;
-    } catch (err: any) {
-      setError(err?.message || "Terjadi kesalahan");
+    } catch {
+      setError("Pendaftaran belum dapat diproses. Periksa koneksi internet kamu, lalu coba lagi.");
+    } finally {
+      submissionInProgress.current = false;
       setLoading(false);
     }
   };
@@ -289,7 +316,7 @@ export default function RegisterPage() {
   // cookie, then start Google OAuth — the callback consumes the intent exactly
   // once to provision the matching role. Existing accounts ignore the intent.
   const handleGoogleRegister = async () => {
-    if (!role || !roleReady || googleLoading) return;
+    if (!role || !roleReady || googleLoading || submissionInProgress.current) return;
     setGoogleLoading(true);
     setError("");
     try {
@@ -319,13 +346,13 @@ export default function RegisterPage() {
         },
       });
       if (oauthError) {
-        setError(oauthError.message);
+        setError("Pendaftaran dengan Google belum berhasil. Coba lagi atau daftar dengan email.");
         setGoogleLoading(false);
-      } else if (isMobileApp && data.url) {
+      } else if (isMobileApp) {
         const bridge = (window as Window & {
           BahasaCerdasMobile?: { postMessage: (url: string) => void };
         }).BahasaCerdasMobile;
-        if (bridge) {
+        if (bridge && data.url) {
           bridge.postMessage(data.url);
           // Browser sistem mengambil alih; bila ditutup tanpa selesai, tombol harus bisa dipakai lagi.
           setGoogleLoading(false);
@@ -335,10 +362,23 @@ export default function RegisterPage() {
         }
       }
     } catch {
-      setError("Gagal mendaftar dengan Google");
+      setError("Pendaftaran dengan Google belum berhasil. Periksa koneksi atau daftar dengan email.");
       setGoogleLoading(false);
     }
   };
+
+  const googleRegisterButton = (student = false) => (
+    <Button type="button" variant="secondary" size="lg" block onClick={handleGoogleRegister}
+      loading={googleLoading} disabled={loading}>
+      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+        <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z"/>
+        <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+        <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+        <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+      </svg>
+      {googleLoading ? "Menyiapkan Google…" : student ? "Daftar dengan Google" : `Daftar dengan Google sebagai ${config?.label}`}
+    </Button>
+  );
 
   const valueCards = [
     { icon: GraduationCap, tint: "bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-300", title: "Untuk Guru", copy: "Mengajar, membuat materi, kelola kelas, dan pantau perkembangan siswa." },
@@ -406,37 +446,24 @@ export default function RegisterPage() {
         <div className="order-1 lg:order-2">
           <div className="mx-auto w-full max-w-md rounded-3xl border border-slate-200/80 bg-white p-6 shadow-xl shadow-slate-900/5 dark:border-slate-800 dark:bg-slate-900 md:p-8">
             {confirmationRequired ? (
-              <div role="status" className="space-y-4 text-center">
-                <h2 className="text-xl font-semibold">Periksa email</h2>
-                <p>Buka tautan konfirmasi, lalu masuk untuk menyelesaikan pendaftaran setelah persetujuan wali tersedia.</p>
-                <Link href={`/login${isMobileApp ? backToLoginQuery : nextQuery}`} className="font-medium underline">
+              <div className="space-y-4 text-center">
+                <h2 ref={heading} tabIndex={-1} className="text-xl font-bold text-bc-text">Periksa email</h2>
+                <p className="break-all text-sm text-bc-text-2">{email.trim().toLowerCase()}</p>
+                <Alert tone="info" className="text-left">
+                  Buka tautan konfirmasi di email. Jika belum terlihat, cek folder Spam.
+                  Persetujuan orang tua atau wali tetap diperlukan untuk mengaktifkan akun murid.
+                </Alert>
+                <Link href={`/login${isMobileApp ? backToLoginQuery : nextQuery}`} className={buttonClass({ block: true })}>
                   Buka halaman masuk
                 </Link>
-              </div>
-            ) : registered ? (
-              <div className="space-y-4 text-center">
-                <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 dark:bg-emerald-500/20">
-                  <Check className="h-8 w-8 text-emerald-600 dark:text-emerald-300" />
-                </div>
-                <h3 className="text-xl font-bold text-slate-900 dark:text-white">Pendaftaran Berhasil!</h3>
-                <p className="text-sm text-slate-600 dark:text-slate-300">
-                  Akun <strong>{email}</strong> berhasil dibuat.
-                </p>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  {role === "MURID"
-                    ? "Kamu bisa langsung masuk ke Arena sekarang."
-                    : role === "UMUM"
-                      ? "Kamu bisa langsung masuk ke dasbor Umum."
-                      : "Kamu bisa langsung masuk ke dasbor guru."}
-                </p>
-                <div className="pt-4">
-                  <Link
-                    href={role === "MURID" && !isMobileApp ? "/auth/arena-login" : `/login${isMobileApp ? backToLoginQuery : nextQuery}`}
-                    className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-violet-700 px-6 font-bold text-white shadow-lg shadow-violet-600/25 transition-all hover:from-violet-700 hover:to-violet-800 dark:from-violet-500 dark:to-violet-600 dark:hover:from-violet-600 dark:hover:to-violet-700"
-                  >
-                    Masuk Sekarang <ArrowRight className="h-4 w-4" />
-                  </Link>
-                </div>
+                <Button type="button" variant="quiet" onClick={() => {
+                  setConfirmationRequired(false);
+                  setPassword("");
+                  setShowPassword(false);
+                  setStep(2);
+                }}>
+                  Perbaiki alamat email
+                </Button>
               </div>
             ) : (
               <>
@@ -447,13 +474,10 @@ export default function RegisterPage() {
                   </p>
                 </div>
 
-                <StepBadge current={step} />
+                <StepBadge current={step} student={isStudentRole} />
 
                 {error && (
-                  <div className="mb-4 flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
-                    <span className="h-2 w-2 shrink-0 rounded-full bg-red-500" />
-                    {error}
-                  </div>
+                  <Alert tone="danger" className="mb-4">{error}</Alert>
                 )}
 
                 {/* Step 1: Pilih Peran */}
@@ -520,7 +544,7 @@ export default function RegisterPage() {
 
                 {/* Step 2: Formulir */}
                 {step === 2 && config && (
-                  <div className="space-y-4">
+                  <form onSubmit={goToStep3} noValidate className="space-y-4">
                     <div className="flex items-center gap-2">
                       <button type="button" onClick={() => setStep(1)} className="text-slate-400 transition-colors hover:text-slate-600 dark:hover:text-slate-300" aria-label="Kembali ke pilihan peran">
                         <ArrowLeft className="h-5 w-5" />
@@ -531,16 +555,26 @@ export default function RegisterPage() {
                       </span>
                     </div>
 
+                    {isStudentRole && (
+                      <div className="space-y-3">
+                        {googleRegisterButton(true)}
+                        <p className="text-center text-sm text-bc-text-2">atau daftar dengan email</p>
+                      </div>
+                    )}
+
                     <div>
                       <label htmlFor="fullName" className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-200">
                         Nama Lengkap
                       </label>
-                      <input
+                      <Input
                         id="fullName"
+                        name="fullName"
+                        variant="bc"
+                        aria-invalid={invalidField === "fullName" || undefined}
                         type="text"
                         value={fullName}
                         onChange={(e) => setFullName(e.target.value)}
-                        className={inputCls}
+                        maxLength={100}
                         placeholder={role === "GURU" ? "Drs. Siti Rahayu, M.Pd." : "Ahmad Rizki"}
                         autoComplete="name"
                         required
@@ -551,14 +585,19 @@ export default function RegisterPage() {
                       <label htmlFor="email" className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-200">
                         Email
                       </label>
-                      <input
+                      <Input
                         id="email"
+                        name="email"
+                        variant="bc"
+                        aria-invalid={invalidField === "email" || undefined}
                         type="email"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
-                        className={inputCls}
-                        placeholder={isUmumRole ? "nama@email.com" : "siti@sekolah.sch.id"}
+                        placeholder="nama@contoh.com"
                         autoComplete="email"
+                        autoCapitalize="none"
+                        spellCheck={false}
+                        maxLength={255}
                         required
                       />
                     </div>
@@ -568,13 +607,16 @@ export default function RegisterPage() {
                         Kata Sandi
                       </label>
                       <div className="relative">
-                        <input
+                        <Input
                           id="password"
+                          name="password"
+                          variant="bc"
+                          aria-invalid={invalidField === "password" || undefined}
                           type={showPassword ? "text" : "password"}
                           value={password}
                           onChange={(e) => setPassword(e.target.value)}
-                          className={`${inputCls} pr-11`}
-                          placeholder="Min. 8 karakter + huruf besar, kecil, angka, simbol"
+                          className="pr-12"
+                          placeholder="Minimal 8 karakter"
                           minLength={8}
                           maxLength={128}
                           autoComplete="new-password"
@@ -591,14 +633,16 @@ export default function RegisterPage() {
                         </button>
                       </div>
                       <p id="password-help" className="mt-1.5 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
-                        Gunakan minimal 8 karakter. Kamu boleh menggunakan kombinasi karakter apa pun.
+                        Gunakan minimal 8 karakter dan jangan bagikan kata sandimu.
                       </p>
                     </div>
 
                     {/* Akun Umum tidak terkait sekolah: kolom sekolah disembunyikan. */}
                     {!isUmumRole && (
-                    <>
-                    <div className="h-px bg-slate-100 dark:bg-slate-800" />
+                    <details open={isStudentRole ? undefined : true} className="space-y-3">
+                    <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold text-bc-text">
+                      Informasi sekolah (opsional)
+                    </summary>
 
                     <div>
                       <label htmlFor="school" className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-200">
@@ -642,10 +686,10 @@ export default function RegisterPage() {
                         />
                       </div>
                     </div>
-                    </>
+                    </details>
                     )}
 
-                    <div className="flex gap-3 pt-2">
+                    <div className="flex flex-wrap gap-3 pt-2">
                       <button
                         type="button"
                         onClick={() => setStep(1)}
@@ -653,16 +697,12 @@ export default function RegisterPage() {
                       >
                         Kembali
                       </button>
-                      <button
-                        type="button"
-                        onClick={goToStep3}
-                        className="flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-violet-700 font-bold text-white shadow-lg shadow-violet-600/25 transition-all hover:from-violet-700 hover:to-violet-800 active:scale-[0.99] dark:from-violet-500 dark:to-violet-600 dark:hover:from-violet-600 dark:hover:to-violet-700"
-                      >
-                        Lanjut
-                        <ArrowRight className="h-5 w-5" />
-                      </button>
+                      <Button type="submit" variant={isStudentRole ? "murid" : "primary"} size="lg"
+                        className="flex-1" disabled={googleLoading}>
+                        Tinjau data <ArrowRight className="h-5 w-5" aria-hidden />
+                      </Button>
                     </div>
-                  </div>
+                  </form>
                 )}
 
                 {/* Step 3: Konfirmasi Peran */}
@@ -732,7 +772,7 @@ export default function RegisterPage() {
                 {step === 4 && config && role && (
                   <form onSubmit={handleRegister} className="space-y-5">
                     <div className="flex items-center gap-2">
-                      <button type="button" onClick={() => setStep(3)} className="text-slate-400 transition-colors hover:text-slate-600 dark:hover:text-slate-300" aria-label="Kembali ke konfirmasi peran">
+                      <button type="button" onClick={() => setStep(isStudentRole ? 2 : 3)} className="text-slate-400 transition-colors hover:text-slate-600 dark:hover:text-slate-300" aria-label={isStudentRole ? "Kembali ke formulir" : "Kembali ke konfirmasi peran"}>
                         <ArrowLeft className="h-5 w-5" />
                       </button>
                       <span className="text-sm font-semibold text-slate-700 dark:text-slate-200">Konfirmasi Data</span>
@@ -753,12 +793,12 @@ export default function RegisterPage() {
                       <div className="h-px bg-slate-200 dark:bg-slate-700" />
                       <div className="flex items-center justify-between">
                         <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Nama</span>
-                        <span className="text-sm font-semibold text-slate-900 dark:text-white">{fullName || "-"}</span>
+                        <span className="min-w-0 break-words text-right text-sm font-semibold text-bc-text">{fullName.trim() || "-"}</span>
                       </div>
                       <div className="h-px bg-slate-200 dark:bg-slate-700" />
                       <div className="flex items-center justify-between">
                         <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Email</span>
-                        <span className="text-sm font-semibold text-slate-900 dark:text-white">{email || "-"}</span>
+                        <span className="min-w-0 break-all text-right text-sm font-semibold text-bc-text">{email.trim() || "-"}</span>
                       </div>
                       {!isUmumRole && school && (
                         <>
@@ -790,49 +830,18 @@ export default function RegisterPage() {
                       >
                         Kembali
                       </button>
-                      <button
-                        type="submit"
-                        disabled={loading}
-                        className="flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-violet-700 font-bold text-white shadow-lg shadow-violet-600/25 transition-all hover:from-violet-700 hover:to-violet-800 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 dark:from-violet-500 dark:to-violet-600 dark:hover:from-violet-600 dark:hover:to-violet-700"
-                      >
-                        {loading ? (
-                          <div className="h-5 w-5 animate-spin rounded-full border-2 border-white/30 border-t-white" />
-                        ) : (
-                          <>
-                            Daftar Sekarang
-                            <ArrowRight className="h-5 w-5" />
-                          </>
-                        )}
-                      </button>
+                      <Button type="submit" variant={isStudentRole ? "murid" : "primary"} size="lg"
+                        loading={loading} disabled={googleLoading} className="flex-1">
+                        {loading ? "Memproses…" : "Buat akun"}
+                      </Button>
                     </div>
 
-                    <div className="relative">
-                      <div className="absolute inset-0 flex items-center">
-                        <span className="w-full border-t border-slate-200 dark:border-slate-700" />
+                    {!isStudentRole && (
+                      <div className="space-y-3">
+                        <p className="text-center text-sm text-bc-text-2">atau</p>
+                        {googleRegisterButton()}
                       </div>
-                      <div className="relative flex justify-center text-xs">
-                        <span className="bg-white px-3 text-slate-500 dark:bg-slate-900 dark:text-slate-400">atau</span>
-                      </div>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={handleGoogleRegister}
-                      disabled={googleLoading}
-                      className="flex h-12 w-full items-center justify-center gap-3 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-slate-600 dark:hover:bg-slate-800"
-                    >
-                      {googleLoading ? (
-                        <div className="h-5 w-5 animate-spin rounded-full border-2 border-slate-300 border-t-slate-600" />
-                      ) : (
-                        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
-                          <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z"/>
-                          <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-                          <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
-                          <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
-                        </svg>
-                      )}
-                      {googleLoading ? "Memproses..." : `Daftar dengan Google sebagai ${config.label}`}
-                    </button>
+                    )}
                   </form>
                 )}
 
