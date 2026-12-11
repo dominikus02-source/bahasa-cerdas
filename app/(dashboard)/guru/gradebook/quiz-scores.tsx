@@ -27,7 +27,7 @@ export function QuizScores({ quizzes, students }: { quizzes: GradebookQuiz[]; st
   const [selectedId, setSelectedId] = useState("")
   const quiz = quizzes.find((item) => item.id === selectedId) ?? quizzes[0]
   if (!quiz) {
-    return <EmptyState icon={ClipboardList} title="Belum ada kuis atau latihan di kelas ini" description="Kirim latihan dari Bank Soal atau pilih Per Kategori untuk melihat nilai lain." />
+    return <EmptyState icon={<ClipboardList aria-hidden="true" />} title="Belum ada kuis atau latihan di kelas ini" description="Kirim latihan dari Bank Soal atau pilih Per Kategori untuk melihat nilai lain." />
   }
   const results = new Map(quiz.results.map(({ userId, result }) => [userId, result]))
   return (
