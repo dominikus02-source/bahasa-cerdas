@@ -2,7 +2,8 @@
 
 import { authErrorMessage } from "@/lib/auth/auth-error-message";
 import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
+import { guestLearningHref } from "@/lib/auth/guest-learning";
+import { Button, buttonClass } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { isAuthEmail } from "@/lib/auth/registration-form";
 import { useState, useEffect, useRef } from "react";
@@ -455,6 +456,9 @@ export default function LoginPage() {
                   Daftar sekarang
                 </Link>
               </p>
+              <Link href={guestLearningHref(next, isMobileApp)} className={buttonClass({ variant: "quiet", size: "md", className: "mt-2" })}>
+                Coba latihan tanpa akun
+              </Link>
             </div>
           </div>
 

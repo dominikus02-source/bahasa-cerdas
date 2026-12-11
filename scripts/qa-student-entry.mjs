@@ -38,7 +38,7 @@ try {
     await route.fulfill({ status: 200, json: { message: "Cek email untuk pemulihan." } });
   });
 
-  await page.goto(new URL("/register", origin).href, { waitUntil: "domcontentloaded" });
+  await page.goto(new URL("/register?next=%2Fmurid%2Fberanda", origin).href, { waitUntil: "domcontentloaded" });
   const continueButton = page.getByRole("button", { name: "Lanjut", exact: true });
   assert.equal(await continueButton.isDisabled(), true);
   await page.getByRole("radio", { name: /^Murid/ }).click();
@@ -69,10 +69,37 @@ try {
   assert.equal(await page.getByText(fakeEmail, { exact: true }).isVisible(), true);
   await checkWidth();
   await page.screenshot({ path: out + "/periksa-email.png" });
+
+  const guestHref = await page.getByRole("link", { name: "Mulai belajar dulu" }).getAttribute("href");
+  assert.equal(guestHref, "/belajar-dulu?cek_email=1&next=%2Fmurid%2Fberanda");
+  const guest = await context.newPage();
+  const guestWrites = [];
+  guest.on("request", (r) => { if (!["GET", "HEAD", "OPTIONS"].includes(r.method()) && new URL(r.url()).pathname !== "/api/csp-report") guestWrites.push(r.method()); });
+  await guest.goto(new URL(guestHref, origin).href);
+  await guest.getByRole("heading", { name: "Belajar dulu" }).waitFor();
+  assert.equal(await guest.getByText("Konfirmasi email setelah belajar", { exact: true }).isVisible(), true);
+  assert.equal(await guest.getByRole("link", { name: "Sudah konfirmasi? Masuk" }).getAttribute("href"), "/login?next=%2Fmurid%2Fberanda");
+  await guest.getByRole("button", { name: "Setiap pagi, Lia membaca buku.", exact: true }).click();
+  await guest.getByText("Benar!", { exact: true }).waitFor();
+  await guest.getByRole("button", { name: "Soal berikutnya" }).click();
+  await guest.getByRole("button", { name: "Teliti", exact: true }).click();
+  await guest.getByRole("button", { name: "Soal berikutnya" }).click();
+  await guest.getByRole("button", { name: "Rani meminjam dua buku.", exact: true }).click();
+  await guest.getByText("Belum tepat", { exact: true }).waitFor();
+  await guest.getByRole("button", { name: "Lihat hasil latihan" }).click();
+  await guest.getByText("Kamu menjawab benar 2 dari 3 soal.", { exact: true }).waitFor();
+  await guest.screenshot({ path: out + "/belajar-dulu.png" });
+  await guest.getByRole("button", { name: "Coba lagi" }).click();
+  await guest.getByRole("heading", { name: "Latihan 1 dari 3" }).waitFor();
+  assert.equal(await guest.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
+  assert.deepEqual(guestWrites, []);
+  assert.equal((await context.cookies()).some((c) => c.name.includes("auth-token")), false);
+  await guest.close();
   await page.getByRole("button", { name: "Perbaiki alamat email" }).click();
   assert.equal(await page.locator("#password").inputValue(), "");
 
   await page.goto(new URL("/login", origin).href, { waitUntil: "domcontentloaded" });
+  assert.equal(await page.getByRole("link", { name: "Coba latihan tanpa akun" }).getAttribute("href"), "/belajar-dulu");
   await page.getByLabel("Email", { exact: true }).fill("nama-saja");
   await page.getByRole("button", { name: "Masuk Sekarang" }).click();
   await page.getByRole("alert").getByText(/bukan nama pengguna/).waitFor();
