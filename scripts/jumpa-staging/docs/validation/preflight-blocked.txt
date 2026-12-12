@@ -1,0 +1,24 @@
+{
+  "status": "BLOCKED",
+  "errors": [
+    "isolation.dedicated_hosts remains unverified",
+    "isolation.separate_credentials remains unverified",
+    "isolation.empty_test_database remains unverified",
+    "isolation.separate_auth_storage remains unverified",
+    "isolation.mail_sink_only remains unverified",
+    "isolation.egress_firewall_installed remains unverified",
+    "isolation reviewer and evidence path required"
+  ],
+  "notes": [
+    "DNS allowlisting is a preflight check, not a firewall. Operator must independently enforce network egress for WebRTC ICE and all staging services."
+  ],
+  "resolved": {},
+  "network_contact": "none",
+  "progression": {
+    "status": "PASS",
+    "reasons": [
+      "Initial 50-participant stage needs no preceding capacity report"
+    ]
+  }
+}
+OFFLINE PREFLIGHT ONLY: no load, credentials, browser or SFU connection.

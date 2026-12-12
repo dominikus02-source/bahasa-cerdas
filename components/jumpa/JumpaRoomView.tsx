@@ -77,6 +77,7 @@ import SettingsPanel from "./SettingsPanel";
 import ConfirmDialog from "./ConfirmDialog";
 import ShareSheet, { type ShareTarget } from "./ShareSheet";
 import { CountdownChip, TierBadge, TimeLimitWatcher } from "./TierUi";
+import JumpaQaProbe from "./JumpaQaProbe";
 
 export const REACTION_ICONS: Record<JumpaReaction, { icon: (size: number) => ReactNode; label: string }> = {
   like: { icon: (n) => <ThumbsUp size={n} />, label: "Suka" },
@@ -180,6 +181,9 @@ export default function JumpaRoomView(props: ViewProps) {
         </MediaProvider>
       </JumpaRoomProvider>
       <RoomAudioRenderer />
+      {process.env.NEXT_PUBLIC_JUMPA_QA_ENABLED === "true" && (
+        <JumpaQaProbe identity={props.self.userId} serverUrl={props.serverUrl} />
+      )}
     </LiveKitRoom>
   );
 }
