@@ -1,5 +1,15 @@
 name: Buku serial QA
 on:
+  pull_request:
+    paths:
+      - 'lib/buku/**'
+      - 'app/**/materi-ajar/**'
+      - 'app/buku-saya/**'
+      - 'app/api/buku-saya/**'
+      - 'app/**/buku-interaktif/**'
+      - 'prisma/migrations/**'
+      - 'scripts/test-buku-serial-*'
+      - '.github/workflows/buku-serial-qa.yml'
   push:
     paths:
       - 'lib/buku/serial-*'
