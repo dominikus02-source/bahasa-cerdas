@@ -6,6 +6,8 @@ import { parseSerialBatch, bukaCsvBatch } from "../lib/buku/serial-batch";
 import { ambilPaketSerial, buatBatchSerial } from "../lib/buku/serial-store";
 import { bukuPilotSaya, klaimPilot, kodeBukuPilotAktif, rilisPilot } from "../lib/buku/pilot-store";
 
+import { ringkasanAktivasiPilot } from "../lib/buku/pilot-report";
+
 async function main() {
   if (process.env.DATABASE_URL !== "postgresql://bc_ci:bc_ci@127.0.0.1:5432/bc_serial_ci" || process.env.DATABASE_URL_POOLED) {
     throw new Error("Gunakan hanya basis data uji loopback.");
@@ -20,6 +22,8 @@ async function main() {
   assert.equal(codes.length, 10);
   assert.equal(await ambilPaketSerial(batch.id), null);
   assert.equal(await klaimPilot("si-a", codes[0]), null);
+  assert.deepEqual((await ringkasanAktivasiPilot()).find(row => row.kodeBuku === BUKU_PILOT.kodeBuku),
+    { kodeBuku: BUKU_PILOT.kodeBuku, dibuat: 10, siap: 0, aktif: 0, batal: 0 });
   assert.equal(await rilisPilot(batch.id, [11]), "INVALID");
   assert.equal(await rilisPilot(batch.id, [10]), "OK");
   assert.equal(await rilisPilot(batch.id, []), "RELEASED");
@@ -50,6 +54,9 @@ async function main() {
   const nonPilot = (await buatBatchSerial("pilot-admin", input("PREMIUM_1_BULAN"), key))!;
   assert.equal(await ambilPaketSerial(nonPilot.id, true), null);
   assert.equal(await rilisPilot(nonPilot.id, []), "MISSING");
+  assert.deepEqual((await ringkasanAktivasiPilot()).find(row => row.kodeBuku === BUKU_PILOT.kodeBuku),
+    { kodeBuku: BUKU_PILOT.kodeBuku, dibuat: 20, siap: 15, aktif: 4, batal: 1 });
+  console.log("LULUS: laporan direksi menghitung klaim sah sekali, bukan kode yang dicetak atau dibatalkan.");
   const skuGuru = [
     ["TERANG-KATA-1-UMUM", "Umum"],
     ["TERANG-KATA-3-KK", "Khusus (KK)"],

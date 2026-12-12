@@ -66,6 +66,8 @@ jobs:
         run: npx tsx scripts/test-buku-serial-ppt.ts
       - name: Penayangan slide privat di pilot
         run: node scripts/test-buku-serial-ppt-route.mjs
+      - name: Akses laporan aktivasi direksi
+        run: node scripts/test-buku-serial-report-access.mjs
       - name: Rak Buku Guru dan pembatas baca
         run: npx tsx scripts/test-buku-serial-guru-rak.ts
       - name: Migrasi terisolasi

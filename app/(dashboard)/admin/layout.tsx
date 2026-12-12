@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { bolehLihatAktivasiPilot } from "@/lib/buku/pilot-access";
 import { isSuperFounder } from "@/lib/auth/super-founder";
 import { redirect } from "next/navigation";
 import { ShieldCheck } from "lucide-react";
@@ -37,7 +38,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             </span>
           </div>
           <div className="flex shrink-0 items-center gap-2">
-            {isSuperFounder(user) && <Link href="/admin/buku-interaktif" className="inline-flex min-h-11 items-center px-2 text-xs font-semibold text-bc-text underline underline-offset-4">Batch Cetak</Link>}
+            {bolehLihatAktivasiPilot(user) ? <Link href="/admin/buku-interaktif/aktivasi" className="inline-flex min-h-11 items-center px-2 text-xs font-semibold text-bc-text underline underline-offset-4">Aktivasi Buku</Link>
+              : isSuperFounder(user) && <Link href="/admin/buku-interaktif" className="inline-flex min-h-11 items-center px-2 text-xs font-semibold text-bc-text underline underline-offset-4">Batch Cetak</Link>}
             <FounderDashboardSwitcher user={user} compact /><ThemeToggle />
           </div>
         </header>

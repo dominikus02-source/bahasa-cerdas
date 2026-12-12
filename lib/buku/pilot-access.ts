@@ -8,6 +8,10 @@ export function pilotDiizinkan(user: { id: string } | null) {
     (process.env.BC_BUKU_PILOT_USER_IDS ?? "").split(",").map(s=>s.trim()).filter(Boolean).includes(user.id);
 }
 
+export function bolehLihatAktivasiPilot(user: { id: string; isFounder?: boolean | null } | null) {
+  return user?.isFounder === true && pilotDiizinkan(user);
+}
+
 export async function aksesPilot(request?: Request, admin = false) {
   const user = await getUser();
   if (!user || !pilotDiizinkan(user) || (admin && !isSuperFounder(user))) return null;
