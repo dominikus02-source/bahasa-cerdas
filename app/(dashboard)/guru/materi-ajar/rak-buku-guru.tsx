@@ -8,7 +8,7 @@ import { pemirsaBukuPilot } from "@/lib/buku/guru-rak-access";
 import { bukuGuruHref, halamanBukuGuruSrc, rakBisaDibacaPilot } from "@/lib/buku/guru-rak";
 import { jumlahHalamanBuku } from "@/lib/buku/guru-rak-files";
 import { PPT_BUKU_PILOT } from "@/lib/buku/pilot-ppt";
-import { filePptPilot } from "@/lib/buku/pilot-ppt-files";
+import { jumlahSlidePptPilot } from "@/lib/buku/pilot-ppt-files";
 
 export async function RakBukuGuru() {
   const pemirsa = await pemirsaBukuPilot();
@@ -27,7 +27,7 @@ export async function RakBukuGuru() {
     Promise.all(bukuRak.map(async b => await jumlahHalamanBuku(b.kodeBuku) ? b.kodeBuku : null))
       .then(hasil => new Set(hasil.filter(Boolean))),
     Promise.all(Object.entries(PPT_BUKU_PILOT).filter(([, p]) => kodeRak.has(p.kodeBuku))
-      .map(async ([id, p]) => await filePptPilot(id) ? p.kodeBuku : null))
+      .map(async ([id, p]) => await jumlahSlidePptPilot(id) ? p.kodeBuku : null))
       .then(hasil => new Set(hasil.filter(Boolean))),
   ]);
   return <section id="rak-buku-guru" aria-labelledby="judul-rak-buku" className="mb-8 scroll-mt-4 space-y-4 text-bc-text">

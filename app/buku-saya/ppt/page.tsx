@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { pemirsaBukuPilot } from "@/lib/buku/guru-rak-access";
 import { bukuBisaDibacaPilot, rakGuruHref } from "@/lib/buku/guru-rak";
 import { PPT_BUKU_PILOT } from "@/lib/buku/pilot-ppt";
-import { filePptPilot } from "@/lib/buku/pilot-ppt-files";
+import { jumlahSlidePptPilot } from "@/lib/buku/pilot-ppt-files";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +15,7 @@ export default async function PptGuru() {
     !pemirsa.aktor.isFounder || bukuBisaDibacaPilot(pemirsa.aktor, kodeAktif, ppt.kodeBuku));
   const daftar = await Promise.all(katalog.map(async ([id, ppt]) => {
     const aktif = !!bukuBisaDibacaPilot(pemirsa.aktor, kodeAktif, ppt.kodeBuku);
-    const siap = aktif && !!(await filePptPilot(id));
+    const siap = aktif && !!(await jumlahSlidePptPilot(id));
     return { id, ppt, aktif, siap };
   }));
   daftar.sort((a, b) => Number(b.siap) - Number(a.siap) || Number(b.aktif) - Number(a.aktif));
@@ -35,7 +35,7 @@ export default async function PptGuru() {
           </div>
           <p className="text-sm font-semibold">{siap ? "Bisa dibuka" : aktif ? (pemirsa.aktor.isFounder ? "PPT belum tersedia" : "Buku aktif · PPT belum tersedia") : "Perlu kode buku"}</p>
           {!aktif ? <Link className="inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-bc-line px-3 font-semibold focus-visible:outline-2 sm:w-auto" href={`/buku-saya?ppt=${id}#kode-buku`}>Masukkan kode edisi {ppt.edisi}</Link>
-            : siap ? <Link className="inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-bc-line px-3 font-semibold focus-visible:outline-2 sm:w-auto" href={`/api/buku-saya/ppt/${id}`} prefetch={false}>Buka pratinjau PPT</Link>
+            : siap ? <Link className="inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-bc-line px-3 font-semibold focus-visible:outline-2 sm:w-auto" href={`/buku-saya/ppt/${id}`} prefetch={false}>Buka pratinjau PPT</Link>
             : <p className="text-sm text-bc-text-2">{pemirsa.aktor.isFounder ? "Pratinjau belum dipasang untuk edisi ini." : "Kode kamu sudah tercatat. Tidak perlu memasukkannya lagi."}</p>}
         </li>
       ))}

@@ -1,7 +1,7 @@
 # PPT Guru · Buku Hibrida (staging)
 - Guru masuk ke Buku Saya → PPT Guru → pilih edisi. Tanpa buku aktif, daftar menampilkan permintaan nomor seri; selesai klaim kembali ke daftar dan akses mengikuti edisi yang benar. Bukan tambahan langganan dan bukan QR halaman.
 - Uji hanya pada daftar akun staging serial yang telah diotorisasi. Batch #310 yang tersedia masih Umum; untuk membuktikan KK perlu batch fixture KK yang sah. Murid/akun lain tidak bisa membuka direktori atau endpoint pratinjau, meski telah mengaktifkan buku.
-- Folder kerja editorial terpisah dari folder sumber. Buat PDF pratinjau dari PPTX resmi; pastikan urutan/edisi cocok. Mount PDF yang tersetujui secara read-only pada kontainer web staging di /run/bc-ppt-preview (ID lengkap sama seperti katalog, dengan ekstensi .pdf). Jangan menaruhnya di public atau memberi tautan Drive kepada murid. Berkas saat ini belum dikonversi atau dipasang oleh patch ini.
+- Gunakan paket gambar slide terverifikasi per edisi dan nomor di mount staging privat read-only `/run/bc-ppt-preview`. Format sama dengan pembaca Founder: indeks edisi, lalu `slides/01/index.json` dan JPEG berurutan. Pembaca guru memakai sesi dan akses edisi pilot di halaman dan di setiap permintaan gambar; tidak mengirim PDF/PPTX. Jika indeks atau gambar belum tersedia, jangan menandai PPT siap dibuka.
 - Uji browser dengan guru belum aktivasi, guru Umum, guru KK, akun murid, dan tanpa sesi. Cek URL langsung, login kembali, mount hilang (status bukan tautan palsu), serta respons private/no-store. Pratinjau PDF membantu melihat materi; bukan pemblokir tangkapan layar atau pengunduhan mutlak. Kebijakan unduh PPTX dan pengadaan nomor seri guru lintas sekolah belum diaktifkan.
 
 ## Rak Buku Saya dan pembaca digital

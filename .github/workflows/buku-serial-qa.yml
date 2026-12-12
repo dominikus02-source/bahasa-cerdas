@@ -16,6 +16,7 @@ on:
       - 'prisma/migrations/20261204004500_book_serial_pilot/**'
       - 'app/**/buku-interaktif/**'
       - 'scripts/test-buku-serial-*.ts'
+      - 'scripts/test-buku-serial-ppt-route.mjs'
       - 'prisma/migrations/20261203214500_book_serial_generator/**'
       - '.github/workflows/buku-serial-qa.yml'
 permissions:
@@ -53,6 +54,8 @@ jobs:
         run: npx tsx scripts/test-buku-serial-core.ts
       - name: Akses PPT guru per edisi
         run: npx tsx scripts/test-buku-serial-ppt.ts
+      - name: Penayangan slide privat di pilot
+        run: node scripts/test-buku-serial-ppt-route.mjs
       - name: Rak Buku Guru dan pembatas baca
         run: npx tsx scripts/test-buku-serial-guru-rak.ts
       - name: Migrasi terisolasi

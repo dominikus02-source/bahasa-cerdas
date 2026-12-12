@@ -22,7 +22,9 @@ function Slide({ src, alt }: { src: string; alt: string }) {
   </div>;
 }
 
-export function PembacaPptFounder({ kode, nomor, judul, jumlah }: { kode: string; nomor: string; judul: string; jumlah: number }) {
+type SumberPpt = { kode: string; nomor: string; idPilot?: never } | { kode?: never; nomor?: never; idPilot: string };
+
+export function PembacaPptFounder({ kode, nomor, idPilot, judul, jumlah }: SumberPpt & { judul: string; jumlah: number }) {
   const [halaman, setHalaman] = useState(1);
   const pindah = (delta: number) => setHalaman(n => Math.max(1, Math.min(jumlah, n + delta)));
   return <section aria-label="Pembaca PPT" className="space-y-3" onKeyDown={event => {
@@ -38,6 +40,6 @@ export function PembacaPptFounder({ kode, nomor, judul, jumlah }: { kode: string
       <button aria-label="Slide berikutnya" className={buttonClass({ variant: "secondary" })} type="button"
         disabled={halaman === jumlah} onClick={() => pindah(1)}>Lanjut</button>
     </div>
-    <Slide key={halaman} src={slidePptFounderSrc(kode, nomor, halaman)} alt={`${judul}, slide ${halaman} dari ${jumlah}`} />
+    <Slide key={halaman} src={idPilot === undefined ? slidePptFounderSrc(kode, nomor, halaman) : `/api/buku-saya/ppt/${encodeURIComponent(idPilot)}?slide=${halaman}`} alt={`${judul}, slide ${halaman} dari ${jumlah}`} />
   </section>;
 }

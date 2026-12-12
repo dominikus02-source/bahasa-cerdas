@@ -6,7 +6,7 @@ import { aksesEdisiBukuGuru } from "@/lib/buku/guru-rak-access";
 import { bukuGuruHref, rakGuruHref } from "@/lib/buku/guru-rak";
 import { jumlahHalamanBuku } from "@/lib/buku/guru-rak-files";
 import { PPT_BUKU_PILOT } from "@/lib/buku/pilot-ppt";
-import { filePptPilot } from "@/lib/buku/pilot-ppt-files";
+import { jumlahSlidePptPilot } from "@/lib/buku/pilot-ppt-files";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +16,7 @@ export default async function BukuGuru({ params }: { params: Promise<{ kode: str
   const [jumlah, ppt] = await Promise.all([
     jumlahHalamanBuku(buku.kodeBuku),
     Promise.all(Object.entries(PPT_BUKU_PILOT).filter(([, item]) => item.kodeBuku === buku.kodeBuku)
-      .map(async ([id, item]) => ({ id, ...item, siap: !!await filePptPilot(id) }))),
+      .map(async ([id, item]) => ({ id, ...item, siap: !!await jumlahSlidePptPilot(id) }))),
   ]);
   ppt.sort((a, b) => Number(a.nomor) - Number(b.nomor));
 
@@ -43,7 +43,7 @@ export default async function BukuGuru({ params }: { params: Promise<{ kode: str
       {ppt.length > 0 ? <ul className="space-y-3">
         {ppt.map(({ id, nomor, judul, siap }) => <li key={id} className="flex flex-wrap items-center justify-between gap-2 rounded-bc-sm border border-bc-line p-3">
           <span className="break-words font-semibold">PPT {nomor} · {judul}</span>
-          {siap ? <Link href={`/api/buku-saya/ppt/${id}`} prefetch={false} className={buttonClass({ variant: "secondary" })}>Lihat PPT {nomor}</Link>
+          {siap ? <Link href={`/buku-saya/ppt/${id}`} prefetch={false} className={buttonClass({ variant: "secondary" })}>Lihat PPT {nomor}</Link>
             : <span className="text-sm text-bc-text-2">Pratinjau belum tersedia</span>}
         </li>)}
       </ul> : <p className="text-sm text-bc-text-2">PPT belum tersedia untuk edisi ini.</p>}
