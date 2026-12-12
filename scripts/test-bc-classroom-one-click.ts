@@ -28,7 +28,7 @@ function check(name: string, fn: () => boolean) {
 const guruPage = read("app/(dashboard)/guru/kelasku/page.tsx");
 const composer = read("components/kelas/ClassroomComposer.tsx");
 const picker = read("components/kelas/ClassPicker.tsx");
-const materiAjar = read("app/(dashboard)/guru/materi-ajar/page.tsx");
+const materiAjar = read("app/(dashboard)/guru/materi-ajar/materi-ajar-client.tsx");
 const panduan = read("app/(dashboard)/guru/panduan-guru/page.tsx");
 const bankSoal = read("app/(dashboard)/guru/bank-soal/page.tsx");
 

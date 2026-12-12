@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { isSuperFounder } from "@/lib/auth/super-founder";
 import { redirect } from "next/navigation";
 import { ShieldCheck } from "lucide-react";
 import { getUser } from "@/lib/supabase/server";
@@ -34,7 +36,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
               <ShieldCheck className="w-4 h-4 shrink-0 text-bc-violet" aria-hidden="true" /> Panel Admin
             </span>
           </div>
-          <div className="flex items-center gap-2"><FounderDashboardSwitcher user={user} compact /><ThemeToggle /></div>
+          <div className="flex shrink-0 items-center gap-2">
+            {isSuperFounder(user) && <Link href="/admin/buku-interaktif" className="inline-flex min-h-11 items-center px-2 text-xs font-semibold text-bc-text underline underline-offset-4">Batch Cetak</Link>}
+            <FounderDashboardSwitcher user={user} compact /><ThemeToggle />
+          </div>
         </header>
       }
       bottomNav={<AdminMobileNav />}
