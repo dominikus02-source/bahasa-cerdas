@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { db } from "@/lib/db";
 import { ok, err } from "@/lib/api/response";
 import { ERR } from "@/lib/api/errors";
+import { buildAnswerReview, type ReviewQuestion, type ReviewRecord } from "@/lib/assessment/review";
 
 export async function GET(
   req: NextRequest,
@@ -39,6 +40,23 @@ export async function GET(
     const certificate = await db.kompetensiCertificate.findFirst({
       where: { progresId: latestResult.id },
     });
+    const anggotaKelas = await db.groupMember.count({ where: { userId: dbUser.id } });
+
+    const details = latestResult.answerDetails as {
+      snapshot?: { questions?: ReviewQuestion[] };
+      userAnswers?: ReviewRecord[];
+    } | null;
+    const snapQuestions = Array.isArray(details?.snapshot?.questions) ? details!.snapshot!.questions! : [];
+    const reviewIds = snapQuestions.map((q) => q.id).filter((id): id is string => typeof id === "string" && id.length > 0);
+    const explanations: Record<string, string | null> = {};
+    if (reviewIds.length > 0) {
+      const isUkbi = (paket?.type || "").includes("UKBI");
+      const rows = isUkbi
+        ? await db.uKBIQuestion.findMany({ where: { id: { in: reviewIds } }, select: { id: true, explanation: true } })
+        : await db.tKAQuestion.findMany({ where: { id: { in: reviewIds } }, select: { id: true, explanation: true } });
+      for (const row of rows) explanations[row.id] = row.explanation;
+    }
+    const review = buildAnswerReview(snapQuestions, details?.userAnswers || [], explanations);
 
     return ok({
       result: {
@@ -57,6 +75,8 @@ export async function GET(
         startedAt: latestResult.startedAt?.toISOString(),
         finishedAt: latestResult.finishedAt?.toISOString(),
         timeSpent: latestResult.timeSpent,
+        review,
+        guruBisaMelihat: anggotaKelas > 0,
         certificate: certificate
           ? {
               id: certificate.id,

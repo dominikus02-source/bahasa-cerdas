@@ -1,8 +1,10 @@
 import { hasStudentConsentAccess, STUDENT_CONSENT_REQUIRED } from "@/lib/auth/student-consent-access";
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { sessionAuthId } from "@/lib/supabase/server";
 import { db } from "@/lib/db";
 import { sanitizeSoalForStudent } from "@/lib/security";
+import { correctOptionIndex } from "@/lib/soal/answer-key";
+import { tampilkanKunci } from "@/lib/soal/jenis";
 import { isMasterBankDeliverable, toDeliverySoal } from "@/lib/question-bank/delivery-gate";
 
 export async function GET(
@@ -11,13 +13,12 @@ export async function GET(
 ) {
   try {
     const { id } = await params;
-    const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const authId = await sessionAuthId();
+    if (!authId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-    const dbUser = await db.user.findUnique({ where: { supabaseId: user.id } });
+    const dbUser = await db.user.findUnique({ where: { supabaseId: authId } });
     if (!dbUser || dbUser.role !== "MURID") return NextResponse.json({ error: "Murid only" }, { status: 403 });
-    if (!(await hasStudentConsentAccess(dbUser.role, user.id))) {
+    if (!(await hasStudentConsentAccess(dbUser.role, authId))) {
       return NextResponse.json(STUDENT_CONSENT_REQUIRED, { status: 403 });
     }
 
@@ -81,7 +82,10 @@ export async function GET(
           customCorrectAnswer: quizQ?.customAnswer,
           orderIndex: quizQ?.orderIndex || 0,
           soal: safeSoal,
-          ...(isPostSubmit && soal ? { correctOptionIndex: soal.options.indexOf(soal.correctAnswer) } : {}),
+          ...(isPostSubmit && soal ? {
+            correctOptionIndex: correctOptionIndex(soal.options, soal.correctAnswer),
+            kunciTampil: tampilkanKunci(soal),
+          } : {}),
         },
       };
     });

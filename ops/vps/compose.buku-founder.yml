@@ -3,7 +3,6 @@ services:
   web:
     environment:
       BC_BUKU_FOUNDER_READONLY: ${BC_BUKU_FOUNDER_READONLY:-0}
-      BC_BUKU_FOUNDER_EDITIONS: ${BC_BUKU_FOUNDER_EDITIONS:-}
     volumes:
       - type: bind
         source: ${BC_BUKU_VIEW_HOST_DIR:?set approved private book page directory}

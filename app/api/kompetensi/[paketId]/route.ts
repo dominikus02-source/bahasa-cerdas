@@ -11,6 +11,7 @@ import {
 } from "@/lib/question-bank/session-pool";
 import type { AttemptSnapshot, QuestionSnapshot } from "@/lib/types/snapshot";
 import { withQueryTimeout } from "@/lib/db/with-query-timeout";
+import { resumeGate, snapshotPunyaSoal } from "@/lib/kompetensi/mulai-simulasi";
 import { ok, err } from "@/lib/api/response";
 import { ERR } from "@/lib/api/errors";
 import { resolvePlan, getFeatureLimit, consumeUsageGuarded, FeatureLimitError } from "@/lib/premium-economy";
@@ -104,7 +105,13 @@ async function fetchSectionByCriteria(
       where.audioUrl = { not: null };
     }
   } else {
-    if (section.kompetensi) where.kompetensi = section.kompetensi;
+    const dikenal = new Set([
+      "LITERASI_MEMBACA", "TATA_BAHASA", "SASTRA", "MENULIS",
+      "PEDAGOGIK", "PROFESIONAL", "SOSIAL", "KEPRIBADIAN",
+    ]);
+    const kompetensi = section.kompetensi
+      || (section.seksi === "MEMBACA" ? "LITERASI_MEMBACA" : section.seksi);
+    if (typeof kompetensi === "string" && dikenal.has(kompetensi)) where.kompetensi = kompetensi;
     if (section.subKompetensi) where.subKompetensi = section.subKompetensi;
   }
 
@@ -176,9 +183,11 @@ async function resolveSectionPool(
       10000,
       `Question fetch timeout (section ${sectionIndex}: by IDs)`
     );
-    sanitizeConstructedPool(pool);
-    if (ukbi && section.seksi === "MENDENGARKAN") sanitizeListeningQuestions(pool);
-    return pool;
+    if (pool.length > 0) {
+      sanitizeConstructedPool(pool);
+      if (ukbi && section.seksi === "MENDENGARKAN") sanitizeListeningQuestions(pool);
+      return pool;
+    }
   }
   if (section.count && section.count > 0) {
     let pool = await withQueryTimeout(
@@ -240,6 +249,50 @@ export async function GET(
     const sectionCount = (paket.sectionsData as any[])?.length || (paket.sections as any[])?.length || 0;
     console.log(`[kompetensi] OK user=${dbUser.id} role=${dbUser.role} paket=${paketId} type=${paket.type} sections=${sectionCount}`);
 
+    const sectionList = ((paket.sectionsData as any[]) || (paket.sections as any[]) || []) as any[];
+    if (searchParams.get("preview") === "1") {
+      const existing = await db.testSession.findUnique({
+        where: { userId_paketId: { userId: dbUser.id, paketId } },
+      });
+      const now = new Date();
+      const gate = resumeGate(
+        existing ? { status: existing.status, expiresAt: existing.expiresAt } : null,
+        now
+      );
+      const sections = sectionList.map((section) => ({
+        name: String(section.name || section.seksi || section.kompetensi || "Bagian"),
+        seksi: String(section.seksi || section.kompetensi || ""),
+        count: Number(section.count || 0),
+      }));
+      const fromSections = sections.reduce((sum, section) => sum + section.count, 0);
+      const questionCount = paket.totalQuestions > 0 ? paket.totalQuestions : fromSections;
+      return ok({
+        preview: true,
+        paket: {
+          id: paket.id,
+          title: paket.title,
+          description: paket.description,
+          type: paket.type,
+          mode: paket.mode,
+          duration: paket.duration,
+          totalQuestions: questionCount,
+        },
+        sections,
+        questionCount,
+        hasListening: sections.some((section) => section.seksi.toUpperCase() === "MENDENGARKAN" && section.count > 0),
+        hasSpeaking: sections.some((section) => section.seksi.toUpperCase() === "BERBICARA" && section.count > 0),
+        session: existing
+          ? {
+              id: existing.id,
+              status: existing.status,
+              startedAt: existing.startedAt,
+              expiresAt: existing.expiresAt,
+              expired: gate === "expired",
+            }
+          : null,
+      });
+    }
+
     // ── PREMIUM GATE + SESSION (satu transaksi) ──
     // Kuota simulasi dikonsumsi HANYA saat attempt baru benar-benar dimulai
     // (session dibuat / retry reset). Replay sesi IN_PROGRESS, autosave
@@ -252,6 +305,7 @@ export async function GET(
 
     type AttemptStart =
       | { mode: "replay"; session: Awaited<ReturnType<typeof db.testSession.findUnique>> }
+      | { mode: "expired"; session: Awaited<ReturnType<typeof db.testSession.findUnique>> }
       | { mode: "completed"; session: Awaited<ReturnType<typeof db.testSession.findUnique>> }
       | { mode: "attempt"; session: NonNullable<Awaited<ReturnType<typeof db.testSession.findUnique>>> };
 
@@ -262,20 +316,26 @@ export async function GET(
           where: { userId_paketId: { userId: dbUser.id, paketId } },
         });
         const now = new Date();
-        const isExpired =
-          existing?.status === "IN_PROGRESS" &&
-          existing.expiresAt &&
-          existing.expiresAt < now;
+        const gate = resumeGate(
+          existing ? { status: existing.status, expiresAt: existing.expiresAt } : null,
+          now
+        );
 
-        if (existing && existing.status === "IN_PROGRESS" && !isExpired) {
-          // Replay sesi berjalan — TANPA konsumsi kuota.
+        if (gate === "replay" && existing) {
+          // Replay sesi berjalan. expiresAt tidak diubah dan kuota tidak dipakai.
           return { mode: "replay", session: existing };
         }
 
-        if (existing && (existing.status === "COMPLETED" || isExpired)) {
+        if (existing && (gate === "completed" || gate === "expired")) {
           if (!retry) {
+            // Waktu habis bukan alasan membuka soal baru. Kembalikan sesi
+            // beku supaya klien mengirim jawaban yang sudah tersimpan.
+            if (gate === "expired") {
+              return { mode: "expired", session: existing };
+            }
             return { mode: "completed", session: existing };
           }
+          // Satu jam untuk seluruh paket (UKBI tidak dipecah per seksi).
           const expiresAt = new Date(now.getTime() + (paket.duration || 30) * 60000);
           // updateMany dengan predikat status → hanya SATU request yang bisa
           // me-reset (double-click tidak menggandakan konsumsi).
@@ -357,16 +417,10 @@ export async function GET(
     }
 
     if (attempt.mode === "completed") {
-      const expired =
-        attempt.session?.status === "IN_PROGRESS" &&
-        attempt.session.expiresAt &&
-        attempt.session.expiresAt < new Date();
-      return err(
-        expired ? "Sesi sebelumnya sudah kadaluarsa" : "Tes sudah selesai",
-        "VALIDATION",
-        400
-      );
+      return err("Tes sudah selesai", "VALIDATION", 400);
     }
+
+    const timeExpired = attempt.mode === "expired";
 
     // Modes "attempt" and "replay" always carry a session (gate block throws
     // otherwise); "completed" already returned above → non-null here.
@@ -384,6 +438,7 @@ export async function GET(
         currentQuestion: session!.currentQuestion,
         answers: session!.answers as Record<string, string>,
         flagged: session!.flagged,
+        expired: timeExpired,
       },
       paket: {
         id: paket.id,
@@ -413,12 +468,16 @@ export async function GET(
     // correctAnswer, so it is the same answer-free payload the client already got.
     const storedSnapshot = session.questionSnapshot as { clientSections?: unknown } | null;
     const replayable =
+      !timeExpired &&
       session.status === "IN_PROGRESS" &&
-      Array.isArray(storedSnapshot?.clientSections) &&
-      storedSnapshot.clientSections.length > 0;
+      snapshotPunyaSoal(storedSnapshot?.clientSections);
 
     if (replayable) {
       return ok({ ...sessionPayload(), questions: storedSnapshot!.clientSections });
+    }
+
+    if (timeExpired) {
+      return ok({ ...sessionPayload(), questions: [] });
     }
 
     const sections = (paket.sectionsData as any[]) || (paket.sections as any[]) || [];
@@ -555,6 +614,11 @@ export async function GET(
       }
     }
 
+    const totalQuestions = rawSectionResults.reduce((sum, s) => sum + s.questions.length, 0);
+    if (totalQuestions === 0) {
+      return err("Tidak ada soal tersedia", "NOT_FOUND", 404);
+    }
+
     await withQueryTimeout(
       db.testSession.update({
         where: { id: session.id },
@@ -576,11 +640,6 @@ export async function GET(
       5000,
       "Snapshot save timeout"
     );
-
-    const totalQuestions = rawSectionResults.reduce((sum, s) => sum + s.questions.length, 0);
-    if (totalQuestions === 0) {
-      return err("Tidak ada soal tersedia", "NOT_FOUND", 404);
-    }
 
     return ok({ ...sessionPayload(), questions: rawSectionResults });
   } catch (error: any) {
@@ -608,7 +667,7 @@ export async function PATCH(
     }
 
     const body = await req.json();
-    const { answers, flagged } = body;
+    const { answers, flagged, currentSection, currentQuestion } = body;
 
     const session = await db.testSession.findUnique({
       where: { userId_paketId: { userId: dbUser.id, paketId } },
@@ -622,11 +681,21 @@ export async function PATCH(
       return err("Tes sudah selesai", "VALIDATION", 400);
     }
 
+    if (session.expiresAt && session.expiresAt.getTime() <= Date.now()) {
+      return err("Waktu habis", "TIME_UP", 409);
+    }
+
+    const flaggedIds = Array.isArray(flagged)
+      ? flagged.filter((n: unknown) => typeof n === "number" && Number.isInteger(n) && n >= 0)
+      : undefined;
+
     await db.testSession.update({
       where: { id: session.id },
       data: {
-        ...(answers !== undefined ? { answers } : {}),
-        ...(flagged !== undefined ? { flagged } : {}),
+        ...(answers !== undefined && answers && typeof answers === "object" && !Array.isArray(answers) ? { answers } : {}),
+        ...(flaggedIds !== undefined ? { flagged: flaggedIds } : {}),
+        ...(Number.isInteger(currentSection) ? { currentSection } : {}),
+        ...(Number.isInteger(currentQuestion) ? { currentQuestion } : {}),
       },
     });
 

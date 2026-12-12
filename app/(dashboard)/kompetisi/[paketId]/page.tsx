@@ -4,14 +4,13 @@ import { useState, useEffect, useCallback, useRef, use, Component } from "react"
 import { useRouter } from "next/navigation";
 import { useKompetisiHref } from "@/lib/arena-scope";
 import { ChevronLeft, ChevronRight, Flag, XCircle, MicOff, VolumeX, CircleAlert } from "lucide-react";
-import { getCachedCompetition, clearCompetitionCache } from "@/lib/competition-cache";
 import TestShell from "@/components/kompetensi/TestShell";
 import TestHeader from "@/components/kompetensi/TestHeader";
 import QuestionCard from "@/components/kompetensi/QuestionCard";
 import QuestionNavigator from "@/components/kompetensi/QuestionNavigator";
 import SectionProgress from "@/components/kompetensi/SectionProgress";
 import SubmitConfirmModal from "@/components/kompetensi/SubmitConfirmModal";
-import SimulationStart from "@/components/kompetensi/SimulationStart";
+import SimulationStart, { type SimulationIntro } from "@/components/kompetensi/SimulationStart";
 import WritingAnswer from "@/components/kompetensi/WritingAnswer";
 import SpeakingRecorder from "@/components/kompetensi/SpeakingRecorder";
 
@@ -68,6 +67,7 @@ export default function KompetisiPage({ params, searchParams: sp }: { params: Pr
       setDeviceChecked(true);
     }
   }, []);
+  const [intro, setIntro] = useState<SimulationIntro | null>(null);
   const [data, setData] = useState<PacketData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -89,19 +89,22 @@ export default function KompetisiPage({ params, searchParams: sp }: { params: Pr
   const [submitting, setSubmitting] = useState(false);
   const [timeUp, setTimeUp] = useState(false);
   const [started, setStarted] = useState(false);
+  const [fontScale, setFontScale] = useState<"sm" | "md" | "lg">("md");
   const [mode, setMode] = useState<"full" | "noDevice">("full");
 
   const expiresAtRef = useRef<number | null>(null);
-  const retriedRef = useRef(false);
   const timerStartedRef = useRef(false);
   const submittedRef = useRef(false);
   const lastSavedJsonRef = useRef("{}");
-  const didAutoStart = useRef(false);
-
   const applyTestData = useCallback((body: any) => {
     setData(body);
     if (body.session?.answers) setAnswers(body.session.answers);
     if (body.session?.flagged) setFlagged(body.session.flagged);
+    if (Number.isInteger(body.session?.currentSection)) setCurrentSection(body.session.currentSection);
+    if (Number.isInteger(body.session?.currentQuestion)) setCurrentQuestion(body.session.currentQuestion);
+    const savedCount = body.session?.answers ? Object.keys(body.session.answers).length : 0;
+    if (body.session?.expired || savedCount > 0) setStarted(true);
+    if (body.session?.expired) setTimeUp(true);
 
     let expiresMs: number;
     if (body.session?.expiresAt) expiresMs = new Date(body.session.expiresAt).getTime();
@@ -111,95 +114,94 @@ export default function KompetisiPage({ params, searchParams: sp }: { params: Pr
     setTimeLeft(Math.max(0, Math.floor((expiresMs - Date.now()) / 1000)));
   }, []);
 
-  const fetchTest = useCallback(async () => {
+  const mulaiSesi = useCallback(async (retry: boolean) => {
     setLoading(true);
     setError("");
     setLimitError(null);
-
-    // Coba pakai cache dari pre-load (device-check page)
-    const cached = getCachedCompetition(resolvedParams.paketId);
-    if (cached) {
-      clearCompetitionCache(resolvedParams.paketId);
-      applyTestData(cached);
-      setLoading(false);
-      return;
-    }
-
     try {
-      // Preload soal. Jika sesi sebelumnya SUDAH SELESAI, mulai percobaan baru
-      // (retry=1) satu kali — riwayat lama tetap tersimpan di halaman Hasil.
-      let useRetry = false;
-      for (let attempt = 0; attempt < 2; attempt++) {
-        const url = `/api/kompetensi/${resolvedParams.paketId}${useRetry ? "?retry=1" : ""}`;
-        const res = await fetch(url);
-        const result = await res.json();
-
-        // Premium Economy mengembalikan 403 dengan code khusus. Jangan
-        // menafsirkannya sebagai payload sukses tanpa questions, karena itu
-        // menghasilkan pesan palsu "Tidak ada soal tersedia".
-        if (result.code === "FEATURE_LIMIT_REACHED") {
-          const used = Number(result.used ?? 0);
-          const limit = Number(result.limit ?? 0);
-          setLimitError({
-            plan: String(result.plan ?? "FREE"),
-            used,
-            limit,
-            message:
-              result.message ||
-              (limit > 0
-                ? `Anda telah menggunakan ${used} dari ${limit} kesempatan simulasi bulan ini.`
-                : "Kuota simulasi bulan ini telah digunakan."),
-          });
-          return;
-        }
-
-        if (!res.ok || result.error) {
-          const apiError = result.error || result.message || "Gagal memuat soal";
-          const canRetry =
-            result.session?.status === "COMPLETED" ||
-            /sudah selesai/i.test(apiError) ||
-            /sudah menyelesaikan/i.test(result.message || "") ||
-            /kadaluarsa/i.test(apiError);
-          if (canRetry && !useRetry) {
-            useRetry = true;
-            retriedRef.current = true;
-            continue;
-          }
-          if (canRetry) {
-            router.push(`${kompetisiHref}/${resolvedParams.paketId}/hasil`);
-            return;
-          }
-          setError(apiError);
-          return;
-        }
-
-        // Respons sukses dibungkus helper ok() → { success, data }. Payload
-        // (session/paket/questions) ada di result.data. Fallback ke result
-        // untuk kompatibilitas bila suatu saat dikembalikan flat.
-        const body = result.data ?? result;
-
-        const hasQuestions =
-          Array.isArray(body.questions) &&
-          body.questions.some((s: any) => s.questions && s.questions.length > 0);
-        if (!hasQuestions) {
-          setError("Tidak ada soal tersedia untuk paket ini.");
-          return;
-        }
-
-        applyTestData(body);
-        return;
+      const url = `/api/kompetensi/${resolvedParams.paketId}${retry ? "?retry=1" : ""}`;
+      const res = await fetch(url);
+      const result = await res.json();
+      if (result.code === "FEATURE_LIMIT_REACHED") {
+        const used = Number(result.used ?? 0);
+        const limit = Number(result.limit ?? 0);
+        setLimitError({
+          plan: String(result.plan ?? "FREE"),
+          used,
+          limit,
+          message:
+            result.message ||
+            (limit > 0
+              ? `Anda telah menggunakan ${used} dari ${limit} kesempatan simulasi bulan ini.`
+              : "Kuota simulasi bulan ini telah digunakan."),
+        });
+        return false;
       }
+      if (!res.ok || result.error) {
+        const apiError = result.error || result.message || "Gagal memuat soal";
+        if (/sudah selesai/i.test(apiError)) {
+          router.push(`${kompetisiHref}/${resolvedParams.paketId}/hasil`);
+          return false;
+        }
+        setError(apiError);
+        return false;
+      }
+      const body = result.data ?? result;
+      const hasQuestions =
+        Array.isArray(body.questions) &&
+        body.questions.some((s: { questions?: unknown[] }) => s.questions && s.questions.length > 0);
+      if (!hasQuestions && !body.session?.expired) {
+        setError("Tidak ada soal tersedia untuk paket ini.");
+        return false;
+      }
+      applyTestData(body);
+      setStarted(true);
+      return true;
     } catch {
       setError("Gagal memuat soal");
+      return false;
     } finally {
       setLoading(false);
     }
   }, [resolvedParams.paketId, router, kompetisiHref, applyTestData]);
 
-  // Fetch test data on mount
+  const muatPetunjuk = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const res = await fetch(`/api/kompetensi/${resolvedParams.paketId}?preview=1`);
+      const result = await res.json();
+      if (!res.ok || result.error) {
+        setError(result.error || "Gagal memuat petunjuk");
+        return;
+      }
+      const body = result.data ?? result;
+      const sesi = body.session;
+      if (sesi && sesi.status === "IN_PROGRESS" && !sesi.expired) {
+        await mulaiSesi(false);
+        return;
+      }
+      setIntro({
+        title: body.paket?.title || "Simulasi",
+        type: body.paket?.type || "",
+        duration: Number(body.paket?.duration || 0),
+        questionCount: Number(body.questionCount || 0),
+        sections: Array.isArray(body.sections) ? body.sections : [],
+        hasListening: !!body.hasListening,
+        hasSpeaking: !!body.hasSpeaking,
+        alreadyDone: sesi?.status === "COMPLETED" || !!sesi?.expired,
+        waktuHabis: !!sesi?.expired,
+      });
+    } catch {
+      setError("Gagal memuat petunjuk");
+    } finally {
+      setLoading(false);
+    }
+  }, [resolvedParams.paketId, mulaiSesi]);
+
   useEffect(() => {
-    fetchTest();
-  }, [fetchTest]);
+    void muatPetunjuk();
+  }, [muatPetunjuk]);
 
   // Timer interval — runs based on expiresAtRef
   useEffect(() => {
@@ -227,61 +229,64 @@ export default function KompetisiPage({ params, searchParams: sp }: { params: Pr
   });
 
   useEffect(() => {
-    if (timeUp && !submittedRef.current) {
-      // Don't auto-submit for now — show message + manual submit button
-      setShowConfirm(true);
+    const adaSoal = (data?.questions || []).some((section) => (section.questions?.length || 0) > 0);
+    if (timeUp && started && adaSoal && !submittedRef.current) {
+      void handleSubmitRef.current(true);
     }
-  }, [timeUp]);
+  }, [timeUp, started, data]);
 
-  // Autosave: persist answers to the server every 30s while the test is
-  // running, plus a best-effort save on unmount/tab-close.
-  //
-  // The previous version re-armed a setTimeout on every `answers` change,
-  // which makes it a DEBOUNCE, not a periodic save: a student answering
-  // faster than 30s apart — entirely normal across dozens of MC questions —
-  // could go through the whole test without the save ever firing. If the
-  // page ever remounted mid-test (reload, a network drop, the browser
-  // reclaiming a backgrounded tab), the fresh mount would hydrate `answers`
-  // from session.answers in the DB — still {} — silently wiping everything
-  // the student had done. That is the leading suspect for the empty-result
-  // bug reported after the 2026-07-20 UKBI SD test: 0 benar / 0 salah is what
-  // a truly empty answers object produces.
+  // Simpan jawaban, ragu-ragu, dan posisi. Debounce 1,5 dtk setelah berubah
+  // plus setiap 15 dtk, dan saat tab ditutup. Bukan debounce yang tertunda
+  // terus selama murid masih menjawab.
   const answersRef = useRef(answers);
+  const flaggedRef = useRef(flagged);
+  const sectionRef = useRef(currentSection);
+  const questionRef = useRef(currentQuestion);
   useEffect(() => { answersRef.current = answers; }, [answers]);
+  useEffect(() => { flaggedRef.current = flagged; }, [flagged]);
+  useEffect(() => { sectionRef.current = currentSection; }, [currentSection]);
+  useEffect(() => { questionRef.current = currentQuestion; }, [currentQuestion]);
+
+  const saveNow = useCallback(async () => {
+    const payload = {
+      answers: answersRef.current,
+      flagged: flaggedRef.current,
+      currentSection: sectionRef.current,
+      currentQuestion: questionRef.current,
+    };
+    const currentJson = JSON.stringify(payload);
+    if (currentJson === lastSavedJsonRef.current) return;
+    try {
+      const res = await fetch(`/api/kompetensi/${resolvedParams.paketId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+        keepalive: true,
+      });
+      if (res.ok) lastSavedJsonRef.current = currentJson;
+      if (res.status === 409) setTimeUp(true);
+    } catch { /* silent — next tick retries */ }
+  }, [resolvedParams.paketId]);
+
+  useEffect(() => {
+    if (!started || timeUp) return;
+    const timer = setTimeout(() => { void saveNow(); }, 1500);
+    return () => clearTimeout(timer);
+  }, [answers, flagged, currentSection, currentQuestion, started, timeUp, saveNow]);
 
   useEffect(() => {
     if (!started) return;
-    const save = async () => {
-      const currentJson = JSON.stringify(answersRef.current);
-      if (currentJson === lastSavedJsonRef.current) return;
-      try {
-        const res = await fetch(`/api/kompetensi/${resolvedParams.paketId}`, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ answers: answersRef.current }),
-          keepalive: true,
-        });
-        if (res.ok) lastSavedJsonRef.current = currentJson;
-      } catch { /* silent — next tick retries */ }
-    };
-    const interval = setInterval(save, 30000);
-    const saveOnHide = () => { if (document.visibilityState === "hidden") save(); };
+    const interval = setInterval(() => { void saveNow(); }, 15000);
+    const saveOnHide = () => { if (document.visibilityState === "hidden") void saveNow(); };
     document.addEventListener("visibilitychange", saveOnHide);
     return () => {
       clearInterval(interval);
       document.removeEventListener("visibilitychange", saveOnHide);
-      if (!submittedRef.current) save();
+      if (!submittedRef.current) void saveNow();
     };
-  }, [started, resolvedParams.paketId]);
+  }, [started, resolvedParams.paketId, saveNow]);
 
-  // Auto-start jika datang dari device-check (query params mic=&speaker=).
-  // DILETAKKAN SEBELUM EARLY RETURN — menjaga hooks order.
-  useEffect(() => {
-    if (data && deviceChecked && !started && !didAutoStart.current) {
-      didAutoStart.current = true;
-      setStarted(true);
-    }
-  }, [data, deviceChecked, started]);
+  // Jam tidak dimulai di petunjuk. Sesi berjalan dilanjutkan di muatPetunjuk.
 
   const allSections = data?.questions || [];
   const sections = (() => {
@@ -302,7 +307,6 @@ export default function KompetisiPage({ params, searchParams: sp }: { params: Pr
   const currentSectionData = sections[currentSection];
   const questions = currentSectionData?.questions || [];
   const currentQ = questions[currentQuestion];
-  const isFlagged = currentSection === 0 ? flagged.includes(currentQuestion) : false;
 
   const curSeksi = (currentSectionData?.seksi || "").toUpperCase();
   // Metadata konstruktif (rubrik/batas) disimpan di field `options` untuk soal esai/lisan.
@@ -319,6 +323,7 @@ export default function KompetisiPage({ params, searchParams: sp }: { params: Pr
     return idx + qIdx;
   };
   const absoluteIdx = getAbsoluteIndex(currentSection, currentQuestion);
+  const isFlagged = flagged.includes(absoluteIdx);
 
   const selectAnswer = (questionId: string, optionId: string) => {
     setAnswers((prev) => ({ ...prev, [questionId]: optionId }));
@@ -357,9 +362,13 @@ export default function KompetisiPage({ params, searchParams: sp }: { params: Pr
   };
 
   const handleSubmit = async (autoSubmit = false) => {
-    if (!autoSubmit && !timeUp) setShowConfirm(true);
+    if (!autoSubmit) {
+      setShowConfirm(true);
+      return;
+    }
     if (submitting || submittedRef.current) return;
     submittedRef.current = true;
+    await saveNow();
 
     setSubmitting(true);
     setSubmitError("");
@@ -372,7 +381,8 @@ export default function KompetisiPage({ params, searchParams: sp }: { params: Pr
       const result = await res.json();
       if (result.success) {
         const sbody = result.data ?? result;
-        router.push(`${kompetisiHref}/${resolvedParams.paketId}/hasil?attempt=${sbody.attemptNumber}`);
+        const habis = autoSubmit ? "&waktu=habis" : "";
+        router.push(`${kompetisiHref}/${resolvedParams.paketId}/hasil?attempt=${sbody.attemptNumber}${habis}`);
       } else {
         setSubmitError(result.error || "Submit gagal. Jawaban Anda masih tersimpan — coba kirim lagi.");
         submittedRef.current = false;
@@ -436,7 +446,7 @@ export default function KompetisiPage({ params, searchParams: sp }: { params: Pr
             <p className="text-sm text-slate-500 mb-4">Paket simulasi tidak dapat dimuat. Silakan coba lagi.</p>
             <div className="flex flex-col gap-2">
               <button
-                onClick={() => { setError(""); fetchTest(); }}
+                onClick={() => { setError(""); void muatPetunjuk(); }}
                 className="px-6 py-2.5 bg-emerald-600 text-white rounded-xl font-bold hover:bg-emerald-700 transition-colors"
               >
                 Coba Lagi
@@ -456,21 +466,22 @@ export default function KompetisiPage({ params, searchParams: sp }: { params: Pr
 
   // Layar mulai simulasi: pilih mode perangkat (dengan/tanpa).
   // Tidak muncul jika dari device-check (auto-start).
-  if (data && !started) {
+  if (intro && !started) {
     return (
       <ErrorBoundary>
         <SimulationStart
-          paketId={resolvedParams.paketId}
-          title={data.paket?.title || "Simulasi"}
-          sections={allSections}
-          ready={!!data}
-          onStart={(m) => {
-            setMode(m);
-            setCurrentSection(0);
-            setCurrentQuestion(0);
-            setStarted(true);
+          intro={intro}
+          starting={loading}
+          onStart={(device) => {
+            setMicAvailable(device.mic);
+            setSpeakerAvailable(true);
+            setDeviceChecked(!device.mic);
+            setMode("full");
+            const ulang = intro?.alreadyDone === true;
+            void mulaiSesi(ulang);
           }}
           onExit={() => router.back()}
+          onLihatHasil={intro?.alreadyDone ? () => router.push(`${kompetisiHref}/${resolvedParams.paketId}/hasil`) : undefined}
         />
       </ErrorBoundary>
     );
@@ -519,13 +530,19 @@ export default function KompetisiPage({ params, searchParams: sp }: { params: Pr
         answeredCount={answeredCount}
         totalQuestions={totalQuestions}
         onExit={() => {
-          if (answeredCount > 0) {
-            if (confirm("Anda akan keluar dari latihan. Jawaban yang belum dikirim akan hilang. Lanjutkan?")) {
+          void saveNow();
+          if (answeredCount > 0 && !timeUp) {
+            if (confirm("Jawaban sudah tersimpan. Anda bisa melanjutkan selama waktu belum habis. Keluar sekarang?")) {
               router.back();
             }
           } else {
             router.back();
           }
+        }}
+        fontScale={fontScale}
+        onFontScale={(scale) => {
+          setFontScale(scale);
+          try { localStorage.setItem("bc.exam.font", scale); } catch { /* abaikan */ }
         }}
       />
 
@@ -554,7 +571,7 @@ export default function KompetisiPage({ params, searchParams: sp }: { params: Pr
                 sections={sections}
                 currentSection={currentSection}
                 answers={answers}
-                flagged={[]}
+                flagged={flagged}
                 onGoToSection={(sIdx) => {
                   setCurrentSection(sIdx);
                   setCurrentQuestion(0);
@@ -571,7 +588,7 @@ export default function KompetisiPage({ params, searchParams: sp }: { params: Pr
                 sections={sections}
                 currentSection={currentSection}
                 answers={answers}
-                flagged={[]}
+                flagged={flagged}
                 onGoToSection={(sIdx) => {
                   setCurrentSection(sIdx);
                   setCurrentQuestion(0);
@@ -598,23 +615,18 @@ export default function KompetisiPage({ params, searchParams: sp }: { params: Pr
 
             {/* Time up banner */}
             {timeUp && (
-              <div className="bg-red-50 border-2 border-red-300 rounded-xl p-4 text-center">
-                <p className="text-sm font-bold text-red-700 mb-2">Waktu habis. Silakan kirim jawaban Anda.</p>
-                <div className="flex items-center justify-center gap-3">
+              <div className="bg-bc-danger-soft border-2 border-bc-line rounded-bc-tile p-4 text-center" role="status">
+                <p className="text-sm font-bold text-bc-danger mb-2">Waktu habis. Jawaban dikirim otomatis.</p>
+                {submitError && (
                   <button
-                    onClick={() => router.push(`${kompetisiHref}/${resolvedParams.paketId}?retry=1`)}
-                    className="px-4 py-2.5 border-2 border-red-300 text-red-700 rounded-xl font-bold hover:bg-red-100 transition-colors text-sm"
-                  >
-                    Mulai Ulang
-                  </button>
-                  <button
-                    onClick={() => handleSubmit(false)}
+                    type="button"
+                    onClick={() => handleSubmit(true)}
                     disabled={submitting}
-                    className="px-6 py-2.5 bg-red-600 text-white rounded-xl font-bold hover:bg-red-700 disabled:opacity-50 transition-colors text-sm"
+                    className="px-6 py-2.5 bg-bc-danger text-bc-bg rounded-bc-ctl font-bold disabled:opacity-50 text-sm min-h-11"
                   >
                     {submitting ? "Mengirim..." : "Kirim Jawaban"}
                   </button>
-                </div>
+                )}
               </div>
             )}
 
@@ -659,6 +671,8 @@ export default function KompetisiPage({ params, searchParams: sp }: { params: Pr
                 isFlagged={isFlagged}
                 onSelectAnswer={selectAnswer}
                 onToggleFlag={toggleFlag}
+                locked={timeUp}
+                fontScale={fontScale}
                 isListening={curSeksi === "MENDENGARKAN" || currentQ.type?.toLowerCase() === "listening" || currentQ.type?.toLowerCase() === "mendengarkan"}
               />
             )}
@@ -746,7 +760,7 @@ export default function KompetisiPage({ params, searchParams: sp }: { params: Pr
       <SubmitConfirmModal
         open={showConfirm}
         onClose={() => setShowConfirm(false)}
-        onConfirm={() => handleSubmit(false)}
+        onConfirm={() => handleSubmit(true)}
         submitting={submitting}
         answeredCount={answeredCount}
         totalQuestions={totalQuestions}

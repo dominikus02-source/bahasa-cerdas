@@ -1,3 +1,4 @@
+import { GUEST_LEARNING_PATH } from "@/lib/auth/guest-learning";
 import { db } from "@/lib/db";
 import { needsFounderTotp } from "@/lib/auth/founder-mfa";
 import { createServerClient } from "@supabase/ssr";
@@ -39,6 +40,10 @@ const publicPaths = [
   "/verify-email", "/onboarding", "/tentang", "/fitur",
   "/marketplace", "/artikel", "/video-belajar", "/kamus", "/loker", "/komunitas", "/ai-bc", "/profile/",
   "/kebijakan-privasi", "/syarat-ketentuan", "/hapus-akun",
+  // Profil perusahaan statis (public/company-profile/index.html). Bukan route
+  // Next; rewrite di next.config menyajikan HTML-nya. Harus publik agar
+  // pengunjung tanpa sesi tidak diarahkan ke /login.
+  "/company-profile",
   "/faq", "/cart", "/checkout", "/orders", "/payment", "/reset-password",
   // Pendaftaran webinar publik. Mutasi tetap divalidasi di route handler.
   "/webinar",
@@ -124,7 +129,7 @@ export async function updateSession(request: NextRequest, nonce?: string) {
   else if (identity.identified) limit = await checkRateLimit(identity.key, "api");
   if (!limit.allowed) return rateLimitResponse(scope);
 
-  const isPublic = publicPaths.some((p) => pathname === p || pathname.startsWith(p + "/"));
+  const isPublic = pathname === GUEST_LEARNING_PATH || publicPaths.some((p) => pathname === p || pathname.startsWith(p + "/"));
 
   // Login pages are public. IMPORTANT: do not clear Supabase cookies here.
   // A browser may already be completing a refresh or a login request in

@@ -1,0 +1,626 @@
+{
+  "meta": {
+    "product": "TKA_PRACTICE",
+    "track": "TKA_SMA",
+    "section": "membaca",
+    "set": "set-bentuk-001",
+    "totalItems": 10,
+    "source": "BC_TKA_ORIGINAL_2026",
+    "review": "approved",
+    "note": "Tiga stimulus asli, masing-masing sekitar 250–300 kata, untuk kelompok soal. Bukan salinan teks resmi. Perlu tinjauan ahli sebelum diaktifkan."
+  },
+  "questions": [
+    {
+      "product": "TKA_PRACTICE",
+      "track": "TKA_SMA",
+      "section": "membaca",
+      "source": "BC_TKA_ORIGINAL_2026",
+      "status": "approved",
+      "band": "SEDANG",
+      "difficulty": 2,
+      "id": "BC-TKA-SMA-BENTUK-2026-Q01",
+      "type": "pilihan_ganda",
+      "passage": "Di ujung gang yang basah setelah hujan, bengkel sepeda Pak Jali membuka pintu sebelum lonceng sekolah berbunyi. Ia hanya menerima perbaikan rantai dan rem, sebab meja kerjanya sempit dan perkakas las tidak ia simpan. Pelanggan yang datang dengan roda penyok tetap disambut, tetapi pekerjaan itu ia arahkan ke bengkel seberang rel. Catatan di dinding mengingatkan bahwa pekerjaan yang bisa selesai hari ini harus selesai hari ini, agar antrean tidak menginap.\n\nSebaliknya, tetangga menyangka ia menolak karena malas menerima pesanan besar. Padahal ia pernah mengelas rangka pinjaman, lalu sambungan itu patah di tanjakan dekat pasar. Sejak kejadian itu ia berhenti menerima rangka, meskipun upah las lebih besar daripada upah menyetel rem. Kepada murid magang ia berkata bahwa batas keahlian harus diucapkan, bukan disembunyikan di belakang janji kosong.\n\nKarena itu, buku catatannya memisahkan tiga lajur yang tidak boleh dicampur. Lajur pertama berisi rantai yang diganti pada hari yang sama. Lajur kedua berisi rem yang disetel ulang setelah karetnya diperiksa. Lajur ketiga hanya mencatat nama pelanggan yang diarahkan ke seberang rel, beserta alasan penolakan. Pada Kamis lalu tujuh nama mengisi lajur ketiga, dan semuanya membawa roda penyok atau rangka retak.\n\nNamun, ia tidak membiarkan mereka pulang tanpa keterangan. Ia menuliskan alamat bengkel seberang rel di secarik kertas, lalu menyebut jam buka tempat itu agar pelanggan tidak datang saat pintu tertutup. Murid magang mengantar catatan itu, sebab beberapa pelanggan tidak sempat membaca papan. Dengan cara ini, penolakan menjadi pengalihan yang masih bisa ditelusuri.\n\nPada sore yang sama, Bu Rini menitipkan sepeda yang rantainya kendor dan rem belakangnya tidak menggigit. Pak Jali menerima kedua kerusakan itu, lalu menolak saat rangka diminta diganti hanya karena catnya pudar. Ia menunjukkan goresan yang tidak menembus logam, dan ia menjelaskan bahwa cat pudar bukan ancaman bagi keselamatan. Bu Rini setuju, lalu meninggalkan sepeda untuk dikerjakan hari itu juga.",
+      "stem": "Pekerjaan apa yang secara tersurat diterima di bengkel Pak Jali?",
+      "options": [
+        {
+          "id": "A",
+          "text": "Perbaikan rantai dan rem"
+        },
+        {
+          "id": "B",
+          "text": "Pengelasan semua rangka yang retak"
+        },
+        {
+          "id": "C",
+          "text": "Pengecatan ulang sepeda yang pudar"
+        },
+        {
+          "id": "D",
+          "text": "Penggantian mesin motor di tempat"
+        },
+        {
+          "id": "E",
+          "text": "Penyimpanan sepeda tanpa batas waktu"
+        }
+      ],
+      "correctAnswer": "A",
+      "explanation": "Kalimat kedua menyatakan ia hanya menerima perbaikan rantai dan rem. Pengelasan rangka, pengecatan, dan mesin motor tidak termasuk pekerjaan yang diterima.",
+      "tags": [
+        "pemahaman-tekstual"
+      ],
+      "cognitive": "PEMAHAMAN",
+      "reviewRecord": {
+        "reviewer": "Dominikus Wahyu (owner) accepted 2026-12-10",
+        "reviewedAt": "2026-12-09",
+        "readyToActivate": true,
+        "hasil": "lulus",
+        "kisi": "TKA membaca: pemahaman tekstual.",
+        "sources": [
+          "https://bpmpbabel.kemendikdasmen.go.id/PPID/wp-content/uploads/2025/07/Kepmendikdasmen-No-95-M-2025-tentang-Pedoman-Penyelenggaraan-Tes-Kemampuan-Akademik.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/14445-kemendikdasmen-tekankan-tka-jadi-instrumen-pemetaan-capaian-akademik-nasional (diakses 9 Desember 2026)",
+          "https://repositori.kemendikdasmen.go.id/33742/1/_var_local_website_portal_public_.._storage_buletin_2025_10_Revisi%20%231%20Buletin%20Vol-1%202025.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/12560-ukbi-adaptif-capai-1-juta-peserta-uji-wujudkan-peningkatan-literasi-kemahiran-berbahasa-indonesia (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/post/download_doc/273 (diakses 7 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-depan/ (diakses 9 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-tanda-baca/tanda-titik/ (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/resource/doc/files/SK_EYD_Edisi_V_16082022.pdf (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/ubah (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/bohlam (diakses 9 Desember 2026)"
+        ],
+        "notes": "Stimulus 299 kata. Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia.",
+        "aiReviewer": "AI-assisted review, pending human expert sign-off",
+        "ownerAcceptedAt": "2026-12-10"
+      }
+    },
+    {
+      "product": "TKA_PRACTICE",
+      "track": "TKA_SMA",
+      "section": "membaca",
+      "source": "BC_TKA_ORIGINAL_2026",
+      "status": "approved",
+      "band": "SEDANG",
+      "difficulty": 2,
+      "id": "BC-TKA-SMA-BENTUK-2026-Q02",
+      "type": "pilihan_ganda",
+      "passage": "Di ujung gang yang basah setelah hujan, bengkel sepeda Pak Jali membuka pintu sebelum lonceng sekolah berbunyi. Ia hanya menerima perbaikan rantai dan rem, sebab meja kerjanya sempit dan perkakas las tidak ia simpan. Pelanggan yang datang dengan roda penyok tetap disambut, tetapi pekerjaan itu ia arahkan ke bengkel seberang rel. Catatan di dinding mengingatkan bahwa pekerjaan yang bisa selesai hari ini harus selesai hari ini, agar antrean tidak menginap.\n\nSebaliknya, tetangga menyangka ia menolak karena malas menerima pesanan besar. Padahal ia pernah mengelas rangka pinjaman, lalu sambungan itu patah di tanjakan dekat pasar. Sejak kejadian itu ia berhenti menerima rangka, meskipun upah las lebih besar daripada upah menyetel rem. Kepada murid magang ia berkata bahwa batas keahlian harus diucapkan, bukan disembunyikan di belakang janji kosong.\n\nKarena itu, buku catatannya memisahkan tiga lajur yang tidak boleh dicampur. Lajur pertama berisi rantai yang diganti pada hari yang sama. Lajur kedua berisi rem yang disetel ulang setelah karetnya diperiksa. Lajur ketiga hanya mencatat nama pelanggan yang diarahkan ke seberang rel, beserta alasan penolakan. Pada Kamis lalu tujuh nama mengisi lajur ketiga, dan semuanya membawa roda penyok atau rangka retak.\n\nNamun, ia tidak membiarkan mereka pulang tanpa keterangan. Ia menuliskan alamat bengkel seberang rel di secarik kertas, lalu menyebut jam buka tempat itu agar pelanggan tidak datang saat pintu tertutup. Murid magang mengantar catatan itu, sebab beberapa pelanggan tidak sempat membaca papan. Dengan cara ini, penolakan menjadi pengalihan yang masih bisa ditelusuri.\n\nPada sore yang sama, Bu Rini menitipkan sepeda yang rantainya kendor dan rem belakangnya tidak menggigit. Pak Jali menerima kedua kerusakan itu, lalu menolak saat rangka diminta diganti hanya karena catnya pudar. Ia menunjukkan goresan yang tidak menembus logam, dan ia menjelaskan bahwa cat pudar bukan ancaman bagi keselamatan. Bu Rini setuju, lalu meninggalkan sepeda untuk dikerjakan hari itu juga.",
+      "stem": "Sikap Pak Jali terhadap pekerjaan di luar batas keahliannya adalah ...",
+      "options": [
+        {
+          "id": "A",
+          "text": "Menerima semua order lalu menunda tanpa kabar"
+        },
+        {
+          "id": "B",
+          "text": "Menolak pekerjaan itu dan mengarahkan pelanggan ke tempat lain"
+        },
+        {
+          "id": "C",
+          "text": "Menjual bengkel kepada pelanggan yang kecewa"
+        },
+        {
+          "id": "D",
+          "text": "Memindahkan rel agar roda tidak penyok"
+        },
+        {
+          "id": "E",
+          "text": "Mengganti rem dengan las tanpa memberi tahu"
+        }
+      ],
+      "correctAnswer": "B",
+      "explanation": "Ia menolak rangka, mencatat alasannya, dan menuliskan alamat bengkel seberang rel. Itu penolakan yang diikuti pengarahan, bukan penerimaan diam-diam.",
+      "tags": [
+        "pemahaman-inferensial"
+      ],
+      "cognitive": "PEMAHAMAN",
+      "reviewRecord": {
+        "reviewer": "Dominikus Wahyu (owner) accepted 2026-12-10",
+        "reviewedAt": "2026-12-09",
+        "readyToActivate": true,
+        "hasil": "lulus",
+        "kisi": "TKA membaca: pemahaman inferensial.",
+        "sources": [
+          "https://bpmpbabel.kemendikdasmen.go.id/PPID/wp-content/uploads/2025/07/Kepmendikdasmen-No-95-M-2025-tentang-Pedoman-Penyelenggaraan-Tes-Kemampuan-Akademik.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/14445-kemendikdasmen-tekankan-tka-jadi-instrumen-pemetaan-capaian-akademik-nasional (diakses 9 Desember 2026)",
+          "https://repositori.kemendikdasmen.go.id/33742/1/_var_local_website_portal_public_.._storage_buletin_2025_10_Revisi%20%231%20Buletin%20Vol-1%202025.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/12560-ukbi-adaptif-capai-1-juta-peserta-uji-wujudkan-peningkatan-literasi-kemahiran-berbahasa-indonesia (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/post/download_doc/273 (diakses 7 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-depan/ (diakses 9 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-tanda-baca/tanda-titik/ (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/resource/doc/files/SK_EYD_Edisi_V_16082022.pdf (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/ubah (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/bohlam (diakses 9 Desember 2026)"
+        ],
+        "notes": "Stimulus 299 kata. Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia.",
+        "aiReviewer": "AI-assisted review, pending human expert sign-off",
+        "ownerAcceptedAt": "2026-12-10"
+      }
+    },
+    {
+      "product": "TKA_PRACTICE",
+      "track": "TKA_SMA",
+      "section": "membaca",
+      "source": "BC_TKA_ORIGINAL_2026",
+      "status": "approved",
+      "band": "SULIT",
+      "difficulty": 3,
+      "id": "BC-TKA-SMA-BENTUK-2026-Q03",
+      "type": "pilihan_ganda",
+      "passage": "Pos ronda di ujung jalan mencatat lampu gang mati selama tiga malam berturut-turut. Catatan itu tidak menyebut nama pelaku, sebab petugas hanya mengamati cahaya yang padam, bukan orang yang memadamkannya. Warga lalu mengadakan iuran kecil, dan uang itu dipakai untuk mengganti bohlam yang putus. Malam setelah penggantian, lajur laporan lampu mati pada buku pos itu kosong.\n\nSebaliknya, sebagian warga segera menyimpulkan bahwa ronda sudah dibubarkan karena halamannya sepi. Padahal petugas tetap duduk di pos, hanya tidak lagi menulis laporan lampu yang sudah menyala. Kekosongan catatan menunjukkan hilangnya keluhan, bukan hilangnya penjaga. Perbedaan itu penting agar keputusan terburu-buru tidak menghapus kerja yang masih berjalan.\n\nKarena itu, ketua RT membacakan urutan peristiwa pada pertemuan singkat di pos. Mula-mula lampu dilaporkan mati. Kemudian warga iuran. Sesudah itu bohlam diganti pada sore yang sama. Baru kemudian buku malam berikutnya tidak memuat laporan serupa. Ia meminta warga tidak melompat dari halaman kosong menuju kabar yang tidak tertulis.\n\nNamun, ia juga mengakui bahwa hubungan itu belum membuktikan sebab tunggal. Bohlam baru beriring dengan hilangnya laporan, tetapi hujan deras pada malam yang sama bisa memengaruhi pengamatan. Catatan tidak mengukur tegangan listrik dan tidak mewawancarai rumah yang gelap. Jadi, simpulan yang berdasar hanyalah urutan yang tersurat, bukan dakwaan kepada satu pihak.\n\nDi papan pengumuman, ketua RT menuliskan tiga hal yang boleh diulang kepada tetangga. Pertama, iuran sudah cukup untuk satu bohlam dan tidak diminta lagi. Kedua, lampu yang mati selama tiga malam kini menyala di tiang yang sama. Ketiga, pos ronda tetap dijaga, meskipun buku laporannya sedang tipis.\n\nBeberapa orang masih bertanya apakah merek bohlam harus ditentukan pengurus. Ketua RT menjawab bahwa catatan tidak menunjuk merek apa pun, sebab yang dibeli hanya bohlam di kios gang. Ia menolak menambahkan iklan, agar pengumuman tetap berupa laporan, bukan ajakan membeli barang tertentu.",
+      "stem": "Simpulan mana yang paling berdasar menurut catatan pos ronda?",
+      "options": [
+        {
+          "id": "A",
+          "text": "Halaman kosong membuktikan ronda sudah dibubarkan"
+        },
+        {
+          "id": "B",
+          "text": "Iuran dan bohlam baru beriring dengan hilangnya laporan lampu mati"
+        },
+        {
+          "id": "C",
+          "text": "Lampu mati karena warga menolak iuran"
+        },
+        {
+          "id": "D",
+          "text": "Pos ronda dipindahkan ke kecamatan"
+        },
+        {
+          "id": "E",
+          "text": "Bohlam hanya dipasang di sekolah"
+        }
+      ],
+      "correctAnswer": "B",
+      "explanation": "Teks menyusun urutan iuran, penggantian bohlam, lalu laporan yang kosong, dan menyebut hubungan itu beriring. Pembubaran ronda justru ditolak oleh ketua RT.",
+      "tags": [
+        "evaluasi"
+      ],
+      "cognitive": "EVALUASI",
+      "reviewRecord": {
+        "reviewer": "Dominikus Wahyu (owner) accepted 2026-12-10",
+        "reviewedAt": "2026-12-09",
+        "readyToActivate": true,
+        "hasil": "lulus",
+        "kisi": "TKA membaca: evaluasi atas judul, simpulan, atau penilaian.",
+        "sources": [
+          "https://bpmpbabel.kemendikdasmen.go.id/PPID/wp-content/uploads/2025/07/Kepmendikdasmen-No-95-M-2025-tentang-Pedoman-Penyelenggaraan-Tes-Kemampuan-Akademik.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/14445-kemendikdasmen-tekankan-tka-jadi-instrumen-pemetaan-capaian-akademik-nasional (diakses 9 Desember 2026)",
+          "https://repositori.kemendikdasmen.go.id/33742/1/_var_local_website_portal_public_.._storage_buletin_2025_10_Revisi%20%231%20Buletin%20Vol-1%202025.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/12560-ukbi-adaptif-capai-1-juta-peserta-uji-wujudkan-peningkatan-literasi-kemahiran-berbahasa-indonesia (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/post/download_doc/273 (diakses 7 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-depan/ (diakses 9 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-tanda-baca/tanda-titik/ (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/resource/doc/files/SK_EYD_Edisi_V_16082022.pdf (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/ubah (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/bohlam (diakses 9 Desember 2026)"
+        ],
+        "notes": "Stimulus 292 kata. Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia.",
+        "aiReviewer": "AI-assisted review, pending human expert sign-off",
+        "ownerAcceptedAt": "2026-12-10"
+      }
+    },
+    {
+      "product": "TKA_PRACTICE",
+      "track": "TKA_SMA",
+      "section": "membaca",
+      "source": "BC_TKA_ORIGINAL_2026",
+      "status": "approved",
+      "band": "SEDANG",
+      "difficulty": 2,
+      "id": "BC-TKA-SMA-BENTUK-2026-Q04",
+      "type": "pilihan_ganda",
+      "passage": "Majalah dinding kelas dua belas terbit pada setiap awal bulan, dan edisi ini hanya memuat dua rubrik yang sudah dijadwalkan. Rubrik pertama adalah ulasan buku pinjaman perpustakaan sekolah. Rubrik kedua adalah jadwal piket laboratorium yang disusun secara bergiliran. Redaktur menolak naskah yang mengutip baris orang lain tanpa menyebut pemiliknya, sebab papan kelas bukan tempat menyembunyikan sumber.\n\nSebaliknya, beberapa siswa menyangka aturan itu melarang puisi yang ditulis sendiri. Padahal larangan hanya mengenai kutipan yang tidak bernama, sedangkan karangan sendiri tetap boleh masuk selama tidak mengaku sebagai milik orang lain. Redaktur menuliskan di sudut kertas, kutip yang pendek dan sebut pemiliknya, agar penyunting berikutnya tidak menebak.\n\nKarena itu, edisi ini memasang contoh yang dibuat di kelas, bukan cuplikan dari buku yang dijual di toko. Contoh itu menunjukkan satu kalimat kutipan, lalu nama pemilik di dalam tanda kurung. Di bawahnya ada jadwal piket yang menyebut hari, nama, dan tugas membersihkan meja. Tidak ada iklan penjualan las, dan tidak ada novel bersambung yang panjang.\n\nNamun, redaktur tetap membuka kotak saran di samping papan. Siswa boleh mengusulkan rubrik baru, tetapi usulan itu tidak otomatis masuk edisi yang sudah ditempel. Ia membedakan rencana bulan depan dari isi yang sudah terbit hari ini. Pembeda itu menjaga pembaca agar tidak mengira setiap ide di kotak saran sudah menjadi bagian majalah.\n\nPada rapat singkat, ia menolak draf yang hanya merapikan ejaan judul tanpa menyebut sumber kutipan. Baginya, rapi di permukaan tidak mengganti kewajiban menyebut pemilik kalimat. Siswa yang sudah mengembalikan map menerima lembar balikan, sedangkan yang belum mengembalikan map diminta melengkapi sumber lebih dulu.\n\nAkhirnya, guru pendamping hanya memeriksa apakah sumber disebut, bukan menilai indahnya kalimat. Ia mengembalikan naskah yang sumbernya kosong, dan ia membiarkan ulasan buku pinjaman tetap pendek. Dengan begitu, majalah dinding menjadi latihan membaca yang jujur, bukan etalase yang meminjam suara orang lain.",
+      "stem": "Syarat redaktur bagi kutipan adalah ...",
+      "options": [
+        {
+          "id": "A",
+          "text": "Puisi yang ditulis sendiri dilarang seluruhnya"
+        },
+        {
+          "id": "B",
+          "text": "Kutipan yang pendek harus menyebut pemiliknya"
+        },
+        {
+          "id": "C",
+          "text": "Jadwal piket laboratorium ditutup"
+        },
+        {
+          "id": "D",
+          "text": "Ulasan buku pinjaman tidak boleh dimuat"
+        },
+        {
+          "id": "E",
+          "text": "Majalah terbit setiap hari"
+        }
+      ],
+      "correctAnswer": "B",
+      "explanation": "Catatan redaktur berbunyi kutip yang pendek dan sebut pemiliknya. Puisi sendiri tidak dilarang, dan majalah terbit pada setiap awal bulan, bukan setiap hari.",
+      "tags": [
+        "pemahaman-tekstual"
+      ],
+      "cognitive": "PEMAHAMAN",
+      "reviewRecord": {
+        "reviewer": "Dominikus Wahyu (owner) accepted 2026-12-10",
+        "reviewedAt": "2026-12-09",
+        "readyToActivate": true,
+        "hasil": "lulus",
+        "kisi": "TKA membaca: pemahaman tekstual.",
+        "sources": [
+          "https://bpmpbabel.kemendikdasmen.go.id/PPID/wp-content/uploads/2025/07/Kepmendikdasmen-No-95-M-2025-tentang-Pedoman-Penyelenggaraan-Tes-Kemampuan-Akademik.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/14445-kemendikdasmen-tekankan-tka-jadi-instrumen-pemetaan-capaian-akademik-nasional (diakses 9 Desember 2026)",
+          "https://repositori.kemendikdasmen.go.id/33742/1/_var_local_website_portal_public_.._storage_buletin_2025_10_Revisi%20%231%20Buletin%20Vol-1%202025.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/12560-ukbi-adaptif-capai-1-juta-peserta-uji-wujudkan-peningkatan-literasi-kemahiran-berbahasa-indonesia (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/post/download_doc/273 (diakses 7 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-depan/ (diakses 9 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-tanda-baca/tanda-titik/ (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/resource/doc/files/SK_EYD_Edisi_V_16082022.pdf (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/ubah (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/bohlam (diakses 9 Desember 2026)"
+        ],
+        "notes": "Stimulus 297 kata. Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia.",
+        "aiReviewer": "AI-assisted review, pending human expert sign-off",
+        "ownerAcceptedAt": "2026-12-10"
+      }
+    },
+    {
+      "product": "TKA_PRACTICE",
+      "track": "TKA_SMA",
+      "section": "membaca",
+      "source": "BC_TKA_ORIGINAL_2026",
+      "status": "approved",
+      "band": "SEDANG",
+      "difficulty": 2,
+      "id": "BC-TKA-SMA-BENTUK-2026-Q05",
+      "type": "MCMA",
+      "passage": "Di ujung gang yang basah setelah hujan, bengkel sepeda Pak Jali membuka pintu sebelum lonceng sekolah berbunyi. Ia hanya menerima perbaikan rantai dan rem, sebab meja kerjanya sempit dan perkakas las tidak ia simpan. Pelanggan yang datang dengan roda penyok tetap disambut, tetapi pekerjaan itu ia arahkan ke bengkel seberang rel. Catatan di dinding mengingatkan bahwa pekerjaan yang bisa selesai hari ini harus selesai hari ini, agar antrean tidak menginap.\n\nSebaliknya, tetangga menyangka ia menolak karena malas menerima pesanan besar. Padahal ia pernah mengelas rangka pinjaman, lalu sambungan itu patah di tanjakan dekat pasar. Sejak kejadian itu ia berhenti menerima rangka, meskipun upah las lebih besar daripada upah menyetel rem. Kepada murid magang ia berkata bahwa batas keahlian harus diucapkan, bukan disembunyikan di belakang janji kosong.\n\nKarena itu, buku catatannya memisahkan tiga lajur yang tidak boleh dicampur. Lajur pertama berisi rantai yang diganti pada hari yang sama. Lajur kedua berisi rem yang disetel ulang setelah karetnya diperiksa. Lajur ketiga hanya mencatat nama pelanggan yang diarahkan ke seberang rel, beserta alasan penolakan. Pada Kamis lalu tujuh nama mengisi lajur ketiga, dan semuanya membawa roda penyok atau rangka retak.\n\nNamun, ia tidak membiarkan mereka pulang tanpa keterangan. Ia menuliskan alamat bengkel seberang rel di secarik kertas, lalu menyebut jam buka tempat itu agar pelanggan tidak datang saat pintu tertutup. Murid magang mengantar catatan itu, sebab beberapa pelanggan tidak sempat membaca papan. Dengan cara ini, penolakan menjadi pengalihan yang masih bisa ditelusuri.\n\nPada sore yang sama, Bu Rini menitipkan sepeda yang rantainya kendor dan rem belakangnya tidak menggigit. Pak Jali menerima kedua kerusakan itu, lalu menolak saat rangka diminta diganti hanya karena catnya pudar. Ia menunjukkan goresan yang tidak menembus logam, dan ia menjelaskan bahwa cat pudar bukan ancaman bagi keselamatan. Bu Rini setuju, lalu meninggalkan sepeda untuk dikerjakan hari itu juga.",
+      "stem": "Pilih semua tindakan Pak Jali yang tersurat.",
+      "options": [
+        {
+          "id": "A",
+          "text": "Menerima perbaikan rantai"
+        },
+        {
+          "id": "B",
+          "text": "Menerima perbaikan rem"
+        },
+        {
+          "id": "C",
+          "text": "Mengelas rangka di bengkelnya sendiri"
+        },
+        {
+          "id": "D",
+          "text": "Mengarahkan pelanggan roda penyok ke bengkel lain"
+        },
+        {
+          "id": "E",
+          "text": "Mengganti rangka hanya karena catnya pudar"
+        }
+      ],
+      "correctAnswer": "A,B,D",
+      "explanation": "Rantai dan rem diterima. Pelanggan dengan roda penyok diarahkan ke seberang rel. Rangka tidak dilas di situ, dan cat pudar tidak dijadikan alasan mengganti rangka.",
+      "tags": [
+        "pemahaman-tekstual",
+        "mcma"
+      ],
+      "cognitive": "PEMAHAMAN",
+      "reviewRecord": {
+        "reviewer": "Dominikus Wahyu (owner) accepted 2026-12-10",
+        "reviewedAt": "2026-12-09",
+        "readyToActivate": true,
+        "hasil": "diperbaiki, lulus",
+        "kisi": "TKA membaca: pemahaman tekstual.",
+        "sources": [
+          "https://bpmpbabel.kemendikdasmen.go.id/PPID/wp-content/uploads/2025/07/Kepmendikdasmen-No-95-M-2025-tentang-Pedoman-Penyelenggaraan-Tes-Kemampuan-Akademik.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/14445-kemendikdasmen-tekankan-tka-jadi-instrumen-pemetaan-capaian-akademik-nasional (diakses 9 Desember 2026)",
+          "https://repositori.kemendikdasmen.go.id/33742/1/_var_local_website_portal_public_.._storage_buletin_2025_10_Revisi%20%231%20Buletin%20Vol-1%202025.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/12560-ukbi-adaptif-capai-1-juta-peserta-uji-wujudkan-peningkatan-literasi-kemahiran-berbahasa-indonesia (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/post/download_doc/273 (diakses 7 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-depan/ (diakses 9 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-tanda-baca/tanda-titik/ (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/resource/doc/files/SK_EYD_Edisi_V_16082022.pdf (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/ubah (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/bohlam (diakses 9 Desember 2026)"
+        ],
+        "notes": "Perintah semula menanyakan pekerjaan yang diterima, tetapi kunci memuat pengarahan pelanggan. Perintah diubah menjadi tindakan yang tersurat. Stimulus 299 kata. Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia.",
+        "aiReviewer": "AI-assisted review, pending human expert sign-off",
+        "ownerAcceptedAt": "2026-12-10"
+      }
+    },
+    {
+      "product": "TKA_PRACTICE",
+      "track": "TKA_SMA",
+      "section": "membaca",
+      "source": "BC_TKA_ORIGINAL_2026",
+      "status": "approved",
+      "band": "SEDANG",
+      "difficulty": 2,
+      "id": "BC-TKA-SMA-BENTUK-2026-Q06",
+      "type": "MCMA",
+      "passage": "Majalah dinding kelas dua belas terbit pada setiap awal bulan, dan edisi ini hanya memuat dua rubrik yang sudah dijadwalkan. Rubrik pertama adalah ulasan buku pinjaman perpustakaan sekolah. Rubrik kedua adalah jadwal piket laboratorium yang disusun secara bergiliran. Redaktur menolak naskah yang mengutip baris orang lain tanpa menyebut pemiliknya, sebab papan kelas bukan tempat menyembunyikan sumber.\n\nSebaliknya, beberapa siswa menyangka aturan itu melarang puisi yang ditulis sendiri. Padahal larangan hanya mengenai kutipan yang tidak bernama, sedangkan karangan sendiri tetap boleh masuk selama tidak mengaku sebagai milik orang lain. Redaktur menuliskan di sudut kertas, kutip yang pendek dan sebut pemiliknya, agar penyunting berikutnya tidak menebak.\n\nKarena itu, edisi ini memasang contoh yang dibuat di kelas, bukan cuplikan dari buku yang dijual di toko. Contoh itu menunjukkan satu kalimat kutipan, lalu nama pemilik di dalam tanda kurung. Di bawahnya ada jadwal piket yang menyebut hari, nama, dan tugas membersihkan meja. Tidak ada iklan penjualan las, dan tidak ada novel bersambung yang panjang.\n\nNamun, redaktur tetap membuka kotak saran di samping papan. Siswa boleh mengusulkan rubrik baru, tetapi usulan itu tidak otomatis masuk edisi yang sudah ditempel. Ia membedakan rencana bulan depan dari isi yang sudah terbit hari ini. Pembeda itu menjaga pembaca agar tidak mengira setiap ide di kotak saran sudah menjadi bagian majalah.\n\nPada rapat singkat, ia menolak draf yang hanya merapikan ejaan judul tanpa menyebut sumber kutipan. Baginya, rapi di permukaan tidak mengganti kewajiban menyebut pemilik kalimat. Siswa yang sudah mengembalikan map menerima lembar balikan, sedangkan yang belum mengembalikan map diminta melengkapi sumber lebih dulu.\n\nAkhirnya, guru pendamping hanya memeriksa apakah sumber disebut, bukan menilai indahnya kalimat. Ia mengembalikan naskah yang sumbernya kosong, dan ia membiarkan ulasan buku pinjaman tetap pendek. Dengan begitu, majalah dinding menjadi latihan membaca yang jujur, bukan etalase yang meminjam suara orang lain.",
+      "stem": "Pilih semua keterangan yang sesuai teks.",
+      "options": [
+        {
+          "id": "A",
+          "text": "Edisi memuat ulasan buku pinjaman perpustakaan"
+        },
+        {
+          "id": "B",
+          "text": "Edisi memuat jadwal piket laboratorium"
+        },
+        {
+          "id": "C",
+          "text": "Edisi memuat iklan penjualan las"
+        },
+        {
+          "id": "D",
+          "text": "Majalah terbit pada setiap awal bulan"
+        },
+        {
+          "id": "E",
+          "text": "Edisi memuat novel bersambung yang panjang"
+        }
+      ],
+      "correctAnswer": "A,B,D",
+      "explanation": "Ulasan buku, jadwal piket, dan terbit pada setiap awal bulan tersurat. Iklan las dan novel bersambung disebut sebagai hal yang tidak ada.",
+      "tags": [
+        "pemahaman-tekstual",
+        "mcma"
+      ],
+      "cognitive": "PEMAHAMAN",
+      "reviewRecord": {
+        "reviewer": "Dominikus Wahyu (owner) accepted 2026-12-10",
+        "reviewedAt": "2026-12-09",
+        "readyToActivate": true,
+        "hasil": "diperbaiki, lulus",
+        "kisi": "TKA membaca: pemahaman tekstual.",
+        "sources": [
+          "https://bpmpbabel.kemendikdasmen.go.id/PPID/wp-content/uploads/2025/07/Kepmendikdasmen-No-95-M-2025-tentang-Pedoman-Penyelenggaraan-Tes-Kemampuan-Akademik.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/14445-kemendikdasmen-tekankan-tka-jadi-instrumen-pemetaan-capaian-akademik-nasional (diakses 9 Desember 2026)",
+          "https://repositori.kemendikdasmen.go.id/33742/1/_var_local_website_portal_public_.._storage_buletin_2025_10_Revisi%20%231%20Buletin%20Vol-1%202025.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/12560-ukbi-adaptif-capai-1-juta-peserta-uji-wujudkan-peningkatan-literasi-kemahiran-berbahasa-indonesia (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/post/download_doc/273 (diakses 7 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-depan/ (diakses 9 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-tanda-baca/tanda-titik/ (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/resource/doc/files/SK_EYD_Edisi_V_16082022.pdf (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/ubah (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/bohlam (diakses 9 Desember 2026)"
+        ],
+        "notes": "Perintah semula menanyakan isi edisi, tetapi kunci memuat jadwal terbit. Perintah diubah menjadi keterangan yang sesuai teks. Stimulus 297 kata. Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia.",
+        "aiReviewer": "AI-assisted review, pending human expert sign-off",
+        "ownerAcceptedAt": "2026-12-10"
+      }
+    },
+    {
+      "product": "TKA_PRACTICE",
+      "track": "TKA_SMA",
+      "section": "membaca",
+      "source": "BC_TKA_ORIGINAL_2026",
+      "status": "approved",
+      "band": "SULIT",
+      "difficulty": 3,
+      "id": "BC-TKA-SMA-BENTUK-2026-Q07",
+      "type": "MCMA",
+      "passage": "Pos ronda di ujung jalan mencatat lampu gang mati selama tiga malam berturut-turut. Catatan itu tidak menyebut nama pelaku, sebab petugas hanya mengamati cahaya yang padam, bukan orang yang memadamkannya. Warga lalu mengadakan iuran kecil, dan uang itu dipakai untuk mengganti bohlam yang putus. Malam setelah penggantian, lajur laporan lampu mati pada buku pos itu kosong.\n\nSebaliknya, sebagian warga segera menyimpulkan bahwa ronda sudah dibubarkan karena halamannya sepi. Padahal petugas tetap duduk di pos, hanya tidak lagi menulis laporan lampu yang sudah menyala. Kekosongan catatan menunjukkan hilangnya keluhan, bukan hilangnya penjaga. Perbedaan itu penting agar keputusan terburu-buru tidak menghapus kerja yang masih berjalan.\n\nKarena itu, ketua RT membacakan urutan peristiwa pada pertemuan singkat di pos. Mula-mula lampu dilaporkan mati. Kemudian warga iuran. Sesudah itu bohlam diganti pada sore yang sama. Baru kemudian buku malam berikutnya tidak memuat laporan serupa. Ia meminta warga tidak melompat dari halaman kosong menuju kabar yang tidak tertulis.\n\nNamun, ia juga mengakui bahwa hubungan itu belum membuktikan sebab tunggal. Bohlam baru beriring dengan hilangnya laporan, tetapi hujan deras pada malam yang sama bisa memengaruhi pengamatan. Catatan tidak mengukur tegangan listrik dan tidak mewawancarai rumah yang gelap. Jadi, simpulan yang berdasar hanyalah urutan yang tersurat, bukan dakwaan kepada satu pihak.\n\nDi papan pengumuman, ketua RT menuliskan tiga hal yang boleh diulang kepada tetangga. Pertama, iuran sudah cukup untuk satu bohlam dan tidak diminta lagi. Kedua, lampu yang mati selama tiga malam kini menyala di tiang yang sama. Ketiga, pos ronda tetap dijaga, meskipun buku laporannya sedang tipis.\n\nBeberapa orang masih bertanya apakah merek bohlam harus ditentukan pengurus. Ketua RT menjawab bahwa catatan tidak menunjuk merek apa pun, sebab yang dibeli hanya bohlam di kios gang. Ia menolak menambahkan iklan, agar pengumuman tetap berupa laporan, bukan ajakan membeli barang tertentu.",
+      "stem": "Pilih semua penilaian yang didukung catatan pos ronda.",
+      "options": [
+        {
+          "id": "A",
+          "text": "Ada urutan masalah, tindakan, lalu laporan yang berhenti"
+        },
+        {
+          "id": "B",
+          "text": "Catatan tidak cukup untuk mengklaim ronda dibubarkan"
+        },
+        {
+          "id": "C",
+          "text": "Iuran terbukti tidak berpengaruh sama sekali"
+        },
+        {
+          "id": "D",
+          "text": "Bohlam baru beriring dengan hilangnya laporan lampu mati"
+        },
+        {
+          "id": "E",
+          "text": "Teks menyuruh pembaca membeli lampu merek tertentu"
+        }
+      ],
+      "correctAnswer": "A,B,D",
+      "explanation": "Urutan peristiwa dan kata beriring mendukung A dan D. Ketua RT menolak kesimpulan bahwa ronda bubar, jadi B tepat. Iuran bukan tidak berpengaruh, dan merek tidak disebut.",
+      "tags": [
+        "evaluasi",
+        "mcma"
+      ],
+      "cognitive": "EVALUASI",
+      "reviewRecord": {
+        "reviewer": "Dominikus Wahyu (owner) accepted 2026-12-10",
+        "reviewedAt": "2026-12-09",
+        "readyToActivate": true,
+        "hasil": "lulus",
+        "kisi": "TKA membaca: evaluasi atas judul, simpulan, atau penilaian.",
+        "sources": [
+          "https://bpmpbabel.kemendikdasmen.go.id/PPID/wp-content/uploads/2025/07/Kepmendikdasmen-No-95-M-2025-tentang-Pedoman-Penyelenggaraan-Tes-Kemampuan-Akademik.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/14445-kemendikdasmen-tekankan-tka-jadi-instrumen-pemetaan-capaian-akademik-nasional (diakses 9 Desember 2026)",
+          "https://repositori.kemendikdasmen.go.id/33742/1/_var_local_website_portal_public_.._storage_buletin_2025_10_Revisi%20%231%20Buletin%20Vol-1%202025.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/12560-ukbi-adaptif-capai-1-juta-peserta-uji-wujudkan-peningkatan-literasi-kemahiran-berbahasa-indonesia (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/post/download_doc/273 (diakses 7 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-depan/ (diakses 9 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-tanda-baca/tanda-titik/ (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/resource/doc/files/SK_EYD_Edisi_V_16082022.pdf (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/ubah (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/bohlam (diakses 9 Desember 2026)"
+        ],
+        "notes": "Stimulus 292 kata. Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia.",
+        "aiReviewer": "AI-assisted review, pending human expert sign-off",
+        "ownerAcceptedAt": "2026-12-10"
+      }
+    },
+    {
+      "product": "TKA_PRACTICE",
+      "track": "TKA_SMA",
+      "section": "membaca",
+      "source": "BC_TKA_ORIGINAL_2026",
+      "status": "approved",
+      "band": "SEDANG",
+      "difficulty": 2,
+      "id": "BC-TKA-SMA-BENTUK-2026-Q08",
+      "type": "PGK_KATEGORI",
+      "passage": "Di ujung gang yang basah setelah hujan, bengkel sepeda Pak Jali membuka pintu sebelum lonceng sekolah berbunyi. Ia hanya menerima perbaikan rantai dan rem, sebab meja kerjanya sempit dan perkakas las tidak ia simpan. Pelanggan yang datang dengan roda penyok tetap disambut, tetapi pekerjaan itu ia arahkan ke bengkel seberang rel. Catatan di dinding mengingatkan bahwa pekerjaan yang bisa selesai hari ini harus selesai hari ini, agar antrean tidak menginap.\n\nSebaliknya, tetangga menyangka ia menolak karena malas menerima pesanan besar. Padahal ia pernah mengelas rangka pinjaman, lalu sambungan itu patah di tanjakan dekat pasar. Sejak kejadian itu ia berhenti menerima rangka, meskipun upah las lebih besar daripada upah menyetel rem. Kepada murid magang ia berkata bahwa batas keahlian harus diucapkan, bukan disembunyikan di belakang janji kosong.\n\nKarena itu, buku catatannya memisahkan tiga lajur yang tidak boleh dicampur. Lajur pertama berisi rantai yang diganti pada hari yang sama. Lajur kedua berisi rem yang disetel ulang setelah karetnya diperiksa. Lajur ketiga hanya mencatat nama pelanggan yang diarahkan ke seberang rel, beserta alasan penolakan. Pada Kamis lalu tujuh nama mengisi lajur ketiga, dan semuanya membawa roda penyok atau rangka retak.\n\nNamun, ia tidak membiarkan mereka pulang tanpa keterangan. Ia menuliskan alamat bengkel seberang rel di secarik kertas, lalu menyebut jam buka tempat itu agar pelanggan tidak datang saat pintu tertutup. Murid magang mengantar catatan itu, sebab beberapa pelanggan tidak sempat membaca papan. Dengan cara ini, penolakan menjadi pengalihan yang masih bisa ditelusuri.\n\nPada sore yang sama, Bu Rini menitipkan sepeda yang rantainya kendor dan rem belakangnya tidak menggigit. Pak Jali menerima kedua kerusakan itu, lalu menolak saat rangka diminta diganti hanya karena catnya pudar. Ia menunjukkan goresan yang tidak menembus logam, dan ia menjelaskan bahwa cat pudar bukan ancaman bagi keselamatan. Bu Rini setuju, lalu meninggalkan sepeda untuk dikerjakan hari itu juga.",
+      "stem": "Nilai setiap pernyataan.",
+      "options": [
+        {
+          "id": "1",
+          "text": "Rantai termasuk pekerjaan yang diterima."
+        },
+        {
+          "id": "2",
+          "text": "Rangka dilas di bengkel Pak Jali."
+        },
+        {
+          "id": "3",
+          "text": "Alamat bengkel lain dituliskan bagi pelanggan yang diarahkan."
+        }
+      ],
+      "correctAnswer": "0:benar,1:salah,2:benar",
+      "explanation": "Rantai diterima. Rangka tidak dilas di bengkel itu. Alamat bengkel seberang rel dituliskan di secarik kertas.",
+      "tags": [
+        "pemahaman-tekstual",
+        "kategori"
+      ],
+      "cognitive": "PEMAHAMAN",
+      "reviewRecord": {
+        "reviewer": "Dominikus Wahyu (owner) accepted 2026-12-10",
+        "reviewedAt": "2026-12-09",
+        "readyToActivate": true,
+        "hasil": "lulus",
+        "kisi": "TKA membaca: pemahaman tekstual.",
+        "sources": [
+          "https://bpmpbabel.kemendikdasmen.go.id/PPID/wp-content/uploads/2025/07/Kepmendikdasmen-No-95-M-2025-tentang-Pedoman-Penyelenggaraan-Tes-Kemampuan-Akademik.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/14445-kemendikdasmen-tekankan-tka-jadi-instrumen-pemetaan-capaian-akademik-nasional (diakses 9 Desember 2026)",
+          "https://repositori.kemendikdasmen.go.id/33742/1/_var_local_website_portal_public_.._storage_buletin_2025_10_Revisi%20%231%20Buletin%20Vol-1%202025.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/12560-ukbi-adaptif-capai-1-juta-peserta-uji-wujudkan-peningkatan-literasi-kemahiran-berbahasa-indonesia (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/post/download_doc/273 (diakses 7 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-depan/ (diakses 9 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-tanda-baca/tanda-titik/ (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/resource/doc/files/SK_EYD_Edisi_V_16082022.pdf (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/ubah (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/bohlam (diakses 9 Desember 2026)"
+        ],
+        "notes": "Stimulus 299 kata. Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia.",
+        "aiReviewer": "AI-assisted review, pending human expert sign-off",
+        "ownerAcceptedAt": "2026-12-10"
+      }
+    },
+    {
+      "product": "TKA_PRACTICE",
+      "track": "TKA_SMA",
+      "section": "membaca",
+      "source": "BC_TKA_ORIGINAL_2026",
+      "status": "approved",
+      "band": "SEDANG",
+      "difficulty": 2,
+      "id": "BC-TKA-SMA-BENTUK-2026-Q09",
+      "type": "PGK_KATEGORI",
+      "passage": "Majalah dinding kelas dua belas terbit pada setiap awal bulan, dan edisi ini hanya memuat dua rubrik yang sudah dijadwalkan. Rubrik pertama adalah ulasan buku pinjaman perpustakaan sekolah. Rubrik kedua adalah jadwal piket laboratorium yang disusun secara bergiliran. Redaktur menolak naskah yang mengutip baris orang lain tanpa menyebut pemiliknya, sebab papan kelas bukan tempat menyembunyikan sumber.\n\nSebaliknya, beberapa siswa menyangka aturan itu melarang puisi yang ditulis sendiri. Padahal larangan hanya mengenai kutipan yang tidak bernama, sedangkan karangan sendiri tetap boleh masuk selama tidak mengaku sebagai milik orang lain. Redaktur menuliskan di sudut kertas, kutip yang pendek dan sebut pemiliknya, agar penyunting berikutnya tidak menebak.\n\nKarena itu, edisi ini memasang contoh yang dibuat di kelas, bukan cuplikan dari buku yang dijual di toko. Contoh itu menunjukkan satu kalimat kutipan, lalu nama pemilik di dalam tanda kurung. Di bawahnya ada jadwal piket yang menyebut hari, nama, dan tugas membersihkan meja. Tidak ada iklan penjualan las, dan tidak ada novel bersambung yang panjang.\n\nNamun, redaktur tetap membuka kotak saran di samping papan. Siswa boleh mengusulkan rubrik baru, tetapi usulan itu tidak otomatis masuk edisi yang sudah ditempel. Ia membedakan rencana bulan depan dari isi yang sudah terbit hari ini. Pembeda itu menjaga pembaca agar tidak mengira setiap ide di kotak saran sudah menjadi bagian majalah.\n\nPada rapat singkat, ia menolak draf yang hanya merapikan ejaan judul tanpa menyebut sumber kutipan. Baginya, rapi di permukaan tidak mengganti kewajiban menyebut pemilik kalimat. Siswa yang sudah mengembalikan map menerima lembar balikan, sedangkan yang belum mengembalikan map diminta melengkapi sumber lebih dulu.\n\nAkhirnya, guru pendamping hanya memeriksa apakah sumber disebut, bukan menilai indahnya kalimat. Ia mengembalikan naskah yang sumbernya kosong, dan ia membiarkan ulasan buku pinjaman tetap pendek. Dengan begitu, majalah dinding menjadi latihan membaca yang jujur, bukan etalase yang meminjam suara orang lain.",
+      "stem": "Nilai setiap pernyataan.",
+      "options": [
+        {
+          "id": "1",
+          "text": "Majalah terbit pada setiap awal bulan."
+        },
+        {
+          "id": "2",
+          "text": "Kutipan tanpa nama pemilik diterima."
+        },
+        {
+          "id": "3",
+          "text": "Redaktur punya syarat untuk kutipan."
+        }
+      ],
+      "correctAnswer": "0:benar,1:salah,2:benar",
+      "explanation": "Waktu terbit dan adanya syarat redaktur sesuai teks. Kutipan tanpa pemilik justru ditolak.",
+      "tags": [
+        "pemahaman-tekstual",
+        "kategori"
+      ],
+      "cognitive": "PEMAHAMAN",
+      "reviewRecord": {
+        "reviewer": "Dominikus Wahyu (owner) accepted 2026-12-10",
+        "reviewedAt": "2026-12-09",
+        "readyToActivate": true,
+        "hasil": "lulus",
+        "kisi": "TKA membaca: pemahaman tekstual.",
+        "sources": [
+          "https://bpmpbabel.kemendikdasmen.go.id/PPID/wp-content/uploads/2025/07/Kepmendikdasmen-No-95-M-2025-tentang-Pedoman-Penyelenggaraan-Tes-Kemampuan-Akademik.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/14445-kemendikdasmen-tekankan-tka-jadi-instrumen-pemetaan-capaian-akademik-nasional (diakses 9 Desember 2026)",
+          "https://repositori.kemendikdasmen.go.id/33742/1/_var_local_website_portal_public_.._storage_buletin_2025_10_Revisi%20%231%20Buletin%20Vol-1%202025.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/12560-ukbi-adaptif-capai-1-juta-peserta-uji-wujudkan-peningkatan-literasi-kemahiran-berbahasa-indonesia (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/post/download_doc/273 (diakses 7 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-depan/ (diakses 9 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-tanda-baca/tanda-titik/ (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/resource/doc/files/SK_EYD_Edisi_V_16082022.pdf (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/ubah (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/bohlam (diakses 9 Desember 2026)"
+        ],
+        "notes": "Stimulus 297 kata. Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia.",
+        "aiReviewer": "AI-assisted review, pending human expert sign-off",
+        "ownerAcceptedAt": "2026-12-10"
+      }
+    },
+    {
+      "product": "TKA_PRACTICE",
+      "track": "TKA_SMA",
+      "section": "membaca",
+      "source": "BC_TKA_ORIGINAL_2026",
+      "status": "approved",
+      "band": "SULIT",
+      "difficulty": 3,
+      "id": "BC-TKA-SMA-BENTUK-2026-Q10",
+      "type": "PGK_KATEGORI",
+      "passage": "Pos ronda di ujung jalan mencatat lampu gang mati selama tiga malam berturut-turut. Catatan itu tidak menyebut nama pelaku, sebab petugas hanya mengamati cahaya yang padam, bukan orang yang memadamkannya. Warga lalu mengadakan iuran kecil, dan uang itu dipakai untuk mengganti bohlam yang putus. Malam setelah penggantian, lajur laporan lampu mati pada buku pos itu kosong.\n\nSebaliknya, sebagian warga segera menyimpulkan bahwa ronda sudah dibubarkan karena halamannya sepi. Padahal petugas tetap duduk di pos, hanya tidak lagi menulis laporan lampu yang sudah menyala. Kekosongan catatan menunjukkan hilangnya keluhan, bukan hilangnya penjaga. Perbedaan itu penting agar keputusan terburu-buru tidak menghapus kerja yang masih berjalan.\n\nKarena itu, ketua RT membacakan urutan peristiwa pada pertemuan singkat di pos. Mula-mula lampu dilaporkan mati. Kemudian warga iuran. Sesudah itu bohlam diganti pada sore yang sama. Baru kemudian buku malam berikutnya tidak memuat laporan serupa. Ia meminta warga tidak melompat dari halaman kosong menuju kabar yang tidak tertulis.\n\nNamun, ia juga mengakui bahwa hubungan itu belum membuktikan sebab tunggal. Bohlam baru beriring dengan hilangnya laporan, tetapi hujan deras pada malam yang sama bisa memengaruhi pengamatan. Catatan tidak mengukur tegangan listrik dan tidak mewawancarai rumah yang gelap. Jadi, simpulan yang berdasar hanyalah urutan yang tersurat, bukan dakwaan kepada satu pihak.\n\nDi papan pengumuman, ketua RT menuliskan tiga hal yang boleh diulang kepada tetangga. Pertama, iuran sudah cukup untuk satu bohlam dan tidak diminta lagi. Kedua, lampu yang mati selama tiga malam kini menyala di tiang yang sama. Ketiga, pos ronda tetap dijaga, meskipun buku laporannya sedang tipis.\n\nBeberapa orang masih bertanya apakah merek bohlam harus ditentukan pengurus. Ketua RT menjawab bahwa catatan tidak menunjuk merek apa pun, sebab yang dibeli hanya bohlam di kios gang. Ia menolak menambahkan iklan, agar pengumuman tetap berupa laporan, bukan ajakan membeli barang tertentu.",
+      "stem": "Nilai setiap pernyataan tentang catatan lampu gang.",
+      "options": [
+        {
+          "id": "1",
+          "text": "Lampu dilaporkan mati selama tiga malam."
+        },
+        {
+          "id": "2",
+          "text": "Warga iuran sebelum bohlam diganti."
+        },
+        {
+          "id": "3",
+          "text": "Catatan malam berikutnya masih penuh laporan lampu mati."
+        }
+      ],
+      "correctAnswer": "0:benar,1:benar,2:salah",
+      "explanation": "Tiga malam dan iuran sebelum penggantian sesuai urutan teks. Catatan berikutnya kosong, jadi pernyataan ketiga salah.",
+      "tags": [
+        "pemahaman-tekstual",
+        "kategori"
+      ],
+      "cognitive": "PEMAHAMAN",
+      "reviewRecord": {
+        "reviewer": "Dominikus Wahyu (owner) accepted 2026-12-10",
+        "reviewedAt": "2026-12-09",
+        "readyToActivate": true,
+        "hasil": "lulus",
+        "kisi": "TKA membaca: pemahaman tekstual.",
+        "sources": [
+          "https://bpmpbabel.kemendikdasmen.go.id/PPID/wp-content/uploads/2025/07/Kepmendikdasmen-No-95-M-2025-tentang-Pedoman-Penyelenggaraan-Tes-Kemampuan-Akademik.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/14445-kemendikdasmen-tekankan-tka-jadi-instrumen-pemetaan-capaian-akademik-nasional (diakses 9 Desember 2026)",
+          "https://repositori.kemendikdasmen.go.id/33742/1/_var_local_website_portal_public_.._storage_buletin_2025_10_Revisi%20%231%20Buletin%20Vol-1%202025.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/12560-ukbi-adaptif-capai-1-juta-peserta-uji-wujudkan-peningkatan-literasi-kemahiran-berbahasa-indonesia (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/post/download_doc/273 (diakses 7 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-depan/ (diakses 9 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-tanda-baca/tanda-titik/ (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/resource/doc/files/SK_EYD_Edisi_V_16082022.pdf (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/ubah (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/bohlam (diakses 9 Desember 2026)"
+        ],
+        "notes": "Stimulus 292 kata. Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia.",
+        "aiReviewer": "AI-assisted review, pending human expert sign-off",
+        "ownerAcceptedAt": "2026-12-10"
+      }
+    }
+  ]
+}

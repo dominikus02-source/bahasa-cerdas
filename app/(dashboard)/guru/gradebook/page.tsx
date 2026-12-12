@@ -1,6 +1,8 @@
 "use client"
 
-import { useEffect, useState, useCallback } from "react"
+import { useEffect, useRef, useState, useCallback } from "react"
+import { Button } from "@/components/ui/button"
+import { QuizScores } from "./quiz-scores"
 import { BookOpen, Download, FileSpreadsheet, Search, Users, BarChart3, FileText, ChevronDown } from "lucide-react"
 
 type Group = { id: string; name: string; grade: string }
@@ -31,24 +33,59 @@ export default function GradebookPage() {
   const [data, setData] = useState<any>(null)
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState("")
-  const [view, setView] = useState<"kategori" | "penugasan">("kategori")
-
-  useEffect(() => {
-    fetch("/api/guru/gradebook")
-      .then(r => r.json())
-      .then(d => { if (d.data) setGroups(d.data) })
-      .catch(() => {})
-      .finally(() => setLoading(false))
-  }, [])
+  const [view, setView] = useState<"kategori" | "penugasan" | "kuis">("kuis")
+  const [failure, setFailure] = useState<string | null>(null)
+  const [reload, setReload] = useState(0)
+  const groupRequest = useRef<AbortController | null>(null)
 
   const loadGroup = useCallback(async (id: string) => {
+    groupRequest.current?.abort()
+    const request = new AbortController()
+    groupRequest.current = request
     setSelectedGroup(id)
+    setData(null)
+    setFailure(null)
     setLoading(true)
-    const res = await fetch(`/api/guru/gradebook?groupId=${id}`)
-    const d = await res.json()
-    if (d.data) setData(d.data)
-    setLoading(false)
+    try {
+      const res = await fetch("/api/guru/gradebook?" + new URLSearchParams({ groupId: id }), { signal: request.signal })
+      if (!res.ok) throw new Error("Gagal memuat nilai")
+      const payload = await res.json()
+      if (!payload.data) throw new Error("Data nilai tidak tersedia")
+      if (!request.signal.aborted) setData(payload.data)
+    } catch {
+      if (!request.signal.aborted) setFailure("Nilai kelas belum bisa dimuat. Coba lagi.")
+    } finally {
+      if (!request.signal.aborted) setLoading(false)
+    }
   }, [])
+
+  useEffect(() => {
+    const request = new AbortController()
+    setFailure(null)
+    setLoading(true)
+    fetch("/api/guru/gradebook", { signal: request.signal })
+      .then(response => {
+        if (!response.ok) throw new Error("Daftar kelas tidak tersedia")
+        return response.json()
+      })
+      .then(({ data: availableGroups }: { data: Group[] }) => {
+        if (request.signal.aborted) return
+        setGroups(availableGroups)
+        const requestedId = new URLSearchParams(window.location.search).get("groupId")
+        const match = availableGroups.find(group => group.id === requestedId)
+        if (match) void loadGroup(match.id)
+        else setLoading(false)
+      })
+      .catch(() => {
+        if (request.signal.aborted) return
+        setFailure("Daftar kelas belum bisa dimuat. Coba lagi.")
+        setLoading(false)
+      })
+    return () => {
+      request.abort()
+      groupRequest.current?.abort()
+    }
+  }, [loadGroup, reload])
 
   const filteredStudents = data?.students?.filter((s: any) =>
     s.fullName.toLowerCase().includes(search.toLowerCase())
@@ -110,7 +147,7 @@ export default function GradebookPage() {
           <div>
             <p className="font-bold text-lg">Buku Nilai</p>
             <p className="text-sm text-emerald-200 mt-0.5">
-              Rekap nilai per kategori dan penugasan. Hubungkan dengan Penilaian Siswa untuk input manual.
+              Pilih kelas untuk melihat nilai kuis, latihan Bank Soal, tugas, dan kategori penilaian.
             </p>
           </div>
           <BookOpen size={24} />
@@ -131,12 +168,22 @@ export default function GradebookPage() {
             <span className="text-[10px] bg-gray-100 text-gray-500 px-1.5 py-0.5 rounded">{g.grade}</span>
           </button>
         ))}
-        {groups.length === 0 && !loading && (
+        {groups.length === 0 && !loading && !failure && (
           <p className="text-sm text-gray-400">Belum ada kelas. Buat kelas dulu di KelasKu.</p>
         )}
       </div>
 
-      {selectedGroup && (
+      {failure && (
+        <div className="mb-4 flex flex-wrap items-center gap-3 text-bc-text" role="alert">
+          <p className="text-sm">{failure}</p>
+          <Button type="button" variant="secondary" onClick={() => {
+            if (selectedGroup) void loadGroup(selectedGroup)
+            else setReload(value => value + 1)
+          }}>Coba lagi</Button>
+        </div>
+      )}
+
+      {selectedGroup && !failure && (
         <div className="bg-white rounded-2xl border border-gray-100 overflow-hidden shadow-sm">
           {loading ? (
             <div className="flex justify-center py-20">
@@ -152,7 +199,9 @@ export default function GradebookPage() {
                     placeholder="Cari siswa..."
                     className="w-full pl-9 pr-4 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-200 focus:border-emerald-400" />
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button type="button" variant={view === "kuis" ? "accent" : "secondary"}
+                    aria-pressed={view === "kuis"} onClick={() => setView("kuis")}>Kuis &amp; Latihan</Button>
                   {/* View toggle */}
                   <div className="flex bg-gray-100 rounded-lg p-0.5 text-xs">
                     <button onClick={() => setView("kategori")}
@@ -169,12 +218,12 @@ export default function GradebookPage() {
                     </button>
                   </div>
                   {/* Export */}
-                  <div className="relative group">
+                  {view !== "kuis" && <div className="relative group">
                     <button onClick={exportCSV}
                       className="flex items-center gap-1.5 px-3.5 py-2 border border-gray-200 text-gray-600 rounded-lg text-xs font-semibold hover:bg-gray-50 transition-all">
                       <Download size={14} /> CSV
                     </button>
-                  </div>
+                  </div>}
                 </div>
               </div>
 
@@ -195,8 +244,9 @@ export default function GradebookPage() {
                 </div>
               )}
 
-              {/* Table */}
-              <div className="overflow-x-auto">
+              {view === "kuis" ? (
+                <QuizScores key={selectedGroup} quizzes={data.quizzes ?? []} students={filteredStudents} />
+              ) : <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="bg-gray-50 border-b border-gray-100">
@@ -269,7 +319,7 @@ export default function GradebookPage() {
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </div>}
             </>
           ) : (
             <div className="p-12 text-center text-sm text-gray-400">Tidak ada data</div>
@@ -277,11 +327,11 @@ export default function GradebookPage() {
         </div>
       )}
 
-      {!selectedGroup && !loading && (
+      {!selectedGroup && !loading && !failure && (
         <div className="bg-white rounded-2xl border border-gray-100 p-12 text-center">
           <BarChart3 size={32} className="mx-auto mb-3 text-gray-300" />
           <p className="text-gray-500 font-medium">Pilih kelas untuk melihat Buku Nilai</p>
-          <p className="text-xs text-gray-400 mt-1">Nilai dari penugasan, kuis, game, dan simulasi akan muncul di sini.</p>
+          <p className="text-xs text-gray-400 mt-1">Gunakan Kuis & Latihan untuk membaca hasil Bank Soal.</p>
         </div>
       )}
     </div>

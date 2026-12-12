@@ -21,6 +21,9 @@ export function TKASimulationClient({ tracks }: Props) {
         <p className="text-sm text-rose-200 max-w-2xl">
           Latihan soal tes kompetensi bahasa Indonesia untuk persiapan ujian sekolah dan seleksi masuk PTN.
         </p>
+        <Link href="/murid/simulasi/riwayat" className="mt-3 inline-flex text-sm font-semibold text-white/90 underline">
+          Riwayat hasil
+        </Link>
       </div>
 
       {/* Disclaimer */}
@@ -56,8 +59,8 @@ export function TKASimulationClient({ tracks }: Props) {
                     <TrackIcon name={track.icon} className="w-6 h-6 text-white" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <h3 className="font-bold text-foreground text-sm">{track.label}</h3>
-                    <p className="text-xs text-muted-foreground mt-0.5">{track.description}</p>
+                    <h3 className="font-bold text-foreground text-sm">{track.packageTitle || track.label}</h3>
+                    <p className="text-xs text-muted-foreground mt-0.5">{track.label}</p>
                     <p className="text-[11px] text-muted-foreground/80 mt-1">{track.target}</p>
                     {isAvailable ? (
                       <div className="flex items-center gap-3 mt-2 text-xs text-muted-foreground">

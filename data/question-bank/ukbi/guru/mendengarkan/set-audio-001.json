@@ -1,0 +1,324 @@
+{
+  "meta": {
+    "product": "UKBI_PRACTICE",
+    "track": "UKBI_GURU",
+    "section": "mendengarkan",
+    "set": "set-audio-001",
+    "totalItems": 5,
+    "source": "BC_UKBI_AUDIO_ORIGINAL_2026",
+    "review": "approved",
+    "audio": "audioUrl diisi pembangkit setelah mp3 sungguhan tertulis."
+  },
+  "questions": [
+    {
+      "id": "BC-UKBI-GURU-AUDIO-2026-Q01",
+      "product": "UKBI_PRACTICE",
+      "track": "UKBI_GURU",
+      "section": "mendengarkan",
+      "band": "MADYA",
+      "type": "pilihan_ganda",
+      "difficulty": 2,
+      "audioScript": "Koordinator musyawarah guru: Rapat bahan ajar dipindah ke ruang guru lantai dua, bukan ke aula. Mulai pukul lima belas tepat. Yang membawa draf lembar kerja menitipkannya di meja depan sebelum rapat. Draf yang belum menyebut sumber kutipan tidak dibahas hari ini.",
+      "audioUrl": "/audio/ukbi/BC-UKBI-GURU-AUDIO-2026-Q01.mp3",
+      "passage": "Koordinator musyawarah guru: Rapat bahan ajar dipindah ke ruang guru lantai dua, bukan ke aula. Mulai pukul lima belas tepat. Yang membawa draf lembar kerja menitipkannya di meja depan sebelum rapat. Draf yang belum menyebut sumber kutipan tidak dibahas hari ini.",
+      "stem": "Di mana rapat dilaksanakan?",
+      "options": [
+        {
+          "id": "A",
+          "text": "Di aula"
+        },
+        {
+          "id": "B",
+          "text": "Di ruang guru lantai dua"
+        },
+        {
+          "id": "C",
+          "text": "Di perpustakaan"
+        },
+        {
+          "id": "D",
+          "text": "Di lapangan"
+        }
+      ],
+      "correctAnswer": "B",
+      "explanation": "Pengumuman memindahkan rapat ke ruang guru lantai dua dan menyebut aula sebagai tempat yang tidak dipakai.",
+      "tags": [
+        "informasi-tersurat"
+      ],
+      "source": "BC_UKBI_AUDIO_ORIGINAL_2026",
+      "status": "approved",
+      "cognitive": "PEMAHAMAN",
+      "domain": "AKADEMIK",
+      "reviewRecord": {
+        "reviewer": "Dominikus Wahyu (owner) accepted 2026-12-10",
+        "reviewedAt": "2026-12-09",
+        "readyToActivate": true,
+        "hasil": "lulus",
+        "kisi": "UKBI Adaptif, seksi Mendengarkan: stimulus lisan diputar sekali, empat pilihan.",
+        "sources": [
+          "https://bpmpbabel.kemendikdasmen.go.id/PPID/wp-content/uploads/2025/07/Kepmendikdasmen-No-95-M-2025-tentang-Pedoman-Penyelenggaraan-Tes-Kemampuan-Akademik.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/14445-kemendikdasmen-tekankan-tka-jadi-instrumen-pemetaan-capaian-akademik-nasional (diakses 9 Desember 2026)",
+          "https://repositori.kemendikdasmen.go.id/33742/1/_var_local_website_portal_public_.._storage_buletin_2025_10_Revisi%20%231%20Buletin%20Vol-1%202025.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/12560-ukbi-adaptif-capai-1-juta-peserta-uji-wujudkan-peningkatan-literasi-kemahiran-berbahasa-indonesia (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/post/download_doc/273 (diakses 7 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-depan/ (diakses 9 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-tanda-baca/tanda-titik/ (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/resource/doc/files/SK_EYD_Edisi_V_16082022.pdf (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/ubah (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/bohlam (diakses 9 Desember 2026)"
+        ],
+        "notes": "Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia.",
+        "aiReviewer": "AI-assisted review, pending human expert sign-off",
+        "ownerAcceptedAt": "2026-12-10"
+      }
+    },
+    {
+      "id": "BC-UKBI-GURU-AUDIO-2026-Q02",
+      "product": "UKBI_PRACTICE",
+      "track": "UKBI_GURU",
+      "section": "mendengarkan",
+      "band": "MADYA",
+      "type": "pilihan_ganda",
+      "difficulty": 2,
+      "audioScript": "Koordinator musyawarah guru: Rapat bahan ajar dipindah ke ruang guru lantai dua, bukan ke aula. Mulai pukul lima belas tepat. Yang membawa draf lembar kerja menitipkannya di meja depan sebelum rapat. Draf yang belum menyebut sumber kutipan tidak dibahas hari ini.",
+      "audioUrl": "/audio/ukbi/BC-UKBI-GURU-AUDIO-2026-Q01.mp3",
+      "passage": "Koordinator musyawarah guru: Rapat bahan ajar dipindah ke ruang guru lantai dua, bukan ke aula. Mulai pukul lima belas tepat. Yang membawa draf lembar kerja menitipkannya di meja depan sebelum rapat. Draf yang belum menyebut sumber kutipan tidak dibahas hari ini.",
+      "stem": "Rapat mulai pada ...",
+      "options": [
+        {
+          "id": "A",
+          "text": "pukul tiga belas"
+        },
+        {
+          "id": "B",
+          "text": "pukul empat belas"
+        },
+        {
+          "id": "C",
+          "text": "pukul lima belas"
+        },
+        {
+          "id": "D",
+          "text": "pukul enam belas"
+        }
+      ],
+      "correctAnswer": "C",
+      "explanation": "Pengumuman menyebut rapat mulai pukul lima belas tepat.",
+      "tags": [
+        "informasi-tersurat"
+      ],
+      "source": "BC_UKBI_AUDIO_ORIGINAL_2026",
+      "status": "approved",
+      "cognitive": "PEMAHAMAN",
+      "domain": "AKADEMIK",
+      "reviewRecord": {
+        "reviewer": "Dominikus Wahyu (owner) accepted 2026-12-10",
+        "reviewedAt": "2026-12-09",
+        "readyToActivate": true,
+        "hasil": "lulus",
+        "kisi": "UKBI Adaptif, seksi Mendengarkan: stimulus lisan diputar sekali, empat pilihan.",
+        "sources": [
+          "https://bpmpbabel.kemendikdasmen.go.id/PPID/wp-content/uploads/2025/07/Kepmendikdasmen-No-95-M-2025-tentang-Pedoman-Penyelenggaraan-Tes-Kemampuan-Akademik.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/14445-kemendikdasmen-tekankan-tka-jadi-instrumen-pemetaan-capaian-akademik-nasional (diakses 9 Desember 2026)",
+          "https://repositori.kemendikdasmen.go.id/33742/1/_var_local_website_portal_public_.._storage_buletin_2025_10_Revisi%20%231%20Buletin%20Vol-1%202025.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/12560-ukbi-adaptif-capai-1-juta-peserta-uji-wujudkan-peningkatan-literasi-kemahiran-berbahasa-indonesia (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/post/download_doc/273 (diakses 7 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-depan/ (diakses 9 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-tanda-baca/tanda-titik/ (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/resource/doc/files/SK_EYD_Edisi_V_16082022.pdf (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/ubah (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/bohlam (diakses 9 Desember 2026)"
+        ],
+        "notes": "Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia.",
+        "aiReviewer": "AI-assisted review, pending human expert sign-off",
+        "ownerAcceptedAt": "2026-12-10"
+      }
+    },
+    {
+      "id": "BC-UKBI-GURU-AUDIO-2026-Q03",
+      "product": "UKBI_PRACTICE",
+      "track": "UKBI_GURU",
+      "section": "mendengarkan",
+      "band": "MADYA",
+      "type": "pilihan_ganda",
+      "difficulty": 2,
+      "audioScript": "Koordinator musyawarah guru: Rapat bahan ajar dipindah ke ruang guru lantai dua, bukan ke aula. Mulai pukul lima belas tepat. Yang membawa draf lembar kerja menitipkannya di meja depan sebelum rapat. Draf yang belum menyebut sumber kutipan tidak dibahas hari ini.",
+      "audioUrl": "/audio/ukbi/BC-UKBI-GURU-AUDIO-2026-Q01.mp3",
+      "passage": "Koordinator musyawarah guru: Rapat bahan ajar dipindah ke ruang guru lantai dua, bukan ke aula. Mulai pukul lima belas tepat. Yang membawa draf lembar kerja menitipkannya di meja depan sebelum rapat. Draf yang belum menyebut sumber kutipan tidak dibahas hari ini.",
+      "stem": "Draf lembar kerja dititipkan di ...",
+      "options": [
+        {
+          "id": "A",
+          "text": "aula"
+        },
+        {
+          "id": "B",
+          "text": "meja depan"
+        },
+        {
+          "id": "C",
+          "text": "laci masing-masing"
+        },
+        {
+          "id": "D",
+          "text": "perpustakaan kota"
+        }
+      ],
+      "correctAnswer": "B",
+      "explanation": "Yang membawa draf menitipkannya di meja depan sebelum rapat.",
+      "tags": [
+        "informasi-tersurat"
+      ],
+      "source": "BC_UKBI_AUDIO_ORIGINAL_2026",
+      "status": "approved",
+      "cognitive": "PEMAHAMAN",
+      "domain": "AKADEMIK",
+      "reviewRecord": {
+        "reviewer": "Dominikus Wahyu (owner) accepted 2026-12-10",
+        "reviewedAt": "2026-12-09",
+        "readyToActivate": true,
+        "hasil": "lulus",
+        "kisi": "UKBI Adaptif, seksi Mendengarkan: stimulus lisan diputar sekali, empat pilihan.",
+        "sources": [
+          "https://bpmpbabel.kemendikdasmen.go.id/PPID/wp-content/uploads/2025/07/Kepmendikdasmen-No-95-M-2025-tentang-Pedoman-Penyelenggaraan-Tes-Kemampuan-Akademik.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/14445-kemendikdasmen-tekankan-tka-jadi-instrumen-pemetaan-capaian-akademik-nasional (diakses 9 Desember 2026)",
+          "https://repositori.kemendikdasmen.go.id/33742/1/_var_local_website_portal_public_.._storage_buletin_2025_10_Revisi%20%231%20Buletin%20Vol-1%202025.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/12560-ukbi-adaptif-capai-1-juta-peserta-uji-wujudkan-peningkatan-literasi-kemahiran-berbahasa-indonesia (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/post/download_doc/273 (diakses 7 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-depan/ (diakses 9 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-tanda-baca/tanda-titik/ (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/resource/doc/files/SK_EYD_Edisi_V_16082022.pdf (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/ubah (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/bohlam (diakses 9 Desember 2026)"
+        ],
+        "notes": "Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia.",
+        "aiReviewer": "AI-assisted review, pending human expert sign-off",
+        "ownerAcceptedAt": "2026-12-10"
+      }
+    },
+    {
+      "id": "BC-UKBI-GURU-AUDIO-2026-Q04",
+      "product": "UKBI_PRACTICE",
+      "track": "UKBI_GURU",
+      "section": "mendengarkan",
+      "band": "MADYA",
+      "type": "pilihan_ganda",
+      "difficulty": 3,
+      "audioScript": "Koordinator musyawarah guru: Rapat bahan ajar dipindah ke ruang guru lantai dua, bukan ke aula. Mulai pukul lima belas tepat. Yang membawa draf lembar kerja menitipkannya di meja depan sebelum rapat. Draf yang belum menyebut sumber kutipan tidak dibahas hari ini.",
+      "audioUrl": "/audio/ukbi/BC-UKBI-GURU-AUDIO-2026-Q01.mp3",
+      "passage": "Koordinator musyawarah guru: Rapat bahan ajar dipindah ke ruang guru lantai dua, bukan ke aula. Mulai pukul lima belas tepat. Yang membawa draf lembar kerja menitipkannya di meja depan sebelum rapat. Draf yang belum menyebut sumber kutipan tidak dibahas hari ini.",
+      "stem": "Draf yang tidak dibahas hari ini adalah draf yang ...",
+      "options": [
+        {
+          "id": "A",
+          "text": "sudah menyebut sumber kutipan"
+        },
+        {
+          "id": "B",
+          "text": "belum menyebut sumber kutipan"
+        },
+        {
+          "id": "C",
+          "text": "dititipkan setelah rapat selesai"
+        },
+        {
+          "id": "D",
+          "text": "dibawa ke aula"
+        }
+      ],
+      "correctAnswer": "B",
+      "explanation": "Syaratnya tersurat: draf yang belum menyebut sumber kutipan tidak dibahas hari ini.",
+      "tags": [
+        "syarat"
+      ],
+      "source": "BC_UKBI_AUDIO_ORIGINAL_2026",
+      "status": "approved",
+      "cognitive": "PEMAHAMAN",
+      "domain": "AKADEMIK",
+      "reviewRecord": {
+        "reviewer": "Dominikus Wahyu (owner) accepted 2026-12-10",
+        "reviewedAt": "2026-12-09",
+        "readyToActivate": true,
+        "hasil": "lulus",
+        "kisi": "UKBI Adaptif, seksi Mendengarkan: stimulus lisan diputar sekali, empat pilihan.",
+        "sources": [
+          "https://bpmpbabel.kemendikdasmen.go.id/PPID/wp-content/uploads/2025/07/Kepmendikdasmen-No-95-M-2025-tentang-Pedoman-Penyelenggaraan-Tes-Kemampuan-Akademik.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/14445-kemendikdasmen-tekankan-tka-jadi-instrumen-pemetaan-capaian-akademik-nasional (diakses 9 Desember 2026)",
+          "https://repositori.kemendikdasmen.go.id/33742/1/_var_local_website_portal_public_.._storage_buletin_2025_10_Revisi%20%231%20Buletin%20Vol-1%202025.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/12560-ukbi-adaptif-capai-1-juta-peserta-uji-wujudkan-peningkatan-literasi-kemahiran-berbahasa-indonesia (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/post/download_doc/273 (diakses 7 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-depan/ (diakses 9 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-tanda-baca/tanda-titik/ (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/resource/doc/files/SK_EYD_Edisi_V_16082022.pdf (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/ubah (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/bohlam (diakses 9 Desember 2026)"
+        ],
+        "notes": "Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia.",
+        "aiReviewer": "AI-assisted review, pending human expert sign-off",
+        "ownerAcceptedAt": "2026-12-10"
+      }
+    },
+    {
+      "id": "BC-UKBI-GURU-AUDIO-2026-Q05",
+      "product": "UKBI_PRACTICE",
+      "track": "UKBI_GURU",
+      "section": "mendengarkan",
+      "band": "MADYA",
+      "type": "pilihan_ganda",
+      "difficulty": 3,
+      "audioScript": "Koordinator musyawarah guru: Rapat bahan ajar dipindah ke ruang guru lantai dua, bukan ke aula. Mulai pukul lima belas tepat. Yang membawa draf lembar kerja menitipkannya di meja depan sebelum rapat. Draf yang belum menyebut sumber kutipan tidak dibahas hari ini.",
+      "audioUrl": "/audio/ukbi/BC-UKBI-GURU-AUDIO-2026-Q01.mp3",
+      "passage": "Koordinator musyawarah guru: Rapat bahan ajar dipindah ke ruang guru lantai dua, bukan ke aula. Mulai pukul lima belas tepat. Yang membawa draf lembar kerja menitipkannya di meja depan sebelum rapat. Draf yang belum menyebut sumber kutipan tidak dibahas hari ini.",
+      "stem": "Simpulan yang sesuai pengumuman adalah ...",
+      "options": [
+        {
+          "id": "A",
+          "text": "Semua draf pasti dibahas, asal sudah dititipkan"
+        },
+        {
+          "id": "B",
+          "text": "Aula menjadi tempat cadangan pada jam yang sama"
+        },
+        {
+          "id": "C",
+          "text": "Sumber kutipan menjadi syarat agar draf dibahas hari ini"
+        },
+        {
+          "id": "D",
+          "text": "Rapat tidak punya jam mulai"
+        }
+      ],
+      "correctAnswer": "C",
+      "explanation": "Draf tanpa sumber kutipan tidak dibahas. Jadi pencantuman sumber adalah syarat pembahasan hari itu. Aula tidak dipakai, dan jam mulai disebut.",
+      "tags": [
+        "inferensi"
+      ],
+      "source": "BC_UKBI_AUDIO_ORIGINAL_2026",
+      "status": "approved",
+      "cognitive": "PEMAHAMAN",
+      "domain": "AKADEMIK",
+      "reviewRecord": {
+        "reviewer": "Dominikus Wahyu (owner) accepted 2026-12-10",
+        "reviewedAt": "2026-12-09",
+        "readyToActivate": true,
+        "hasil": "lulus",
+        "kisi": "UKBI Adaptif, seksi Mendengarkan: stimulus lisan diputar sekali, empat pilihan.",
+        "sources": [
+          "https://bpmpbabel.kemendikdasmen.go.id/PPID/wp-content/uploads/2025/07/Kepmendikdasmen-No-95-M-2025-tentang-Pedoman-Penyelenggaraan-Tes-Kemampuan-Akademik.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/14445-kemendikdasmen-tekankan-tka-jadi-instrumen-pemetaan-capaian-akademik-nasional (diakses 9 Desember 2026)",
+          "https://repositori.kemendikdasmen.go.id/33742/1/_var_local_website_portal_public_.._storage_buletin_2025_10_Revisi%20%231%20Buletin%20Vol-1%202025.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/12560-ukbi-adaptif-capai-1-juta-peserta-uji-wujudkan-peningkatan-literasi-kemahiran-berbahasa-indonesia (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/post/download_doc/273 (diakses 7 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-depan/ (diakses 9 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-tanda-baca/tanda-titik/ (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/resource/doc/files/SK_EYD_Edisi_V_16082022.pdf (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/ubah (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/bohlam (diakses 9 Desember 2026)"
+        ],
+        "notes": "Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia.",
+        "aiReviewer": "AI-assisted review, pending human expert sign-off",
+        "ownerAcceptedAt": "2026-12-10"
+      }
+    }
+  ]
+}

@@ -38,6 +38,7 @@ function isBrowserSessionUser(value: unknown): value is BrowserSessionUser {
 }
 
 function getLoginError(error: unknown): BrowserPasswordLoginFailure {
+  const code = error && typeof error === "object" && "code" in error ? error.code : undefined;
   const status = getErrorStatus(error);
   const message = getErrorMessage(error);
 
@@ -48,12 +49,12 @@ function getLoginError(error: unknown): BrowserPasswordLoginFailure {
     };
   }
 
-  if (message === "Invalid login credentials") {
-    return { error: "Email atau kata sandi salah." };
+  if (code === "invalid_credentials" || message === "Invalid login credentials") {
+    return { error: "Email atau kata sandi tidak cocok. Pakai email saat mendaftar. Jika mendaftar lewat Google, pilih Masuk dengan Google. Jika lupa kata sandi, gunakan Lupa kata sandi." };
   }
 
-  if (message === "Email not confirmed") {
-    return { error: "Email belum dikonfirmasi. Cek inbox atau folder spam kamu." };
+  if (code === "email_not_confirmed" || message === "Email not confirmed") {
+    return { error: "Buka tautan konfirmasi yang dikirim saat mendaftar. Jika belum terlihat, cek folder Spam sebelum masuk lagi." };
   }
 
   return { error: "Login belum dapat diproses. Silakan coba lagi." };
@@ -67,10 +68,28 @@ function getLoginError(error: unknown): BrowserPasswordLoginFailure {
  * The role still comes from our server-side User record; browser metadata is
  * never trusted for authorization or routing.
  */
+async function loginE2eLocal(input: { email: string; password: string }): Promise<BrowserPasswordLoginResult> {
+  const response = await fetch("/api/e2e/masuk", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "same-origin",
+    body: JSON.stringify({ email: input.email.trim().toLowerCase(), password: input.password }),
+  });
+  const payload: unknown = await response.json().catch(() => null);
+  if (!response.ok || !payload || typeof payload !== "object" || !("user" in payload)) {
+    const error = payload && typeof payload === "object" && "error" in payload ? String((payload as { error: unknown }).error) : "Email atau kata sandi salah.";
+    return { ok: false, error };
+  }
+  const { user } = payload as { user?: unknown };
+  if (!isBrowserSessionUser(user)) return { ok: false, error: "Data akun belum lengkap. Silakan hubungi admin sekolah." };
+  return { ok: true, user };
+}
+
 export async function loginWithBrowserPassword(input: {
   email: string;
   password: string;
 }): Promise<BrowserPasswordLoginResult> {
+  if (process.env.NEXT_PUBLIC_E2E_LOCAL_AUTH === "1") return loginE2eLocal(input);
   const supabase = createClient();
   const { error: signInError } = await supabase.auth.signInWithPassword({
     email: input.email.trim().toLowerCase(),
@@ -88,6 +107,9 @@ export async function loginWithBrowserPassword(input: {
 
     if (response.status === 403 && payload && typeof payload === "object" && "code" in payload && payload.code === "FOUNDER_MFA_REQUIRED") {
       return { ok: false, requiresFounderMfa: true, error: "Verifikasi dua langkah diperlukan." };
+    }
+    if (response.status === 403 && payload && typeof payload === "object" && "code" in payload && payload.code === "STUDENT_CONSENT_REQUIRED") {
+      return { ok: false, error: "Akun murid ini memerlukan persetujuan orang tua atau wali. Hubungi guru untuk bantuan verifikasi." };
     }
     if (!response.ok || !payload || typeof payload !== "object") {
       return { ok: false, error: "Sesi berhasil dibuat, tetapi data akun belum dapat dimuat. Coba lagi sebentar." };

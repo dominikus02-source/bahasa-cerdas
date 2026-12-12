@@ -11,20 +11,42 @@ import { livekitCspOrigins } from "@/lib/jumpa/config";
 // 'strict-dynamic', which would nullify those allowlists).
 // style-src keeps 'unsafe-inline' — Tailwind/inline styles rely on it; removing it
 // causes broad breakage, so it is left in place by design.
-function buildCsp(nonce: string): string {
+// SHA-256 of the exact text inside the one inline
+// <script type="application/ld+json"> in public/company-profile/index.html.
+// The file is static, so a per-request nonce cannot be injected. The hash
+// allows that JSON-LD block only; other inline scripts stay blocked.
+// Recompute if the JSON-LD body changes:
+//   python3 -c 'import hashlib,re,base64,pathlib; b=pathlib.Path("public/company-profile/index.html").read_bytes(); m=re.search(rb"<script type=\"application/ld\\+json\">([\\s\\S]*?)</script>", b); print(base64.b64encode(hashlib.sha256(m.group(1)).digest()).decode())'
+const COMPANY_PROFILE_JSONLD_HASH = "'sha256-BHh3WHkXXLITVRwQWhdv53lK0Jm8jLQf5jq7Z7F6fZg='";
+
+function isCompanyProfileDocument(pathname: string): boolean {
+  return (
+    pathname === "/company-profile" ||
+    pathname === "/company-profile/" ||
+    pathname === "/company-profile/index.html"
+  );
+}
+
+function buildCsp(nonce: string, pathname: string): string {
+  const scriptSrc = [
+    "'self'",
+    `'nonce-${nonce}'`,
+    // JUMPA efek latar: MediaPipe (WASM, di-host sendiri di /jumpa/mediapipe).
+    // 'wasm-unsafe-eval' hanya mengizinkan kompilasi WebAssembly, bukan eval() JS.
+    "'wasm-unsafe-eval'",
+    "https://*.supabase.co",
+    "https://app.midtrans.com",
+    "https://app.sandbox.midtrans.com",
+    "https://api.unsplash.com",
+  ];
+  // Only the static company-profile document needs the JSON-LD hash.
+  // 'unsafe-inline' would be ignored anyway while a nonce is present.
+  if (isCompanyProfileDocument(pathname)) {
+    scriptSrc.push(COMPANY_PROFILE_JSONLD_HASH);
+  }
   const csp: Record<string, string[]> = {
     "default-src": ["'self'"],
-    "script-src": [
-      "'self'",
-      `'nonce-${nonce}'`,
-      // JUMPA efek latar: MediaPipe (WASM, di-host sendiri di /jumpa/mediapipe).
-      // 'wasm-unsafe-eval' hanya mengizinkan kompilasi WebAssembly, bukan eval() JS.
-      "'wasm-unsafe-eval'",
-      "https://*.supabase.co",
-      "https://app.midtrans.com",
-      "https://app.sandbox.midtrans.com",
-      "https://api.unsplash.com",
-    ],
+    "script-src": scriptSrc,
     "style-src": ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
     // gravatar.com is here because registration stores a Gravatar identicon as
     // the default avatar (lib/avatar.ts). Omitting it meant 42 of 62 students
@@ -102,7 +124,7 @@ export async function middleware(request: NextRequest) {
     return response;
   }
 
-  response.headers.set("Content-Security-Policy", buildCsp(nonce));
+  response.headers.set("Content-Security-Policy", buildCsp(nonce, pathname));
 
   return response;
 }

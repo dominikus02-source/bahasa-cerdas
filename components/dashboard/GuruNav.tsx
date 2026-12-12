@@ -78,6 +78,7 @@ export const GURU_NAV: NavGroup[] = [
     label: "Alat Ajar",
     icon: BookOpen,
     links: [
+      { label: "Buat Soal", href: "/guru/soal" },
       { label: "Bank Soal", href: "/guru/bank-soal" },
       { label: "Perangkat Ajar", href: "/guru/perangkat-ajar" },
       { label: "Materi Ajar", href: "/guru/materi-ajar" },

@@ -33,7 +33,7 @@ export default function PublisherPublications() {
           <p className="ui-eyebrow">Profil penerbit</p>
           <h2 id="profil-penerbit" className="mt-1 text-bc-h2 font-semibold text-bc-text">{COMPANY.legalName}</h2>
           <p className="mt-2 max-w-3xl text-bc-body text-bc-text-2">
-            Kami menyiapkan buku pembelajaran Bahasa Indonesia untuk SD, SMP, dan SMA. Teras Kata adalah merek penerbitan kami.
+            Kami menyiapkan buku pembelajaran Bahasa Indonesia untuk SD, SMP, dan SMA. Penerbit BCI (Bahasa Cerdas Indonesia) adalah merek penerbitan kami.
           </p>
           <address className="mt-4 flex flex-col gap-2 text-bc-small not-italic text-bc-text-2 sm:flex-row sm:flex-wrap sm:gap-x-6">
             <span className="flex items-start gap-2">

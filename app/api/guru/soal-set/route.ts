@@ -2,7 +2,9 @@ import type { Prisma } from "@prisma/client";
 import { NextRequest, NextResponse } from "next/server";
 import { getUser } from "@/lib/supabase/server";
 import { db } from "@/lib/db";
+import { SUMBER_ARSIP } from "@/lib/soal/arsip";
 import { isTeacherOrStudent } from "@/lib/teacher/students";
+import { bentukKelas } from "@/lib/kelas/nomor";
 
 const COVER_COLORS = [
   "from-violet-500 to-purple-600",
@@ -25,9 +27,14 @@ export async function GET(req: NextRequest) {
     const kelas = searchParams.get("kelas");
     const topik = searchParams.get("topik");
     const search = searchParams.get("search");
+    const scope = searchParams.get("scope");
 
-    const where: Prisma.SoalSetWhereInput = { creatorId: dbUser.id };
-    if (kelas) where.kelas = kelas;
+    const where: Prisma.SoalSetWhereInput =
+      scope === "publik"
+        ? { isPublic: true, NOT: { creatorId: dbUser.id } }
+        : { creatorId: dbUser.id };
+    const bentuk = kelas ? bentukKelas(kelas) : [];
+    if (bentuk.length > 0) where.kelas = { in: bentuk };
     if (topik) where.topik = topik;
     if (search) {
       where.OR = [
@@ -40,6 +47,7 @@ export async function GET(req: NextRequest) {
       where,
       include: {
         _count: { select: { questions: true } },
+        creator: { select: { fullName: true } },
       },
       orderBy: { createdAt: "desc" },
       take: 50,
@@ -66,7 +74,7 @@ export async function POST(req: NextRequest) {
 
     if (questionIds !== undefined && (!Array.isArray(questionIds) || questionIds.some(value => typeof value !== "string"))) return NextResponse.json({ error: "Daftar soal tidak valid." }, { status: 400 });
     if (questionIds?.length) {
-      const ownCount = await db.soal.count({ where: { id: { in: questionIds }, uploaderId: dbUser.id } });
+      const ownCount = await db.soal.count({ where: { id: { in: questionIds }, uploaderId: dbUser.id, source: { not: SUMBER_ARSIP } } });
       if (ownCount !== new Set(questionIds).size) return NextResponse.json({ error: "Pilih soal milikmu sendiri." }, { status: 404 });
     }
 
@@ -87,7 +95,7 @@ export async function POST(req: NextRequest) {
 
     if (questionIds && questionIds.length > 0) {
       await db.soal.updateMany({
-        where: { id: { in: questionIds }, uploaderId: dbUser.id },
+        where: { id: { in: questionIds }, uploaderId: dbUser.id, source: { not: SUMBER_ARSIP } },
         data: { soalSetId: set.id },
       });
     }

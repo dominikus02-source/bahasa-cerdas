@@ -4,6 +4,8 @@ import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const SKIP = new Set(["app/(dashboard)/murid/tugasku/page.tsx"]); // default export bukan komponen (hanya redirect)
+// Server wrappers stay out of the QA-only client bundle.
+const CLIENT_OVERRIDES = new Map([["app/(dashboard)/guru/materi-ajar/page.tsx", "app/(dashboard)/guru/materi-ajar/materi-ajar-client.tsx"]]);
 function walk(dir, out = []) {
   for (const n of readdirSync(dir)) {
     const p = join(dir, n);
@@ -12,7 +14,7 @@ function walk(dir, out = []) {
   }
   return out;
 }
-const files = walk("app").filter((f) => !SKIP.has(f) && /^\s*["']use client["']/.test(readFileSync(f, "utf8"))).sort();
+const files = walk("app").filter((f) => !SKIP.has(f) && /^\s*["']use client["']/.test(readFileSync(CLIENT_OVERRIDES.get(f) ?? f, "utf8"))).sort();
 const route = (f) => ("/" + f.replace(/^app\/?/, "").replace(/\/?page\.tsx$/, "")).replace(/\/\([^)]+\)/g, "").replace(/^\/\([^)]+\)/, "") || "/";
 const lines = [
   '"use client";',
@@ -22,7 +24,7 @@ const lines = [
   "",
   "// Halaman dinamis menerima props params/searchParams (Promise); diisi QaClientPage.",
   "export const QA_CLIENT_PAGES: Record<string, ComponentType<any>> = {",
-  ...files.map((f) => `  "${route(f) || "/"}": dynamic(() => import("@/${f.replace(/\.tsx$/, "")}"), { ssr: false }),`),
+  ...files.map((f) => `  "${route(f) || "/"}": dynamic(() => import("@/${(CLIENT_OVERRIDES.get(f) ?? f).replace(/\.tsx$/, "")}"), { ssr: false }),`),
   "};",
   "",
 ];

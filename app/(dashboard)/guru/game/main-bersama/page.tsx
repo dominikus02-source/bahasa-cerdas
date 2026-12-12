@@ -46,6 +46,7 @@ export default async function MainBersamaSetupPage({
   // bukan error halaman).
   const sp = await searchParams;
   const first = (v: string | string[] | undefined) => (typeof v === "string" ? v : Array.isArray(v) ? v[0] : undefined);
+  const paketDiminta = first(sp.paket);
   const preselectedRef =
     first(sp.untuk) === "main-bersama" && first(sp.tema)
       ? normalizePackageRef({
@@ -87,6 +88,7 @@ export default async function MainBersamaSetupPage({
       <SetupClient
         teacherName={user.fullName ?? "Guru"}
         preselectedTheme={preselectedTheme}
+        preselectedPackageId={paketDiminta && packages.some((item) => item.id === paketDiminta) ? paketDiminta : null}
         packages={packages.map(p => questionPackageSummary(p, user.id))}
         classes={classes.map((c) => ({ id: c.id, name: c.name }))}
       />

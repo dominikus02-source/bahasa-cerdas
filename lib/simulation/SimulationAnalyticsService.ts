@@ -1,3 +1,4 @@
+import { displayRekapScore, MAX_REKAP_ROWS, type SimStatus } from "./rekap-report-contract";
 /**
  * SimulationAnalyticsService — SINGLE SOURCE OF TRUTH (SSOT) untuk Pusat
  * Evaluasi Pembelajaran (UKBI/TKA).
@@ -35,13 +36,7 @@ export { isTeacherOrStudent };
 
 export type SimJenis = "SEMUA" | "UKBI" | "TKA";
 
-export type SimStatus =
-  | "BELUM_DIKERJAKAN"
-  | "SEDANG_DIKERJAKAN"
-  | "MENUNGGU_PENILAIAN_AI"
-  | "AI_SELESAI_MENILAI"
-  | "MENUNGGU_PERSETUJUAN_GURU"
-  | "SELESAI";
+export type { SimStatus } from "./rekap-report-contract";
 
 export const SIM_STATUS_META: Record<SimStatus, { label: string; color: string; icon: string }> = {
   BELUM_DIKERJAKAN: { label: "Belum Dikerjakan", color: "bg-slate-100 text-slate-600", icon: "⏳" },
@@ -249,8 +244,8 @@ export interface SimRow {
   paketType: string;
   attemptNumber: number;
   status: SimStatus;
-  score: number;
-  percentage: number;
+  score: number | null;
+  percentage: number | null;
   predikat: string | null;
   startedAt: string | null;
   finishedAt: string | null;
@@ -290,7 +285,7 @@ export interface SimRekapResult {
 export async function getSimulationRekap(teacherId: string, filter: SimulationFilter = {}): Promise<SimRekapResult> {
   const { groupId, jenis, status, search, from, to } = filter;
   const page = Math.max(1, filter.page || 1);
-  const limit = Math.min(100, Math.max(1, filter.limit || 20));
+  const limit = Math.min(MAX_REKAP_ROWS, Math.max(1, filter.limit || 20));
   const q = normalizeSearch(search);
 
   const groups = await getTeacherGroups(teacherId);
@@ -364,7 +359,9 @@ export async function getSimulationRekap(teacherId: string, filter: SimulationFi
   const certKey = new Set(certs.map((c) => `${c.userId}|${c.paketId}`));
 
   const userIdToGroup = new Map<string, { id: string; name: string }>();
-  for (const g of groups) {
+  // With a class filter, label results with that class, not another membership.
+  const rowGroups = groupId ? groups.filter((group) => group.id === groupId) : groups;
+  for (const g of rowGroups) {
     for (const m of g.members) {
       if (!userIdToGroup.has(m.userId)) userIdToGroup.set(m.userId, { id: g.id, name: g.name });
     }
@@ -386,8 +383,7 @@ export async function getSimulationRekap(teacherId: string, filter: SimulationFi
       paketType: p.paket.type,
       attemptNumber: p.attemptNumber,
       status: st,
-      score: p.totalScore ?? 0,
-      percentage: p.percentage ?? 0,
+      ...displayRekapScore(st, p.totalScore, p.percentage),
       predikat: p.predikat,
       startedAt: p.startedAt?.toISOString() || null,
       finishedAt: p.finishedAt?.toISOString() || null,
@@ -410,8 +406,10 @@ export async function getSimulationRekap(teacherId: string, filter: SimulationFi
   for (const r of rows) statusCounts[r.status] += 1;
 
   const completed = attempts.filter((p) => p.status === "COMPLETED");
-  const selesaiAvg = completed.length > 0
-    ? Math.round(completed.reduce((s, p) => s + (p.percentage || 0), 0) / completed.length)
+  const scoredCompleted = completed.flatMap((p) =>
+    p.totalScore !== null && p.percentage !== null ? [{ attempt: p, percentage: p.percentage }] : []);
+  const selesaiAvg = scoredCompleted.length > 0
+    ? Math.round(scoredCompleted.reduce((sum, result) => sum + result.percentage, 0) / scoredCompleted.length)
     : 0;
 
   const today = startOfTodayWIB();
@@ -434,8 +432,8 @@ export async function getSimulationRekap(teacherId: string, filter: SimulationFi
       } catch { /* skip */ }
     }
   }
-  const siapUKBI = completed.filter((p) => (p.percentage || 0) >= 80 && matchesJenis(p.paket.type, "UKBI")).length;
-  const perluPendampingan = completed.filter((p) => (p.percentage || 0) < 60).length;
+  const siapUKBI = scoredCompleted.filter(({ attempt, percentage }) => percentage >= 80 && matchesJenis(attempt.paket.type, "UKBI")).length;
+  const perluPendampingan = scoredCompleted.filter(({ percentage }) => percentage < 60).length;
 
   const total = rows.length;
   const totalPages = Math.max(1, Math.ceil(total / limit));
@@ -1234,8 +1232,8 @@ export function exportRekapCSV(rows: SimRow[]): string {
   const lines = rows.map((r) =>
     [
       `"${r.userName}"`, `"${r.groupName}"`, `"${r.paketTitle}"`, r.paketType,
-      r.attemptNumber, SIM_STATUS_META[r.status].label, r.score,
-      `${(r.percentage || 0).toFixed(1)}%`, `"${r.predikat || "-"}"`,
+      r.attemptNumber, SIM_STATUS_META[r.status].label, r.score ?? "",
+      r.percentage === null ? "" : `${r.percentage.toFixed(1)}%`, `"${r.predikat || "-"}"`,
       r.finishedAt ? new Date(r.finishedAt).toLocaleDateString("id-ID") : "-",
     ].join(",")
   );
@@ -1244,7 +1242,7 @@ export function exportRekapCSV(rows: SimRow[]): string {
 
 export function exportRekapDocxHTML(rows: SimRow[]): string {
   const trs = rows.map((r) =>
-    `<tr><td>${r.userName}</td><td>${r.groupName}</td><td>${r.paketTitle}</td><td>${SIM_STATUS_META[r.status].label}</td><td>${r.score}</td><td>${(r.percentage || 0).toFixed(1)}%</td><td>${r.predikat || "-"}</td></tr>`
+    `<tr><td>${r.userName}</td><td>${r.groupName}</td><td>${r.paketTitle}</td><td>${SIM_STATUS_META[r.status].label}</td><td>${r.score ?? "—"}</td><td>${r.percentage === null ? "—" : `${r.percentage.toFixed(1)}%`}</td><td>${r.predikat || "-"}</td></tr>`
   ).join("");
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Rekap Simulasi</title></head><body><h2>Rekap Simulasi Murid</h2><table border="1" cellpadding="6"><thead><tr><th>Murid</th><th>Kelas</th><th>Paket</th><th>Status</th><th>Skor</th><th>%</th><th>Predikat</th></tr></thead><tbody>${trs}</tbody></table></body></html>`;
 }

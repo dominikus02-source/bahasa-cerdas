@@ -1,11 +1,23 @@
 import { hasStudentConsentAccess, STUDENT_CONSENT_REQUIRED } from "@/lib/auth/student-consent-access";
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { sessionAuthId } from "@/lib/supabase/server";
 import { db } from "@/lib/db";
 import { sanitizeSoalForStudent } from "@/lib/security";
+import { jenisSoal, nilaiJawaban, sajianMurid } from "@/lib/soal/jenis";
 import { isMasterBankDeliverable, toDeliverySoal } from "@/lib/question-bank/delivery-gate";
 import { LEARNING_EVIDENCE_VERSION, replaceLearningEvidenceBatch } from "@/lib/learning-loop/evidence";
 import { trackAchievement } from "@/lib/gamification/achievement-engine";
+
+function soalUntukMurid(soal: { id: string; text: string; type: string; options: string[]; correctAnswer: string; difficulty?: string } | undefined) {
+  if (!soal) return null;
+  const aman = sanitizeSoalForStudent(soal);
+  if (!aman) return null;
+  const jenis = jenisSoal(soal.type);
+  const sajian = sajianMurid(soal);
+  if (jenis === "ISIAN_SINGKAT") return { ...aman, type: jenis, options: [] };
+  if (jenis === "MENJODOHKAN") return { ...aman, type: jenis, options: sajian.options, kanan: sajian.kanan };
+  return { ...aman, type: jenis };
+}
 
 export async function GET(
   req: NextRequest,
@@ -13,13 +25,12 @@ export async function GET(
 ) {
   try {
     const { id } = await params;
-    const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const authId = await sessionAuthId();
+    if (!authId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-    const dbUser = await db.user.findUnique({ where: { supabaseId: user.id } });
+    const dbUser = await db.user.findUnique({ where: { supabaseId: authId } });
     if (!dbUser) return NextResponse.json({ error: "User not found" }, { status: 404 });
-    if (!(await hasStudentConsentAccess(dbUser.role, user.id))) {
+    if (!(await hasStudentConsentAccess(dbUser.role, authId))) {
       return NextResponse.json(STUDENT_CONSENT_REQUIRED, { status: 403 });
     }
 
@@ -92,7 +103,7 @@ export async function GET(
       points: q.points,
       sourceType: q.sourceType,
       sourceId: q.sourceId,
-      soal: q.sourceType === "SOAL" ? sanitizeSoalForStudent(soalMap.get(q.sourceId)) : null,
+      soal: q.sourceType === "SOAL" ? soalUntukMurid(soalMap.get(q.sourceId)) : null,
       customText: q.customText,
       customType: q.customType,
       customOptions: q.customOptions,
@@ -156,13 +167,12 @@ export async function POST(
 ) {
   try {
     const { id } = await params;
-    const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const authId = await sessionAuthId();
+    if (!authId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-    const dbUser = await db.user.findUnique({ where: { supabaseId: user.id } });
+    const dbUser = await db.user.findUnique({ where: { supabaseId: authId } });
     if (!dbUser) return NextResponse.json({ error: "User not found" }, { status: 404 });
-    if (!(await hasStudentConsentAccess(dbUser.role, user.id))) {
+    if (!(await hasStudentConsentAccess(dbUser.role, authId))) {
       return NextResponse.json(STUDENT_CONSENT_REQUIRED, { status: 403 });
     }
 
@@ -262,7 +272,7 @@ export async function POST(
       const soalIds = submission.assignment.quiz.questions
         .filter(q => q.sourceType === "SOAL")
         .map(q => q.sourceId);
-      const soals = soalIds.length > 0 ? await db.soal.findMany({ where: { id: { in: soalIds } }, select: { id: true, kodeSoal: true, correctAnswer: true } }) : [];
+      const soals = soalIds.length > 0 ? await db.soal.findMany({ where: { id: { in: soalIds } }, select: { id: true, kodeSoal: true, type: true, correctAnswer: true, options: true } }) : [];
       const soalMap = new Map(soals.map(s => [s.id, s]));
 
       let correctCount = 0;
@@ -283,7 +293,7 @@ export async function POST(
         if (qq.sourceType === "SOAL") {
           const soal = soalMap.get(qq.sourceId);
           if (soal) {
-            const isCorrect = String(answer.answerIndex) === String(soal.correctAnswer);
+            const isCorrect = nilaiJawaban(soal, { answerIndex: answer.answerIndex, answerText: answer.answerText });
             if (isCorrect) {
               correctCount++;
               pointsEarned += qq.points;

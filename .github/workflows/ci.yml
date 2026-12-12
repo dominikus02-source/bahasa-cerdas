@@ -35,6 +35,8 @@ jobs:
           for i in $(seq 1 90); do curl -sf -o /dev/null --max-time 120 "http://127.0.0.1:3100/qa-fixture/frame?view=guru" && break; sleep 2; done
       - name: Guardian consent Android portrait and landscape
         run: QA_OUT=qa-output/android-visual/guardian-consent node scripts/qa-android-guardian-consent.mjs
+      - name: Founder PPT reader (Android viewport, synthetic slides)
+        run: node scripts/qa-rak-founder-ppt.mjs
       - name: Rendered checks (320–768, landscape, light/dark)
         run: QA_OUT=qa-output/android-visual node scripts/qa-android-visual.mjs
       - name: Behavioral checks (Guru return, drawer, font 130%, keyboard)
@@ -43,6 +45,8 @@ jobs:
         run: QA_OUT=qa-output/android-visual/arena node scripts/qa-arena-brand.mjs
       - name: Login cold-start session resume (mock verification, real component)
         run: QA_OUT=qa-output/android-visual/login-resume node scripts/qa-login-session-resume.mjs
+      - name: Student signup and login on 360 px (no real accounts)
+        run: QA_OUT=qa-output/android-visual/student-entry node scripts/qa-student-entry.mjs
       - name: Page overflow/overlap audit (Komunitas + fixed routes; 32 combos incl. old-APK JS)
         run: QA_OUT=qa-output/android-visual/overflow AUDIT_WORKERS=2 AUDIT_REQUIRE_RENDER=1 AUDIT_ROUTES="/guru/komunitas,/,/login,/kamus,/kebijakan-privasi,/jumpa,/admin/executive,/admin/users,/admin/keuangan,/admin/keuangan/buku-kas,/admin/premium,/admin/payments,/admin/monitoring,/admin/ai-quota,/admin/bank-soal,/admin/feature-usage,/admin/karya,/admin/loker,/admin/analytics,/admin/ai-analytics,/admin/teacher-payouts,/admin/teacher-risk,/admin/withdrawals,/admin/komunitas,/admin/pengaturan,/admin/founder,/admin/data-center,/admin/video,/admin/artikel,/admin/materi/generate-ppt,/arena/mystery-box,/arena/notifikasi,/guru/game/benar-salah,/guru/game/menara,/guru/game/leaderboard,/guru/feed-karya,/guru/profile,/murid/profile,/guru/kuis/[id]/assign,/guru/kuis/[id]/results,/guru/bank-soal-tka,/guru/bank-soal-ukbi,/guru/buat-tka,/guru/dokumen-latihan,/guru/game/lobby,/guru/kuis,/guru/olimpiade/info,/guru/tinjau-simulasi,/murid/premium" node scripts/qa-page-overflow-audit.mjs
       - name: Upload screenshots
@@ -102,11 +106,17 @@ jobs:
       - name: Notification panel position regression
         run: npm run test:notif-panel
 
+      - name: Founder book and PPT authorization regression
+        run: node --import tsx --test scripts/test-rak-founder.mjs
+
       - name: Guru materi fileType enum regression
         run: npm run test:guru-materi-filetype
 
       - name: Login UX regression
         run: npm run test:login-ux
+
+      - name: Registration UX regression
+        run: npm run test:register-ux
 
       - name: Inclusive landing copy and role paths
         run: npm run test:landing-inclusive
@@ -119,6 +129,12 @@ jobs:
 
       - name: Founder compact role switcher labels and access
         run: npm run test:founder-role-labels
+
+      - name: Soal jenis, kunci, dan opsi ejaan
+        run: npm run test:soal-jenis
+
+      - name: Soal arsip tersembunyi
+        run: npm run test:soal-arsip
 
       - name: Android Google OAuth return-to-app regression (behavioural)
         run: npx tsx scripts/test-mobile-oauth-return.ts
