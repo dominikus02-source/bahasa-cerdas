@@ -1,5 +1,5 @@
 import "server-only";
-import { constants, type ReadStream } from "node:fs";
+import { constants } from "node:fs";
 import { open, realpath, stat } from "node:fs/promises";
 import { getUser } from "@/lib/supabase/server";
 import { identitasEdisiBuku } from "./book-editions";
@@ -61,23 +61,20 @@ export async function daftarPptFounder(kode: string) {
   if (!index) return [];
   try { return parseDaftarPptFounder(JSON.parse(index.toString())); } catch { return []; }
 }
-export async function pdfPptFounder(kode: string, nomor: string, stream = false) {
+export async function jumlahSlideFounder(kode: string, nomor: string) {
   if (!(await daftarPptFounder(kode)).some(p => p.nomor === nomor)) return null;
-  const path = `/run/bc-ppt-preview/${kode}/${nomor}.pdf`;
-  const max = 30*1024*1024;
-  const s = await metadata(path, max);
-  if (!s || s.size < 6) return null;
-  if (!stream) return { size: s.size, body: null };
+  const dir = `/run/bc-ppt-preview/${kode}/slides/${nomor}`;
   try {
-    const fd = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW);
-    let handedOff = false;
-    try {
-      const stat = await fd.stat(), peek = Buffer.alloc(5);
-      if (!stat.isFile() || stat.size < 6 || stat.size > max ||
-          (await fd.read(peek,0,5,0)).bytesRead !== 5 || peek.toString() !== "%PDF-") return null;
-      const body: ReadStream = fd.createReadStream({start:0, end:stat.size - 1, autoClose:true});
-      handedOff = true;
-      return {size:stat.size,body};
-    } finally { if (!handedOff) await fd.close(); }
+    const index = await data(`${dir}/index.json`, 1024);
+    if (!index) return null;
+    const n: unknown = JSON.parse(index.toString())?.halaman;
+    return typeof n === "number" && Number.isInteger(n) && n >= 1 && n <= 600 ? n : null;
   } catch { return null; }
+}
+export async function gambarSlideFounder(kode: string, nomor: string, n: number) {
+  const jumlah = await jumlahSlideFounder(kode, nomor);
+  if (!jumlah || !Number.isInteger(n) || n < 1 || n > jumlah) return null;
+  const b = await data(`/run/bc-ppt-preview/${kode}/slides/${nomor}/${String(n).padStart(3,"0")}.jpg`, 4*1024*1024);
+  return b && b.length > 4 && b[0] === 255 && b[1] === 216 &&
+    b[b.length-2] === 255 && b[b.length-1] === 217 ? b : null;
 }
