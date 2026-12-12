@@ -35,6 +35,8 @@ jobs:
           for i in $(seq 1 90); do curl -sf -o /dev/null --max-time 120 "http://127.0.0.1:3100/qa-fixture/frame?view=guru" && break; sleep 2; done
       - name: Guardian consent Android portrait and landscape
         run: QA_OUT=qa-output/android-visual/guardian-consent node scripts/qa-android-guardian-consent.mjs
+      - name: Founder PPT reader (Android viewport, synthetic slides)
+        run: node scripts/qa-rak-founder-ppt.mjs
       - name: Rendered checks (320–768, landscape, light/dark)
         run: QA_OUT=qa-output/android-visual node scripts/qa-android-visual.mjs
       - name: Behavioral checks (Guru return, drawer, font 130%, keyboard)
@@ -103,6 +105,9 @@ jobs:
 
       - name: Notification panel position regression
         run: npm run test:notif-panel
+
+      - name: Founder book and PPT authorization regression
+        run: node --import tsx --test scripts/test-rak-founder.mjs
 
       - name: Guru materi fileType enum regression
         run: npm run test:guru-materi-filetype
