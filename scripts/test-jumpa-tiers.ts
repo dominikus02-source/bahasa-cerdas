@@ -1,3 +1,4 @@
+import { humanIdentities, seatsNeeded, mediaConnectionLimit } from "../lib/jumpa/capacity";
 /** Uji kebijakan JUMPA bersama menggantikan segmentasi paket lama. */
 import { strict as assert } from "node:assert";
 import { readFileSync } from "node:fs";
@@ -11,7 +12,7 @@ let passed = 0;
 function check(label: string, condition: boolean) { assert.ok(condition, label); passed++; }
 for (const tier of ["FREE", "PREMIUM"] as const) for (const kind of ["KELAS", "GURU", "MURID", "UMUM"] as const) {
   const cap = limitsFor(tier, kind);
-  check(`${tier}/${kind}: batas sesuai paket`, cap.maxParticipants === (tier === "FREE" ? 30 : 150) && cap.maxDurationMin === (tier === "FREE" ? 45 : 240));
+  check(`${tier}/${kind}: batas sesuai paket`, cap.maxParticipants === (tier === "FREE" ? 30 : 50) && cap.maxDurationMin === (tier === "FREE" ? 45 : 240));
   check(`${tier}/${kind}: caps konsisten`, JSON.stringify(cap) === JSON.stringify(limitsFor(tier, "GURU")));
   check(`${tier}/${kind}: kualitas sama`, cameraCapFor(tier, kind) === 720 && screenCapFor(tier, kind) === 720);
   check(`${tier}/${kind}: tanpa kuota harian produk`, checkDailyQuota(tier, kind, 100).ok);
@@ -19,15 +20,28 @@ for (const tier of ["FREE", "PREMIUM"] as const) for (const kind of ["KELAS", "G
   const view = tierView({ tier, kind, ...cap, viewerIsGuruCreator: true });
   check(`${tier}/${kind}: tanpa upsell`, !view.canUpgrade && view.upgradeUrl === null && view.label === (tier === "FREE" ? "Free" : "Premium"));
 }
+const people = Array.from({length: 50}, (_, index) => String(index));
+const roster = people.flatMap(identity => [{identity}, {identity: "screen:" + identity}]);
+check("50 manusia dan 50 layar Android", humanIdentities(roster).length === 50 && mediaConnectionLimit(50) === 100);
+check("Koneksi Free tetap 30", mediaConnectionLimit(30) === 30);
+check("Pemandu dapat tersambung ulang saat penuh", seatsNeeded(people, people, "0", "0") === 50);
+check("Token yang masih berlaku menahan kursi", seatsNeeded(people.slice(0, 49), ["49"], "0", "50") === 51);
+check("Kursi pemandu tetap tersedia", seatsNeeded(people.slice(1), [], "0", "50") === 51);
+const previousFlag = process.env.JUMPA_PREMIUM_50_ENABLED;
+delete process.env.JUMPA_PREMIUM_50_ENABLED;
 const previousLimit = process.env.JUMPA_MAX_PARTICIPANTS;
 try {
   delete process.env.JUMPA_MAX_PARTICIPANTS;
   check("Premium dibatasi kapasitas operasional default", jumpaRoomLimits("PREMIUM").maxParticipants === 30);
-  process.env.JUMPA_MAX_PARTICIPANTS = "150";
-  check("Premium dapat 150 setelah kapasitas server dikonfigurasi", jumpaRoomLimits("PREMIUM").maxParticipants === 150);
+  process.env.JUMPA_MAX_PARTICIPANTS = "50";
+  check("Menunggu aktivasi operasional", jumpaRoomLimits("PREMIUM").maxParticipants === 30);
+  process.env.JUMPA_PREMIUM_50_ENABLED = "true";
+  check("Premium dapat 50 setelah kapasitas server dikonfigurasi", jumpaRoomLimits("PREMIUM").maxParticipants === 50);
   check("Free tetap 30 pada server besar", jumpaRoomLimits("FREE").maxParticipants === 30);
   check("Premium murid berlaku pada semua jenis ruang", tierForRoomKind("MURID_PREMIUM", "GURU") === "PREMIUM");
 } finally {
+  if (previousFlag === undefined) delete process.env.JUMPA_PREMIUM_50_ENABLED;
+  else process.env.JUMPA_PREMIUM_50_ENABLED = previousFlag;
   if (previousLimit === undefined) delete process.env.JUMPA_MAX_PARTICIPANTS;
   else process.env.JUMPA_MAX_PARTICIPANTS = previousLimit;
 }

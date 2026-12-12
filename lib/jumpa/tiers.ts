@@ -1,3 +1,4 @@
+import { PREMIUM_SEATS } from "./capacity";
 import { JUMPA_TRIAL } from "./trial-policy";
 /** Dua paket untuk semua akun. Batas operasional server dapat lebih rendah.
  * Izin perangkat sama; batas ruang disimpan saat ruang dibuat. */
@@ -49,8 +50,8 @@ export const JUMPA_TIERS: Record<JumpaTier, JumpaTierDef> = {
   PREMIUM: {
     label: "Premium",
     rooms: {
-      KELAS: { maxParticipants: 150, maxDurationMin: 240 },
-      GURU: { maxParticipants: 150, maxDurationMin: 240 },
+      KELAS: { maxParticipants: PREMIUM_SEATS, maxDurationMin: 240 },
+      GURU: { maxParticipants: PREMIUM_SEATS, maxDurationMin: 240 },
     },
     roomsPerDay: null,
     maxCameraHeight: 720,

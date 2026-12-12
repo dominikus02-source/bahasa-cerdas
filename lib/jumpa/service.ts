@@ -1,3 +1,4 @@
+import { seatsNeeded } from "./capacity";
 import { jumpaRoomLimits } from "./server-limits";
 import { JUMPA_TRIAL, isOpenMeeting } from "./trial-policy";
 /**
@@ -8,7 +9,7 @@ import { JUMPA_TRIAL, isOpenMeeting } from "./trial-policy";
 import { advisoryXactLock } from "@/lib/db/advisory-lock";
 import { Prisma, type JumpaRoom } from "@prisma/client";
 import { db } from "@/lib/db";
-import { checkUmumCreateGuards, JUMPA_MURID_MAX_ACTIVE_ROOMS, roomEndsAt, umumConcurrentCap, type JumpaKind } from "./caps";
+import { JUMPA_TOKEN_TTL_SEC, checkUmumCreateGuards, JUMPA_MURID_MAX_ACTIVE_ROOMS, roomEndsAt, umumConcurrentCap, type JumpaKind } from "./caps";
 import { isRoleUmumEnabled } from "@/lib/auth/umum-flag";
 import { resolveJumpaTier, tierForRoomKind } from "./entitlement";
 import { checkDailyQuota, checkWebinarWeeklyQuota, cameraCapFor, limitsFor, startOfJakartaDay, startOfJakartaWeek, tierFromCreatedMetadata, umumTierDef, JUMPA_TIERS, JUMPA_UPGRADE_URL, type JumpaTier } from "./tiers";
@@ -524,29 +525,41 @@ export async function recordJoinGranted(params: {
   userId: string;
   roomRole: JumpaRoomRole;
   accessVia: JumpaAccessVia;
+  connectedHumans?: () => Promise<string[]>;
   now?: Date;
 }): Promise<{ startedAt: Date | null; wentLive: boolean }> {
   const now = params.now ?? new Date();
-  const [, live, resumed] = await db.$transaction([
-    db.jumpaParticipant.upsert({
+  const [live, resumed] = await db.$transaction(async tx => {
+    if (params.connectedHumans) {
+      // Serialize outstanding join tokens and connected identities for the last seat.
+      await tx.$queryRaw`SELECT id FROM "JumpaRoom" WHERE id = ${params.room.id} FOR UPDATE`;
+      const reservations = await tx.jumpaParticipant.findMany({
+        where: { roomId: params.room.id, lastTokenAt: { gte: new Date(Date.now() - JUMPA_TOKEN_TTL_SEC * 1000) } },
+        select: { userId: true },
+      });
+      const seats = seatsNeeded(await params.connectedHumans(), reservations.map(p => p.userId), params.room.createdById, params.userId);
+      if (seats > params.room.maxParticipants) throw new Error("ROOM_FULL");
+    }
+    await tx.jumpaParticipant.upsert({
       where: { roomId_userId: { roomId: params.room.id, userId: params.userId } },
       create: { roomId: params.room.id, userId: params.userId, roomRole: params.roomRole, accessVia: params.accessVia },
       update: { lastTokenAt: now, roomRole: params.roomRole },
-    }),
-    db.jumpaRoom.updateMany({
+    });
+    const live = await tx.jumpaRoom.updateMany({
       where: { id: params.room.id, status: "SCHEDULED" },
       data: { status: "LIVE", startedAt: now },
-    }),
+    });
     // Ruang yang ditutup karena kosong dibuka lagi (evaluateJoin sudah memastikan
     // durasinya belum habis). startedAt tetap → batas waktu tidak bertambah.
-    db.jumpaRoom.updateMany({
+    const resumed = await tx.jumpaRoom.updateMany({
       where: { id: params.room.id, status: "ENDED", endReason: "EMPTY" },
       data: { status: "LIVE", endedAt: null, endReason: null, endedById: null },
-    }),
-    db.jumpaEvent.create({
+    });
+    await tx.jumpaEvent.create({
       data: { roomId: params.room.id, actorId: params.userId, action: "JOIN_GRANTED", metadata: { roomRole: params.roomRole, accessVia: params.accessVia } },
-    }),
-  ]);
+    });
+    return [live, resumed] as const;
+  }, { timeout: 12_000 });
   const fresh = await db.jumpaRoom.findUnique({ where: { id: params.room.id }, select: { startedAt: true } });
   if (resumed.count > 0) {
     await db.jumpaEvent.create({ data: { roomId: params.room.id, actorId: params.userId, action: "ROOM_RESUMED" } }).catch(() => undefined);
