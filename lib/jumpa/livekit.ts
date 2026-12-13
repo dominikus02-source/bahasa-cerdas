@@ -156,7 +156,8 @@ export async function deleteLivekitRoom(roomName: string, config?: LivekitServer
   try {
     await withTimeout(client(requireConfig(config)).deleteRoom(roomName));
   } catch (error) {
-    if (!String(error instanceof Error ? error.message : error).toLowerCase().includes("not found")) throw error;
+    const message = String(error instanceof Error ? error.message : error).toLowerCase();
+    if (!message.includes("not found") && !message.includes("room does not exist")) throw error;
   }
 }
 
