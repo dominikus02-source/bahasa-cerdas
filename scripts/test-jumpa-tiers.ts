@@ -38,6 +38,12 @@ try {
   process.env.JUMPA_PREMIUM_50_ENABLED = "true";
   check("Premium dapat 50 setelah kapasitas server dikonfigurasi", jumpaRoomLimits("PREMIUM").maxParticipants === 50);
   check("Free tetap 30 pada server besar", jumpaRoomLimits("FREE").maxParticipants === 30);
+  delete process.env.JUMPA_MAX_PARTICIPANTS;
+  check("Flag aktif membuka Premium 50 tanpa mengubah env batas lama", jumpaRoomLimits("PREMIUM").maxParticipants === 50);
+  check("Flag aktif tanpa override tetap membatasi Free ke 30", jumpaRoomLimits("FREE").maxParticipants === 30);
+  process.env.JUMPA_MAX_PARTICIPANTS = "40";
+  check("Batas operasional 40 tetap mengikat Premium", jumpaRoomLimits("PREMIUM").maxParticipants === 40);
+  check("Batas operasional 40 tidak menaikkan batas Free", jumpaRoomLimits("FREE").maxParticipants === 30);
   check("Premium murid berlaku pada semua jenis ruang", tierForRoomKind("MURID_PREMIUM", "GURU") === "PREMIUM");
 } finally {
   if (previousFlag === undefined) delete process.env.JUMPA_PREMIUM_50_ENABLED;

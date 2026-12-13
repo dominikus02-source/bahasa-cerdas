@@ -53,7 +53,6 @@ services:
       NODE_ENV: production
       # JUMPA Premium: override in stack.env to pause new 50-seat rooms without changing existing bookings.
       JUMPA_PREMIUM_50_ENABLED: "${JUMPA_PREMIUM_50_ENABLED:-true}"
-      JUMPA_MAX_PARTICIPANTS: "${JUMPA_MAX_PARTICIPANTS:-50}"
       # Pilot produksi satu akun; nilai ini mengalahkan web.env.
       FOUNDER_MFA_PILOT_EMAIL: srphysics04@gmail.com
       # Bound headers while allowing migrated browser sessions to reach cleanup.
