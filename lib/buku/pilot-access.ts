@@ -12,6 +12,15 @@ export function bolehLihatAktivasiPilot(user: { id: string; isFounder?: boolean 
   return user?.isFounder === true && pilotDiizinkan(user);
 }
 
+/** getUser verifies the session, including any required founder MFA, before this check. */
+export function lingkupLaporanAktivasi(user: { id: string; isFounder?: boolean | null } | null): "pilot" | "produksi" | null {
+  if (user?.isFounder !== true) return null;
+  if (process.env.BC_BUKU_SERIAL_PILOT === "staging-only") {
+    return bolehLihatAktivasiPilot(user) ? "pilot" : null;
+  }
+  return "produksi";
+}
+
 export async function aksesPilot(request?: Request, admin = false) {
   const user = await getUser();
   if (!user || !pilotDiizinkan(user) || (admin && !isSuperFounder(user))) return null;

@@ -6,7 +6,7 @@ import { parseSerialBatch, bukaCsvBatch } from "../lib/buku/serial-batch";
 import { ambilPaketSerial, buatBatchSerial } from "../lib/buku/serial-store";
 import { bukuPilotSaya, klaimPilot, kodeBukuPilotAktif, rilisPilot } from "../lib/buku/pilot-store";
 
-import { ringkasanAktivasiPilot } from "../lib/buku/pilot-report";
+import { ringkasanAktivasiBuku, ringkasanAktivasiPilot } from "../lib/buku/pilot-report";
 
 async function main() {
   if (process.env.DATABASE_URL !== "postgresql://bc_ci:bc_ci@127.0.0.1:5432/bc_serial_ci" || process.env.DATABASE_URL_POOLED) {
@@ -56,6 +56,8 @@ async function main() {
   assert.equal(await rilisPilot(nonPilot.id, []), "MISSING");
   assert.deepEqual((await ringkasanAktivasiPilot()).find(row => row.kodeBuku === BUKU_PILOT.kodeBuku),
     { kodeBuku: BUKU_PILOT.kodeBuku, dibuat: 20, siap: 15, aktif: 4, batal: 1 });
+  assert.deepEqual((await ringkasanAktivasiBuku("produksi")).find(row => row.kodeBuku === BUKU_PILOT.kodeBuku),
+    { kodeBuku: BUKU_PILOT.kodeBuku, dibuat: 10, siap: 0, aktif: 0, batal: 0 });
   console.log("LULUS: laporan direksi menghitung klaim sah sekali, bukan kode yang dicetak atau dibatalkan.");
   const skuGuru = [
     ["TERANG-KATA-1-UMUM", "Umum"],
