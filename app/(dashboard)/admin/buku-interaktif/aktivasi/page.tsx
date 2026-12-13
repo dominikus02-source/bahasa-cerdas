@@ -15,7 +15,7 @@ const format = new Intl.NumberFormat("id-ID");
 const kolom = [
   { key: "aktif", label: "Buku aktif" },
   { key: "siap", label: "Kode siap dipakai" },
-  { key: "dibuat", label: "Kode dibuat" },
+  { key: "dibuat", label: "Total kode dibuat" },
   { key: "batal", label: "Kode batal" },
 ] as const;
 
@@ -31,7 +31,7 @@ export default async function AktivasiBukuDireksi() {
     <Link className={buttonClass({ variant: "quiet" })} href="/admin">Kembali ke Panel Admin</Link>
     <header className="space-y-2">
       <h1 className="text-2xl font-bold">Aktivasi Buku</h1>
-      <p className="text-sm text-bc-text-2">Uji coba · hanya kode dummy. Satu nomor seri yang berhasil diklaim dihitung sebagai satu buku aktif.</p>
+      <p className="text-sm text-bc-text-2">Uji coba · hanya kode dummy. Satu klaim yang sah dihitung sebagai satu buku aktif. Total kode dibuat termasuk batch yang belum dirilis. Kode baru siap dipakai setelah batch dirilis.</p>
       {isSuperFounder(user) && <Link href="/penerbitan/batch-cetak" className={buttonClass({ variant: "secondary" })}>Kelola batch uji</Link>}
     </header>
     {rows === null || !total ? <Card variant="surface" className="p-4"><p role="alert">Data belum bisa dimuat. Muat ulang halaman untuk mencoba lagi.</p></Card> : <>
