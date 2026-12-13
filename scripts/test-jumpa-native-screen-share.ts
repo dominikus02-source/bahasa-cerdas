@@ -45,7 +45,7 @@ const src = (p: string) => readFileSync(p, "utf8");
   const screenFn = route.slice(route.indexOf("async function screenShareToken"));
   check("token layar: pemilik harus sedang tersambung", screenFn.includes("p.identity === user.id") && screenFn.includes("NOT_CONNECTED"));
   check("token layar: keputusan join yang sama + izin screen_share", screenFn.includes("loadRoomContext(") && screenFn.includes('sources.includes("screen_share")'));
-  check("token layar: kapasitas LiveKit tidak dilampaui (termasuk pemandu)", screenFn.includes("activeOthers >= ctx.room.maxParticipants"));
+  check("token layar: kapasitas LiveKit tidak dilampaui (termasuk pemandu)", screenFn.includes("mediaOthers >= mediaConnectionLimit(ctx.room.maxParticipants)"));
   check("token layar: tidak mencatat kehadiran", !screenFn.includes("recordJoinGranted"));
   check("token layar: grant khusus + TTL singkat", screenFn.includes("buildScreenShareGrant(") && screenFn.includes("SCREEN_TOKEN_TTL_SEC"));
   const actions = src("lib/jumpa/room-actions.ts");
