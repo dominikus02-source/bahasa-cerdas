@@ -1,0 +1,68 @@
+import { bentangBuku, sasaranBalik } from "../lib/buku/balik-halaman";
+import assert from "node:assert/strict";
+import { daftarRilisFounder, peranBacaFounderRilis, bukuBisaDibacaPilot, peranBacaPilot, rakBisaDibacaPilot, bukuGuruAktif, bukuGuruHref, halamanBukuGuruSrc, kelompokRakGuru, nomorHalamanBuku } from "../lib/buku/guru-rak";
+
+const umum = "TERANG-KATA-4-UMUM";
+const khusus = "TERANG-KATA-4-KK";
+const punya = [khusus, "JELAJAH-KATA-7-UMUM", "CAKRAWALA-KATA-12-KK", umum, "TERANG-KATA-1-UMUM", umum, "TERANG-K04-UMUM"];
+const rak = kelompokRakGuru("GURU", punya);
+assert.deepEqual(rak.map(({ jenjang, buku }) => [jenjang, buku.map(b => b.kodeBuku)]),
+  [["SD", ["TERANG-KATA-1-UMUM", umum, khusus]], ["SMP", ["JELAJAH-KATA-7-UMUM"]], ["SMA", ["CAKRAWALA-KATA-12-KK"]]]);
+assert.equal(bukuGuruAktif("GURU", [umum], umum)?.kodeBuku, umum);
+assert.equal(bukuGuruAktif("GURU", [umum], khusus), null);
+assert.equal(bukuGuruAktif("MURID", [umum], umum), null);
+assert.equal(bukuGuruAktif("ADMIN", [umum], umum), null);
+assert.equal(bukuGuruAktif("GURU", [], umum), null);
+assert.deepEqual(kelompokRakGuru("MURID", punya), []);
+assert.equal(halamanBukuGuruSrc(umum, 18), `/api/guru/buku-hibrida/${umum}/18`);
+assert.equal(bukuGuruHref(khusus), `/guru/materi-ajar/buku/${khusus}`);
+for (const n of ["0", "061", "-1", "601", "1e2", "", [], undefined]) assert.equal(nomorHalamanBuku(n), null);
+assert.equal(nomorHalamanBuku("1"), 1);
+assert.equal(nomorHalamanBuku("600"), 600);
+console.log("LULUS: rak hanya milik guru, edisi terpisah, halaman divalidasi.");
+
+assert.deepEqual(bentangBuku(1, 6, true), [1]);
+assert.deepEqual(bentangBuku(3, 6, true), [2, 3]);
+assert.deepEqual(bentangBuku(6, 6, true), [6]);
+assert.deepEqual(bentangBuku(5, 5, true), [4, 5]);
+assert.deepEqual(bentangBuku(3, 6, false), [3]);
+assert.equal(sasaranBalik(3, 6, true, 1), 4);
+assert.equal(sasaranBalik(3, 6, true, -1), 1);
+assert.equal(sasaranBalik(6, 6, true, 1), null);
+assert.equal(sasaranBalik(1, 6, false, -1), null);
+assert.equal(sasaranBalik(1, 6, false, 1), 2);
+assert.equal(sasaranBalik(3, 6, false, 1), 4);
+console.log("LULUS: flipbook sampul, bentang, batas halaman, dan navigasi seluler.");
+
+const founder = peranBacaPilot({ role: "ADMIN", isFounder: true });
+assert.ok(founder?.isFounder);
+assert.equal(bukuBisaDibacaPilot(founder, [], umum)?.kodeBuku, umum);
+assert.equal(bukuBisaDibacaPilot(founder, [], khusus)?.kodeBuku, khusus);
+assert.equal(bukuBisaDibacaPilot(founder, [], "../TERANG-KATA-4-KK"), null);
+assert.equal(rakBisaDibacaPilot(founder, []).reduce((n, s) => n + s.buku.length, 0), 24);
+assert.ok(peranBacaPilot({ role: "GURU", isFounder: true })?.isFounder);
+const guruTanpaFounder = peranBacaPilot({ role: "GURU", isFounder: false });
+assert.equal(bukuBisaDibacaPilot(guruTanpaFounder, [], umum), null);
+assert.equal(bukuBisaDibacaPilot(guruTanpaFounder, [khusus], umum), null);
+assert.equal(bukuBisaDibacaPilot(guruTanpaFounder, [khusus], khusus)?.kodeBuku, khusus);
+assert.equal(peranBacaPilot({ role: "ADMIN", isFounder: false }), null);
+assert.equal(peranBacaPilot({ role: "MURID", isFounder: false }), null);
+assert.equal(peranBacaPilot(null), null);
+assert.equal(bukuBisaDibacaPilot(null, [umum], umum), null);
+console.log("LULUS: Founder terverifikasi dapat membaca tanpa serial; guru, murid, tamu dan admin non-Founder tetap dibatasi.");
+
+assert.deepEqual(daftarRilisFounder(undefined, umum), []);
+assert.deepEqual(daftarRilisFounder("1", ""), []);
+assert.deepEqual(daftarRilisFounder("1", umum + ",UNKNOWN"), []);
+assert.deepEqual(daftarRilisFounder("1", umum + "," + umum), [umum]);
+const scope = daftarRilisFounder("1", umum);
+const preview = peranBacaFounderRilis({ role: "ADMIN", isFounder: true }, scope);
+assert.ok(preview?.isFounder);
+assert.equal(bukuBisaDibacaPilot(preview, [], umum)?.kodeBuku, umum);
+assert.equal(bukuBisaDibacaPilot(preview, [khusus], khusus), null);
+assert.deepEqual(rakBisaDibacaPilot(preview, []).flatMap(({ buku }) => buku.map(b => b.kodeBuku)), [umum]);
+assert.equal(peranBacaFounderRilis({ role: "ADMIN", isFounder: false }, scope), null);
+assert.equal(peranBacaFounderRilis({ role: "GURU", isFounder: false }, scope), null);
+assert.equal(peranBacaFounderRilis(null, scope), null);
+assert.equal(peranBacaFounderRilis({ role: "ADMIN", isFounder: true }, []), null);
+console.log("LULUS: rilis baca Founder default-mati, daftar edisi ketat, tanpa akses guru/ADMIN biasa.");

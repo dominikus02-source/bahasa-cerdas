@@ -22,3 +22,14 @@ export function identitasEdisiBuku(kode: unknown) {
   const key = kode.trim().toUpperCase();
   return DAFTAR_EDISI_BUKU.find(buku => buku.kodeBuku === key) ?? null;
 }
+
+/** Tolak label yang tidak cocok jika klien lama mengirim metadata bersama kode. */
+export function canonBatchBuku(raw: unknown) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const data = raw as Record<string, unknown>;
+  const buku = identitasEdisiBuku(data.kodeBuku);
+  if (!buku || (data.judul !== undefined && data.judul !== buku.judul) ||
+      (data.edisi !== undefined && data.edisi !== buku.edisi)) return null;
+  return { kodeBuku: buku.kodeBuku, judul: buku.judul, edisi: buku.edisi,
+    jumlah: data.jumlah, manfaat: data.manfaat, requestId: data.requestId };
+}
