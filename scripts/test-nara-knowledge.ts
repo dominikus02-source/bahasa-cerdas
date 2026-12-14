@@ -26,6 +26,7 @@ import {
 } from "@/lib/ai/knowledge/bahasa-cerdas-products";
 import { getPlan } from "@/lib/billing/plans";
 import { WEBINAR_SLUG, getWebinarSpec } from "@/lib/webinar/catalog";
+import { JUMPA_MURID_FREE, JUMPA_MURID_PREMIUM, JUMPA_TIERS } from "@/lib/jumpa/tiers";
 
 let fail = 0;
 const ok = (label: string, cond: boolean, detail?: string) => {
@@ -78,10 +79,7 @@ for (const frasa of [
   "JUMPA dari BahasaCerdas",
   "Tanpa aplikasi tambahan",
   "ruang kelas 30 orang / 45 menit",
-  "ruang guru 10 orang / 45 menit",
-  "ruang kelas 50 orang / 120 menit",
-  "ruang guru 25 orang / 120 menit",
-  "8 orang / 60 menit, selalu gratis",
+  "ruang kelas 50 orang / 240 menit",
   "Main Bersama",
   "AKU SASTRAWAN",
   "Literasi Bernalar di Era AI",
@@ -149,6 +147,16 @@ ok("Webinar mengikuti lib/webinar/catalog.ts", !!spec && produk.includes(spec.ti
 ok("Webinar: nama narasumber tanpa gelar", produk.includes("B. Widharyanto (") && !produk.includes("Dr. B."));
 ok("Webinar hilang setelah acara selesai", buildWebinarLines(SETELAH_ACARA).length === 0 &&
   !buildBahasaCerdasProductInstruction({ now: SETELAH_ACARA }).includes("Literasi Bernalar"));
+// JUMPA: angka di prompt harus sama dengan lib/jumpa/tiers.ts (keputusan CEO: kode yang benar).
+const pj = (l: { maxParticipants: number; maxDurationMin: number }) => `${l.maxParticipants} orang / ${l.maxDurationMin} menit`;
+for (const [label, tier] of [["Gratis", JUMPA_TIERS.FREE], ["Premium", JUMPA_TIERS.PREMIUM]] as const) {
+  ok(`JUMPA ${label}: kelas ${pj(tier.rooms.KELAS)} = tiers.ts`, semua.includes(`${label}: ruang kelas ${pj(tier.rooms.KELAS)}`));
+  ok(`JUMPA ${label}: guru ${pj(tier.rooms.GURU)} = tiers.ts`, semua.includes(`ruang guru ${pj(tier.rooms.GURU)}; ${tier.roomsPerDay === null ? "tanpa batas ruang per hari" : `sampai ${tier.roomsPerDay} ruang per hari`}`));
+}
+ok(`JUMPA murid Gratis ${pj(JUMPA_MURID_FREE)} = tiers.ts`, semua.includes(`Gratis ${pj(JUMPA_MURID_FREE)}; murid dengan Premium ${pj(JUMPA_MURID_PREMIUM)}`));
+ok("JUMPA Premium: 50 orang / 240 menit (keputusan CEO, 14 Des 2026)", semua.includes("Premium: ruang kelas 50 orang / 240 menit; ruang guru 50 orang / 240 menit; tanpa batas ruang per hari"));
+ok("JUMPA: angka lama (10/25/8 orang, 120/60 menit, 3 ruang/hari) tidak disebut", !/10 orang|25 orang|8 orang|120 menit|60 menit|3 ruang per hari/.test(semua.split("### JUMPA")[1].split("### Paket")[0]));
+
 ok("tanpaGelar", tanpaGelar("Dr. B. Widharyanto, M.Pd.") === "B. Widharyanto" && tanpaGelar("Melany Kusumawati, S.Pd., M.S.") === "Melany Kusumawati" && tanpaGelar("Soleh Ahmad Nugraha") === "Soleh Ahmad Nugraha");
 ok("formatRp", formatRp(849000) === "Rp849.000" && formatRp(180000) === "Rp180.000");
 

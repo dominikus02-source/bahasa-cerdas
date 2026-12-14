@@ -20,7 +20,7 @@ import { buildBahasaCerdasProductInstruction } from "@/lib/ai/knowledge/bahasa-c
 import type { BcPersonaKey } from "./personas";
 
 /** Batas aman panjang blok (karakter). Naik dari 3.400 yang memotong isi. */
-export const BC_KNOWLEDGE_MAX_CHARS = 10000;
+export const BC_KNOWLEDGE_MAX_CHARS = 12000;
 
 const PLATFORM_MAP: Record<BcPersonaKey, string[]> = {
   student: [

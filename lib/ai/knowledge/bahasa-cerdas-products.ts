@@ -9,7 +9,8 @@
  * - Bahasa Indonesia saja. Merek ditulis "BahasaCerdas".
  * - Tanpa Zoom/Google Meet atau layanan rapat lain; tanpa NPWP, saham, pendanaan.
  * - Harga paket dibaca dari lib/billing/plans.ts, jadwal webinar dari
- *   lib/webinar/catalog.ts — tidak ditulis ulang di sini.
+ *   lib/webinar/catalog.ts, batas ruang JUMPA dari lib/jumpa/tiers.ts
+ *   — tidak ditulis ulang di sini.
  * - Blok untuk peran NON-guru TIDAK BOLEH memuat frasa kapabilitas guru
  *   (lihat TEACHER_CAPABILITY_KEYWORDS di src/ai/bc/personas.ts); detail
  *   Bank Soal/Buat Soal hanya diberikan bila `teacherDetail` true.
@@ -18,6 +19,12 @@
 
 import { getPlan } from "@/lib/billing/plans";
 import { WEBINAR_SLUG, getWebinarSpec } from "@/lib/webinar/catalog";
+import {
+  JUMPA_MURID_FREE,
+  JUMPA_MURID_PREMIUM,
+  JUMPA_TIERS,
+  type JumpaRoomLimits,
+} from "@/lib/jumpa/tiers";
 
 export const BAHASA_CERDAS_PRODUCTS = {
   overview:
@@ -32,9 +39,10 @@ export const BAHASA_CERDAS_PRODUCTS = {
     { name: "Cakrawala Kata", level: "SMA/MA", grades: "kelas 10–12" },
   ],
   jumpa: {
-    free: { kelas: "30 orang / 45 menit", guru: "10 orang / 45 menit", ruangPerHari: 3 },
-    premium: { kelas: "50 orang / 120 menit", guru: "25 orang / 120 menit" },
-    murid: "8 orang / 60 menit, selalu gratis",
+    free: JUMPA_TIERS.FREE,
+    premium: JUMPA_TIERS.PREMIUM,
+    muridFree: JUMPA_MURID_FREE,
+    muridPremium: JUMPA_MURID_PREMIUM,
   },
 } as const;
 
@@ -69,6 +77,19 @@ function tanggalWib(d: Date): { tanggal: string; jam: string } {
     tanggal: `${w.getUTCDate()} ${BULAN[w.getUTCMonth()]} ${w.getUTCFullYear()}`,
     jam: `${dua(w.getUTCHours())}.${dua(w.getUTCMinutes())}`,
   };
+}
+
+const ruang = (l: JumpaRoomLimits) => `${l.maxParticipants} orang / ${l.maxDurationMin} menit`;
+
+/** Baris JUMPA — batas dibaca dari lib/jumpa/tiers.ts agar selalu sama dengan aplikasi. */
+export function buildJumpaLines(): string[] {
+  const j = BAHASA_CERDAS_PRODUCTS.jumpa;
+  const hari = (d: number | null) => (d === null ? "tanpa batas ruang per hari" : `sampai ${d} ruang per hari`);
+  return [
+    `- Gratis: ruang kelas ${ruang(j.free.rooms.KELAS)}; ruang guru ${ruang(j.free.rooms.GURU)}; ${hari(j.free.roomsPerDay)}.`,
+    `- Premium: ruang kelas ${ruang(j.premium.rooms.KELAS)}; ruang guru ${ruang(j.premium.rooms.GURU)}; ${hari(j.premium.roomsPerDay)}. Akun Premium sudah mencakup JUMPA Premium.`,
+    `- Ruang belajar murid: Gratis ${ruang(j.muridFree)}; murid dengan Premium ${ruang(j.muridPremium)}.`,
+  ];
 }
 
 /** Baris webinar — hanya sebelum acara berakhir; setelah itu dikosongkan. */
@@ -124,9 +145,7 @@ export function buildBahasaCerdasProductInstruction(options: ProductInstructionO
     "",
     "### JUMPA (\"JUMPA dari BahasaCerdas\")",
     "- Ruang pertemuan digital di dalam platform. Masuk dengan akun BahasaCerdas, untuk guru dan murid: video, suara, berbagi layar, obrolan, dan fitur edukasi. Tanpa aplikasi tambahan.",
-    `- Gratis: ruang kelas ${p.jumpa.free.kelas}; ruang guru ${p.jumpa.free.guru}; sampai ${p.jumpa.free.ruangPerHari} ruang per hari.`,
-    `- Premium: ruang kelas ${p.jumpa.premium.kelas}; ruang guru ${p.jumpa.premium.guru}.`,
-    `- Ruang murid: ${p.jumpa.murid}.`,
+    ...buildJumpaLines(),
     "- Jangan menyebut atau membandingkan JUMPA dengan layanan rapat video lain.",
     "",
     "### Paket & Harga",
