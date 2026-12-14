@@ -1,0 +1,1346 @@
+{
+ "keterangan": "Isi baru 149 soal isian bank lama (G14). Kunci kata tetap, alias ditambahkan. Dipakai scripts/rapihin-soal-lama.ts grup G14.",
+ "soal": [
+  {
+   "kodeSoal": "BC-ANEKDOT-0005",
+   "textLama": "Jelaskan pengertian Anekdot menurut pemahaman Anda.",
+   "explanationLama": "Anekdot adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"anekdot\"]",
+   "text": "Cerita singkat yang lucu dan menarik, biasanya menyindir tokoh atau keadaan tertentu, serta mengandung pesan atau kritik, disebut ....",
+   "explanation": "Anekdot adalah cerita singkat yang lucu dan menarik, sering menyindir, serta mengandung pesan atau kritik.",
+   "correctAnswer": "[\"anekdot\",\"teks anekdot\"]"
+  },
+  {
+   "kodeSoal": "BC-ANEKDOT-0015",
+   "textLama": "Jelaskan pengertian Anekdot menurut pemahaman Anda.",
+   "explanationLama": "Anekdot adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"anekdot\"]",
+   "text": "Teks yang tersusun atas abstraksi, orientasi, krisis, reaksi, dan koda dengan peristiwa lucu yang menyindir sebagai intinya adalah ....",
+   "explanation": "Struktur abstraksi, orientasi, krisis, reaksi, dan koda adalah ciri teks anekdot.",
+   "correctAnswer": "[\"anekdot\",\"teks anekdot\"]"
+  },
+  {
+   "kodeSoal": "BC-ANEKDOT-0025",
+   "textLama": "Jelaskan pengertian Anekdot menurut pemahaman Anda.",
+   "explanationLama": "Anekdot adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"anekdot\"]",
+   "text": "Dina ingin mengkritik kebiasaan pejabat yang suka menunda pekerjaan lewat cerita pendek yang mengundang tawa. Teks yang paling tepat ia pilih adalah ....",
+   "explanation": "Kritik yang disampaikan lewat cerita lucu dan singkat adalah fungsi anekdot.",
+   "correctAnswer": "[\"anekdot\",\"teks anekdot\"]"
+  },
+  {
+   "kodeSoal": "BC-ANTONIM-0005",
+   "textLama": "Jelaskan pengertian Antonim menurut pemahaman Anda.",
+   "explanationLama": "Antonim adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"antonim\"]",
+   "text": "Kata yang maknanya berlawanan dengan kata lain, misalnya 'tinggi' dan 'rendah', disebut ....",
+   "explanation": "Antonim adalah kata yang maknanya berlawanan dengan kata lain.",
+   "correctAnswer": "[\"antonim\"]"
+  },
+  {
+   "kodeSoal": "BC-ANTONIM-0015",
+   "textLama": "Jelaskan pengertian Antonim menurut pemahaman Anda.",
+   "explanationLama": "Antonim adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"antonim\"]",
+   "text": "Pasangan kata 'rajin' dan 'malas' dalam ilmu makna termasuk hubungan ....",
+   "explanation": "Rajin dan malas bermakna berlawanan, sehingga keduanya berantonim.",
+   "correctAnswer": "[\"antonim\"]"
+  },
+  {
+   "kodeSoal": "BC-ANTONIM-0025",
+   "textLama": "Jelaskan pengertian Antonim menurut pemahaman Anda.",
+   "explanationLama": "Antonim adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"antonim\"]",
+   "text": "Untuk memperkaya pilihan kata, Rani mencari kata yang berlawanan makna dengan 'maju'. Kata yang ia cari disebut ....",
+   "explanation": "Kata yang berlawanan makna dengan 'maju', misalnya 'mundur', disebut antonim.",
+   "correctAnswer": "[\"antonim\"]"
+  },
+  {
+   "kodeSoal": "BC-ARTIKEL-0005",
+   "textLama": "Jelaskan pengertian Artikel menurut pemahaman Anda.",
+   "explanationLama": "Artikel adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"artikel\"]",
+   "text": "Karangan nonfiksi yang dimuat di media cetak atau daring untuk menyampaikan gagasan, fakta, atau opini penulis tentang suatu masalah disebut ....",
+   "explanation": "Artikel adalah karangan nonfiksi di media yang berisi gagasan, fakta, atau opini penulis.",
+   "correctAnswer": "[\"artikel\"]"
+  },
+  {
+   "kodeSoal": "BC-ARTIKEL-0015",
+   "textLama": "Jelaskan pengertian Artikel menurut pemahaman Anda.",
+   "explanationLama": "Artikel adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"artikel\"]",
+   "text": "Tulisan di surat kabar yang memuat gagasan atau pendapat penulis tentang isu aktual dan umumnya diberi judul serta nama penulis adalah ....",
+   "explanation": "Tulisan opini atau gagasan tentang isu aktual di surat kabar disebut artikel.",
+   "correctAnswer": "[\"artikel\"]"
+  },
+  {
+   "kodeSoal": "BC-ARTIKEL-0025",
+   "textLama": "Jelaskan pengertian Artikel menurut pemahaman Anda.",
+   "explanationLama": "Artikel adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"artikel\"]",
+   "text": "Pak Budi menulis uraian tentang pentingnya membaca di majalah sekolah lengkap dengan judul, isi, dan namanya sebagai penulis. Tulisan tersebut disebut ....",
+   "explanation": "Uraian berjudul dan bernama penulis di majalah sekolah adalah artikel.",
+   "correctAnswer": "[\"artikel\"]"
+  },
+  {
+   "kodeSoal": "BC-CERITA-INSPIRATIF-0005",
+   "textLama": "Jelaskan pengertian Cerita Inspiratif menurut pemahaman Anda.",
+   "explanationLama": "Cerita Inspiratif adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"cerita inspiratif\"]",
+   "text": "Kisah nyata atau rekaan tentang perjuangan seseorang yang menimbulkan semangat dan motivasi bagi pembacanya disebut ....",
+   "explanation": "Cerita inspiratif adalah kisah perjuangan yang menumbuhkan semangat dan motivasi pembaca.",
+   "correctAnswer": "[\"cerita inspiratif\",\"teks cerita inspiratif\"]"
+  },
+  {
+   "kodeSoal": "BC-CERITA-INSPIRATIF-0015",
+   "textLama": "Jelaskan pengertian Cerita Inspiratif menurut pemahaman Anda.",
+   "explanationLama": "Cerita Inspiratif adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"cerita inspiratif\"]",
+   "text": "Teks yang menceritakan tokoh yang gigih menghadapi kesulitan hingga berhasil dan memberi teladan hidup adalah ....",
+   "explanation": "Kisah tokoh yang gigih sampai berhasil dan layak diteladani termasuk cerita inspiratif.",
+   "correctAnswer": "[\"cerita inspiratif\",\"teks cerita inspiratif\"]"
+  },
+  {
+   "kodeSoal": "BC-CERITA-INSPIRATIF-0025",
+   "textLama": "Jelaskan pengertian Cerita Inspiratif menurut pemahaman Anda.",
+   "explanationLama": "Cerita Inspiratif adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"cerita inspiratif\"]",
+   "text": "Sinta membaca kisah seorang penjual koran yang tetap rajin belajar sampai menjadi dokter. Jenis teks yang ia baca adalah ....",
+   "explanation": "Kisah penjual koran yang menjadi dokter memberi semangat, sehingga termasuk cerita inspiratif.",
+   "correctAnswer": "[\"cerita inspiratif\",\"teks cerita inspiratif\"]"
+  },
+  {
+   "kodeSoal": "BC-CERPEN-0005",
+   "textLama": "Jelaskan pengertian Cerpen menurut pemahaman Anda.",
+   "explanationLama": "Cerpen adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"cerpen\"]",
+   "text": "Karangan fiksi berbentuk prosa yang pendek, hanya menggambarkan satu kejadian pokok, dan dapat dibaca sekali duduk disebut ....",
+   "explanation": "Cerpen adalah singkatan cerita pendek, prosa fiksi yang berfokus pada satu kejadian pokok.",
+   "correctAnswer": "[\"cerpen\",\"cerita pendek\"]"
+  },
+  {
+   "kodeSoal": "BC-CERPEN-0015",
+   "textLama": "Jelaskan pengertian Cerpen menurut pemahaman Anda.",
+   "explanationLama": "Cerpen adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"cerpen\"]",
+   "text": "Unsur intrinsik seperti tema, tokoh, alur, latar, dan amanat yang dipadatkan dalam satu konflik utama terdapat pada ....",
+   "explanation": "Cerpen memadatkan unsur intrinsik dalam satu konflik utama.",
+   "correctAnswer": "[\"cerpen\",\"cerita pendek\"]"
+  },
+  {
+   "kodeSoal": "BC-CERPEN-0025",
+   "textLama": "Jelaskan pengertian Cerpen menurut pemahaman Anda.",
+   "explanationLama": "Cerpen adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"cerpen\"]",
+   "text": "Di majalah remaja Rafi menemukan kisah rekaan sepanjang beberapa halaman yang hanya berfokus pada satu peristiwa. Karya tersebut adalah ....",
+   "explanation": "Kisah rekaan pendek dengan satu peristiwa pokok adalah cerpen.",
+   "correctAnswer": "[\"cerpen\",\"cerita pendek\"]"
+  },
+  {
+   "kodeSoal": "BC-DRAMA-0005",
+   "textLama": "Jelaskan pengertian Drama menurut pemahaman Anda.",
+   "explanationLama": "Drama adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"drama\"]",
+   "text": "Karya sastra yang ditulis dalam bentuk dialog untuk dipentaskan dan menggambarkan konflik kehidupan disebut ....",
+   "explanation": "Drama adalah karya sastra berbentuk dialog yang ditulis untuk dipentaskan.",
+   "correctAnswer": "[\"drama\",\"teks drama\"]"
+  },
+  {
+   "kodeSoal": "BC-DRAMA-0015",
+   "textLama": "Jelaskan pengertian Drama menurut pemahaman Anda.",
+   "explanationLama": "Drama adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"drama\"]",
+   "text": "Naskah yang memuat dialog, petunjuk lakuan, serta pembagian babak dan adegan adalah ....",
+   "explanation": "Dialog, petunjuk lakuan, babak, dan adegan adalah bagian naskah drama.",
+   "correctAnswer": "[\"drama\",\"teks drama\"]"
+  },
+  {
+   "kodeSoal": "BC-DRAMA-0025",
+   "textLama": "Jelaskan pengertian Drama menurut pemahaman Anda.",
+   "explanationLama": "Drama adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"drama\"]",
+   "text": "Kelas XI akan mementaskan sebuah naskah di panggung sekolah. Naskah yang berisi percakapan tokoh dan petunjuk gerak itu berjenis ....",
+   "explanation": "Naskah pentas berisi dialog dan petunjuk gerak adalah drama.",
+   "correctAnswer": "[\"drama\",\"teks drama\"]"
+  },
+  {
+   "kodeSoal": "BC-EDITORIAL-0005",
+   "textLama": "Jelaskan pengertian Editorial menurut pemahaman Anda.",
+   "explanationLama": "Editorial adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"editorial\"]",
+   "text": "Opini resmi redaksi media massa tentang isu aktual yang dimuat tanpa nama penulis disebut ....",
+   "explanation": "Editorial atau tajuk rencana adalah opini resmi redaksi tentang isu aktual.",
+   "correctAnswer": "[\"editorial\",\"teks editorial\",\"tajuk rencana\"]"
+  },
+  {
+   "kodeSoal": "BC-EDITORIAL-0015",
+   "textLama": "Jelaskan pengertian Editorial menurut pemahaman Anda.",
+   "explanationLama": "Editorial adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"editorial\"]",
+   "text": "Dalam surat kabar, rubrik yang mencerminkan sikap dan pandangan lembaga redaksi terhadap suatu persoalan publik disebut ....",
+   "explanation": "Rubrik yang mencerminkan sikap redaksi terhadap persoalan publik adalah editorial.",
+   "correctAnswer": "[\"editorial\",\"teks editorial\",\"tajuk rencana\"]"
+  },
+  {
+   "kodeSoal": "BC-EDITORIAL-0025",
+   "textLama": "Jelaskan pengertian Editorial menurut pemahaman Anda.",
+   "explanationLama": "Editorial adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"editorial\"]",
+   "text": "Sebuah koran memuat tulisan tanpa nama penulis yang menyatakan sikap redaksi tentang kenaikan harga bahan pokok. Tulisan itu adalah ....",
+   "explanation": "Tulisan tanpa nama penulis yang menyatakan sikap redaksi adalah editorial.",
+   "correctAnswer": "[\"editorial\",\"teks editorial\",\"tajuk rencana\"]"
+  },
+  {
+   "kodeSoal": "BC-EJAAN-0005",
+   "textLama": "Jelaskan pengertian Ejaan menurut pemahaman Anda.",
+   "explanationLama": "Ejaan adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"ejaan\"]",
+   "text": "Keseluruhan aturan melambangkan bunyi bahasa dalam bentuk tulisan, termasuk penggunaan huruf, penulisan kata, dan tanda baca, disebut ....",
+   "explanation": "Ejaan adalah aturan penulisan bahasa, meliputi huruf, penulisan kata, dan tanda baca.",
+   "correctAnswer": "[\"ejaan\"]"
+  },
+  {
+   "kodeSoal": "BC-EJAAN-0015",
+   "textLama": "Jelaskan pengertian Ejaan menurut pemahaman Anda.",
+   "explanationLama": "Ejaan adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"ejaan\"]",
+   "text": "Aturan penulisan huruf kapital, huruf miring, penulisan kata, dan pemakaian tanda baca termasuk dalam ....",
+   "explanation": "Huruf kapital, huruf miring, penulisan kata, dan tanda baca diatur dalam ejaan.",
+   "correctAnswer": "[\"ejaan\"]"
+  },
+  {
+   "kodeSoal": "BC-EJAAN-0025",
+   "textLama": "Jelaskan pengertian Ejaan menurut pemahaman Anda.",
+   "explanationLama": "Ejaan adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"ejaan\"]",
+   "text": "Agar tulisan seragam dan mudah dipahami, penulis wajib mengikuti aturan penulisan huruf dan tanda baca yang disebut ....",
+   "explanation": "Aturan penulisan huruf dan tanda baca yang seragam disebut ejaan.",
+   "correctAnswer": "[\"ejaan\"]"
+  },
+  {
+   "kodeSoal": "BC-FABEL-0005",
+   "textLama": "Jelaskan pengertian Fabel menurut pemahaman Anda.",
+   "explanationLama": "Fabel adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"fabel\"]",
+   "text": "Cerita rekaan yang tokohnya binatang atau benda yang berperilaku seperti manusia dan mengandung pesan moral disebut ....",
+   "explanation": "Fabel adalah cerita rekaan dengan tokoh binatang yang berperilaku seperti manusia dan berisi pesan moral.",
+   "correctAnswer": "[\"fabel\",\"cerita fabel\"]"
+  },
+  {
+   "kodeSoal": "BC-FABEL-0015",
+   "textLama": "Jelaskan pengertian Fabel menurut pemahaman Anda.",
+   "explanationLama": "Fabel adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"fabel\"]",
+   "text": "Kisah kancil yang cerdik dan buaya yang tamak adalah salah satu contoh ....",
+   "explanation": "Kancil dan buaya adalah contoh tokoh binatang dalam fabel.",
+   "correctAnswer": "[\"fabel\",\"cerita fabel\"]"
+  },
+  {
+   "kodeSoal": "BC-FABEL-0025",
+   "textLama": "Jelaskan pengertian Fabel menurut pemahaman Anda.",
+   "explanationLama": "Fabel adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"fabel\"]",
+   "text": "Dalam cerita itu semut, burung, dan singa dapat berbicara serta memiliki sifat seperti manusia. Jenis ceritanya adalah ....",
+   "explanation": "Binatang yang berbicara dan bersifat seperti manusia menandakan fabel.",
+   "correctAnswer": "[\"fabel\",\"cerita fabel\"]"
+  },
+  {
+   "kodeSoal": "BC-GAGASAN-UTAMA-0005",
+   "textLama": "Jelaskan pengertian Gagasan Utama menurut pemahaman Anda.",
+   "explanationLama": "Gagasan Utama adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"gagasan utama\"]",
+   "text": "Pokok pikiran yang menjadi inti dari seluruh bacaan atau teks, bukan hanya satu paragraf, disebut ....",
+   "explanation": "Gagasan utama adalah pokok pikiran yang menjadi inti seluruh bacaan.",
+   "correctAnswer": "[\"gagasan utama\"]"
+  },
+  {
+   "kodeSoal": "BC-GAGASAN-UTAMA-0015",
+   "textLama": "Jelaskan pengertian Gagasan Utama menurut pemahaman Anda.",
+   "explanationLama": "Gagasan Utama adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"gagasan utama\"]",
+   "text": "Hal terpenting yang ingin disampaikan penulis dalam keseluruhan teks, dan menjadi dasar semua uraian dalam teks itu, adalah ....",
+   "explanation": "Hal terpenting yang diuraikan sepanjang teks adalah gagasan utama.",
+   "correctAnswer": "[\"gagasan utama\"]"
+  },
+  {
+   "kodeSoal": "BC-GAGASAN-UTAMA-0025",
+   "textLama": "Jelaskan pengertian Gagasan Utama menurut pemahaman Anda.",
+   "explanationLama": "Gagasan Utama adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"gagasan utama\"]",
+   "text": "Setelah membaca sebuah artikel tentang manfaat olahraga, Tono merangkum inti pembahasan seluruh teks dalam satu kalimat. Rangkuman itu menyatakan ....",
+   "explanation": "Inti pembahasan seluruh teks yang dirangkum Tono adalah gagasan utama.",
+   "correctAnswer": "[\"gagasan utama\"]"
+  },
+  {
+   "kodeSoal": "BC-GURINDAM-0005",
+   "textLama": "Jelaskan pengertian Gurindam menurut pemahaman Anda.",
+   "explanationLama": "Gurindam adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"gurindam\"]",
+   "text": "Puisi lama yang terdiri atas dua baris dalam satu bait, baris pertama berisi syarat atau masalah dan baris kedua berisi akibat atau jawabannya, disebut ....",
+   "explanation": "Gurindam adalah puisi lama dua baris yang berisi syarat dan akibat atau nasihat.",
+   "correctAnswer": "[\"gurindam\"]"
+  },
+  {
+   "kodeSoal": "BC-GURINDAM-0015",
+   "textLama": "Jelaskan pengertian Gurindam menurut pemahaman Anda.",
+   "explanationLama": "Gurindam adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"gurindam\"]",
+   "text": "Puisi lama dua larik yang berisi nasihat dan sebab-akibat, seperti 'Barang siapa tiada memegang agama, sekali-kali tiada boleh dibilangkan nama', adalah ....",
+   "explanation": "Bait dua larik berisi nasihat dengan hubungan sebab-akibat adalah gurindam.",
+   "correctAnswer": "[\"gurindam\"]"
+  },
+  {
+   "kodeSoal": "BC-GURINDAM-0025",
+   "textLama": "Jelaskan pengertian Gurindam menurut pemahaman Anda.",
+   "explanationLama": "Gurindam adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"gurindam\"]",
+   "text": "Raja Ali Haji menulis karya terkenal berjudul Dua Belas yang berisi nasihat hidup dalam dua larik setiap baitnya. Bentuk puisi lamanya adalah ....",
+   "explanation": "Karya Raja Ali Haji tersebut berbentuk gurindam.",
+   "correctAnswer": "[\"gurindam\"]"
+  },
+  {
+   "kodeSoal": "BC-HIKAYAT-0005",
+   "textLama": "Jelaskan pengertian Hikayat menurut pemahaman Anda.",
+   "explanationLama": "Hikayat adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"hikayat\"]",
+   "text": "Karya sastra lama berbentuk prosa yang berisi cerita kehidupan raja, pahlawan, atau tokoh sakti serta bersifat khayal disebut ....",
+   "explanation": "Hikayat adalah prosa lama yang mengisahkan raja, pahlawan, atau tokoh sakti dengan unsur khayal.",
+   "correctAnswer": "[\"hikayat\"]"
+  },
+  {
+   "kodeSoal": "BC-HIKAYAT-0015",
+   "textLama": "Jelaskan pengertian Hikayat menurut pemahaman Anda.",
+   "explanationLama": "Hikayat adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"hikayat\"]",
+   "text": "Kisah Hang Tuah dan kisah Si Miskin tergolong karya sastra Melayu lama berbentuk prosa yang berjenis ....",
+   "explanation": "Hikayat Hang Tuah dan Hikayat Si Miskin adalah contoh hikayat.",
+   "correctAnswer": "[\"hikayat\"]"
+  },
+  {
+   "kodeSoal": "BC-HIKAYAT-0025",
+   "textLama": "Jelaskan pengertian Hikayat menurut pemahaman Anda.",
+   "explanationLama": "Hikayat adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"hikayat\"]",
+   "text": "Karya sastra Melayu lama yang bersifat istana sentris, penuh keajaiban, dan menceritakan kisah kerajaan disebut ....",
+   "explanation": "Prosa Melayu lama berlatar istana dan penuh keajaiban adalah hikayat.",
+   "correctAnswer": "[\"hikayat\"]"
+  },
+  {
+   "kodeSoal": "BC-IDE-POKOK-0005",
+   "textLama": "Jelaskan pengertian Ide Pokok menurut pemahaman Anda.",
+   "explanationLama": "Ide Pokok adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"ide pokok\"]",
+   "text": "Inti pembahasan dalam satu paragraf yang biasanya dijabarkan oleh kalimat-kalimat penjelas disebut ....",
+   "explanation": "Ide pokok adalah inti pembahasan dalam satu paragraf.",
+   "correctAnswer": "[\"ide pokok\",\"gagasan pokok\"]"
+  },
+  {
+   "kodeSoal": "BC-IDE-POKOK-0015",
+   "textLama": "Jelaskan pengertian Ide Pokok menurut pemahaman Anda.",
+   "explanationLama": "Ide Pokok adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"ide pokok\"]",
+   "text": "Kalimat utama sebuah paragraf memuat ....",
+   "explanation": "Kalimat utama memuat ide pokok paragraf.",
+   "correctAnswer": "[\"ide pokok\",\"gagasan pokok\"]"
+  },
+  {
+   "kodeSoal": "BC-IDE-POKOK-0025",
+   "textLama": "Jelaskan pengertian Ide Pokok menurut pemahaman Anda.",
+   "explanationLama": "Ide Pokok adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"ide pokok\"]",
+   "text": "Untuk memahami paragraf kedua, Andi mencari pernyataan yang menjadi inti pembahasan paragraf itu saja. Pernyataan tersebut disebut ....",
+   "explanation": "Inti pembahasan satu paragraf adalah ide pokok.",
+   "correctAnswer": "[\"ide pokok\",\"gagasan pokok\"]"
+  },
+  {
+   "kodeSoal": "BC-IKLAN-0005",
+   "textLama": "Jelaskan pengertian Iklan menurut pemahaman Anda.",
+   "explanationLama": "Iklan adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"iklan\"]",
+   "text": "Pesan yang disampaikan lewat media untuk menawarkan barang, jasa, atau gagasan agar masyarakat tertarik disebut ....",
+   "explanation": "Iklan adalah pesan di media untuk menawarkan barang, jasa, atau gagasan.",
+   "correctAnswer": "[\"iklan\"]"
+  },
+  {
+   "kodeSoal": "BC-IKLAN-0015",
+   "textLama": "Jelaskan pengertian Iklan menurut pemahaman Anda.",
+   "explanationLama": "Iklan adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"iklan\"]",
+   "text": "Tulisan atau tayangan yang bertujuan mengajak orang membeli produk dengan bahasa yang singkat dan menarik adalah ....",
+   "explanation": "Ajakan membeli produk dengan bahasa singkat dan menarik adalah iklan.",
+   "correctAnswer": "[\"iklan\"]"
+  },
+  {
+   "kodeSoal": "BC-IKLAN-0025",
+   "textLama": "Jelaskan pengertian Iklan menurut pemahaman Anda.",
+   "explanationLama": "Iklan adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"iklan\"]",
+   "text": "Sebuah toko membuat spanduk berisi gambar, nama produk, dan ajakan membeli dengan potongan harga. Spanduk tersebut termasuk ....",
+   "explanation": "Spanduk yang menawarkan produk dengan potongan harga adalah iklan.",
+   "correctAnswer": "[\"iklan\"]"
+  },
+  {
+   "kodeSoal": "BC-IMBUHAN-0005",
+   "textLama": "Jelaskan pengertian Imbuhan menurut pemahaman Anda.",
+   "explanationLama": "Imbuhan adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"imbuhan\"]",
+   "text": "Bentuk terikat yang dilekatkan pada kata dasar untuk membentuk kata baru dengan makna atau kelas kata berbeda, seperti me-, ber-, dan -kan, disebut ....",
+   "explanation": "Imbuhan atau afiks adalah bentuk terikat yang ditambahkan pada kata dasar untuk membentuk kata baru.",
+   "correctAnswer": "[\"imbuhan\",\"afiks\"]"
+  },
+  {
+   "kodeSoal": "BC-IMBUHAN-0015",
+   "textLama": "Jelaskan pengertian Imbuhan menurut pemahaman Anda.",
+   "explanationLama": "Imbuhan adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"imbuhan\"]",
+   "text": "Awalan, akhiran, sisipan, dan gabungan awalan dengan akhiran termasuk jenis ....",
+   "explanation": "Awalan, akhiran, sisipan, dan konfiks adalah jenis imbuhan.",
+   "correctAnswer": "[\"imbuhan\",\"afiks\"]"
+  },
+  {
+   "kodeSoal": "BC-IMBUHAN-0025",
+   "textLama": "Jelaskan pengertian Imbuhan menurut pemahaman Anda.",
+   "explanationLama": "Imbuhan adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"imbuhan\"]",
+   "text": "Dalam kata 'menulis', bagian 'me-' yang melekat pada kata dasar 'tulis' disebut ....",
+   "explanation": "Bagian 'me-' pada 'menulis' adalah imbuhan.",
+   "correctAnswer": "[\"imbuhan\",\"afiks\"]"
+  },
+  {
+   "kodeSoal": "BC-KALIMAT-EFEKTIF-0005",
+   "textLama": "Jelaskan pengertian Kalimat Efektif menurut pemahaman Anda.",
+   "explanationLama": "Kalimat Efektif adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"kalimat efektif\"]",
+   "text": "Kalimat yang mampu menyampaikan gagasan penulis dengan tepat, hemat kata, dan mudah dipahami pembaca disebut ....",
+   "explanation": "Kalimat efektif menyampaikan gagasan dengan tepat, hemat, dan mudah dipahami.",
+   "correctAnswer": "[\"kalimat efektif\"]"
+  },
+  {
+   "kodeSoal": "BC-KALIMAT-EFEKTIF-0015",
+   "textLama": "Jelaskan pengertian Kalimat Efektif menurut pemahaman Anda.",
+   "explanationLama": "Kalimat Efektif adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"kalimat efektif\"]",
+   "text": "Kalimat yang memiliki ciri kesepadanan, kehematan, kelogisan, kesejajaran, dan kepaduan tergolong ....",
+   "explanation": "Kesepadanan, kehematan, kelogisan, kesejajaran, dan kepaduan adalah ciri kalimat efektif.",
+   "correctAnswer": "[\"kalimat efektif\"]"
+  },
+  {
+   "kodeSoal": "BC-KALIMAT-EFEKTIF-0025",
+   "textLama": "Jelaskan pengertian Kalimat Efektif menurut pemahaman Anda.",
+   "explanationLama": "Kalimat Efektif adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"kalimat efektif\"]",
+   "text": "Agar tidak bertele-tele, Maya memperbaiki kalimatnya supaya singkat, jelas, dan tidak menimbulkan salah tafsir. Kalimat hasil perbaikan itu disebut ....",
+   "explanation": "Kalimat yang singkat, jelas, dan tidak ambigu adalah kalimat efektif.",
+   "correctAnswer": "[\"kalimat efektif\"]"
+  },
+  {
+   "kodeSoal": "BC-KALIMAT-0005",
+   "textLama": "Jelaskan pengertian Kalimat menurut pemahaman Anda.",
+   "explanationLama": "Kalimat adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"kalimat\"]",
+   "text": "Satuan bahasa terkecil yang mengungkapkan pikiran yang utuh, diawali huruf kapital dan diakhiri tanda baca akhir, disebut ....",
+   "explanation": "Kalimat adalah satuan bahasa yang mengungkapkan pikiran utuh.",
+   "correctAnswer": "[\"kalimat\"]"
+  },
+  {
+   "kodeSoal": "BC-KALIMAT-0015",
+   "textLama": "Jelaskan pengertian Kalimat menurut pemahaman Anda.",
+   "explanationLama": "Kalimat adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"kalimat\"]",
+   "text": "Rangkaian kata yang sekurang-kurangnya memiliki subjek dan predikat serta menyatakan gagasan lengkap adalah ....",
+   "explanation": "Rangkaian kata dengan subjek dan predikat yang menyatakan gagasan lengkap adalah kalimat.",
+   "correctAnswer": "[\"kalimat\"]"
+  },
+  {
+   "kodeSoal": "BC-KALIMAT-0025",
+   "textLama": "Jelaskan pengertian Kalimat menurut pemahaman Anda.",
+   "explanationLama": "Kalimat adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"kalimat\"]",
+   "text": "Deretan kata 'Adik membaca buku di perpustakaan.' sudah mengungkapkan gagasan yang utuh. Satuan bahasa itu disebut ....",
+   "explanation": "Deretan kata yang menyatakan gagasan utuh disebut kalimat.",
+   "correctAnswer": "[\"kalimat\"]"
+  },
+  {
+   "kodeSoal": "BC-KATA-BAKU-0005",
+   "textLama": "Jelaskan pengertian Kata Baku menurut pemahaman Anda.",
+   "explanationLama": "Kata Baku adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"kata baku\"]",
+   "text": "Kata yang penulisan dan pelafalannya sesuai dengan kaidah bahasa Indonesia yang dibakukan disebut ....",
+   "explanation": "Kata baku adalah kata yang sesuai dengan kaidah bahasa Indonesia yang dibakukan.",
+   "correctAnswer": "[\"kata baku\"]"
+  },
+  {
+   "kodeSoal": "BC-KATA-BAKU-0015",
+   "textLama": "Jelaskan pengertian Kata Baku menurut pemahaman Anda.",
+   "explanationLama": "Kata Baku adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"kata baku\"]",
+   "text": "Kata 'apotek', 'risiko', dan 'analisis' termasuk kata yang sesuai dengan kaidah resmi. Kata seperti itu disebut ....",
+   "explanation": "Apotek, risiko, dan analisis adalah contoh kata baku.",
+   "correctAnswer": "[\"kata baku\"]"
+  },
+  {
+   "kodeSoal": "BC-KATA-BAKU-0025",
+   "textLama": "Jelaskan pengertian Kata Baku menurut pemahaman Anda.",
+   "explanationLama": "Kata Baku adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"kata baku\"]",
+   "text": "Dalam surat resmi dan karya ilmiah, sebaiknya digunakan kata yang sesuai dengan Kamus Besar Bahasa Indonesia, yaitu ....",
+   "explanation": "Kata yang sesuai dengan KBBI untuk surat resmi dan karya ilmiah adalah kata baku.",
+   "correctAnswer": "[\"kata baku\"]"
+  },
+  {
+   "kodeSoal": "BC-KATA-TIDAK-BAKU-0005",
+   "textLama": "Jelaskan pengertian Kata Tidak Baku menurut pemahaman Anda.",
+   "explanationLama": "Kata Tidak Baku adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"kata tidak baku\"]",
+   "text": "Kata yang penulisan atau pelafalannya menyimpang dari kaidah bahasa Indonesia yang dibakukan disebut ....",
+   "explanation": "Kata tidak baku adalah kata yang menyimpang dari kaidah bahasa Indonesia yang dibakukan.",
+   "correctAnswer": "[\"kata tidak baku\"]"
+  },
+  {
+   "kodeSoal": "BC-KATA-TIDAK-BAKU-0015",
+   "textLama": "Jelaskan pengertian Kata Tidak Baku menurut pemahaman Anda.",
+   "explanationLama": "Kata Tidak Baku adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"kata tidak baku\"]",
+   "text": "Kata 'apotik', 'resiko', dan 'analisa' dalam bahasa resmi termasuk ....",
+   "explanation": "Apotik, resiko, dan analisa adalah contoh kata tidak baku.",
+   "correctAnswer": "[\"kata tidak baku\"]"
+  },
+  {
+   "kodeSoal": "BC-KATA-TIDAK-BAKU-0025",
+   "textLama": "Jelaskan pengertian Kata Tidak Baku menurut pemahaman Anda.",
+   "explanationLama": "Kata Tidak Baku adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"kata tidak baku\"]",
+   "text": "Dalam karya ilmiah, kata yang tidak sesuai dengan KBBI dan harus diperbaiki disebut ....",
+   "explanation": "Kata yang tidak sesuai KBBI harus diperbaiki karena merupakan kata tidak baku.",
+   "correctAnswer": "[\"kata tidak baku\"]"
+  },
+  {
+   "kodeSoal": "BC-LEGENDA-0005",
+   "textLama": "Jelaskan pengertian Legenda menurut pemahaman Anda.",
+   "explanationLama": "Legenda adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"legenda\"]",
+   "text": "Cerita rakyat yang dianggap pernah terjadi dan berkaitan dengan asal-usul tempat, tokoh, atau peristiwa tertentu disebut ....",
+   "explanation": "Legenda adalah cerita rakyat yang dianggap benar-benar terjadi, sering menjelaskan asal-usul tempat atau tokoh.",
+   "correctAnswer": "[\"legenda\"]"
+  },
+  {
+   "kodeSoal": "BC-LEGENDA-0015",
+   "textLama": "Jelaskan pengertian Legenda menurut pemahaman Anda.",
+   "explanationLama": "Legenda adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"legenda\"]",
+   "text": "Kisah Sangkuriang dan Tangkuban Perahu serta Malin Kundang termasuk cerita rakyat yang berjenis ....",
+   "explanation": "Sangkuriang dan Malin Kundang adalah contoh legenda.",
+   "correctAnswer": "[\"legenda\"]"
+  },
+  {
+   "kodeSoal": "BC-LEGENDA-0025",
+   "textLama": "Jelaskan pengertian Legenda menurut pemahaman Anda.",
+   "explanationLama": "Legenda adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"legenda\"]",
+   "text": "Warga percaya sebuah danau terbentuk dari kisah seorang tokoh pada zaman dahulu dan ceritanya diwariskan turun-temurun. Cerita itu termasuk ....",
+   "explanation": "Cerita asal-usul danau yang diwariskan turun-temurun adalah legenda.",
+   "correctAnswer": "[\"legenda\"]"
+  },
+  {
+   "kodeSoal": "BC-MAJAS-0005",
+   "textLama": "Jelaskan pengertian Majas menurut pemahaman Anda.",
+   "explanationLama": "Majas adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"majas\"]",
+   "text": "Penggunaan kata atau ungkapan bermakna kiasan untuk menimbulkan kesan tertentu disebut ....",
+   "explanation": "Majas adalah gaya bahasa kiasan untuk menimbulkan kesan tertentu.",
+   "correctAnswer": "[\"majas\",\"gaya bahasa\"]"
+  },
+  {
+   "kodeSoal": "BC-MAJAS-0015",
+   "textLama": "Jelaskan pengertian Majas menurut pemahaman Anda.",
+   "explanationLama": "Majas adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"majas\"]",
+   "text": "Personifikasi, hiperbola, metafora, dan ironi termasuk jenis ....",
+   "explanation": "Personifikasi, hiperbola, metafora, dan ironi adalah jenis majas.",
+   "correctAnswer": "[\"majas\",\"gaya bahasa\"]"
+  },
+  {
+   "kodeSoal": "BC-MAJAS-0025",
+   "textLama": "Jelaskan pengertian Majas menurut pemahaman Anda.",
+   "explanationLama": "Majas adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"majas\"]",
+   "text": "Pengarang menulis 'angin berbisik di telingaku' agar kalimatnya lebih hidup. Cara berbahasa seperti itu disebut ....",
+   "explanation": "Kalimat 'angin berbisik' memakai majas personifikasi.",
+   "correctAnswer": "[\"majas\",\"gaya bahasa\"]"
+  },
+  {
+   "kodeSoal": "BC-MAKNA-KATA-0005",
+   "textLama": "Jelaskan pengertian Makna Kata menurut pemahaman Anda.",
+   "explanationLama": "Makna Kata adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"makna kata\"]",
+   "text": "Arti yang dikandung oleh sebuah kata, baik makna sebenarnya maupun makna kiasan, disebut ....",
+   "explanation": "Makna kata adalah arti yang dikandung sebuah kata.",
+   "correctAnswer": "[\"makna kata\"]"
+  },
+  {
+   "kodeSoal": "BC-MAKNA-KATA-0015",
+   "textLama": "Jelaskan pengertian Makna Kata menurut pemahaman Anda.",
+   "explanationLama": "Makna Kata adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"makna kata\"]",
+   "text": "Makna denotasi, konotasi, leksikal, dan gramatikal merupakan jenis ....",
+   "explanation": "Denotasi, konotasi, leksikal, dan gramatikal adalah jenis makna kata.",
+   "correctAnswer": "[\"makna kata\"]"
+  },
+  {
+   "kodeSoal": "BC-MAKNA-KATA-0025",
+   "textLama": "Jelaskan pengertian Makna Kata menurut pemahaman Anda.",
+   "explanationLama": "Makna Kata adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"makna kata\"]",
+   "text": "Kata 'kepala' dapat berarti bagian tubuh atau pemimpin. Perbedaan arti yang dikandung kata itu dipelajari dalam ....",
+   "explanation": "Perbedaan arti kata 'kepala' termasuk pembahasan makna kata.",
+   "correctAnswer": "[\"makna kata\"]"
+  },
+  {
+   "kodeSoal": "BC-MITOS-0005",
+   "textLama": "Jelaskan pengertian Mitos menurut pemahaman Anda.",
+   "explanationLama": "Mitos adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"mitos\"]",
+   "text": "Cerita rakyat yang berkaitan dengan kepercayaan masyarakat tentang dewa, makhluk gaib, atau kekuatan supranatural disebut ....",
+   "explanation": "Mitos adalah cerita rakyat tentang dewa, makhluk gaib, atau kekuatan supranatural yang dipercaya masyarakat.",
+   "correctAnswer": "[\"mitos\"]"
+  },
+  {
+   "kodeSoal": "BC-MITOS-0015",
+   "textLama": "Jelaskan pengertian Mitos menurut pemahaman Anda.",
+   "explanationLama": "Mitos adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"mitos\"]",
+   "text": "Kisah Nyi Roro Kidul sebagai penguasa laut selatan yang dipercaya oleh masyarakat termasuk ....",
+   "explanation": "Kisah Nyi Roro Kidul adalah contoh mitos.",
+   "correctAnswer": "[\"mitos\"]"
+  },
+  {
+   "kodeSoal": "BC-MITOS-0025",
+   "textLama": "Jelaskan pengertian Mitos menurut pemahaman Anda.",
+   "explanationLama": "Mitos adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"mitos\"]",
+   "text": "Sebagian warga percaya bahwa pohon besar di desa itu dihuni makhluk halus dan ceritanya terus dipercaya. Cerita seperti itu disebut ....",
+   "explanation": "Cerita pohon yang dihuni makhluk halus termasuk mitos.",
+   "correctAnswer": "[\"mitos\"]"
+  },
+  {
+   "kodeSoal": "BC-NOVEL-0005",
+   "textLama": "Jelaskan pengertian Novel menurut pemahaman Anda.",
+   "explanationLama": "Novel adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"novel\"]",
+   "text": "Karangan prosa fiksi panjang yang menceritakan kehidupan tokoh dengan banyak konflik dan latar disebut ....",
+   "explanation": "Novel adalah prosa fiksi panjang dengan banyak tokoh, konflik, dan latar.",
+   "correctAnswer": "[\"novel\"]"
+  },
+  {
+   "kodeSoal": "BC-NOVEL-0015",
+   "textLama": "Jelaskan pengertian Novel menurut pemahaman Anda.",
+   "explanationLama": "Novel adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"novel\"]",
+   "text": "Laskar Pelangi karya Andrea Hirata dan Bumi Manusia karya Pramoedya Ananta Toer adalah contoh ....",
+   "explanation": "Laskar Pelangi dan Bumi Manusia adalah novel.",
+   "correctAnswer": "[\"novel\"]"
+  },
+  {
+   "kodeSoal": "BC-NOVEL-0025",
+   "textLama": "Jelaskan pengertian Novel menurut pemahaman Anda.",
+   "explanationLama": "Novel adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"novel\"]",
+   "text": "Karya fiksi berbentuk buku tebal dengan banyak tokoh, alur yang berliku, dan konflik bercabang disebut ....",
+   "explanation": "Fiksi berbentuk buku tebal dengan alur berliku adalah novel.",
+   "correctAnswer": "[\"novel\"]"
+  },
+  {
+   "kodeSoal": "BC-PANTUN-0005",
+   "textLama": "Jelaskan pengertian Pantun menurut pemahaman Anda.",
+   "explanationLama": "Pantun adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"pantun\"]",
+   "text": "Puisi lama yang tiap baitnya terdiri atas empat baris bersajak a-b-a-b, dengan dua baris sampiran dan dua baris isi, disebut ....",
+   "explanation": "Pantun adalah puisi lama empat baris bersajak a-b-a-b dengan sampiran dan isi.",
+   "correctAnswer": "[\"pantun\"]"
+  },
+  {
+   "kodeSoal": "BC-PANTUN-0015",
+   "textLama": "Jelaskan pengertian Pantun menurut pemahaman Anda.",
+   "explanationLama": "Pantun adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"pantun\"]",
+   "text": "Baris pertama dan kedua yang tidak berhubungan langsung dengan maksud disebut sampiran, sedangkan baris ketiga dan keempat berisi maksud. Bentuk puisi lama itu adalah ....",
+   "explanation": "Sampiran pada baris 1-2 dan isi pada baris 3-4 adalah ciri pantun.",
+   "correctAnswer": "[\"pantun\"]"
+  },
+  {
+   "kodeSoal": "BC-PANTUN-0025",
+   "textLama": "Jelaskan pengertian Pantun menurut pemahaman Anda.",
+   "explanationLama": "Pantun adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"pantun\"]",
+   "text": "'Kalau ada sumur di ladang, boleh kita menumpang mandi.' Bait ini bersajak a-b-a-b dan terdiri atas sampiran dan isi. Jenis puisinya adalah ....",
+   "explanation": "Bait bersajak a-b-a-b yang berisi sampiran dan isi adalah pantun.",
+   "correctAnswer": "[\"pantun\"]"
+  },
+  {
+   "kodeSoal": "BC-PARAGRAF-0005",
+   "textLama": "Jelaskan pengertian Paragraf menurut pemahaman Anda.",
+   "explanationLama": "Paragraf adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"paragraf\"]",
+   "text": "Kumpulan beberapa kalimat yang saling berhubungan dan membahas satu gagasan pokok disebut ....",
+   "explanation": "Paragraf adalah kumpulan kalimat yang berkaitan dan membahas satu gagasan pokok.",
+   "correctAnswer": "[\"paragraf\",\"alinea\"]"
+  },
+  {
+   "kodeSoal": "BC-PARAGRAF-0015",
+   "textLama": "Jelaskan pengertian Paragraf menurut pemahaman Anda.",
+   "explanationLama": "Paragraf adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"paragraf\"]",
+   "text": "Bagian karangan yang ditandai baris baru, terdiri atas kalimat utama dan kalimat penjelas, disebut ....",
+   "explanation": "Kalimat utama dan kalimat penjelas membentuk paragraf.",
+   "correctAnswer": "[\"paragraf\",\"alinea\"]"
+  },
+  {
+   "kodeSoal": "BC-PARAGRAF-0025",
+   "textLama": "Jelaskan pengertian Paragraf menurut pemahaman Anda.",
+   "explanationLama": "Paragraf adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"paragraf\"]",
+   "text": "Dalam sebuah esai, Lina memisahkan uraian menjadi beberapa bagian yang masing-masing berisi satu gagasan dan dimulai dengan baris baru. Setiap bagian itu disebut ....",
+   "explanation": "Bagian karangan yang memuat satu gagasan dan dimulai baris baru adalah paragraf.",
+   "correctAnswer": "[\"paragraf\",\"alinea\"]"
+  },
+  {
+   "kodeSoal": "BC-PIDATO-0005",
+   "textLama": "Jelaskan pengertian Pidato menurut pemahaman Anda.",
+   "explanationLama": "Pidato adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"pidato\"]",
+   "text": "Pengungkapan pikiran atau gagasan dalam bentuk kata-kata yang ditujukan kepada orang banyak secara lisan disebut ....",
+   "explanation": "Pidato adalah penyampaian gagasan secara lisan kepada orang banyak.",
+   "correctAnswer": "[\"pidato\"]"
+  },
+  {
+   "kodeSoal": "BC-PIDATO-0015",
+   "textLama": "Jelaskan pengertian Pidato menurut pemahaman Anda.",
+   "explanationLama": "Pidato adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"pidato\"]",
+   "text": "Teks yang terdiri atas salam pembuka, pendahuluan, isi, penutup, dan salam penutup untuk disampaikan di depan hadirin adalah ....",
+   "explanation": "Salam pembuka, isi, penutup, dan salam penutup adalah bagian pidato.",
+   "correctAnswer": "[\"pidato\"]"
+  },
+  {
+   "kodeSoal": "BC-PIDATO-0025",
+   "textLama": "Jelaskan pengertian Pidato menurut pemahaman Anda.",
+   "explanationLama": "Pidato adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"pidato\"]",
+   "text": "Ketua OSIS berdiri di lapangan dan menyampaikan gagasan kepada seluruh siswa dengan naskah yang telah disiapkan. Kegiatan tersebut adalah ....",
+   "explanation": "Menyampaikan gagasan di depan seluruh siswa adalah pidato.",
+   "correctAnswer": "[\"pidato\"]"
+  },
+  {
+   "kodeSoal": "BC-POSTER-0005",
+   "textLama": "Jelaskan pengertian Poster menurut pemahaman Anda.",
+   "explanationLama": "Poster adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"poster\"]",
+   "text": "Media informasi atau ajakan berupa gambar dan tulisan singkat yang ditempel di tempat umum agar menarik perhatian disebut ....",
+   "explanation": "Poster adalah media gambar dan tulisan singkat di tempat umum untuk menarik perhatian.",
+   "correctAnswer": "[\"poster\"]"
+  },
+  {
+   "kodeSoal": "BC-POSTER-0015",
+   "textLama": "Jelaskan pengertian Poster menurut pemahaman Anda.",
+   "explanationLama": "Poster adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"poster\"]",
+   "text": "Karya visual yang memadukan gambar, judul, dan slogan untuk mengajak masyarakat menjaga kebersihan lingkungan adalah ....",
+   "explanation": "Gambar, judul, dan slogan ajakan membentuk poster.",
+   "correctAnswer": "[\"poster\"]"
+  },
+  {
+   "kodeSoal": "BC-POSTER-0025",
+   "textLama": "Jelaskan pengertian Poster menurut pemahaman Anda.",
+   "explanationLama": "Poster adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"poster\"]",
+   "text": "Panitia lomba membuat lembaran bergambar berisi nama acara, tanggal, dan ajakan mengikuti lomba untuk ditempel di mading. Lembaran tersebut adalah ....",
+   "explanation": "Lembaran bergambar berisi informasi lomba untuk mading adalah poster.",
+   "correctAnswer": "[\"poster\"]"
+  },
+  {
+   "kodeSoal": "BC-PROPOSAL-0005",
+   "textLama": "Jelaskan pengertian Proposal menurut pemahaman Anda.",
+   "explanationLama": "Proposal adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"proposal\"]",
+   "text": "Rancangan kegiatan tertulis yang diajukan kepada pihak tertentu untuk memperoleh persetujuan atau bantuan dana disebut ....",
+   "explanation": "Proposal adalah rancangan kegiatan tertulis yang diajukan untuk memperoleh persetujuan atau dana.",
+   "correctAnswer": "[\"proposal\"]"
+  },
+  {
+   "kodeSoal": "BC-PROPOSAL-0015",
+   "textLama": "Jelaskan pengertian Proposal menurut pemahaman Anda.",
+   "explanationLama": "Proposal adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"proposal\"]",
+   "text": "Dokumen yang memuat latar belakang, tujuan, waktu pelaksanaan, susunan panitia, dan rincian anggaran kegiatan adalah ....",
+   "explanation": "Latar belakang, tujuan, panitia, dan anggaran adalah isi proposal.",
+   "correctAnswer": "[\"proposal\"]"
+  },
+  {
+   "kodeSoal": "BC-PROPOSAL-0025",
+   "textLama": "Jelaskan pengertian Proposal menurut pemahaman Anda.",
+   "explanationLama": "Proposal adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"proposal\"]",
+   "text": "OSIS ingin mengadakan bazar dan mengajukan rencana lengkap beserta anggarannya kepada kepala sekolah. Dokumen yang diajukan adalah ....",
+   "explanation": "Rencana kegiatan beserta anggaran yang diajukan ke sekolah adalah proposal.",
+   "correctAnswer": "[\"proposal\"]"
+  },
+  {
+   "kodeSoal": "BC-PUEBI-0005",
+   "textLama": "Jelaskan pengertian PUEBI menurut pemahaman Anda.",
+   "explanationLama": "PUEBI adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"puebi\"]",
+   "text": "Pedoman ejaan resmi bahasa Indonesia yang berlaku sebelum Ejaan Bahasa Indonesia (EBI) adalah ....",
+   "explanation": "PUEBI adalah Pedoman Umum Ejaan Bahasa Indonesia, pengganti EYD.",
+   "correctAnswer": "[\"puebi\"]"
+  },
+  {
+   "kodeSoal": "BC-PUEBI-0015",
+   "textLama": "Jelaskan pengertian PUEBI menurut pemahaman Anda.",
+   "explanationLama": "PUEBI adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"puebi\"]",
+   "text": "Singkatan dari Pedoman Umum Ejaan Bahasa Indonesia adalah ....",
+   "explanation": "PUEBI adalah singkatan Pedoman Umum Ejaan Bahasa Indonesia.",
+   "correctAnswer": "[\"puebi\"]"
+  },
+  {
+   "kodeSoal": "BC-PUEBI-0025",
+   "textLama": "Jelaskan pengertian PUEBI menurut pemahaman Anda.",
+   "explanationLama": "PUEBI adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"puebi\"]",
+   "text": "Aturan resmi tentang pemakaian huruf, penulisan kata, dan tanda baca yang pernah menggantikan Ejaan yang Disempurnakan (EYD) disebut ....",
+   "explanation": "Pedoman huruf, penulisan kata, dan tanda baca yang menggantikan EYD adalah PUEBI.",
+   "correctAnswer": "[\"puebi\"]"
+  },
+  {
+   "kodeSoal": "BC-PUISI-0005",
+   "textLama": "Jelaskan pengertian Puisi menurut pemahaman Anda.",
+   "explanationLama": "Puisi adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"puisi\"]",
+   "text": "Karya sastra yang bahasanya terikat oleh irama, rima, dan penyusunan larik serta bait disebut ....",
+   "explanation": "Puisi adalah karya sastra terikat irama, rima, larik, dan bait.",
+   "correctAnswer": "[\"puisi\"]"
+  },
+  {
+   "kodeSoal": "BC-PUISI-0015",
+   "textLama": "Jelaskan pengertian Puisi menurut pemahaman Anda.",
+   "explanationLama": "Puisi adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"puisi\"]",
+   "text": "Karya yang diungkapkan dengan kata-kata indah dan padat, memakai larik dan bait, serta mengandung perasaan penyair adalah ....",
+   "explanation": "Kata indah dan padat dalam larik dan bait ciri puisi.",
+   "correctAnswer": "[\"puisi\"]"
+  },
+  {
+   "kodeSoal": "BC-PUISI-0025",
+   "textLama": "Jelaskan pengertian Puisi menurut pemahaman Anda.",
+   "explanationLama": "Puisi adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"puisi\"]",
+   "text": "Chairil Anwar menulis karya berjudul 'Aku' dengan larik dan bait yang padat makna. Karya itu termasuk ....",
+   "explanation": "Karya 'Aku' karya Chairil Anwar adalah puisi.",
+   "correctAnswer": "[\"puisi\"]"
+  },
+  {
+   "kodeSoal": "BC-RESENSI-0005",
+   "textLama": "Jelaskan pengertian Resensi menurut pemahaman Anda.",
+   "explanationLama": "Resensi adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"resensi\"]",
+   "text": "Ulasan atau penilaian terhadap suatu karya, seperti buku atau film, yang memuat kelebihan dan kekurangannya disebut ....",
+   "explanation": "Resensi adalah ulasan atau penilaian karya yang memuat kelebihan dan kekurangannya.",
+   "correctAnswer": "[\"resensi\",\"teks resensi\"]"
+  },
+  {
+   "kodeSoal": "BC-RESENSI-0015",
+   "textLama": "Jelaskan pengertian Resensi menurut pemahaman Anda.",
+   "explanationLama": "Resensi adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"resensi\"]",
+   "text": "Tulisan yang berisi identitas buku, sinopsis, keunggulan, kelemahan, dan rekomendasi bagi pembaca adalah ....",
+   "explanation": "Identitas, sinopsis, keunggulan, kelemahan, dan rekomendasi adalah isi resensi.",
+   "correctAnswer": "[\"resensi\",\"teks resensi\"]"
+  },
+  {
+   "kodeSoal": "BC-RESENSI-0025",
+   "textLama": "Jelaskan pengertian Resensi menurut pemahaman Anda.",
+   "explanationLama": "Resensi adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"resensi\"]",
+   "text": "Setelah membaca novel baru, Dika menulis penilaian tentang isi, kelebihan, kekurangan, dan alasan novel itu layak dibaca. Tulisan Dika adalah ....",
+   "explanation": "Penilaian tentang novel beserta alasan layak dibaca adalah resensi.",
+   "correctAnswer": "[\"resensi\",\"teks resensi\"]"
+  },
+  {
+   "kodeSoal": "BC-SIMPULAN-0005",
+   "textLama": "Jelaskan pengertian Simpulan menurut pemahaman Anda.",
+   "explanationLama": "Simpulan adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"simpulan\"]",
+   "text": "Pernyataan akhir yang ditarik dari uraian atau fakta sebelumnya disebut ....",
+   "explanation": "Simpulan adalah pernyataan akhir yang ditarik dari uraian sebelumnya.",
+   "correctAnswer": "[\"simpulan\",\"kesimpulan\"]"
+  },
+  {
+   "kodeSoal": "BC-SIMPULAN-0015",
+   "textLama": "Jelaskan pengertian Simpulan menurut pemahaman Anda.",
+   "explanationLama": "Simpulan adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"simpulan\"]",
+   "text": "Bagian akhir tulisan yang merangkum hasil pembahasan secara singkat adalah ....",
+   "explanation": "Bagian akhir yang merangkum pembahasan adalah simpulan.",
+   "correctAnswer": "[\"simpulan\",\"kesimpulan\"]"
+  },
+  {
+   "kodeSoal": "BC-SIMPULAN-0025",
+   "textLama": "Jelaskan pengertian Simpulan menurut pemahaman Anda.",
+   "explanationLama": "Simpulan adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"simpulan\"]",
+   "text": "Setelah membaca seluruh isi laporan, Rina menulis satu paragraf yang menyatakan hasil akhir dari semua uraian tersebut. Paragraf itu memuat ....",
+   "explanation": "Paragraf yang menyatakan hasil akhir dari uraian adalah simpulan.",
+   "correctAnswer": "[\"simpulan\",\"kesimpulan\"]"
+  },
+  {
+   "kodeSoal": "BC-SINONIM-0005",
+   "textLama": "Jelaskan pengertian Sinonim menurut pemahaman Anda.",
+   "explanationLama": "Sinonim adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"sinonim\"]",
+   "text": "Kata yang maknanya sama atau hampir sama dengan kata lain, misalnya 'pandai' dan 'cerdas', disebut ....",
+   "explanation": "Sinonim adalah kata yang maknanya sama atau hampir sama dengan kata lain.",
+   "correctAnswer": "[\"sinonim\"]"
+  },
+  {
+   "kodeSoal": "BC-SINONIM-0015",
+   "textLama": "Jelaskan pengertian Sinonim menurut pemahaman Anda.",
+   "explanationLama": "Sinonim adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"sinonim\"]",
+   "text": "Hubungan makna antara kata 'cantik' dan 'indah' dalam ilmu makna termasuk ....",
+   "explanation": "Cantik dan indah bermakna serupa, sehingga keduanya bersinonim.",
+   "correctAnswer": "[\"sinonim\"]"
+  },
+  {
+   "kodeSoal": "BC-SINONIM-0025",
+   "textLama": "Jelaskan pengertian Sinonim menurut pemahaman Anda.",
+   "explanationLama": "Sinonim adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"sinonim\"]",
+   "text": "Agar tidak mengulang kata yang sama, penulis mengganti kata 'besar' dengan kata lain yang berarti sama. Kata pengganti itu disebut ....",
+   "explanation": "Kata pengganti yang berarti sama adalah sinonim.",
+   "correctAnswer": "[\"sinonim\"]"
+  },
+  {
+   "kodeSoal": "BC-SLOGAN-0005",
+   "textLama": "Jelaskan pengertian Slogan menurut pemahaman Anda.",
+   "explanationLama": "Slogan adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"slogan\"]",
+   "text": "Kalimat atau frasa pendek yang menarik, mudah diingat, dan digunakan untuk menyampaikan tujuan atau ajakan disebut ....",
+   "explanation": "Slogan adalah kalimat atau frasa pendek yang menarik dan mudah diingat untuk menyampaikan ajakan.",
+   "correctAnswer": "[\"slogan\"]"
+  },
+  {
+   "kodeSoal": "BC-SLOGAN-0015",
+   "textLama": "Jelaskan pengertian Slogan menurut pemahaman Anda.",
+   "explanationLama": "Slogan adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"slogan\"]",
+   "text": "'Buanglah sampah pada tempatnya' adalah contoh kalimat ajakan yang singkat dan mudah diingat, yang disebut ....",
+   "explanation": "'Buanglah sampah pada tempatnya' adalah contoh slogan.",
+   "correctAnswer": "[\"slogan\"]"
+  },
+  {
+   "kodeSoal": "BC-SLOGAN-0025",
+   "textLama": "Jelaskan pengertian Slogan menurut pemahaman Anda.",
+   "explanationLama": "Slogan adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"slogan\"]",
+   "text": "Sebuah organisasi memakai kalimat singkat dan menarik sebagai semboyan kampanye kebersihan. Kalimat tersebut disebut ....",
+   "explanation": "Kalimat singkat untuk kampanye kebersihan adalah slogan.",
+   "correctAnswer": "[\"slogan\"]"
+  },
+  {
+   "kodeSoal": "BC-SPOK-0015",
+   "textLama": "Jelaskan pengertian SPOK menurut pemahaman Anda.",
+   "explanationLama": "SPOK adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"spok\"]",
+   "text": "Singkatan dari subjek, predikat, objek, dan keterangan, yaitu unsur-unsur pembentuk kalimat, adalah ....",
+   "explanation": "SPOK adalah singkatan subjek, predikat, objek, dan keterangan.",
+   "correctAnswer": "[\"spok\",\"subjek predikat objek keterangan\"]"
+  },
+  {
+   "kodeSoal": "BC-SPOK-0025",
+   "textLama": "Jelaskan pengertian SPOK menurut pemahaman Anda.",
+   "explanationLama": "SPOK adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"spok\"]",
+   "text": "Pola unsur kalimat yang terdiri atas pelaku, perbuatan, sasaran perbuatan, dan keterangan tambahan disingkat ....",
+   "explanation": "Pelaku, perbuatan, sasaran, dan keterangan membentuk pola SPOK.",
+   "correctAnswer": "[\"spok\",\"subjek predikat objek keterangan\"]"
+  },
+  {
+   "kodeSoal": "BC-SURAT-DINAS-0005",
+   "textLama": "Jelaskan pengertian Surat Dinas menurut pemahaman Anda.",
+   "explanationLama": "Surat Dinas adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"surat dinas\"]",
+   "text": "Surat yang digunakan oleh instansi atau lembaga untuk urusan kedinasan dengan bahasa baku dan format resmi disebut ....",
+   "explanation": "Surat dinas adalah surat resmi instansi atau lembaga untuk urusan kedinasan.",
+   "correctAnswer": "[\"surat dinas\",\"surat resmi\"]"
+  },
+  {
+   "kodeSoal": "BC-SURAT-DINAS-0015",
+   "textLama": "Jelaskan pengertian Surat Dinas menurut pemahaman Anda.",
+   "explanationLama": "Surat Dinas adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"surat dinas\"]",
+   "text": "Surat yang memuat kop, nomor, lampiran, hal, tujuan, isi, dan tanda tangan pejabat adalah ....",
+   "explanation": "Kop, nomor, lampiran, hal, dan tanda tangan pejabat adalah ciri surat dinas.",
+   "correctAnswer": "[\"surat dinas\",\"surat resmi\"]"
+  },
+  {
+   "kodeSoal": "BC-SURAT-DINAS-0025",
+   "textLama": "Jelaskan pengertian Surat Dinas menurut pemahaman Anda.",
+   "explanationLama": "Surat Dinas adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"surat dinas\"]",
+   "text": "Kepala sekolah mengirim undangan rapat kepada wali murid dengan kop sekolah, nomor surat, dan tanda tangan resmi. Jenis surat itu adalah ....",
+   "explanation": "Undangan bernomor dan berkop sekolah adalah surat dinas.",
+   "correctAnswer": "[\"surat dinas\",\"surat resmi\"]"
+  },
+  {
+   "kodeSoal": "BC-SURAT-PRIBADI-0005",
+   "textLama": "Jelaskan pengertian Surat Pribadi menurut pemahaman Anda.",
+   "explanationLama": "Surat Pribadi adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"surat pribadi\"]",
+   "text": "Surat yang ditulis oleh seseorang kepada keluarga atau teman dengan bahasa yang santai dan akrab disebut ....",
+   "explanation": "Surat pribadi adalah surat kepada keluarga atau teman dengan bahasa santai dan akrab.",
+   "correctAnswer": "[\"surat pribadi\",\"surat tidak resmi\"]"
+  },
+  {
+   "kodeSoal": "BC-SURAT-PRIBADI-0015",
+   "textLama": "Jelaskan pengertian Surat Pribadi menurut pemahaman Anda.",
+   "explanationLama": "Surat Pribadi adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"surat pribadi\"]",
+   "text": "Surat yang tidak memakai kop, nomor, dan lampiran serta berisi kabar atau cerita sehari-hari adalah ....",
+   "explanation": "Tanpa kop, nomor, dan lampiran adalah ciri surat pribadi.",
+   "correctAnswer": "[\"surat pribadi\",\"surat tidak resmi\"]"
+  },
+  {
+   "kodeSoal": "BC-SURAT-PRIBADI-0025",
+   "textLama": "Jelaskan pengertian Surat Pribadi menurut pemahaman Anda.",
+   "explanationLama": "Surat Pribadi adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"surat pribadi\"]",
+   "text": "Dewi menulis kepada kakaknya di luar kota untuk menceritakan kabar keluarga dengan bahasa akrab. Jenis surat itu adalah ....",
+   "explanation": "Surat kabar keluarga kepada kakak dengan bahasa akrab adalah surat pribadi.",
+   "correctAnswer": "[\"surat pribadi\",\"surat tidak resmi\"]"
+  },
+  {
+   "kodeSoal": "BC-SYAIR-0005",
+   "textLama": "Jelaskan pengertian Syair menurut pemahaman Anda.",
+   "explanationLama": "Syair adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"syair\"]",
+   "text": "Puisi lama yang tiap baitnya terdiri atas empat baris bersajak a-a-a-a dan seluruh barisnya berisi isi atau cerita disebut ....",
+   "explanation": "Syair adalah puisi lama empat baris bersajak a-a-a-a yang seluruh barisnya berisi isi.",
+   "correctAnswer": "[\"syair\"]"
+  },
+  {
+   "kodeSoal": "BC-SYAIR-0015",
+   "textLama": "Jelaskan pengertian Syair menurut pemahaman Anda.",
+   "explanationLama": "Syair adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"syair\"]",
+   "text": "Berbeda dengan pantun, bentuk puisi lama ini tidak memiliki sampiran dan bersajak a-a-a-a. Bentuk itu adalah ....",
+   "explanation": "Syair tidak bersampiran dan bersajak a-a-a-a.",
+   "correctAnswer": "[\"syair\"]"
+  },
+  {
+   "kodeSoal": "BC-SYAIR-0025",
+   "textLama": "Jelaskan pengertian Syair menurut pemahaman Anda.",
+   "explanationLama": "Syair adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"syair\"]",
+   "text": "Kisah Abdul Muluk dan Ken Tambuhan dituturkan dalam bait empat baris bersajak sama. Bentuk puisi lama itu disebut ....",
+   "explanation": "Bait empat baris bersajak sama dalam cerita adalah syair.",
+   "correctAnswer": "[\"syair\"]"
+  },
+  {
+   "kodeSoal": "BC-TANDA-BACA-0005",
+   "textLama": "Jelaskan pengertian Tanda Baca menurut pemahaman Anda.",
+   "explanationLama": "Tanda Baca adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"tanda baca\"]",
+   "text": "Lambang tulisan seperti titik, koma, dan tanda tanya yang dipakai untuk memperjelas makna dan mengatur jeda dalam tulisan disebut ....",
+   "explanation": "Tanda baca adalah lambang tulisan untuk memperjelas makna dan mengatur jeda.",
+   "correctAnswer": "[\"tanda baca\"]"
+  },
+  {
+   "kodeSoal": "BC-TANDA-BACA-0015",
+   "textLama": "Jelaskan pengertian Tanda Baca menurut pemahaman Anda.",
+   "explanationLama": "Tanda Baca adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"tanda baca\"]",
+   "text": "Titik, koma, titik dua, tanda seru, dan tanda petik termasuk ....",
+   "explanation": "Titik, koma, titik dua, tanda seru, dan tanda petik adalah tanda baca.",
+   "correctAnswer": "[\"tanda baca\"]"
+  },
+  {
+   "kodeSoal": "BC-TANDA-BACA-0025",
+   "textLama": "Jelaskan pengertian Tanda Baca menurut pemahaman Anda.",
+   "explanationLama": "Tanda Baca adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"tanda baca\"]",
+   "text": "Tanpa titik di akhir dan koma di antara perincian, kalimat menjadi sulit dipahami. Lambang yang diperlukan itu disebut ....",
+   "explanation": "Titik dan koma yang memperjelas kalimat adalah tanda baca.",
+   "correctAnswer": "[\"tanda baca\"]"
+  },
+  {
+   "kodeSoal": "BC-TEKS-ARGUMENTASI-0005",
+   "textLama": "Jelaskan pengertian Teks Argumentasi menurut pemahaman Anda.",
+   "explanationLama": "Teks Argumentasi adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"teks argumentasi\"]",
+   "text": "Teks yang berisi pendapat disertai alasan, data, dan bukti untuk meyakinkan pembaca bahwa pendapat itu benar disebut ....",
+   "explanation": "Teks argumentasi berisi pendapat yang diperkuat alasan, data, dan bukti.",
+   "correctAnswer": "[\"teks argumentasi\",\"argumentasi\"]"
+  },
+  {
+   "kodeSoal": "BC-TEKS-ARGUMENTASI-0015",
+   "textLama": "Jelaskan pengertian Teks Argumentasi menurut pemahaman Anda.",
+   "explanationLama": "Teks Argumentasi adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"teks argumentasi\"]",
+   "text": "Teks yang strukturnya terdiri atas tesis berupa pendapat penulis, rangkaian alasan yang didukung bukti, dan penegasan ulang adalah ....",
+   "explanation": "Tesis, argumentasi, dan penegasan ulang adalah struktur teks argumentasi.",
+   "correctAnswer": "[\"teks argumentasi\",\"argumentasi\"]"
+  },
+  {
+   "kodeSoal": "BC-TEKS-ARGUMENTASI-0025",
+   "textLama": "Jelaskan pengertian Teks Argumentasi menurut pemahaman Anda.",
+   "explanationLama": "Teks Argumentasi adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"teks argumentasi\"]",
+   "text": "Sebuah tulisan menyatakan bahwa sekolah perlu menambah jam membaca dan menguatkannya dengan data hasil survei. Jenis teksnya adalah ....",
+   "explanation": "Pendapat yang diperkuat data survei adalah teks argumentasi.",
+   "correctAnswer": "[\"teks argumentasi\",\"argumentasi\"]"
+  },
+  {
+   "kodeSoal": "BC-TEKS-BERITA-0005",
+   "textLama": "Jelaskan pengertian Teks Berita menurut pemahaman Anda.",
+   "explanationLama": "Teks Berita adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"teks berita\"]",
+   "text": "Teks yang melaporkan peristiwa atau informasi terbaru secara faktual kepada masyarakat disebut ....",
+   "explanation": "Teks berita melaporkan peristiwa terbaru secara faktual.",
+   "correctAnswer": "[\"teks berita\",\"berita\"]"
+  },
+  {
+   "kodeSoal": "BC-TEKS-BERITA-0015",
+   "textLama": "Jelaskan pengertian Teks Berita menurut pemahaman Anda.",
+   "explanationLama": "Teks Berita adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"teks berita\"]",
+   "text": "Teks yang memuat unsur 5W+1H (apa, siapa, kapan, di mana, mengapa, dan bagaimana) adalah ....",
+   "explanation": "Unsur 5W+1H adalah ciri teks berita.",
+   "correctAnswer": "[\"teks berita\",\"berita\"]"
+  },
+  {
+   "kodeSoal": "BC-TEKS-BERITA-0025",
+   "textLama": "Jelaskan pengertian Teks Berita menurut pemahaman Anda.",
+   "explanationLama": "Teks Berita adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"teks berita\"]",
+   "text": "Sebuah surat kabar memuat laporan banjir yang terjadi kemarin lengkap dengan waktu, tempat, dan penyebabnya. Jenis teksnya adalah ....",
+   "explanation": "Laporan banjir kemarin dengan waktu dan tempat adalah teks berita.",
+   "correctAnswer": "[\"teks berita\",\"berita\"]"
+  },
+  {
+   "kodeSoal": "BC-TEKS-DESKRIPSI-0005",
+   "textLama": "Jelaskan pengertian Teks Deskripsi menurut pemahaman Anda.",
+   "explanationLama": "Teks Deskripsi adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"teks deskripsi\"]",
+   "text": "Teks yang menggambarkan suatu objek, tempat, atau suasana secara rinci sehingga pembaca seolah-olah melihatnya disebut ....",
+   "explanation": "Teks deskripsi menggambarkan objek, tempat, atau suasana secara rinci.",
+   "correctAnswer": "[\"teks deskripsi\",\"deskripsi\"]"
+  },
+  {
+   "kodeSoal": "BC-TEKS-DESKRIPSI-0015",
+   "textLama": "Jelaskan pengertian Teks Deskripsi menurut pemahaman Anda.",
+   "explanationLama": "Teks Deskripsi adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"teks deskripsi\"]",
+   "text": "Teks yang strukturnya terdiri atas identifikasi dan gambaran bagian-bagian objek adalah ....",
+   "explanation": "Identifikasi dan gambaran bagian objek adalah struktur teks deskripsi.",
+   "correctAnswer": "[\"teks deskripsi\",\"deskripsi\"]"
+  },
+  {
+   "kodeSoal": "BC-TEKS-DESKRIPSI-0025",
+   "textLama": "Jelaskan pengertian Teks Deskripsi menurut pemahaman Anda.",
+   "explanationLama": "Teks Deskripsi adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"teks deskripsi\"]",
+   "text": "Penulis menggambarkan keindahan pantai pada pagi hari secara rinci dengan warna, bunyi ombak, dan suasananya. Jenis teksnya adalah ....",
+   "explanation": "Gambaran rinci pantai pada pagi hari adalah teks deskripsi.",
+   "correctAnswer": "[\"teks deskripsi\",\"deskripsi\"]"
+  },
+  {
+   "kodeSoal": "BC-TEKS-EDITORIAL-0005",
+   "textLama": "Jelaskan pengertian Teks Editorial menurut pemahaman Anda.",
+   "explanationLama": "Teks Editorial adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"teks editorial\"]",
+   "text": "Teks yang memuat pandangan redaksi media tentang isu hangat dengan struktur pengenalan isu, penyampaian argumen, dan penegasan ulang disebut ....",
+   "explanation": "Teks editorial memuat pandangan redaksi tentang isu hangat.",
+   "correctAnswer": "[\"teks editorial\",\"editorial\",\"tajuk rencana\"]"
+  },
+  {
+   "kodeSoal": "BC-TEKS-EDITORIAL-0015",
+   "textLama": "Jelaskan pengertian Teks Editorial menurut pemahaman Anda.",
+   "explanationLama": "Teks Editorial adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"teks editorial\"]",
+   "text": "Teks opini yang ditulis oleh redaksi, bukan oleh penulis tunggal, dan terbit pada rubrik tetap di surat kabar adalah ....",
+   "explanation": "Opini redaksi yang terbit pada rubrik tetap adalah teks editorial.",
+   "correctAnswer": "[\"teks editorial\",\"editorial\",\"tajuk rencana\"]"
+  },
+  {
+   "kodeSoal": "BC-TEKS-EDITORIAL-0025",
+   "textLama": "Jelaskan pengertian Teks Editorial menurut pemahaman Anda.",
+   "explanationLama": "Teks Editorial adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"teks editorial\"]",
+   "text": "Redaksi sebuah koran menyatakan sikap atas isu pendidikan dengan struktur pengenalan isu, argumen, dan penegasan. Jenis teksnya adalah ....",
+   "explanation": "Sikap redaksi atas isu pendidikan dalam struktur pengenalan, argumen, dan penegasan adalah teks editorial.",
+   "correctAnswer": "[\"teks editorial\",\"editorial\",\"tajuk rencana\"]"
+  },
+  {
+   "kodeSoal": "BC-TEKS-EKSPLANASI-0005",
+   "textLama": "Jelaskan pengertian Teks Eksplanasi menurut pemahaman Anda.",
+   "explanationLama": "Teks Eksplanasi adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"teks eksplanasi\"]",
+   "text": "Teks yang menjelaskan proses terjadinya suatu fenomena alam atau sosial berdasarkan hubungan sebab-akibat disebut ....",
+   "explanation": "Teks eksplanasi menjelaskan proses terjadinya fenomena berdasarkan sebab-akibat.",
+   "correctAnswer": "[\"teks eksplanasi\",\"eksplanasi\"]"
+  },
+  {
+   "kodeSoal": "BC-TEKS-EKSPLANASI-0015",
+   "textLama": "Jelaskan pengertian Teks Eksplanasi menurut pemahaman Anda.",
+   "explanationLama": "Teks Eksplanasi adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"teks eksplanasi\"]",
+   "text": "Teks yang strukturnya terdiri atas pernyataan umum, deretan penjelas, dan interpretasi adalah ....",
+   "explanation": "Pernyataan umum, deretan penjelas, dan interpretasi adalah struktur teks eksplanasi.",
+   "correctAnswer": "[\"teks eksplanasi\",\"eksplanasi\"]"
+  },
+  {
+   "kodeSoal": "BC-TEKS-EKSPLANASI-0025",
+   "textLama": "Jelaskan pengertian Teks Eksplanasi menurut pemahaman Anda.",
+   "explanationLama": "Teks Eksplanasi adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"teks eksplanasi\"]",
+   "text": "Sebuah teks menjelaskan mengapa gerhana matahari bisa terjadi, tahap demi tahap, berdasarkan sebab dan akibat. Jenis teksnya adalah ....",
+   "explanation": "Penjelasan proses gerhana secara sebab-akibat adalah teks eksplanasi.",
+   "correctAnswer": "[\"teks eksplanasi\",\"eksplanasi\"]"
+  },
+  {
+   "kodeSoal": "BC-TEKS-EKSPOSISI-0005",
+   "textLama": "Jelaskan pengertian Teks Eksposisi menurut pemahaman Anda.",
+   "explanationLama": "Teks Eksposisi adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"teks eksposisi\"]",
+   "text": "Teks yang menguraikan suatu gagasan atau informasi secara logis dengan tujuan memberi pengetahuan kepada pembaca disebut ....",
+   "explanation": "Teks eksposisi menguraikan gagasan atau informasi secara logis untuk memberi pengetahuan.",
+   "correctAnswer": "[\"teks eksposisi\",\"eksposisi\"]"
+  },
+  {
+   "kodeSoal": "BC-TEKS-EKSPOSISI-0015",
+   "textLama": "Jelaskan pengertian Teks Eksposisi menurut pemahaman Anda.",
+   "explanationLama": "Teks Eksposisi adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"teks eksposisi\"]",
+   "text": "Teks yang strukturnya terdiri atas pernyataan umum, rangkaian penjelasan, dan penegasan ulang yang bertujuan memaparkan informasi tanpa membujuk adalah ....",
+   "explanation": "Pernyataan umum, penjelasan, dan penegasan ulang membentuk teks eksposisi.",
+   "correctAnswer": "[\"teks eksposisi\",\"eksposisi\"]"
+  },
+  {
+   "kodeSoal": "BC-TEKS-EKSPOSISI-0025",
+   "textLama": "Jelaskan pengertian Teks Eksposisi menurut pemahaman Anda.",
+   "explanationLama": "Teks Eksposisi adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"teks eksposisi\"]",
+   "text": "Penulis memaparkan manfaat sarapan bagi pelajar lewat uraian logis dan data tanpa memaksa pembaca untuk bertindak. Jenis teksnya adalah ....",
+   "explanation": "Uraian logis manfaat sarapan tanpa memaksa pembaca adalah teks eksposisi.",
+   "correctAnswer": "[\"teks eksposisi\",\"eksposisi\"]"
+  },
+  {
+   "kodeSoal": "BC-TEKS-NARASI-0005",
+   "textLama": "Jelaskan pengertian Teks Narasi menurut pemahaman Anda.",
+   "explanationLama": "Teks Narasi adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"teks narasi\"]",
+   "text": "Teks yang menceritakan rangkaian peristiwa yang berurutan menurut waktu, baik nyata maupun rekaan, disebut ....",
+   "explanation": "Teks narasi menceritakan rangkaian peristiwa berurutan menurut waktu.",
+   "correctAnswer": "[\"teks narasi\",\"narasi\"]"
+  },
+  {
+   "kodeSoal": "BC-TEKS-NARASI-0015",
+   "textLama": "Jelaskan pengertian Teks Narasi menurut pemahaman Anda.",
+   "explanationLama": "Teks Narasi adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"teks narasi\"]",
+   "text": "Teks yang strukturnya terdiri atas orientasi, komplikasi, resolusi, dan koda adalah ....",
+   "explanation": "Orientasi, komplikasi, resolusi, dan koda adalah struktur teks narasi.",
+   "correctAnswer": "[\"teks narasi\",\"narasi\"]"
+  },
+  {
+   "kodeSoal": "BC-TEKS-NARASI-0025",
+   "textLama": "Jelaskan pengertian Teks Narasi menurut pemahaman Anda.",
+   "explanationLama": "Teks Narasi adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"teks narasi\"]",
+   "text": "Sebuah tulisan menceritakan liburan Rani dari berangkat hingga pulang, berurutan menurut waktu. Jenis teksnya adalah ....",
+   "explanation": "Cerita liburan yang berurutan menurut waktu adalah teks narasi.",
+   "correctAnswer": "[\"teks narasi\",\"narasi\"]"
+  },
+  {
+   "kodeSoal": "BC-TEKS-PERSUASI-0005",
+   "textLama": "Jelaskan pengertian Teks Persuasi menurut pemahaman Anda.",
+   "explanationLama": "Teks Persuasi adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"teks persuasi\"]",
+   "text": "Teks yang bertujuan membujuk pembaca atau pendengar agar mau melakukan sesuatu dengan alasan dan ajakan yang meyakinkan disebut ....",
+   "explanation": "Teks persuasi membujuk pembaca agar melakukan sesuatu dengan alasan dan ajakan.",
+   "correctAnswer": "[\"teks persuasi\",\"persuasi\"]"
+  },
+  {
+   "kodeSoal": "BC-TEKS-PERSUASI-0015",
+   "textLama": "Jelaskan pengertian Teks Persuasi menurut pemahaman Anda.",
+   "explanationLama": "Teks Persuasi adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"teks persuasi\"]",
+   "text": "Teks yang memuat pengenalan masalah, alasan, ajakan, dan penegasan ulang untuk memengaruhi pembaca adalah ....",
+   "explanation": "Pengenalan masalah, alasan, ajakan, dan penegasan ulang adalah ciri teks persuasi.",
+   "correctAnswer": "[\"teks persuasi\",\"persuasi\"]"
+  },
+  {
+   "kodeSoal": "BC-TEKS-PERSUASI-0025",
+   "textLama": "Jelaskan pengertian Teks Persuasi menurut pemahaman Anda.",
+   "explanationLama": "Teks Persuasi adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"teks persuasi\"]",
+   "text": "Sebuah brosur mengajak warga menanam pohon dan menyertakan alasan bahwa pohon menjaga udara tetap bersih. Jenis teksnya adalah ....",
+   "explanation": "Brosur ajakan menanam pohon beserta alasannya adalah teks persuasi.",
+   "correctAnswer": "[\"teks persuasi\",\"persuasi\"]"
+  },
+  {
+   "kodeSoal": "BC-TEKS-PROSEDUR-0005",
+   "textLama": "Jelaskan pengertian Teks Prosedur menurut pemahaman Anda.",
+   "explanationLama": "Teks Prosedur adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"teks prosedur\"]",
+   "text": "Teks yang berisi langkah-langkah atau tahapan melakukan sesuatu secara berurutan disebut ....",
+   "explanation": "Teks prosedur berisi langkah-langkah berurutan untuk melakukan sesuatu.",
+   "correctAnswer": "[\"teks prosedur\",\"prosedur\"]"
+  },
+  {
+   "kodeSoal": "BC-TEKS-PROSEDUR-0015",
+   "textLama": "Jelaskan pengertian Teks Prosedur menurut pemahaman Anda.",
+   "explanationLama": "Teks Prosedur adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"teks prosedur\"]",
+   "text": "Teks yang memuat tujuan, alat dan bahan, serta langkah-langkah kerja, misalnya resep dan petunjuk perakitan, adalah ....",
+   "explanation": "Tujuan, alat dan bahan, serta langkah kerja adalah isi teks prosedur.",
+   "correctAnswer": "[\"teks prosedur\",\"prosedur\"]"
+  },
+  {
+   "kodeSoal": "BC-TEKS-PROSEDUR-0025",
+   "textLama": "Jelaskan pengertian Teks Prosedur menurut pemahaman Anda.",
+   "explanationLama": "Teks Prosedur adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"teks prosedur\"]",
+   "text": "Sebuah petunjuk menjelaskan cara membuat teh manis mulai dari menyiapkan gelas sampai menyajikan. Jenis teksnya adalah ....",
+   "explanation": "Petunjuk membuat teh manis adalah teks prosedur.",
+   "correctAnswer": "[\"teks prosedur\",\"prosedur\"]"
+  },
+  {
+   "kodeSoal": "BC-TEKS-ULASAN-0005",
+   "textLama": "Jelaskan pengertian Teks Ulasan menurut pemahaman Anda.",
+   "explanationLama": "Teks Ulasan adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"teks ulasan\"]",
+   "text": "Teks yang berisi penilaian terhadap suatu karya, seperti film, buku, atau pertunjukan, disebut ....",
+   "explanation": "Teks ulasan menilai suatu karya seperti film, buku, atau pertunjukan.",
+   "correctAnswer": "[\"teks ulasan\",\"ulasan\"]"
+  },
+  {
+   "kodeSoal": "BC-TEKS-ULASAN-0015",
+   "textLama": "Jelaskan pengertian Teks Ulasan menurut pemahaman Anda.",
+   "explanationLama": "Teks Ulasan adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"teks ulasan\"]",
+   "text": "Teks yang memuat orientasi, tafsiran isi, evaluasi, dan rangkuman terhadap suatu karya adalah ....",
+   "explanation": "Orientasi, tafsiran isi, evaluasi, dan rangkuman adalah struktur teks ulasan.",
+   "correctAnswer": "[\"teks ulasan\",\"ulasan\"]"
+  },
+  {
+   "kodeSoal": "BC-TEKS-ULASAN-0025",
+   "textLama": "Jelaskan pengertian Teks Ulasan menurut pemahaman Anda.",
+   "explanationLama": "Teks Ulasan adalah konsep penting dalam Bahasa Indonesia yang perlu dipahami dengan baik.",
+   "kunciLama": "[\"teks ulasan\"]",
+   "text": "Seorang penulis memberi penilaian tentang film baru, menyebut kelebihan dan kekurangannya, lalu menyarankan penonton. Jenis teksnya adalah ....",
+   "explanation": "Penilaian film beserta kelebihan dan kekurangannya adalah teks ulasan.",
+   "correctAnswer": "[\"teks ulasan\",\"ulasan\"]"
+  }
+ ]
+}
