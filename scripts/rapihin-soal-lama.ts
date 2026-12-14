@@ -34,6 +34,11 @@
  *       HANYA dijalankan setelah PR kode arsip di-merge dan dirilis; sebelum itu
  *       --execute G13 ditolak kecuali SOAL_ARSIP_SUDAH_RILIS=1.
  *       Sumber asal (AI/MANUAL) tercatat di keluaran uji kering dan backup.
+ *   G14 Tulis ulang isi 149 soal isian bank lama yang teksnya templat
+ *       ("Jelaskan pengertian X menurut pemahaman Anda.") menjadi soal isian singkat yang nyata,
+ *       dengan penjelasan baru dan alias jawaban (data/question-bank/audit/g2-isian-baru.json).
+ *       Kunci kata tetap dipertahankan. Baris yang sudah dijawab siswa (QuizAnswer) atau
+ *       punya salinan Main DILEWATI agar tampilan percobaan lama tidak berubah. source tidak diubah.
  */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -47,17 +52,27 @@ export type SoalRow = {
   correctAnswer: string;
   source: string;
   text?: string;
+  explanation?: string;
   soalSetId?: string | null;
 };
 
-export const SEMUA_GRUP = ["G2", "G3", "G4", "G6", "G8", "G9", "G10", "G11", "G12", "G13"] as const;
+export const SEMUA_GRUP = ["G2", "G3", "G4", "G6", "G8", "G9", "G10", "G11", "G12", "G13", "G14"] as const;
 export type Grup = (typeof SEMUA_GRUP)[number];
 
-type Isi = { type: string; options: string[]; correctAnswer: string; soalSetId?: string | null; source?: string };
+type Isi = {
+  type: string;
+  options: string[];
+  correctAnswer: string;
+  soalSetId?: string | null;
+  source?: string;
+  text?: string;
+  explanation?: string;
+};
 
 export type Rencana = { id: string; grup: Grup; dari: Isi; ke: Isi };
 
 const ADH_SUMBER = "data/question-bank/aksi-hari-ini-batch-001.json";
+const G14_SUMBER = "data/question-bank/audit/g2-isian-baru.json";
 const AMBIGU_ID = "cmv4lxjjd96xfc2aobvcc3r57";
 const INDEX_RE = /^(?:0|[1-9]\d?)$/;
 
@@ -79,11 +94,32 @@ export const TINJAUAN_MANUSIA = new Set([
 /** Grup yang mengubah indeks opsi: wajib tanpa riwayat jawaban. */
 export const BUTUH_TANPA_RIWAYAT: ReadonlySet<Grup> = new Set<Grup>(["G8", "G11"]);
 
+/**
+ * Grup yang mengubah isi tampilan soal: wajib tanpa jawaban siswa (kuis) dan tanpa salinan Main.
+ * Soal yang hanya terpasang di kuis tetapi belum pernah dijawab boleh diubah.
+ */
+export const BUTUH_TANPA_JAWABAN: ReadonlySet<Grup> = new Set<Grup>(["G14"]);
+
 type SumberAdh = { kodeSoal: string; options: string[]; correctAnswer: string };
 
 function bacaSumberAdh(root: string): Map<string, SumberAdh> {
   const isi = JSON.parse(readFileSync(resolve(root, ADH_SUMBER), "utf8")) as { questions: SumberAdh[] };
   return new Map(isi.questions.map((q) => [q.kodeSoal, q]));
+}
+
+type SumberG14 = {
+  kodeSoal: string;
+  textLama: string;
+  explanationLama: string;
+  kunciLama: string;
+  text: string;
+  explanation: string;
+  correctAnswer: string;
+};
+
+function bacaSumberG14(root: string): Map<string, SumberG14> {
+  const isi = JSON.parse(readFileSync(resolve(root, G14_SUMBER), "utf8")) as { soal: SumberG14[] };
+  return new Map(isi.soal.map((q) => [q.kodeSoal, q]));
 }
 
 function sama(a: readonly string[], b: readonly string[]): boolean {
@@ -92,6 +128,7 @@ function sama(a: readonly string[], b: readonly string[]): boolean {
 
 export function rencanakan(rows: readonly SoalRow[], root = process.cwd()): Rencana[] {
   const adh = bacaSumberAdh(root);
+  const g14 = bacaSumberG14(root);
   const rencana: Rencana[] = [];
   for (const row of rows) {
     const dari: Isi = { type: row.type, options: [...row.options], correctAnswer: row.correctAnswer };
@@ -176,6 +213,23 @@ export function rencanakan(rows: readonly SoalRow[], root = process.cwd()): Renc
     }
   }
 
+  // G14: tulis ulang isi soal isian templat. Hanya jika teks, penjelasan, dan kunci masih persis versi lama.
+  for (const row of rows) {
+    const sumber = row.kodeSoal ? g14.get(row.kodeSoal) : undefined;
+    if (
+      sumber &&
+      row.type === "ISIAN_SINGKAT" &&
+      row.source === "MASTER_BANK_RETIRED" &&
+      row.options.length === 0 &&
+      row.text === sumber.textLama &&
+      row.explanation === sumber.explanationLama &&
+      row.correctAnswer === sumber.kunciLama
+    ) {
+      const dari: Isi = { type: row.type, options: [], correctAnswer: row.correctAnswer, text: row.text, explanation: row.explanation };
+      rencana.push({ id: row.id, grup: "G14", dari, ke: { ...dari, text: sumber.text, explanation: sumber.explanation, correctAnswer: sumber.correctAnswer } });
+    }
+  }
+
   // G12 terpisah: hanya memindah relasi paket, boleh bertumpuk dengan grup lain? Tidak — baris tinjauan manusia tidak masuk grup lain.
   for (const row of rows) {
     if (TINJAUAN_MANUSIA.has(row.id) && row.soalSetId) {
@@ -204,6 +258,7 @@ function argumen(nama: string): string | null {
 type Sumber = {
   rows: SoalRow[];
   riwayat: (ids: string[]) => Promise<Set<string>>;
+  dijawab: (ids: string[]) => Promise<Set<string>>;
   tulis: ((r: Rencana) => Promise<number>) | null;
   tutup: () => Promise<void>;
 };
@@ -211,7 +266,7 @@ type Sumber = {
 async function bacaDariDb(): Promise<Sumber> {
   const { db } = await import("../lib/db");
   const rows = await db.soal.findMany({
-    select: { id: true, kodeSoal: true, type: true, options: true, correctAnswer: true, source: true, text: true, soalSetId: true },
+    select: { id: true, kodeSoal: true, type: true, options: true, correctAnswer: true, source: true, text: true, explanation: true, soalSetId: true },
   });
   return {
     rows,
@@ -223,6 +278,16 @@ async function bacaDariDb(): Promise<Sumber> {
       ]);
       return new Set([...kuis.map((k) => k.sourceId), ...main.map((m) => m.sourceQuestionId)]);
     },
+    dijawab: async (ids) => {
+      if (ids.length === 0) return new Set();
+      const kuis = await db.quizQuestion.findMany({ where: { sourceType: "SOAL", sourceId: { in: ids } }, select: { id: true, sourceId: true } });
+      const [jawaban, main] = await Promise.all([
+        db.quizAnswer.findMany({ where: { quizQuestionId: { in: kuis.map((k) => k.id) } }, select: { quizQuestionId: true } }),
+        db.mainQuestionSnapshot.findMany({ where: { sourceQuestionId: { in: ids } }, select: { sourceQuestionId: true } }),
+      ]);
+      const dijawabQ = new Set(jawaban.map((j) => j.quizQuestionId));
+      return new Set([...kuis.filter((k) => dijawabQ.has(k.id)).map((k) => k.sourceId), ...main.map((m) => m.sourceQuestionId)]);
+    },
     tulis: async (r) => {
       // Syarat "dari" mencegah menimpa baris yang sudah berubah sejak uji kering.
       const hasil = await db.soal.updateMany({
@@ -233,13 +298,16 @@ async function bacaDariDb(): Promise<Sumber> {
           correctAnswer: r.dari.correctAnswer,
           ...(r.grup === "G12" ? { soalSetId: r.dari.soalSetId ?? null } : {}),
           ...(r.grup === "G13" ? { source: r.dari.source } : {}),
+          ...(r.grup === "G14" ? { text: r.dari.text, explanation: r.dari.explanation, source: "MASTER_BANK_RETIRED" } : {}),
         },
         data:
           r.grup === "G12"
             ? { soalSetId: null }
             : r.grup === "G13"
               ? { source: "ARSIP" }
-              : { type: r.ke.type, options: r.ke.options, correctAnswer: r.ke.correctAnswer },
+              : r.grup === "G14"
+                ? { text: r.ke.text, explanation: r.ke.explanation, correctAnswer: r.ke.correctAnswer }
+                : { type: r.ke.type, options: r.ke.options, correctAnswer: r.ke.correctAnswer },
       });
       return hasil.count;
     },
@@ -279,7 +347,7 @@ async function main() {
   let sumber: Sumber;
   if (dariJson) {
     const rows = JSON.parse(readFileSync(dariJson, "utf8")) as SoalRow[];
-    sumber = { rows, riwayat: async () => new Set(), tulis: null, tutup: async () => {} };
+    sumber = { rows, riwayat: async () => new Set(), dijawab: async () => new Set(), tulis: null, tutup: async () => {} };
   } else {
     sumber = await bacaDariDb();
   }
@@ -287,8 +355,10 @@ async function main() {
   const semua = rencanakan(sumber.rows);
   const cekRiwayat = semua.filter((r) => BUTUH_TANPA_RIWAYAT.has(r.grup)).map((r) => r.id);
   const adaRiwayat = await sumber.riwayat(cekRiwayat);
-  const dilewati = semua.filter((r) => BUTUH_TANPA_RIWAYAT.has(r.grup) && adaRiwayat.has(r.id));
-  const rencana = semua.filter((r) => !(BUTUH_TANPA_RIWAYAT.has(r.grup) && adaRiwayat.has(r.id)));
+  const adaJawaban = await sumber.dijawab(semua.filter((r) => BUTUH_TANPA_JAWABAN.has(r.grup)).map((r) => r.id));
+  const harusDilewati = (r: Rencana) => (BUTUH_TANPA_RIWAYAT.has(r.grup) && adaRiwayat.has(r.id)) || (BUTUH_TANPA_JAWABAN.has(r.grup) && adaJawaban.has(r.id));
+  const dilewati = semua.filter(harusDilewati);
+  const rencana = semua.filter((r) => !harusDilewati(r));
 
   const hitung: Record<string, number> = {};
   for (const r of rencana) hitung[r.grup] = (hitung[r.grup] ?? 0) + 1;
