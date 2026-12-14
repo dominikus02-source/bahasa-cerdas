@@ -11,28 +11,27 @@ interface ResultData {
   rawScore: number;
   maxScore: number;
   percentage: number;
-  predikat: string;
+  predikat: string | null;
   status: string;
   sectionScores?: Record<string, any>;
+  review?: ReviewItem[];
   startedAt: string;
   finishedAt: string;
   timeSpent: number;
   certificate?: { id: string; certificateNo: string };
 }
 
-const PREDIKAT_STYLES: Record<string, { bg: string; border: string; text: string; icon: string }> = {
-  Istimewa: { bg: "bg-yellow-50", border: "border-yellow-300", text: "text-yellow-700", icon: "🏆" },
-  "Sangat Unggul": { bg: "bg-green-50", border: "border-green-300", text: "text-green-700", icon: "🥇" },
-  Unggul: { bg: "bg-emerald-50", border: "border-emerald-300", text: "text-emerald-700", icon: "🥈" },
-  Madya: { bg: "bg-blue-50", border: "border-blue-300", text: "text-blue-700", icon: "🥉" },
-  Semenjana: { bg: "bg-orange-50", border: "border-orange-300", text: "text-orange-700", icon: "📗" },
-  Marginal: { bg: "bg-red-50", border: "border-red-300", text: "text-red-700", icon: "📙" },
-  Terbatas: { bg: "bg-red-100", border: "border-red-400", text: "text-red-800", icon: "📕" },
-  A: { bg: "bg-green-50", border: "border-green-300", text: "text-green-700", icon: "A" },
-  B: { bg: "bg-blue-50", border: "border-blue-300", text: "text-blue-700", icon: "B" },
-  C: { bg: "bg-yellow-50", border: "border-yellow-300", text: "text-yellow-700", icon: "C" },
-  D: { bg: "bg-red-50", border: "border-red-300", text: "text-red-700", icon: "D" },
-};
+interface ReviewItem {
+  questionId: string;
+  section: string;
+  prompt: string;
+  options: { id: string; text: string }[];
+  selected: string;
+  correct: string;
+  isCorrect: boolean | null;
+  explanation: string | null;
+  constructed: boolean;
+}
 
 interface TestResultPanelProps {
   result: ResultData;
@@ -51,11 +50,12 @@ interface TestResultPanelProps {
    * sent APK students out of scope into a browser tab on the result screen.
    */
   kompetisiHref?: string;
+  waktuHabis?: boolean;
+  guruBisaMelihat?: boolean;
+  riwayatHref?: string;
 }
 
-export default function TestResultPanel({ result, paketId, backHref = "/kompetisi/latihan", certHref = "/murid/dokumen-latihan", kompetisiHref = "/kompetisi" }: TestResultPanelProps) {
-  const style = PREDIKAT_STYLES[result.predikat] || { bg: "bg-slate-50", border: "border-slate-300", text: "text-slate-700", icon: "📋" };
-  const passed = result.status === "COMPLETED";
+export default function TestResultPanel({ result, paketId, backHref = "/kompetisi/latihan", certHref = "/murid/dokumen-latihan", kompetisiHref = "/kompetisi", waktuHabis = false, guruBisaMelihat = false, riwayatHref = "/murid/simulasi/riwayat" }: TestResultPanelProps) {
   const title = result.paket?.title || result.paketTitle || "Hasil Latihan";
 
   const formatTime = (seconds: number) => {
@@ -93,6 +93,21 @@ export default function TestResultPanel({ result, paketId, backHref = "/kompetis
           <ArrowLeft className="w-4 h-4" />
           Kembali ke Latihan
         </Link>
+
+        <div className="rounded-bc-card border border-bc-line bg-bc-surface p-4">
+          <p className="font-bold text-bc-text">Tes selesai, jawabanmu sudah tersimpan</p>
+          <p className="mt-1 text-bc-small text-bc-text-2">
+            {result.finishedAt
+              ? new Date(result.finishedAt).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" })
+              : "Baru saja"}
+          </p>
+          {waktuHabis && (
+            <p className="mt-1 text-bc-small text-bc-text-2">Waktu habis, jawaban terkirim sendiri.</p>
+          )}
+          {guruBisaMelihat && (
+            <p className="mt-1 text-bc-small text-bc-text-2">Gurumu di kelas juga bisa melihat hasil ini.</p>
+          )}
+        </div>
 
         {/* Hero score — premium branded */}
         <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-slate-800 to-emerald-950 p-6 sm:p-9 text-center shadow-xl shadow-slate-900/20 ring-1 ring-white/10">
@@ -137,9 +152,8 @@ export default function TestResultPanel({ result, paketId, backHref = "/kompetis
           })()}
 
           {/* Predikat badge */}
-          <div className="relative mt-4 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-1.5 backdrop-blur-sm">
-            <span className="text-base sm:text-lg">{style.icon}</span>
-            <span className="text-sm sm:text-base font-bold text-white">{result.predikat}</span>
+          <div className="relative mt-4 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-1.5">
+            <span className="text-sm sm:text-base font-bold text-white">{result.predikat || "Skor latihan"}</span>
           </div>
 
           {/* Meta line */}
@@ -237,6 +251,58 @@ export default function TestResultPanel({ result, paketId, backHref = "/kompetis
           </div>
         )}
 
+        {result.paket?.type?.toUpperCase().includes("TKA") && (
+          <p className="text-bc-small text-bc-text-2 leading-relaxed">
+            Skor TKA latihan ditampilkan 0–100. Kategori resmi Istimewa, Baik, Memadai, dan Kurang tidak dicantumkan karena ambang angkanya belum dipublikasikan.
+          </p>
+        )}
+        {result.paket?.type?.toUpperCase().includes("UKBI") && result.totalScore < 251 && (
+          <p className="text-bc-small text-bc-text-2 leading-relaxed">
+            Skor ini berada di bawah 251. Tabel resmi UKBI mulai dari Terbatas (251–325) dan tidak menamai nilai di bawahnya.
+          </p>
+        )}
+
+        {result.review && result.review.length > 0 && (
+          <div id="pembahasan" className="bg-bc-surface rounded-bc-card border border-bc-line p-4 sm:p-6 shadow-bc-1">
+            <h3 className="font-bold text-sm sm:text-base text-bc-text mb-3">Tinjauan jawaban</h3>
+            <div className="space-y-4">
+              {result.review.map((item, index) => (
+                <article key={item.questionId} className="border-t border-bc-line pt-3 first:border-t-0 first:pt-0">
+                  <p className="text-bc-small font-semibold text-bc-text-3">{item.section} · Soal {index + 1}</p>
+                  <p className="text-sm text-bc-text mt-1">{item.prompt}</p>
+                  {item.constructed ? (
+                    <p className="text-bc-small text-bc-text-2 mt-1">Jawaban uraian dinilai terpisah, bukan otomatis benar atau salah.</p>
+                  ) : (
+                    <p className={`text-bc-small mt-1 font-semibold ${item.isCorrect ? "text-bc-accent-strong" : "text-bc-danger"}`}>
+                      {item.isCorrect ? "Benar" : "Belum tepat"}
+                    </p>
+                  )}
+                  {!item.constructed && item.options.length > 0 && (
+                    <ul className="mt-2 space-y-1">
+                      {item.options.map((option) => {
+                        const picked = option.id === item.selected || item.selected.split(/[,|]/).map((p) => p.trim()).includes(option.id);
+                        const key = option.id === item.correct || item.correct.split(/[,|]/).map((p) => p.trim()).includes(option.id);
+                        return (
+                          <li key={option.id} className={`text-bc-small rounded-bc-sm px-2 py-1 ${key ? "bg-bc-accent-soft text-bc-accent-strong" : picked ? "bg-bc-danger-soft text-bc-danger" : "text-bc-text-2"}`}>
+                            {option.text}
+                            {key ? " · kunci" : ""}
+                            {picked && !key ? " · pilihan Anda" : ""}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                  {item.explanation && (
+                    <p className="text-bc-small text-bc-text-2 mt-2">{item.explanation}</p>
+                  )}
+                </article>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {!(result.review && result.review.length > 0) && <div id="pembahasan" />}
+
         {/* Recommendation */}
         <div className="bg-white rounded-xl sm:rounded-2xl border border-slate-100 p-4 sm:p-6 shadow-sm">
           <h3 className="font-bold text-sm sm:text-base text-slate-800 mb-2">
@@ -272,7 +338,7 @@ export default function TestResultPanel({ result, paketId, backHref = "/kompetis
           <div className="bg-white rounded-xl sm:rounded-2xl border border-slate-100 p-4 sm:p-6 shadow-sm">
             <div className="flex items-center gap-2 mb-2">
               <Award className="w-4 h-4 sm:w-5 sm:h-5 text-amber-500" />
-              <h3 className="font-bold text-sm sm:text-base text-slate-800">Dokumen Hasil Latihan</h3>
+              <h3 className="font-bold text-sm sm:text-base text-bc-text">Sertifikat latihan</h3>
             </div>
             <p className="text-[10px] sm:text-xs text-slate-500 mb-1">Nomor</p>
             <p className="font-mono font-bold text-slate-800 text-xs sm:text-sm">
@@ -283,16 +349,28 @@ export default function TestResultPanel({ result, paketId, backHref = "/kompetis
 
         {/* Actions */}
         <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
+          <a
+            href="#pembahasan"
+            className="flex-1 flex items-center justify-center gap-2 py-2.5 sm:py-3 bg-bc-accent text-bc-on-brand font-bold rounded-bc-ctl text-sm sm:text-base"
+          >
+            Lihat Pembahasan
+          </a>
+          <Link
+            href={riwayatHref}
+            className="flex-1 flex items-center justify-center gap-2 py-2.5 sm:py-3 border border-bc-line text-bc-text font-bold rounded-bc-ctl text-sm sm:text-base"
+          >
+            Riwayat Hasil
+          </Link>
           <Link
             href={`${kompetisiHref}/${paketId}?retry=1`}
-            className="flex-1 flex items-center justify-center gap-2 py-2.5 sm:py-3 bg-emerald-600 text-white font-bold rounded-xl hover:bg-emerald-700 transition-colors text-sm sm:text-base"
+            className="flex-1 flex items-center justify-center gap-2 py-2.5 sm:py-3 border border-bc-line text-bc-text font-bold rounded-bc-ctl text-sm sm:text-base"
           >
             <RefreshCw className="w-4 h-4" />
             Ulangi Latihan
           </Link>
           <Link
             href={backHref}
-            className="flex-1 flex items-center justify-center gap-2 py-2.5 sm:py-3 border-2 border-slate-200 text-slate-600 font-bold rounded-xl hover:bg-slate-50 transition-colors text-sm sm:text-base"
+            className="flex-1 flex items-center justify-center gap-2 py-2.5 sm:py-3 border border-bc-line text-bc-text font-bold rounded-bc-ctl text-sm sm:text-base"
           >
             <FileText className="w-4 h-4" />
             Paket Lainnya
@@ -304,10 +382,10 @@ export default function TestResultPanel({ result, paketId, backHref = "/kompetis
           {certHref && (
             <Link
               href={certHref}
-              className="flex items-center justify-center gap-2 py-2.5 sm:py-3 border-2 border-slate-200 text-slate-600 font-bold rounded-xl hover:bg-slate-50 transition-colors text-sm sm:text-base"
+              className="flex items-center justify-center gap-2 py-2.5 sm:py-3 border border-bc-line text-bc-text font-bold rounded-bc-ctl text-sm sm:text-base"
             >
               <Award className="w-4 h-4" />
-              Dokumen Hasil Latihan
+              Sertifikat latihan
             </Link>
           )}
         </div>

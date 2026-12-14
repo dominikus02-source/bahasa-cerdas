@@ -8,6 +8,7 @@
 
 import { db } from "@/lib/db";
 import type { KompetensiType } from "@prisma/client";
+import { kartuDariPaket } from "@/lib/kompetensi/mulai-simulasi";
 
 // ── UKBI Type Registry ──
 const UKBI_TYPES: KompetensiType[] = [
@@ -63,6 +64,8 @@ export interface SimulationTrack {
   type: string
   href?: string
   statusLabel?: string
+  /** Judul paket yang benar-benar dibuka tombol, bukan jumlah semua paket setingkat. */
+  packageTitle?: string
 }
 
 const UKBI_TRACK_DEFS: Record<string, Omit<SimulationTrack, "questionCount" | "duration" | "paketId" | "available" | "isLegacy">> = {
@@ -87,27 +90,31 @@ export async function getUKBIPackages(): Promise<SimulationTrack[]> {
     select: {
       id: true,
       type: true,
+      title: true,
       totalQuestions: true,
       duration: true,
       createdAt: true,
     },
   });
 
+  const kartu = kartuDariPaket(pakets, UKBI_TRACK_DEFS, getUKBITrack);
   const trackMap: Record<string, SimulationTrack> = {};
+  const ada = new Set(kartu.map((item) => item.track));
   for (const [trackKey, def] of Object.entries(UKBI_TRACK_DEFS)) {
-    trackMap[trackKey] = { ...def, questionCount: 0, duration: 0, available: false };
+    if (!ada.has(trackKey)) trackMap[trackKey] = { ...def, questionCount: 0, duration: 0, available: false };
   }
-
-  for (const p of pakets) {
-    const track = getUKBITrack(p.type);
-    if (trackMap[track]) {
-      trackMap[track].questionCount += p.totalQuestions || 0;
-      trackMap[track].duration = Math.max(trackMap[track].duration, p.duration);
-      trackMap[track].available = true;
-      if (!trackMap[track].paketId) {
-        trackMap[track].paketId = p.id;
-      }
-    }
+  for (const kartuItem of kartu) {
+    const def = UKBI_TRACK_DEFS[kartuItem.track];
+    if (!def) continue;
+    trackMap[kartuItem.id] = {
+      ...def,
+      id: kartuItem.id,
+      questionCount: kartuItem.questionCount,
+      duration: kartuItem.duration,
+      paketId: kartuItem.paketId,
+      available: true,
+      packageTitle: kartuItem.packageTitle,
+    };
   }
 
   // Set href and statusLabel
@@ -130,27 +137,31 @@ export async function getTKAPackages(): Promise<SimulationTrack[]> {
     select: {
       id: true,
       type: true,
+      title: true,
       totalQuestions: true,
       duration: true,
       createdAt: true,
     },
   });
 
+  const kartu = kartuDariPaket(pakets, TKA_TRACK_DEFS, getTKATrack);
   const trackMap: Record<string, SimulationTrack> = {};
+  const ada = new Set(kartu.map((item) => item.track));
   for (const [trackKey, def] of Object.entries(TKA_TRACK_DEFS)) {
-    trackMap[trackKey] = { ...def, questionCount: 0, duration: 0, available: false };
+    if (!ada.has(trackKey)) trackMap[trackKey] = { ...def, questionCount: 0, duration: 0, available: false };
   }
-
-  for (const p of pakets) {
-    const track = getTKATrack(p.type);
-    if (trackMap[track]) {
-      trackMap[track].questionCount += p.totalQuestions || 0;
-      trackMap[track].duration = Math.max(trackMap[track].duration, p.duration);
-      trackMap[track].available = true;
-      if (!trackMap[track].paketId) {
-        trackMap[track].paketId = p.id;
-      }
-    }
+  for (const kartuItem of kartu) {
+    const def = TKA_TRACK_DEFS[kartuItem.track];
+    if (!def) continue;
+    trackMap[kartuItem.id] = {
+      ...def,
+      id: kartuItem.id,
+      questionCount: kartuItem.questionCount,
+      duration: kartuItem.duration,
+      paketId: kartuItem.paketId,
+      available: true,
+      packageTitle: kartuItem.packageTitle,
+    };
   }
 
   // Set href and statusLabel

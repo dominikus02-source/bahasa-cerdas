@@ -53,6 +53,7 @@ import type {
 import { DIALOGUE_GOLD_ALLOWLIST } from "./server-contracts";
 import { isValidQuestTransition } from "@/src/game/rpg/quests/quest-engine";
 import { QUEST_FLAG_NAMES } from "@/src/game/rpg/quests/flags";
+import { SUMBER_ARSIP } from "@/lib/soal/arsip";
 
 const DEFAULT_QUEST = {
   key: "jejak-korog",
@@ -436,7 +437,7 @@ export class PendekarStateService {
       }
 
       const candidates = await tx.soal.findMany({
-        where: { source: { not: "MASTER_BANK" } },
+        where: { source: { notIn: ["MASTER_BANK", SUMBER_ARSIP] } },
         select: canonicalSoalSelect,
         orderBy: { id: "asc" },
         take: 200,

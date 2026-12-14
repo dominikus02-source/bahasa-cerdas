@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getUser } from "@/lib/supabase/server";
+import { parseSimStatus } from "@/lib/simulation/rekap-report-contract";
 import {
   isTeacherOrStudent,
   getSimulationRekap,
   getClassSummary,
   getAIInsights,
   type SimJenis,
-  type SimStatus,
 } from "@/lib/simulation/SimulationAnalyticsService";
 
 export const dynamic = "force-dynamic";
@@ -22,18 +22,13 @@ export async function GET(req: NextRequest) {
     if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     if (!isTeacherOrStudent(user)) return NextResponse.json({ error: "Khusus guru" }, { status: 403 });
 
-const { searchParams } = new URL(req.url);
+    const { searchParams } = new URL(req.url);
     const groupId = searchParams.get("groupId") || undefined;
     const from = searchParams.get("from") || undefined;
     const to = searchParams.get("to") || undefined;
     const jenisRaw = (searchParams.get("jenis") || "SEMUA").toUpperCase();
     const jenis: SimJenis = jenisRaw === "UKBI" || jenisRaw === "TKA" ? jenisRaw : "SEMUA";
-    const statusRaw = searchParams.get("status") || undefined;
-    const status: SimStatus | undefined =
-      statusRaw &&
-      ["BELUM_DIKERJAKAN", "SEDANG_DIKERJAKAN", "MENUNGGU_PENILAIAN_AI", "AI_SELESAI_MENILAI", "MENUNGGU_PERSETUJUAN_GURU", "SELESAI"].includes(statusRaw)
-        ? (statusRaw as SimStatus)
-        : undefined;
+    const status = parseSimStatus(searchParams.get("status"));
     const search = searchParams.get("search") || undefined;
     const page = Number(searchParams.get("page") || 1);
     const limit = Number(searchParams.get("limit") || 20);

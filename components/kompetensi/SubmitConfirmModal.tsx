@@ -36,7 +36,7 @@ export default function SubmitConfirmModal({
       className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4"
       onClick={onClose}
     >
-      <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" />
+      <div className="absolute inset-0 bg-[var(--clr-scrim)]" />
       <div
         className="relative w-full max-w-md bg-white rounded-2xl shadow-xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}

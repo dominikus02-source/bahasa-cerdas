@@ -118,8 +118,8 @@ test("9. tiap jalur 3 manfaat + CTA ke rute yang ada", () =>
   peran.includes("MGMP digital"));
 
 console.log("\n── Navigasi & footer ──");
-test("10. nav sederhana: Produk, Teras Kata, Toko Karya, dan menu Untuk Siapa", () => {
-  const top = ["Produk", "Teras Kata", "Toko Karya"];
+test("10. nav sederhana: Produk, Buku, Toko Karya, dan menu Untuk Siapa", () => {
+  const top = ["Produk", "Buku", "Toko Karya"];
   let last = -1;
   for (const label of top) {
     const i = nav.indexOf(`label: "${label}"`);
@@ -150,13 +150,13 @@ test("10b. navbar logo saja, tanpa slogan/tagline kecil di bawah wordmark", () =
   !brand.includes("BRAND_SLOGAN") &&
   nav.includes("Logo BahasaCerdas") &&
   nav.includes("BahasaCerdas"));
-test("10c. Toko Karya tetap lokal; menu Teras Kata dan tautan Publikasi lama menuju situs penerbit", () => {
+test("10c. Toko Karya tetap lokal; menu Buku dan tautan Publikasi lama menuju situs penerbit", () => {
   const marketplace = read("app/marketplace/page.tsx");
   const marketplaceLayout = read("app/marketplace/layout.tsx");
   const marketplaceClient = read("app/marketplace/MarketplaceClient.tsx");
   return [nav, footer].every((menu) =>
     !menu.includes("/marketplace#publikasi") &&
-    menu.includes('href: "https://publikasi.bahasacerdas.com/", label: "Teras Kata"') &&
+    menu.includes('href: "https://publikasi.bahasacerdas.com/", label: "Buku"') &&
     menu.includes('href: "/marketplace#toko-karya", label: "Toko Karya"')
   ) &&
     !marketplace.includes("PublisherPublications") &&
@@ -339,12 +339,12 @@ test("26. privasi, syarat, JSON-LD, dan llms.txt memakai PT (bukan CV lama)", ()
   tentangPage.includes('name: "PT Bahasa Cerdas Indonesia"') &&
   tentangPage.includes('identifier: "0911260094193"') &&
   aboutJourney.includes("November 2026: PT Bahasa Cerdas Indonesia resmi berdiri"));
-test("27. copy publik tidak memuat Washadi, CV Obah Mamah, Teras Kata di luar tautan penerbit, atau NIB lama", () =>
+test("27. copy publik tidak memuat Washadi, CV Obah Mamah, Teras Kata, atau NIB lama", () =>
   publicFiles.every((f) => {
     const src = read(f);
     return !src.includes("Washadi") &&
       !src.includes("Obah Mamah") &&
-      !(f === "components/public/PageFooter.tsx" ? src.replace('{ href: "https://publikasi.bahasacerdas.com/", label: "Teras Kata" }', "") : src).includes("Teras Kata") &&
+      !src.includes("Teras Kata") &&
       !src.includes("1217000151443");
   }) && !aboutBridge.includes("Washadi"));
 test("28. copy publik tidak memuat akta, notaris, SK AHU, KBLI, usaha mikro, atau jabatan pengurus", () =>

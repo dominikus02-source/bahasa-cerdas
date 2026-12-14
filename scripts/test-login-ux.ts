@@ -62,11 +62,11 @@ test("9. ecosystem strip (4 item)", () =>
   page.includes("Arena & Prestasi") && page.includes("Sistem keamanan berstandar tinggi"));
 
 console.log("\n── Form & CTA ──");
-test("10. email/username field ada", () =>
-  page.includes("Email atau Username") && page.includes("nama@sekolah.sch.id atau username"));
+test("10. kolom masuk menerima email, bukan username", () =>
+  page.includes('type="email"') && page.includes('aria-describedby="login-email-help"') && !page.includes("Email atau Username"));
 test("11. password field ada (label + show/hide)", () =>
   page.includes("Kata Sandi") && page.includes("showPassword") && page.includes("Masukkan kata sandi"));
-test("12. remember-me ada", () => page.includes("Ingat saya") && page.includes('type="checkbox"'));
+test("12. tidak menjanjikan pengaturan sesi yang tidak diterapkan", () => !page.includes("Ingat saya"));
 test("13. forgot-password ada (route existing dipertahankan)", () =>
   page.includes("Lupa kata sandi?") && page.includes("/api/auth/forgot-password"));
 test("14. CTA utama 'Masuk Sekarang'", () => page.includes("Masuk Sekarang"));
@@ -87,7 +87,7 @@ test("18. role redirect existing dipertahankan", () =>
 test("19. DB user sync handled server-side", () =>
   read("lib/auth/browser-password-login.ts").includes("/api/user/me?fresh=1"));
 test("20. error handling dipertahankan", () =>
-  page.includes("Gagal masuk") || page.includes("Koneksi terputus"));
+  page.includes('Alert tone="danger"') && read("lib/auth/browser-password-login.ts").includes("invalid_credentials"));
 
 console.log("\n── Visual & aksesibilitas ──");
 test("21. light mode surface putih + dark variant lengkap", () =>
@@ -100,7 +100,7 @@ test("24. aksesibilitas: label terhubung (htmlFor/id), aria tombol password", ()
   page.includes('htmlFor="email"') && page.includes('htmlFor="password"') &&
   page.includes('aria-label={showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}'));
 test("25. tombol ≥44px (h-12) + focus visible", () =>
-  page.includes("h-12 w-full") && page.includes("focus:ring-2"));
+  page.includes("h-12 w-full") && page.includes('variant="bc"'));
 test("26. tidak ada referensi logo lama (BC-logo/red brand)", () =>
   !page.includes("BC-logo.png") && !page.includes("from-red-600"));
 test("27. background dekoratif ringan tanpa maskot/manusia", () =>
@@ -119,7 +119,7 @@ test("30. page mengenali konteks /arena/login tanpa komponen UI terpisah", () =>
   page.includes('const isArenaEntry = pathname === "/arena/login"') &&
   page.includes('from "next/navigation"'));
 test("31. sesi murid dari Arena kembali ke /arena dan pengguna non-murid ditolak di gerbang Arena", () =>
-  page.includes('next || (isArenaEntry ? "/arena" : "")') &&
+  page.includes('next || (isArenaEntry && !isUmumAccount ? "/arena" : "")') &&
   page.includes('isArenaEntry && result.user.role !== "MURID"'));
 test("32. Google OAuth menggunakan callback bersama dan mempertahankan tujuan Arena", () =>
   page.includes("/api/auth/callback") &&

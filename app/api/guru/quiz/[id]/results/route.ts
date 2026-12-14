@@ -20,10 +20,18 @@ export async function GET(
       return NextResponse.json({ error: "Kuis tidak ditemukan." }, { status: 404 });
     }
 
+    const requestedGroupId = req.nextUrl.searchParams.get("groupId");
     const assignments = await db.quizAssignment.findMany({
-      where: { quizId: id },
+      where: {
+        quizId: id,
+        group: { teacherId: dbUser.id, isActive: true },
+        ...(requestedGroupId ? { groupId: requestedGroupId } : {}),
+      },
       select: { id: true },
     });
+    if (requestedGroupId && assignments.length === 0) {
+      return NextResponse.json({ error: "Kuis tidak ditemukan di kelas ini" }, { status: 404 });
+    }
     const assignmentIds = assignments.map(a => a.id);
 
     const submissions = await db.quizSubmission.findMany({

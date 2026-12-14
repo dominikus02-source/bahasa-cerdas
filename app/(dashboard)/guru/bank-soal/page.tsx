@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useMemo } from "react";
 import Link from "next/link";
+import { buttonClass } from "@/components/ui/button";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
@@ -326,6 +327,13 @@ export default function BankSoalPage() {
           }`}
         >
           {success}
+        </div>
+      )}
+
+      {!pickerMode && (
+        <div className="flex flex-wrap items-center gap-3 text-bc-text">
+          <Link href="/guru/gradebook" className={buttonClass({ variant: "secondary" })}>Lihat nilai latihan</Link>
+          <p className="text-sm text-bc-text-2">Pilih kelas untuk melihat hasil latihan yang sudah dikirim.</p>
         </div>
       )}
 

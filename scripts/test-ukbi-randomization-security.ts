@@ -191,9 +191,10 @@ ok(audioPlayer.includes("<audio"), "audio element rendered");
 // ── 16. Scoring unchanged ──
 console.log("\n── 16. Scoring unchanged ──");
 const submit = read("app/api/kompetensi/[paketId]/submit/route.ts");
-ok(submit.includes("ua === q.correctAnswer"), "submit still compares vs server-side correctAnswer");
-ok(submit.includes('diff === "EASY" ? 1 : diff === "MEDIUM" ? 1.5 : diff === "HARD" ? 2 : 2.5'), "UKBI weight formula intact");
-ok(submit.includes("q.weight || 1"), "TKA weight formula intact");
+const scoring = read("lib/assessment/answer-rows.ts");
+ok(scoring.includes("given === stored") || scoring.includes("ua === q.correctAnswer"), "scoring still compares the chosen option id to the stored key");
+ok(scoring.includes('diff === "EASY" ? 1 : diff === "MEDIUM" ? 1.5 : diff === "HARD" ? 2 : 2.5'), "UKBI weight formula intact");
+ok(scoring.includes("q.weight || 1"), "TKA weight formula intact");
 ok(submit.includes("getUKBIPredikat"), "predikat logic intact");
 ok(submit.includes("questionSnapshot"), "submit still scores from snapshot");
 
@@ -207,13 +208,15 @@ for (const banned of ["correctAnswer", "answerKey", "jawaban", "audioScript", "t
 }
 ok(tkaSelect.includes("kompetensi") && tkaSelect.includes("subKompetensi") && tkaSelect.includes("weight"), "TKA_SELECT fields unchanged");
 ok(route.includes("fetchTKAQuestions"), "TKA fetch path intact");
-ok(submit.includes("useCompetencyKey"), "TKA competency scoring intact");
+ok(scoring.includes("useCompetencyKey"), "TKA competency scoring intact");
 
 // ── 18. UKBI workflow unaffected ──
 console.log("\n── 18. UKBI workflow unaffected ──");
 const hasil = read("app/api/kompetensi/[paketId]/hasil/route.ts");
 ok(hasil.includes("result: {"), "hasil route shape intact");
-ok(!hasil.includes("answerDetails") && !hasil.includes("answers:"), "hasil has no answer details");
+ok(hasil.includes("review"), "hasil returns a post-submit review");
+ok(!hasil.includes("rubric"), "hasil review does not ship grading rubrics");
+ok(!read("app/api/kompetensi/[paketId]/route.ts").includes("explanation: true"), "live exam GET does not select explanations");
 ok(route.includes("sessionPayload"), "session payload builder intact");
 ok(route.includes('err("Tidak ada soal tersedia", "NOT_FOUND", 404)'), "empty-pool 404 intact");
 ok(route.includes("skipDuplicates: true"), "double-click guard intact");

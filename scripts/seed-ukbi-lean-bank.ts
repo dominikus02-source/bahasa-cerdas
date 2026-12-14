@@ -11,9 +11,11 @@
 import { PrismaClient } from "@prisma/client"
 import * as fs from "fs"
 import * as path from "path"
+import { bankQuestionType, isBankItemPublishable } from "../lib/question-bank/publish-status"
 
 const db = new PrismaClient()
 const isExecute = process.argv.includes("--execute")
+const includeNeedsReview = process.argv.includes("--include-needs-review")
 
 const BANKS_DIR = path.join(__dirname, "..", "data", "question-bank", "ukbi")
 
@@ -44,6 +46,7 @@ interface QuestionItem {
   passage?: string
   audioScript?: string
   audioRef?: string | null
+  audioUrl?: string | null
   prompt?: string
   speakingTask?: string
   scoringMode?: string
@@ -171,7 +174,11 @@ async function main() {
       continue
     }
 
-    const questionType = item.type === "constructed" ? "CONSTRUCTED" : "PILIHAN_GANDA"
+    const questionType = bankQuestionType(item.type === "constructed" ? "CONSTRUCTED" : item.type)
+    const hasAudioField = Object.prototype.hasOwnProperty.call(item, "audioUrl")
+    const audioUrl = hasAudioField ? ((item as { audioUrl?: string | null }).audioUrl || null) : null
+    const publishable = isBankItemPublishable(item.status, includeNeedsReview)
+    const shouldBeActive = publishable && (!hasAudioField || seksi !== "MENDENGARKAN" || Boolean(audioUrl))
     const difficulty = item.difficulty <= 2 ? "EASY" : item.difficulty === 3 ? "MEDIUM" : "HARD"
     const text = item.stem || item.prompt || ""
     if (!text) {
@@ -219,7 +226,9 @@ async function main() {
           existing.explanation !== explanation ||
           existing.passage !== (item.passage || null) ||
           existing.tingkat !== tingkat ||
-          existing.type !== questionType
+          existing.type !== questionType ||
+          existing.audioUrl !== (hasAudioField ? audioUrl : existing.audioUrl) ||
+          existing.isActive !== shouldBeActive
 
         if (changed) {
           console.log(`  🔄 Updating ${item.id} (${item.section})`)
@@ -237,8 +246,9 @@ async function main() {
               cognitive,
               domain,
               keywords: item.tags || [],
-              isActive: true,
-              isVerified: true,
+              ...(hasAudioField ? { audioUrl } : {}),
+              isActive: shouldBeActive,
+              isVerified: shouldBeActive,
               tingkat,
             },
           })
@@ -261,8 +271,9 @@ async function main() {
             cognitive,
             domain,
             keywords: item.tags || [],
-            isActive: true,
-            isVerified: true,
+            ...(hasAudioField ? { audioUrl } : {}),
+            isActive: shouldBeActive,
+            isVerified: shouldBeActive,
             tingkat,
           },
         })

@@ -136,14 +136,18 @@ async function main(): Promise<void> {
 
   // Imported-question anchor: at least one snapshot question must come from the
   // merged ingestion set, verified against the committed JSON + DB row.
-  const ingestedIds = snap.questions.filter((q: any) => q.id.startsWith("BC-TKA-SMP-SOALTKA-")).map((q: any) => q.id);
   const importedJson = JSON.parse(await import("fs").then((f) => f.readFileSync("data/question-bank/tka/smp/soal-tka-ix/set-001.json", "utf8")));
   const jsonById = new Map<string, any>(importedJson.questions.map((q: any) => [q.id, q]));
-  check("S8: ingested questions surfaced into this session snapshot", ingestedIds.length > 0, `ingested in snapshot: ${ingestedIds.length}`);
+  const retiredPrefix = snap.questions.filter((q: any) => String(q.id).startsWith("BC-TKA-SMP-SOALTKA-"));
+  check(
+    "S8: berkas kelas IX yang tersalin tidak lagi menjadi sumber snapshot",
+    retiredPrefix.length === 0 || retiredPrefix.every((q: any) => !jsonById.has(q.id)),
+    `id lama di snapshot: ${retiredPrefix.length}`
+  );
 
-  // Pick the E2E anchors — prefer an imported question for the correct answer.
+  // Jangkar: utamakan butir pilihan tunggal agar kunci salah tetap satu id.
   const anchor =
-    snap.questions.find((q: any) => ingestedIds.includes(q.id)) ??
+    snap.questions.find((q: any) => jsonById.has(q.id) && !String(q.correctAnswer).includes(",") && !String(q.correctAnswer).includes(":")) ??
     snap.questions.find((q: any) => (q.options ?? []).some((o: any) => o.id === q.correctAnswer)) ??
     snap.questions[0];
   check("A0: anchor question chosen", !!anchor?.id, JSON.stringify(anchor?.id));
@@ -220,11 +224,11 @@ async function main(): Promise<void> {
   const xpTransRows = await (db as any).xPTransaction.findMany({ where: { userId: user.id, source: "KOMPETENSI" } });
   check("X3: xPTransaction grew by exactly 1 row", xpTransRows.length === preXpTrans.length + 1);
   const progAfter = await db.progresKompetensi.findFirst({ where: { userId: user.id, paketId: paket.id }, orderBy: { attemptNumber: "desc" } });
-  check("X4: predikat computed (A–D for TKA)", ["A", "B", "C", "D"].includes(progAfter?.predikat ?? ""), progAfter?.predikat);
+  check("X4: predikat TKA tidak mengarang huruf A–D", progAfter?.predikat == null || progAfter?.predikat === "", String(progAfter?.predikat));
   // imported-question proof at the persistence layer: the anchor (from the
   // committed ingestion JSON) was scored through the live route
   const anchorJson = jsonById.get(anchor.id);
-  check("I1: anchor is from the committed ingestion JSON and scored correctly over HTTP", !!anchorJson && anchorRow?.isCorrect === true && anchorRow?.answer === correctAnswer, `anchor=${anchor.id} fromJson=${!!anchorJson}`);
+  check("I1: jawaban benar pada jangkar tersimpan lewat HTTP", anchorRow?.isCorrect === true && anchorRow?.answer === correctAnswer && (anchorJson ? true : !String(anchor.id).startsWith("BC-TKA-IX-ASLI-")), `anchor=${anchor.id} fromJson=${!!anchorJson}`);
 
   console.log("\n═══ 7. Cleanup + baseline verification ═══");
   await db.progresKompetensi.deleteMany({ where: { userId: user.id, paketId: paket.id } });

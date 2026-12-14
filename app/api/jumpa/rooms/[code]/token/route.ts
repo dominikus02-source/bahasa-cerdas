@@ -18,6 +18,7 @@ import { db } from "@/lib/db";
 import { rateLimitRoute } from "@/lib/rate-limit";
 import { INVITE_TOKEN_RE, isValidRoomCode } from "@/lib/jumpa/code";
 import { getLivekitPublicWsUrl, getLivekitServerConfig } from "@/lib/jumpa/config";
+import { humanIdentities, mediaConnectionLimit, PREMIUM_SEATS } from "@/lib/jumpa/capacity";
 import { countActiveOthers, ensureLivekitRoom, listLivekitIdentities } from "@/lib/jumpa/livekit";
 import { publishSourcesFor } from "@/lib/jumpa/permissions";
 import { loadRoomContext, recordJoinDenied, recordJoinGranted } from "@/lib/jumpa/service";
@@ -70,10 +71,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ cod
   if (body?.mode === "screen") return screenShareToken(code, user, linkToken, config);
 
   try {
-    const base = await db.jumpaRoom.findUnique({ where: { code }, select: { livekitRoomName: true } });
+    const base = await db.jumpaRoom.findUnique({ where: { code }, select: { livekitRoomName: true, maxParticipants: true } });
     if (!base) return jumpaError(404, "NOT_FOUND", "Ruang tidak ditemukan.");
 
-    const activeOthers = await countActiveOthers(base.livekitRoomName, user.id, config);
+    const activeOthers = base.maxParticipants === PREMIUM_SEATS
+      ? humanIdentities(await listLivekitIdentities(base.livekitRoomName, config)).filter(id => id !== user.id).length
+      : await countActiveOthers(base.livekitRoomName, user.id, config);
     const ctx = await loadRoomContext(code, user, activeOthers, new Date(), linkToken);
     if (!ctx) return jumpaError(404, "NOT_FOUND", "Ruang tidak ditemukan.");
 
@@ -84,7 +87,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ cod
     const { roomRole, accessVia, effective } = ctx.decision;
 
     try {
-      await ensureLivekitRoom({ name: ctx.room.livekitRoomName, maxParticipants: ctx.room.maxParticipants, config });
+      await ensureLivekitRoom({ name: ctx.room.livekitRoomName, maxParticipants: mediaConnectionLimit(ctx.room.maxParticipants), config });
     } catch (error) {
       console.error("JUMPA_LIVEKIT_UNREACHABLE", { error: error instanceof Error ? error.message : String(error) });
       return jumpaError(503, "MEDIA_UNAVAILABLE", "Server video sedang tidak bisa dihubungi. Coba lagi sebentar.");
@@ -108,7 +111,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ cod
       ),
     });
 
-    const { startedAt } = await recordJoinGranted({ room: ctx.room, userId: user.id, roomRole, accessVia });
+    const { startedAt } = await recordJoinGranted({ room: ctx.room, userId: user.id, roomRole, accessVia,
+      connectedHumans: ctx.room.maxParticipants === PREMIUM_SEATS ? async () => humanIdentities(await listLivekitIdentities(base.livekitRoomName, config)) : undefined,
+    });
     // Alur: pemandu masuk = rapat dimulai → "Kelas X sedang JUMPA" ke kelas/undangan
     // (sekali per ruang, lib/jumpa/notify-server.ts). Setelah respons, tidak menahan token.
     // Ruang UMUM tidak punya kelas/komunitas untuk diberi tahu.
@@ -133,6 +138,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ cod
     });
   } catch (error) {
     const code = error instanceof Error ? error.message : String(error);
+    if (code === "ROOM_FULL") return jumpaError(409, "ROOM_FULL", "Ruang sudah penuh.");
     console.error("JUMPA_TOKEN_FAILED", { error: code });
     if (code === "LIVEKIT_UNAVAILABLE" || code === "LIVEKIT_NOT_CONFIGURED") {
       return jumpaError(503, "MEDIA_UNAVAILABLE", "Layanan video sedang bermasalah. Kapasitas ruang belum dapat dipastikan. Coba lagi sebentar.");
@@ -155,14 +161,17 @@ async function screenShareToken(
   config: NonNullable<ReturnType<typeof getLivekitServerConfig>>,
 ) {
   try {
-    const base = await db.jumpaRoom.findUnique({ where: { code }, select: { livekitRoomName: true } });
+    const base = await db.jumpaRoom.findUnique({ where: { code }, select: { livekitRoomName: true, maxParticipants: true } });
     if (!base) return jumpaError(404, "NOT_FOUND", "Ruang tidak ditemukan.");
     const identity = screenIdentityFor(user.id);
     const connected = await listLivekitIdentities(base.livekitRoomName, config);
     if (!connected.some((p) => p.identity === user.id)) {
       return jumpaError(409, "NOT_CONNECTED", "Masuk ke ruang dulu sebelum membagikan layar.");
     }
-    const activeOthers = connected.filter((p) => p.identity !== identity).length;
+    const mediaOthers = connected.filter((p) => p.identity !== identity).length;
+    const activeOthers = base.maxParticipants === PREMIUM_SEATS
+      ? humanIdentities(connected).filter(id => id !== user.id).length
+      : mediaOthers;
     const ctx = await loadRoomContext(code, user, activeOthers, new Date(), linkToken);
     if (!ctx) return jumpaError(404, "NOT_FOUND", "Ruang tidak ditemukan.");
     if (!ctx.decision.ok) {
@@ -174,7 +183,7 @@ async function screenShareToken(
       return jumpaError(403, "SCREEN_NOT_ALLOWED", "Kamu belum diizinkan membagikan layar di ruang ini.");
     }
     // Identitas layar memakai slot LiveKit; jangan melewati batas ruang (termasuk untuk pemandu).
-    if (activeOthers >= ctx.room.maxParticipants) {
+    if (mediaOthers >= mediaConnectionLimit(ctx.room.maxParticipants)) {
       return jumpaError(409, "ROOM_FULL", "Ruang penuh, layar belum bisa dibagikan.");
     }
     const profile = await db.user.findUnique({ where: { id: user.id }, select: { fullName: true, nickname: true } });

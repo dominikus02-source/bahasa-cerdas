@@ -1,7 +1,7 @@
 /**
  * REGISTER 4.0 — Role Gate 1.0 (test suite).
  *
- * Memverifikasi flow 4 langkah: Pilih Peran → Formulir → Konfirmasi Peran → Konfirmasi Data
+ * Memverifikasi alur murid 3 langkah dan konfirmasi peran terpisah untuk guru/umum
  * + preservasi logic auth existing (statik).
  * Run: npx tsx scripts/test-register-ux.ts
  */
@@ -49,12 +49,12 @@ test("2. existing auth handler preserved (/api/auth/create-user)", () =>
 test("3. existing API calls preserved (registerUser action)", () =>
   page.includes('from "@/app/actions/register"') && page.includes("registerUser(formData)"));
 test("4. existing redirect preserved (MURID → /arena, GURU → /guru/beranda)", () =>
-  page.includes('role === "MURID" ? "/arena" : "/guru/beranda"'));
+  page.includes('role === "MURID" ? "/arena" : role === "UMUM" ? "/umum" : "/guru/beranda"'));
 test("5. existing validation preserved (minLength 8, required)", () =>
   page.includes("minLength={8}") && page.includes("required"));
-test("6. auto sign-in setelah daftar preserved", () => page.includes("signInWithPassword"));
-test("7. success screen preserved (registered)", () =>
-  page.includes("Pendaftaran Berhasil!") && page.includes("setRegistered(true)"));
+test("6. auto sign-in setelah daftar preserved", () => page.includes("loginWithBrowserPassword") && read("lib/auth/browser-password-login.ts").includes("signInWithPassword"));
+test("7. respons konfirmasi email memberi langkah berikutnya", () =>
+  page.includes("EMAIL_CONFIRMATION_REQUIRED") && page.includes("Periksa email") && page.includes("Perbaiki alamat email"));
 
 console.log("\n── Role Gate 1.0 — No default role ──");
 test("8. role default = null (bukan MURID)", () => page.includes('useState<Role | null>(null)') && !page.includes('useState<"GURU" | "MURID">("MURID")'));
@@ -64,7 +64,8 @@ test("10. handleRoleSelect exists (explicit selection)", () => page.includes("ha
 console.log("\n── Role Gate 1.0 — 4-step wizard ──");
 test("11. StepBadge component exists", () => page.includes("StepBadge") && page.includes("function StepBadge"));
 test("12. STEPS constant defined", () => page.includes('const STEPS = ["Pilih Peran", "Formulir", "Konfirmasi Peran", "Konfirmasi Data"]'));
-test("13. TOTAL_STEPS = 4", () => page.includes("TOTAL_STEPS = 4"));
+test("13. murid dapat lanjut dari formulir langsung ke tinjau data", () =>
+  page.includes("setStep(isStudentRole ? 4 : 3)") && page.includes("<StepBadge current={step} student={isStudentRole} />"));
 test("14. step 1 = Pilih Peran (role selection)", () => page.includes('step === 1') && page.includes("Pilih jenis akun kamu"));
 test("15. step 2 = Formulir", () => page.includes('step === 2') && page.includes("Pendaftaran Guru") && page.includes("Pendaftaran Murid"));
 test("16. step 3 = Konfirmasi Peran", () => page.includes('step === 3') && page.includes("Konfirmasi Peran"));
@@ -94,18 +95,21 @@ test("29. form fields preserved (Nama/Email/Password/Sekolah/Kota/Provinsi)", ()
 test("30. password visibility preserved", () =>
   page.includes("showPassword") && page.includes('aria-label={showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}'));
 test("31. login link preserved", () => page.includes("Sudah punya akun?") && page.includes("/login"));
-test("32. CTA 'Daftar Sekarang' + loading state", () =>
-  page.includes("Daftar Sekarang") && page.includes("animate-spin") && page.includes("disabled={loading}"));
+test("32. CTA 'Buat akun' + loading state", () =>
+  page.includes("Buat akun") && page.includes("loading={loading}") && page.includes("submissionInProgress.current"));
 test("33. Google register hanya via role intent (bukan silent default)", () =>
   page.includes("/api/auth/role-intent") &&
   page.includes("Daftar dengan Google sebagai") &&
   !page.includes('? "GURU" : "MURID"') &&
   !page.includes('|| "MURID"'));
 
+test("Google murid tersedia sebelum pengisian formulir", () =>
+  page.indexOf("{googleRegisterButton(true)}") > 0 && page.indexOf("{googleRegisterButton(true)}") < page.indexOf('htmlFor="fullName"'));
+
 console.log("\n── Konfirmasi Data step ──");
 test("34. review data card exists in step 4", () => page.includes("Pastikan data kamu sudah benar"));
 test("35. review shows role badge", () => page.includes("Peran") && page.includes("config.label"));
-test("36. review shows email", () => page.includes("Email") && page.includes("email ||"));
+test("36. review shows email", () => page.includes("Email") && page.includes("email.trim() ||"));
 test("37. review shows school (conditional)", () => page.includes("school &&"));
 test("38. review shows location (conditional)", () => page.includes("city || province"));
 

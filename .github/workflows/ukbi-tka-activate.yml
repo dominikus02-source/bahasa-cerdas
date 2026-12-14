@@ -1,0 +1,64 @@
+name: UKBI TKA Activate
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: dry-run (cadangan + pratinjau), apply (tulis), atau rollback
+        type: choice
+        options:
+          - dry-run
+          - apply
+          - rollback
+        default: dry-run
+      backup_path:
+        description: Wajib untuk rollback. Path direktori cadangan di VPS.
+        type: string
+        required: false
+
+concurrency:
+  group: ukbi-tka-activate
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  activate:
+    name: Activate on production VPS
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Prepare SSH
+        env:
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          test -n "$VPS_SSH_KEY"
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" | tr -d '\r' > ~/.ssh/id_ed25519
+          printf '\n' >> ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keygen -y -f ~/.ssh/id_ed25519 >/dev/null
+          ssh-keyscan -H 103.129.222.182 >> ~/.ssh/known_hosts
+
+      - name: Run activation
+        env:
+          MODE: ${{ inputs.mode }}
+          BACKUP_PATH: ${{ inputs.backup_path }}
+        run: |
+          set -euo pipefail
+          case "$MODE" in
+            dry-run|apply|rollback) ;;
+            *) echo "mode tidak dikenal" >&2; exit 1 ;;
+          esac
+          if [[ "$MODE" == "rollback" ]]; then
+            [[ "$BACKUP_PATH" =~ ^/opt/bahasacerdas/backups/ukbi-tka-activate/[0-9]{8}-[0-9]{6}$ ]] \
+              || { echo "backup_path tidak sah" >&2; exit 1; }
+          fi
+          SSH=(ssh -i "$HOME/.ssh/id_ed25519" -o IdentitiesOnly=yes -o ServerAliveInterval=15 -o ServerAliveCountMax=8 -o ConnectTimeout=20 bcadmin@103.129.222.182)
+          "${SSH[@]}" "MODE=$(printf '%q' "$MODE") BACKUP_PATH=$(printf '%q' "$BACKUP_PATH") bash -s" \
+            < ops/vps/ukbi-tka-activate.sh

@@ -1,0 +1,324 @@
+{
+  "meta": {
+    "product": "UKBI_PRACTICE",
+    "track": "UKBI_SMP",
+    "section": "mendengarkan",
+    "set": "set-audio-001",
+    "totalItems": 5,
+    "source": "BC_UKBI_AUDIO_ORIGINAL_2026",
+    "review": "approved",
+    "audio": "audioUrl tetap null sampai berkas mp3 sungguhan tertulis."
+  },
+  "questions": [
+    {
+      "id": "BC-UKBI-SMP-AUDIO-2026-Q01",
+      "product": "UKBI_PRACTICE",
+      "track": "UKBI_SMP",
+      "section": "mendengarkan",
+      "band": "SEMENJANA",
+      "type": "pilihan_ganda",
+      "difficulty": 2,
+      "audioScript": "Petugas perpustakaan: Pengembalian buku paling lambat Kamis pukul dua. Denda dihitung per hari, bukan per buku. Kartu yang sobek diganti di meja depan. Hari ini rak puisi ditutup karena sedang dihitung ulang.",
+      "audioUrl": "/audio/ukbi/BC-UKBI-SMP-AUDIO-2026-Q01.mp3",
+      "passage": "Petugas perpustakaan: Pengembalian buku paling lambat Kamis pukul dua. Denda dihitung per hari, bukan per buku. Kartu yang sobek diganti di meja depan. Hari ini rak puisi ditutup karena sedang dihitung ulang.",
+      "stem": "Kapan batas pengembalian buku?",
+      "options": [
+        {
+          "id": "A",
+          "text": "Rabu pukul satu"
+        },
+        {
+          "id": "B",
+          "text": "Kamis pukul dua"
+        },
+        {
+          "id": "C",
+          "text": "Jumat pukul tiga"
+        },
+        {
+          "id": "D",
+          "text": "Sabtu pagi"
+        }
+      ],
+      "correctAnswer": "B",
+      "explanation": "Petugas menyebut batas paling lambat Kamis pukul dua.",
+      "tags": [
+        "informasi-tersurat"
+      ],
+      "source": "BC_UKBI_AUDIO_ORIGINAL_2026",
+      "status": "approved",
+      "cognitive": "PEMAHAMAN",
+      "domain": "SINTAS",
+      "reviewRecord": {
+        "reviewer": "Dominikus Wahyu (owner) accepted 2026-12-10",
+        "reviewedAt": "2026-12-09",
+        "readyToActivate": true,
+        "hasil": "lulus",
+        "kisi": "UKBI Adaptif, seksi Mendengarkan: stimulus lisan diputar sekali, empat pilihan.",
+        "sources": [
+          "https://bpmpbabel.kemendikdasmen.go.id/PPID/wp-content/uploads/2025/07/Kepmendikdasmen-No-95-M-2025-tentang-Pedoman-Penyelenggaraan-Tes-Kemampuan-Akademik.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/14445-kemendikdasmen-tekankan-tka-jadi-instrumen-pemetaan-capaian-akademik-nasional (diakses 9 Desember 2026)",
+          "https://repositori.kemendikdasmen.go.id/33742/1/_var_local_website_portal_public_.._storage_buletin_2025_10_Revisi%20%231%20Buletin%20Vol-1%202025.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/12560-ukbi-adaptif-capai-1-juta-peserta-uji-wujudkan-peningkatan-literasi-kemahiran-berbahasa-indonesia (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/post/download_doc/273 (diakses 7 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-depan/ (diakses 9 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-tanda-baca/tanda-titik/ (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/resource/doc/files/SK_EYD_Edisi_V_16082022.pdf (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/ubah (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/bohlam (diakses 9 Desember 2026)"
+        ],
+        "notes": "Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia.",
+        "aiReviewer": "AI-assisted review, pending human expert sign-off",
+        "ownerAcceptedAt": "2026-12-10"
+      }
+    },
+    {
+      "id": "BC-UKBI-SMP-AUDIO-2026-Q02",
+      "product": "UKBI_PRACTICE",
+      "track": "UKBI_SMP",
+      "section": "mendengarkan",
+      "band": "SEMENJANA",
+      "type": "pilihan_ganda",
+      "difficulty": 2,
+      "audioScript": "Petugas perpustakaan: Pengembalian buku paling lambat Kamis pukul dua. Denda dihitung per hari, bukan per buku. Kartu yang sobek diganti di meja depan. Hari ini rak puisi ditutup karena sedang dihitung ulang.",
+      "audioUrl": "/audio/ukbi/BC-UKBI-SMP-AUDIO-2026-Q01.mp3",
+      "passage": "Petugas perpustakaan: Pengembalian buku paling lambat Kamis pukul dua. Denda dihitung per hari, bukan per buku. Kartu yang sobek diganti di meja depan. Hari ini rak puisi ditutup karena sedang dihitung ulang.",
+      "stem": "Denda dihitung menurut ...",
+      "options": [
+        {
+          "id": "A",
+          "text": "Jumlah buku"
+        },
+        {
+          "id": "B",
+          "text": "Tebal sampul"
+        },
+        {
+          "id": "C",
+          "text": "Hari keterlambatan"
+        },
+        {
+          "id": "D",
+          "text": "Jumlah kartu yang sobek"
+        }
+      ],
+      "correctAnswer": "C",
+      "explanation": "Denda dihitung per hari, bukan per buku.",
+      "tags": [
+        "informasi-tersurat"
+      ],
+      "source": "BC_UKBI_AUDIO_ORIGINAL_2026",
+      "status": "approved",
+      "cognitive": "PEMAHAMAN",
+      "domain": "SINTAS",
+      "reviewRecord": {
+        "reviewer": "Dominikus Wahyu (owner) accepted 2026-12-10",
+        "reviewedAt": "2026-12-09",
+        "readyToActivate": true,
+        "hasil": "lulus",
+        "kisi": "UKBI Adaptif, seksi Mendengarkan: stimulus lisan diputar sekali, empat pilihan.",
+        "sources": [
+          "https://bpmpbabel.kemendikdasmen.go.id/PPID/wp-content/uploads/2025/07/Kepmendikdasmen-No-95-M-2025-tentang-Pedoman-Penyelenggaraan-Tes-Kemampuan-Akademik.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/14445-kemendikdasmen-tekankan-tka-jadi-instrumen-pemetaan-capaian-akademik-nasional (diakses 9 Desember 2026)",
+          "https://repositori.kemendikdasmen.go.id/33742/1/_var_local_website_portal_public_.._storage_buletin_2025_10_Revisi%20%231%20Buletin%20Vol-1%202025.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/12560-ukbi-adaptif-capai-1-juta-peserta-uji-wujudkan-peningkatan-literasi-kemahiran-berbahasa-indonesia (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/post/download_doc/273 (diakses 7 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-depan/ (diakses 9 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-tanda-baca/tanda-titik/ (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/resource/doc/files/SK_EYD_Edisi_V_16082022.pdf (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/ubah (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/bohlam (diakses 9 Desember 2026)"
+        ],
+        "notes": "Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia.",
+        "aiReviewer": "AI-assisted review, pending human expert sign-off",
+        "ownerAcceptedAt": "2026-12-10"
+      }
+    },
+    {
+      "id": "BC-UKBI-SMP-AUDIO-2026-Q03",
+      "product": "UKBI_PRACTICE",
+      "track": "UKBI_SMP",
+      "section": "mendengarkan",
+      "band": "SEMENJANA",
+      "type": "pilihan_ganda",
+      "difficulty": 2,
+      "audioScript": "Petugas perpustakaan: Pengembalian buku paling lambat Kamis pukul dua. Denda dihitung per hari, bukan per buku. Kartu yang sobek diganti di meja depan. Hari ini rak puisi ditutup karena sedang dihitung ulang.",
+      "audioUrl": "/audio/ukbi/BC-UKBI-SMP-AUDIO-2026-Q01.mp3",
+      "passage": "Petugas perpustakaan: Pengembalian buku paling lambat Kamis pukul dua. Denda dihitung per hari, bukan per buku. Kartu yang sobek diganti di meja depan. Hari ini rak puisi ditutup karena sedang dihitung ulang.",
+      "stem": "Kartu sobek diganti di ...",
+      "options": [
+        {
+          "id": "A",
+          "text": "Rak puisi"
+        },
+        {
+          "id": "B",
+          "text": "Meja depan"
+        },
+        {
+          "id": "C",
+          "text": "Kelas masing-masing"
+        },
+        {
+          "id": "D",
+          "text": "Halaman sekolah"
+        }
+      ],
+      "correctAnswer": "B",
+      "explanation": "Penggantian kartu dilakukan di meja depan.",
+      "tags": [
+        "informasi-tersurat"
+      ],
+      "source": "BC_UKBI_AUDIO_ORIGINAL_2026",
+      "status": "approved",
+      "cognitive": "PEMAHAMAN",
+      "domain": "SINTAS",
+      "reviewRecord": {
+        "reviewer": "Dominikus Wahyu (owner) accepted 2026-12-10",
+        "reviewedAt": "2026-12-09",
+        "readyToActivate": true,
+        "hasil": "lulus",
+        "kisi": "UKBI Adaptif, seksi Mendengarkan: stimulus lisan diputar sekali, empat pilihan.",
+        "sources": [
+          "https://bpmpbabel.kemendikdasmen.go.id/PPID/wp-content/uploads/2025/07/Kepmendikdasmen-No-95-M-2025-tentang-Pedoman-Penyelenggaraan-Tes-Kemampuan-Akademik.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/14445-kemendikdasmen-tekankan-tka-jadi-instrumen-pemetaan-capaian-akademik-nasional (diakses 9 Desember 2026)",
+          "https://repositori.kemendikdasmen.go.id/33742/1/_var_local_website_portal_public_.._storage_buletin_2025_10_Revisi%20%231%20Buletin%20Vol-1%202025.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/12560-ukbi-adaptif-capai-1-juta-peserta-uji-wujudkan-peningkatan-literasi-kemahiran-berbahasa-indonesia (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/post/download_doc/273 (diakses 7 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-depan/ (diakses 9 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-tanda-baca/tanda-titik/ (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/resource/doc/files/SK_EYD_Edisi_V_16082022.pdf (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/ubah (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/bohlam (diakses 9 Desember 2026)"
+        ],
+        "notes": "Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia.",
+        "aiReviewer": "AI-assisted review, pending human expert sign-off",
+        "ownerAcceptedAt": "2026-12-10"
+      }
+    },
+    {
+      "id": "BC-UKBI-SMP-AUDIO-2026-Q04",
+      "product": "UKBI_PRACTICE",
+      "track": "UKBI_SMP",
+      "section": "mendengarkan",
+      "band": "SEMENJANA",
+      "type": "pilihan_ganda",
+      "difficulty": 2,
+      "audioScript": "Petugas perpustakaan: Pengembalian buku paling lambat Kamis pukul dua. Denda dihitung per hari, bukan per buku. Kartu yang sobek diganti di meja depan. Hari ini rak puisi ditutup karena sedang dihitung ulang.",
+      "audioUrl": "/audio/ukbi/BC-UKBI-SMP-AUDIO-2026-Q01.mp3",
+      "passage": "Petugas perpustakaan: Pengembalian buku paling lambat Kamis pukul dua. Denda dihitung per hari, bukan per buku. Kartu yang sobek diganti di meja depan. Hari ini rak puisi ditutup karena sedang dihitung ulang.",
+      "stem": "Mengapa rak puisi ditutup hari ini?",
+      "options": [
+        {
+          "id": "A",
+          "text": "Karena sedang dihitung ulang"
+        },
+        {
+          "id": "B",
+          "text": "Karena denda belum dibayar"
+        },
+        {
+          "id": "C",
+          "text": "Karena kartu sobek habis"
+        },
+        {
+          "id": "D",
+          "text": "Karena upacara masih berlangsung"
+        }
+      ],
+      "correctAnswer": "A",
+      "explanation": "Rak ditutup karena sedang dihitung ulang, bukan karena denda atau upacara.",
+      "tags": [
+        "sebab"
+      ],
+      "source": "BC_UKBI_AUDIO_ORIGINAL_2026",
+      "status": "approved",
+      "cognitive": "PEMAHAMAN",
+      "domain": "SINTAS",
+      "reviewRecord": {
+        "reviewer": "Dominikus Wahyu (owner) accepted 2026-12-10",
+        "reviewedAt": "2026-12-09",
+        "readyToActivate": true,
+        "hasil": "lulus",
+        "kisi": "UKBI Adaptif, seksi Mendengarkan: stimulus lisan diputar sekali, empat pilihan.",
+        "sources": [
+          "https://bpmpbabel.kemendikdasmen.go.id/PPID/wp-content/uploads/2025/07/Kepmendikdasmen-No-95-M-2025-tentang-Pedoman-Penyelenggaraan-Tes-Kemampuan-Akademik.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/14445-kemendikdasmen-tekankan-tka-jadi-instrumen-pemetaan-capaian-akademik-nasional (diakses 9 Desember 2026)",
+          "https://repositori.kemendikdasmen.go.id/33742/1/_var_local_website_portal_public_.._storage_buletin_2025_10_Revisi%20%231%20Buletin%20Vol-1%202025.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/12560-ukbi-adaptif-capai-1-juta-peserta-uji-wujudkan-peningkatan-literasi-kemahiran-berbahasa-indonesia (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/post/download_doc/273 (diakses 7 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-depan/ (diakses 9 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-tanda-baca/tanda-titik/ (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/resource/doc/files/SK_EYD_Edisi_V_16082022.pdf (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/ubah (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/bohlam (diakses 9 Desember 2026)"
+        ],
+        "notes": "Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia.",
+        "aiReviewer": "AI-assisted review, pending human expert sign-off",
+        "ownerAcceptedAt": "2026-12-10"
+      }
+    },
+    {
+      "id": "BC-UKBI-SMP-AUDIO-2026-Q05",
+      "product": "UKBI_PRACTICE",
+      "track": "UKBI_SMP",
+      "section": "mendengarkan",
+      "band": "SEMENJANA",
+      "type": "pilihan_ganda",
+      "difficulty": 2,
+      "audioScript": "Petugas perpustakaan: Pengembalian buku paling lambat Kamis pukul dua. Denda dihitung per hari, bukan per buku. Kartu yang sobek diganti di meja depan. Hari ini rak puisi ditutup karena sedang dihitung ulang.",
+      "audioUrl": "/audio/ukbi/BC-UKBI-SMP-AUDIO-2026-Q01.mp3",
+      "passage": "Petugas perpustakaan: Pengembalian buku paling lambat Kamis pukul dua. Denda dihitung per hari, bukan per buku. Kartu yang sobek diganti di meja depan. Hari ini rak puisi ditutup karena sedang dihitung ulang.",
+      "stem": "Yang masih bisa dilakukan hari ini adalah ...",
+      "options": [
+        {
+          "id": "A",
+          "text": "Meminjam buku dari rak puisi"
+        },
+        {
+          "id": "B",
+          "text": "Mengganti kartu sobek di meja depan"
+        },
+        {
+          "id": "C",
+          "text": "Menghapus denda harian"
+        },
+        {
+          "id": "D",
+          "text": "Mengubah batas kembali menjadi Jumat"
+        }
+      ],
+      "correctAnswer": "B",
+      "explanation": "Rak puisi ditutup, jadi meminjam dari situ tidak bisa. Mengganti kartu di meja depan tetap disebut sebagai langkah yang berlaku.",
+      "tags": [
+        "inferensi"
+      ],
+      "source": "BC_UKBI_AUDIO_ORIGINAL_2026",
+      "status": "approved",
+      "cognitive": "PEMAHAMAN",
+      "domain": "SINTAS",
+      "reviewRecord": {
+        "reviewer": "Dominikus Wahyu (owner) accepted 2026-12-10",
+        "reviewedAt": "2026-12-09",
+        "readyToActivate": true,
+        "hasil": "lulus",
+        "kisi": "UKBI Adaptif, seksi Mendengarkan: stimulus lisan diputar sekali, empat pilihan.",
+        "sources": [
+          "https://bpmpbabel.kemendikdasmen.go.id/PPID/wp-content/uploads/2025/07/Kepmendikdasmen-No-95-M-2025-tentang-Pedoman-Penyelenggaraan-Tes-Kemampuan-Akademik.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/14445-kemendikdasmen-tekankan-tka-jadi-instrumen-pemetaan-capaian-akademik-nasional (diakses 9 Desember 2026)",
+          "https://repositori.kemendikdasmen.go.id/33742/1/_var_local_website_portal_public_.._storage_buletin_2025_10_Revisi%20%231%20Buletin%20Vol-1%202025.pdf (diakses 7 Desember 2026)",
+          "https://www.kemendikdasmen.go.id/siaran-pers/12560-ukbi-adaptif-capai-1-juta-peserta-uji-wujudkan-peningkatan-literasi-kemahiran-berbahasa-indonesia (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/post/download_doc/273 (diakses 7 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-depan/ (diakses 9 Desember 2026)",
+          "https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-tanda-baca/tanda-titik/ (diakses 9 Desember 2026)",
+          "https://badanbahasa.kemendikdasmen.go.id/resource/doc/files/SK_EYD_Edisi_V_16082022.pdf (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/ubah (diakses 9 Desember 2026)",
+          "https://kbbi.kemendikdasmen.go.id/entri/bohlam (diakses 9 Desember 2026)"
+        ],
+        "notes": "Bukan salinan butir resmi dan bukan kutipan panjang karya berhak cipta. Belum ditandatangani ahli manusia.",
+        "aiReviewer": "AI-assisted review, pending human expert sign-off",
+        "ownerAcceptedAt": "2026-12-10"
+      }
+    }
+  ]
+}

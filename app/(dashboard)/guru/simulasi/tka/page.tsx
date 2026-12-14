@@ -54,7 +54,7 @@ export default async function GuruTKASimulasiPage() {
                 <TrackIcon name={track.icon} className="w-5 h-5 text-white" />
               </div>
               <div>
-                <h3 className="font-bold text-gray-900 text-sm">{track.label}</h3>
+                <h3 className="font-bold text-bc-text text-sm">{track.packageTitle || track.label}</h3>
                 <p className="text-[11px] text-gray-500">{track.target}</p>
               </div>
             </div>

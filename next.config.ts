@@ -42,20 +42,51 @@ const nextConfig: NextConfig = {
     // Type errors must fail the build. Run `npm run typecheck` locally / in CI.
     ignoreBuildErrors: false,
   },
-  // NOTE: redirects live in vercel.json, NOT here. When vercel.json declares a
-  // `redirects` key it REPLACES this file's redirects wholesale in deployment —
-  // rules added here would work under `next dev` and then silently vanish in
-  // production. That mismatch already cost us one debugging round. Same trap
-  // applies to `headers`, `rewrites`, `cleanUrls` and `trailingSlash`.
+  // NOTE: redirects live in vercel.json, NOT here, when the host is Vercel.
+  // When vercel.json declares a `redirects` key it REPLACES this file's
+  // redirects wholesale on Vercel — rules added here would work under
+  // `next dev` / the VPS Next server and then silently vanish on Vercel.
+  // Production is the VPS (Next standalone behind Caddy), which reads this
+  // file. Same trap applies to `headers`, `rewrites`, `cleanUrls` and
+  // `trailingSlash`. vercel.json declares no `rewrites` key, so the rewrites
+  // below are what the VPS serves. If a `rewrites` key is ever added to
+  // vercel.json, move these rules across with it.
   //
-  // The rewrite below survives only because vercel.json declares no `rewrites`
-  // key. If one is ever added there, move this rule across with it.
-  async rewrites() {
+  // Next's default (trailingSlash: false) inserts an internal 308 from
+  // `/:path+/` to `/:path+` BEFORE rewrites. That would make
+  // /company-profile/ a redirect instead of the HTML document. Turn the
+  // automatic redirect off and restore it for every other path so only the
+  // company profile answers 200 with and without the trailing slash.
+  skipTrailingSlashRedirect: true,
+  async redirects() {
     return [
-      // Digital Asset Links must live at this exact path for Chrome to find it,
-      // but the payload is env-driven — see app/api/assetlinks/route.ts.
-      { source: "/.well-known/assetlinks.json", destination: "/api/assetlinks" },
+      // Same strip-slash redirect Next used to insert, except the company
+      // profile document. `$` is the end of the full path, so the lookahead
+      // is `company-profile/` (the trailing slash is still ahead of the
+      // capture). Nested paths such as /company-profile/assets/ still redirect.
+      {
+        source: "/:path((?!company-profile/$).*)/",
+        destination: "/:path",
+        permanent: true,
+      },
     ];
+  },
+  async rewrites() {
+    return {
+      // beforeFiles: the static company profile has no Next route. Both
+      // /company-profile and /company-profile/ must serve the HTML file
+      // (asset URLs inside it are already absolute /company-profile/assets/...).
+      beforeFiles: [
+        { source: "/company-profile", destination: "/company-profile/index.html" },
+        { source: "/company-profile/", destination: "/company-profile/index.html" },
+      ],
+      // afterFiles matches the previous array form. Digital Asset Links must
+      // live at this exact path for Chrome to find it, but the payload is
+      // env-driven — see app/api/assetlinks/route.ts.
+      afterFiles: [
+        { source: "/.well-known/assetlinks.json", destination: "/api/assetlinks" },
+      ],
+    };
   },
   async headers() {
     return [

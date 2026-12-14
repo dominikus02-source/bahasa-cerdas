@@ -1,7 +1,10 @@
 "use client"
 
-import { useCallback, useEffect, useState } from "react"
+import { useEffect, useState } from "react"
 import Link from "next/link"
+import { Alert } from "@/components/ui/alert"
+import { MAX_REKAP_ROWS } from "@/lib/simulation/rekap-report-contract"
+import { Button } from "@/components/ui/button"
 import {
   Brain, Users, Search, AlertTriangle, Download,
   Loader2, Sparkles, CheckCircle2, TrendingUp, GraduationCap,
@@ -25,7 +28,7 @@ interface Stats {
 interface Row {
   userId: string; userName: string; groupId: string; groupName: string
   paketId: string; paketTitle: string; paketType: string; attemptNumber: number
-  status: string; score: number; percentage: number; predikat: string | null
+  status: string; score: number | null; percentage: number | null; predikat: string | null
   startedAt: string | null; finishedAt: string | null; pendingReview: number
   constructedCount: number; approvedCount: number; hasCert: boolean
 }
@@ -49,6 +52,10 @@ interface RekapData {
   classSummary?: ClassSummary | null
   insight?: Insight | null
 }
+
+type RekapResult =
+  | { key: string; data: RekapData; error: null }
+  | { key: string; data: null; error: string }
 
 const STATUS_LABEL: Record<string, string> = {
   BELUM_DIKERJAKAN: "Belum Dikerjakan",
@@ -78,57 +85,79 @@ const STATUS_COLOR: Record<string, string> = {
 export function HasilSimulasiView({ guruName, hub = false }: { guruName: string; hub?: boolean }) {
   const [filter, setFilter] = useState({ groupId: "", jenis: "SEMUA", status: "", search: "", from: "", to: "" })
   const [groups, setGroups] = useState<GroupOpt[]>([])
-  const [stats, setStats] = useState<Stats | null>(null)
-  const [rows, setRows] = useState<Row[]>([])
-  const [classSummary, setClassSummary] = useState<ClassSummary | null>(null)
-  const [insight, setInsight] = useState<Insight | null>(null)
-  const [loading, setLoading] = useState(true)
   const [page, setPage] = useState(1)
-  const [totalPages, setTotalPages] = useState(1)
-  const [total, setTotal] = useState(0)
+  const [reload, setReload] = useState(0)
+  const [result, setResult] = useState<RekapResult | null>(null)
 
   const tinjauHref = hub ? "?tab=tinjau" : "/guru/tinjau-simulasi"
   const dokumenHref = hub ? "?tab=dokumen" : "/guru/dokumen-latihan"
 
-  const load = useCallback(async () => {
-    setLoading(true)
-    try {
-      const params = new URLSearchParams()
-      if (filter.groupId) params.set("groupId", filter.groupId)
-      if (filter.jenis !== "SEMUA") params.set("jenis", filter.jenis)
-      if (filter.status) params.set("status", filter.status)
-      if (filter.search) params.set("search", filter.search)
-      if (filter.from) params.set("from", filter.from)
-      if (filter.to) params.set("to", filter.to)
-      params.set("page", String(page))
-      params.set("limit", "20")
-      params.set("summary", filter.groupId ? "1" : "0")
-      params.set("insight", "1")
-      const res = await fetch(`/api/guru/simulasi/rekap?${params}`, { cache: "no-store" })
-      if (!res.ok) throw new Error()
-      const d: RekapData = await res.json()
-      setStats(d.stats)
-      setRows(d.rows || [])
-      setGroups(d.groups || [])
-      setTotalPages(d.totalPages || 1)
-      setTotal(d.total || 0)
-      if (d.classSummary) setClassSummary(d.classSummary)
-      if (d.insight) setInsight(d.insight)
-    } catch {
-      // biarkan data tetap
-    } finally {
-      setLoading(false)
+  const params = new URLSearchParams()
+  if (filter.groupId) params.set("groupId", filter.groupId)
+  if (filter.jenis !== "SEMUA") params.set("jenis", filter.jenis)
+  if (filter.status) params.set("status", filter.status)
+  if (filter.search) params.set("search", filter.search)
+  if (filter.from) params.set("from", filter.from)
+  if (filter.to) params.set("to", filter.to)
+  params.set("page", String(page))
+  params.set("limit", "20")
+  params.set("summary", filter.groupId ? "1" : "0")
+  params.set("insight", "1")
+  const query = params.toString()
+  const requestKey = reload + ":" + query
+  // Tabel, statistik, dan ringkasan harus berasal dari permintaan yang sama.
+  // Sembunyikan hasil sebelumnya sejak render pertama setelah filter berganti.
+  const current = result?.key === requestKey ? result : null
+  const loading = current === null
+  const failure = current?.error
+  const stats = current?.data?.stats ?? null
+  const rows = current?.data?.rows ?? []
+  const classSummary = current?.data?.classSummary ?? null
+  const insight = current?.data?.insight ?? null
+  const totalPages = current?.data?.totalPages ?? 1
+  const total = current?.data?.total ?? 0
+  const exportTooLarge = total > MAX_REKAP_ROWS
+  const exportDisabled = loading || !!failure || total === 0 || exportTooLarge
+
+  useEffect(() => {
+    const request = new AbortController()
+    const load = async () => {
+      try {
+        const res = await fetch("/api/guru/simulasi/rekap?" + query, { cache: "no-store", signal: request.signal })
+        if (!res.ok) {
+          if (!request.signal.aborted) setResult({
+            key: requestKey, data: null,
+            error: res.status === 401 ? "Sesi masuk sudah berakhir. Masuk kembali untuk melihat hasil." :
+              res.status === 403 ? "Akun ini tidak punya akses ke hasil simulasi." :
+              "Hasil simulasi belum bisa dimuat. Coba lagi.",
+          })
+          return
+        }
+        const data: RekapData = await res.json()
+        if (!data?.stats || !Array.isArray(data.rows) || !Array.isArray(data.groups)) {
+          throw new Error("Hasil simulasi belum bisa dimuat. Coba lagi.")
+        }
+        if (request.signal.aborted) return
+        setGroups(data.groups)
+        setResult({ key: requestKey, data, error: null })
+      } catch {
+        if (!request.signal.aborted) setResult({ key: requestKey, data: null, error: "Hasil simulasi belum bisa dimuat. Coba lagi." })
+      }
     }
-  }, [filter, page])
+    void load()
+    return () => request.abort()
+  }, [query, requestKey])
 
-  useEffect(() => { void load() }, [load])
-
+  const changePage = (next: number) => {
+    setPage(next)
+    setReload(value => value + 1)
+  }
   const update = (k: keyof typeof filter, v: string) => {
-    setPage(1)
+    changePage(1)
     setFilter((f) => ({ ...f, [k]: v }))
   }
   const reset = () => {
-    setPage(1)
+    changePage(1)
     setFilter({ groupId: "", jenis: "SEMUA", status: "", search: "", from: "", to: "" })
   }
 
@@ -138,6 +167,9 @@ export function HasilSimulasiView({ guruName, hub = false }: { guruName: string;
     if (filter.groupId) params.set("groupId", filter.groupId)
     if (filter.jenis !== "SEMUA") params.set("jenis", filter.jenis)
     if (filter.search) params.set("search", filter.search)
+    if (filter.status) params.set("status", filter.status)
+    if (filter.from) params.set("from", filter.from)
+    if (filter.to) params.set("to", filter.to)
     window.open(`/api/guru/dokumen-siswa?${params}`, "_blank")
   }
 
@@ -237,28 +269,28 @@ export function HasilSimulasiView({ guruName, hub = false }: { guruName: string;
 
       {/* Filter bar global: Kelas → Tanggal → Jenis → Status → Cari */}
       <div className="bg-white rounded-2xl border border-slate-100 p-3 mb-4 shadow-sm flex flex-wrap items-center gap-2">
-        <select value={filter.groupId} onChange={(e) => update("groupId", e.target.value)} className="text-sm border border-slate-200 rounded-lg px-2.5 py-1.5 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+        <select aria-label="Kelas" value={filter.groupId} onChange={(e) => update("groupId", e.target.value)} className="max-w-full text-sm border border-slate-200 rounded-lg px-2.5 py-1.5 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
           <option value="">Semua Kelas</option>
           {groups.map((g) => <option key={g.id} value={g.id}>{g.name} ({g.memberCount})</option>)}
         </select>
-        <input type="date" value={filter.from} onChange={(e) => update("from", e.target.value)} className="text-sm border border-slate-200 rounded-lg px-2 py-1.5" />
+        <input aria-label="Tanggal mulai" type="date" value={filter.from} onChange={(e) => update("from", e.target.value)} className="text-sm border border-slate-200 rounded-lg px-2 py-1.5" />
         <span className="text-xs text-slate-400">→</span>
-        <input type="date" value={filter.to} onChange={(e) => update("to", e.target.value)} className="text-sm border border-slate-200 rounded-lg px-2 py-1.5" />
+        <input aria-label="Tanggal akhir" type="date" value={filter.to} onChange={(e) => update("to", e.target.value)} className="text-sm border border-slate-200 rounded-lg px-2 py-1.5" />
         <div className="flex gap-1">
           {(["SEMUA", "UKBI", "TKA"] as const).map((j) => (
-            <button key={j} onClick={() => update("jenis", j)} className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${filter.jenis === j ? "bg-emerald-600 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"}`}>
+            <button type="button" key={j} aria-pressed={filter.jenis === j} onClick={() => update("jenis", j)} className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${filter.jenis === j ? "bg-emerald-600 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"}`}>
               {j === "SEMUA" ? "Semua" : j}
             </button>
           ))}
         </div>
         <div className="relative flex-1 min-w-40">
           <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-          <input value={filter.search} onChange={(e) => update("search", e.target.value)} placeholder="Cari murid..." className="w-full pl-8 pr-3 py-1.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <input aria-label="Cari murid" value={filter.search} onChange={(e) => update("search", e.target.value)} placeholder="Cari murid..." className="w-full pl-8 pr-3 py-1.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500" />
         </div>
         <button onClick={reset} className="text-xs text-slate-500 hover:text-slate-700 px-2">Reset</button>
         <div className="flex gap-1.5 ml-auto">
-          <button onClick={() => exportFile("csv")} className="flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200"><Download size={13} /> CSV</button>
-          <button onClick={() => exportFile("docx")} className="flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200"><Download size={13} /> DOC</button>
+          <button type="button" disabled={exportDisabled} onClick={() => exportFile("csv")} className="flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 disabled:opacity-50"><Download size={13} /> CSV</button>
+          <button type="button" disabled={exportDisabled} onClick={() => exportFile("docx")} className="flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 disabled:opacity-50"><Download size={13} /> DOC</button>
         </div>
       </div>
 
@@ -297,28 +329,37 @@ export function HasilSimulasiView({ guruName, hub = false }: { guruName: string;
         </div>
       )}
 
-      {/* Pipeline status chips */}
-      {stats && (
-        <div className="flex flex-wrap gap-1.5 mb-4">
-          <button onClick={() => update("status", "")} className={`text-xs px-3 py-1.5 rounded-full font-medium transition-colors ${filter.status === "" ? "bg-slate-800 text-white" : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-50"}`}>
-            Semua ({total})
+      {/* Status filter remains selectable while results load; counts belong to the current response. */}
+      <div role="group" aria-label="Status simulasi" className="flex flex-wrap gap-1.5 mb-4">
+          <button type="button" aria-pressed={filter.status === ""} onClick={() => update("status", "")} className={`text-xs px-3 py-1.5 rounded-full font-medium transition-colors ${filter.status === "" ? "bg-slate-800 text-white" : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-50"}`}>
+            Semua{stats ? " (" + total + ")" : ""}
           </button>
           {statusKeys.map((k) => (
-            <button key={k} onClick={() => update("status", filter.status === k ? "" : k)} className={`text-xs px-3 py-1.5 rounded-full font-medium transition-colors ${filter.status === k ? STATUS_COLOR[k] + " ring-2 ring-slate-300 ring-offset-1" : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-50"}`}>
-              {STATUS_LABEL[k]} ({stats.statusCounts[k] || 0})
+            <button type="button" key={k} aria-pressed={filter.status === k} onClick={() => update("status", filter.status === k ? "" : k)} className={`text-xs px-3 py-1.5 rounded-full font-medium transition-colors ${filter.status === k ? STATUS_COLOR[k] + " ring-2 ring-slate-300 ring-offset-1" : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-50"}`}>
+              {STATUS_LABEL[k]}{stats ? " (" + (stats.statusCounts[k] || 0) + ")" : ""}
             </button>
           ))}
-        </div>
+      </div>
+
+      {exportTooLarge && (
+        <p role="status" className="mb-3 text-sm text-bc-text-2">
+          Persempit filter untuk mengunduh maksimal {MAX_REKAP_ROWS} hasil sekaligus.
+        </p>
       )}
 
       {/* Tabel hasil */}
       {loading ? (
-        <div className="flex justify-center py-16"><Loader2 className="h-6 w-6 animate-spin text-emerald-500" /></div>
+        <div role="status" className="flex items-center justify-center gap-2 py-16 text-bc-text-2">
+          <Loader2 aria-hidden="true" className="h-5 w-5 motion-safe:animate-spin" /> Memuat hasil simulasi…
+        </div>
+      ) : failure ? (
+        <Alert tone="danger" title={failure}
+          action={<Button type="button" size="sm" variant="secondary" onClick={() => setReload(value => value + 1)}>Coba lagi</Button>} />
       ) : rows.length === 0 ? (
         <div className="bg-white rounded-2xl border border-slate-100 p-10 text-center">
           <AlertTriangle size={40} className="mx-auto text-slate-200 mb-3" />
           <p className="text-slate-500 font-medium">Belum ada data sesuai filter</p>
-          <p className="text-sm text-slate-400 mt-1">Murid kelasmu akan muncul setelah menyelesaikan simulasi.</p>
+          <p className="text-sm text-slate-400 mt-1">Ubah filter untuk melihat hasil lain.</p>
         </div>
       ) : (
         <div className="bg-white rounded-2xl border border-slate-100 overflow-hidden shadow-sm">
@@ -327,10 +368,10 @@ export function HasilSimulasiView({ guruName, hub = false }: { guruName: string;
               <thead>
                 <tr className="border-b border-slate-100 bg-slate-50">
                   <th className="text-left px-4 py-3 text-xs font-semibold text-slate-500">Murid</th>
+                  <th className="text-center px-4 py-3 text-xs font-semibold text-slate-500">Skor</th>
                   <th className="text-left px-4 py-3 text-xs font-semibold text-slate-500">Kelas</th>
                   <th className="text-left px-4 py-3 text-xs font-semibold text-slate-500">Paket</th>
                   <th className="text-center px-4 py-3 text-xs font-semibold text-slate-500">Status</th>
-                  <th className="text-center px-4 py-3 text-xs font-semibold text-slate-500">Skor</th>
                   <th className="text-center px-4 py-3 text-xs font-semibold text-slate-500">Predikat</th>
                   <th className="text-right px-4 py-3 text-xs font-semibold text-slate-500">Tanggal</th>
                   <th className="text-right px-4 py-3 text-xs font-semibold text-slate-500">Aksi</th>
@@ -339,7 +380,12 @@ export function HasilSimulasiView({ guruName, hub = false }: { guruName: string;
               <tbody>
                 {rows.map((r) => (
                   <tr key={`${r.userId}-${r.paketId}`} className="border-b border-slate-50 hover:bg-slate-50/50">
-                    <td className="px-4 py-3 font-medium text-slate-900 whitespace-nowrap">{r.userName}</td>
+                    <td className="min-w-[8rem] max-w-[12rem] break-words px-4 py-3 font-medium text-slate-900">{r.userName}</td>
+                    <td className="px-4 py-3 text-center font-bold text-slate-900">
+                      {r.status === "BELUM_DIKERJAKAN" || r.status === "SEDANG_DIKERJAKAN" || r.score === null
+                        ? <span aria-label="Belum ada skor">—</span>
+                        : <>{r.score}{r.percentage !== null && Number.isFinite(r.percentage) && <span className="text-slate-400 font-normal"> · {r.percentage.toFixed(0)}%</span>}</>}
+                    </td>
                     <td className="px-4 py-3 text-xs text-slate-500">{r.groupName}</td>
                     <td className="px-4 py-3 text-slate-600 max-w-40 truncate">{r.paketTitle}</td>
                     <td className="px-4 py-3 text-center">
@@ -350,7 +396,6 @@ export function HasilSimulasiView({ guruName, hub = false }: { guruName: string;
                         <span className="block text-[10px] text-amber-600 mt-0.5">{r.pendingReview} perlu AI/guru</span>
                       )}
                     </td>
-                    <td className="px-4 py-3 text-center font-bold text-slate-900">{r.score}{r.percentage ? <span className="text-slate-400 font-normal"> · {r.percentage.toFixed(0)}%</span> : null}</td>
                     <td className="px-4 py-3 text-center">
                       {r.predikat && <span className={`text-[11px] px-2 py-0.5 rounded-full font-semibold whitespace-nowrap ${predikatColor(r.predikat)}`}>{r.predikat}</span>}
                     </td>
@@ -359,6 +404,9 @@ export function HasilSimulasiView({ guruName, hub = false }: { guruName: string;
                     </td>
                     <td className="px-4 py-3 text-right">
                       <div className="flex justify-end gap-1">
+                        {r.finishedAt && (
+                          <Link href={`/guru/simulasi/tinjauan?murid=${r.userId}&paket=${r.paketId}`} className="text-xs px-2 py-1 rounded-lg bg-bc-accent-soft text-bc-accent-strong font-semibold whitespace-nowrap">Jawaban</Link>
+                        )}
                         {r.pendingReview > 0 && (
                           <Link href={tinjauHref} className="text-xs px-2 py-1 rounded-lg bg-amber-50 text-amber-700 hover:bg-amber-100 font-semibold whitespace-nowrap">Tinjau</Link>
                         )}
@@ -378,8 +426,8 @@ export function HasilSimulasiView({ guruName, hub = false }: { guruName: string;
             <div className="flex items-center justify-between px-4 py-3 border-t border-slate-100">
               <p className="text-xs text-slate-500">Total {total} baris · Hal {page}/{totalPages}</p>
               <div className="flex gap-2">
-                <button disabled={page <= 1} onClick={() => setPage((p) => p - 1)} className="text-xs px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 disabled:opacity-40">← Sebelum</button>
-                <button disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)} className="text-xs px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 disabled:opacity-40">Berikut →</button>
+                <button disabled={page <= 1} onClick={() => changePage(page - 1)} className="text-xs px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 disabled:opacity-40">← Sebelum</button>
+                <button disabled={page >= totalPages} onClick={() => changePage(page + 1)} className="text-xs px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 disabled:opacity-40">Berikut →</button>
               </div>
             </div>
           )}

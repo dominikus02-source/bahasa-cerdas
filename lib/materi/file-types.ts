@@ -2,7 +2,7 @@
  * Satu sumber kebenaran untuk tipe berkas Materi Ajar guru.
  *
  * Dipakai bersama oleh:
- *   - app/(dashboard)/guru/materi-ajar/page.tsx  (pemilih berkas + unggah)
+ *   - app/(dashboard)/guru/materi-ajar/materi-ajar-client.tsx  (pemilih berkas + unggah)
  *   - app/api/guru/materi/route.ts               (validasi + filter folder)
  *   - components/materi/MateriViewer.tsx         (pratinjau)
  *

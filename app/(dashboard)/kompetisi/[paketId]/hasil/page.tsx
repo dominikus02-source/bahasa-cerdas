@@ -61,9 +61,11 @@ export default function HasilPage({ params }: { params: Promise<{ paketId: strin
   const [backHref, setBackHref] = useState(diArena ? "/arena/simulasi" : "/kompetisi/latihan");
   // null di Arena: arsip dokumen hanya ada di pohon dasbor, di luar scope APK.
   const [certHref, setCertHref] = useState<string | null>(diArena ? null : "/murid/dokumen-latihan");
+  const [waktuHabis, setWaktuHabis] = useState(false);
 
   useEffect(() => {
     params.then((p) => setPaketId(p.paketId));
+    setWaktuHabis(new URLSearchParams(window.location.search).get("waktu") === "habis");
   }, [params]);
 
   // Resolve the correct "back to list" destination from the user's role.
@@ -148,5 +150,5 @@ export default function HasilPage({ params }: { params: Promise<{ paketId: strin
     );
   }
 
-  return <TestResultPanel result={result} paketId={paketId} backHref={backHref} certHref={certHref} kompetisiHref={kompetisiHref} />;
+  return <TestResultPanel result={result} paketId={paketId} backHref={backHref} certHref={certHref} kompetisiHref={kompetisiHref} waktuHabis={waktuHabis} guruBisaMelihat={Boolean((result as { guruBisaMelihat?: boolean }).guruBisaMelihat)} riwayatHref={diArena ? "/arena/simulasi/riwayat" : "/murid/simulasi/riwayat"} />;
 }

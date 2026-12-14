@@ -10,12 +10,17 @@
  */
 
 import "./load-env";
+import { bankQuestionType, isBankItemPublishable } from "../lib/question-bank/publish-status";
 import { PrismaClient } from "@prisma/client";
 import * as fs from "fs";
 import * as path from "path";
 
 const db = new PrismaClient();
 const isExecute = process.argv.includes("--execute");
+const includeNeedsReview = process.argv.includes("--include-needs-review");
+// SD/SMP 60 menit, SMA 45 menit (Kepmendikdasmen 95/M/2025).
+// UTBK dan Guru tidak ada di sini: seed mereka tetap memakai nilai lama (45 di file ini).
+const TKA_OFFICIAL_DURATION: Record<string, number> = { sd: 60, smp: 60, sma: 45 };
 
 const TRACK_CONFIGS: Record<string, { tingkat: string; paketType: string }> = {
   sd: { tingkat: "SD", paketType: "TKA_SD" },
@@ -63,24 +68,18 @@ function loadTrackFiles(trackKey: string): { file: string; questions: QuestionIt
   }
 
   const entries = fs.readdirSync(trackDir, { withFileTypes: true });
-
-  // Check if this track has subdirectories (like sd/membaca/)
-  const hasSubdirs = entries.some((e) => e.isDirectory());
   const jsonFiles: string[] = [];
 
-  if (hasSubdirs) {
-    // Subdirectory structure: track/section/*.json
-    for (const entry of entries) {
-      if (!entry.isDirectory()) continue;
+  // Berkas datar dan berkas di subfolder sama-sama dibaca.
+  // Dulu, adanya satu subfolder membuat berkas datar (set-001 SMA/SMP) terlewat.
+  for (const entry of entries) {
+    if (entry.isDirectory()) {
       const sectionDir = path.join(trackDir, entry.name);
       const files = fs.readdirSync(sectionDir).filter((f) => f.endsWith(".json"));
-      for (const f of files) {
-        jsonFiles.push(path.join(entry.name, f));
-      }
+      for (const f of files) jsonFiles.push(path.join(entry.name, f));
+    } else if (entry.name.endsWith(".json")) {
+      jsonFiles.push(entry.name);
     }
-  } else {
-    // Flat structure: track/*.json
-    jsonFiles.push(...entries.filter((e) => e.name.endsWith(".json")).map((e) => e.name));
   }
 
   for (const relPath of jsonFiles) {
@@ -109,6 +108,7 @@ function mapKompetensi(section: string): string {
     membaca: "LITERASI_MEMBACA",
     menulis: "MENULIS",
     kebahasaan: "TATA_BAHASA",
+    sastra: "SASTRA",
   };
   return map[section?.toLowerCase()] || "LITERASI_MEMBACA";
 }
@@ -127,8 +127,9 @@ async function ensurePaket(trackKey: string, questionsCount: number) {
   // Setiap simulasi mengambil 30 soal random dari bank agar murid tidak capek
   const perSimulasi = Math.min(questionsCount, SIM_QUESTIONS_PER_SECTION);
 
+  const duration = TKA_OFFICIAL_DURATION[trackKey] ?? 45;
   const sectionData = [
-    { name: "Membaca", count: perSimulasi, seksi: "MEMBACA", timeLimit: 30 },
+    { name: "Membaca", count: perSimulasi, seksi: "MEMBACA", timeLimit: duration },
   ];
 
   if (existingPk) {
@@ -138,6 +139,7 @@ async function ensurePaket(trackKey: string, questionsCount: number) {
         totalQuestions: perSimulasi,
         sections: sectionData,
         isActive: true,
+        ...(TKA_OFFICIAL_DURATION[trackKey] ? { duration: TKA_OFFICIAL_DURATION[trackKey] } : {}),
       },
     });
     console.log(`  ✅ Updated PaketKompetensi: ${cfg.title} (${existingPk.id}) → ${perSimulasi} soal`);
@@ -148,7 +150,7 @@ async function ensurePaket(trackKey: string, questionsCount: number) {
         description: `Latihan TKA untuk ${trackKey.toUpperCase()}. Soal membaca pemahaman original BahasaCerdas.`,
         type: trackCfg.paketType as any,
         mode: "SIMULASI",
-        duration: 45,
+        duration,
         passingScore: cfg.passingScore,
         passingGrade: cfg.passingGrade,
         sections: sectionData as any,
@@ -237,7 +239,7 @@ async function main() {
 
           // status "blocked" = konten & kunci terverifikasi tapi formatnya belum didukung
           // engine scoring saat ini (multi-jawab / grid Benar-Salah) → tidak aktif.
-          const shouldBeActive = item.status !== "blocked";
+          const shouldBeActive = isBankItemPublishable(item.status, includeNeedsReview);
 
           if (existing) {
             const changed =
@@ -249,7 +251,8 @@ async function main() {
               existing.explanation !== explanation ||
               existing.passage !== passage ||
               existing.tingkat !== trackCfg.tingkat ||
-              existing.isActive !== shouldBeActive;
+              existing.isActive !== shouldBeActive ||
+              existing.isVerified !== shouldBeActive;
 
             if (changed) {
               await db.tKAQuestion.update({
@@ -258,7 +261,7 @@ async function main() {
                   kompetensi: kompetensi as any,
                   text,
                   passage,
-                  type: "PILIHAN_GANDA",
+                  type: bankQuestionType(item.type),
                   options: item.options || [],
                   correctAnswer: item.correctAnswer || "",
                   explanation,
@@ -266,7 +269,7 @@ async function main() {
                   weight: 1.0,
                   source: item.source || "BC_TKA_ORIGINAL",
                   isActive: shouldBeActive,
-                  isVerified: true,
+                  isVerified: shouldBeActive,
                   tingkat: trackCfg.tingkat,
                 },
               });
@@ -281,7 +284,7 @@ async function main() {
                 kompetensi: kompetensi as any,
                 text,
                 passage,
-                type: "PILIHAN_GANDA",
+                type: bankQuestionType(item.type),
                 options: item.options || [],
                 correctAnswer: item.correctAnswer || "",
                 explanation,
@@ -289,7 +292,7 @@ async function main() {
                 weight: 1.0,
                 source: item.source || "BC_TKA_ORIGINAL",
                 isActive: shouldBeActive,
-                isVerified: true,
+                isVerified: shouldBeActive,
                 tingkat: trackCfg.tingkat,
               },
             });

@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server"
 import { db } from "@/lib/db"
+import { summarizeQuizAttempts } from "@/lib/teacher/gradebook-quiz-scores"
 import { getUser } from "@/lib/supabase/server"
-import { isTeacherOrStudent, getTeacherGroups } from "@/lib/teacher/students"
+import { isTeacherOrStudent } from "@/lib/teacher/students"
 
 export async function GET(req: Request) {
   try {
@@ -13,15 +14,22 @@ export async function GET(req: Request) {
   const { searchParams } = new URL(req.url)
   const groupId = searchParams.get("groupId")
 
-  const allGroups = await getTeacherGroups(user.id, null)
-  const groups = allGroups.map(g => ({ id: g.id, name: g.name, grade: g.grade }))
-
   if (!groupId) {
+    const groups = await db.group.findMany({
+      where: { teacherId: user.id, isActive: true },
+      select: { id: true, name: true, grade: true },
+      orderBy: { createdAt: "desc" },
+    })
     return NextResponse.json({ data: groups })
   }
 
-  // Verify teacher owns this group (SSOT-scoped, isActive: true)
-  const group = allGroups.find(g => g.id === groupId)
+  // Verify class ownership before reading scores. No global teacher/admin access.
+  const group = await db.group.findFirst({
+    where: { id: groupId, teacherId: user.id, isActive: true },
+    select: { members: { select: { userId: true, user: { select: {
+      id: true, fullName: true, avatar: true, xp: true, level: true,
+    } } } } },
+  })
   if (!group) {
     return NextResponse.json({ error: "Group not found" }, { status: 404 })
   }
@@ -76,7 +84,42 @@ export async function GET(req: Request) {
     }
   })
 
+  // Bank Soal publishes QuizAssignments, not the legacy Penugasan table.
+  // Read existing attempts only; never create/recompute Nilai ledger rows here.
+  const quizAssignments = await db.quizAssignment.findMany({
+    where: { groupId, isPublished: true },
+    orderBy: [{ assignedAt: "desc" }, { id: "asc" }],
+    select: {
+      id: true,
+      assignedAt: true,
+      quiz: { select: { title: true } },
+      submissions: {
+        where: { userId: { in: userIds }, status: { in: ["IN_PROGRESS", "SUBMITTED", "GRADED"] } },
+        select: {
+          userId: true, attemptNumber: true, status: true, score: true,
+          // Student submit skips blank answers and auto-grades SOAL and keyed custom questions.
+          // Only an answered, still-ungraded keyless custom item makes this attempt provisional.
+          _count: { select: { answers: { where: {
+            manuallyGraded: false,
+            isCorrect: null,
+            OR: [{ answerIndex: { not: null } }, { NOT: [{ answerText: null }, { answerText: "" }] }],
+            quizQuestion: { sourceType: { not: "SOAL" }, OR: [{ customAnswer: null }, { customAnswer: "" }] },
+          } } } },
+        },
+      },
+    },
+  })
+
   const data = {
+    quizzes: quizAssignments.map(({ id, assignedAt, quiz, submissions }) => ({
+      id,
+      assignedAt,
+      title: quiz.title,
+      results: summarizeQuizAttempts(submissions.map(({ _count, ...submission }) => ({
+        ...submission,
+        hasPendingManualAnswer: _count.answers > 0,
+      }))),
+    })),
     kategoris: kategoris,
     kategoriStats,
     students: members.map(m => ({

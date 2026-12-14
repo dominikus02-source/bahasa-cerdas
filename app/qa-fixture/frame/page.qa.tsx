@@ -1,3 +1,4 @@
+import { PembacaPptFounder } from "@/app/(dashboard)/guru/materi-ajar/rak-founder/[kode]/ppt/[nomor]/pembaca-ppt";
 /**
  * FIXTURE QA VISUAL LOKAL — data PALSU berlabel "QA".
  * Hanya dikompilasi bila BC_QA_FIXTURE=1 (pageExtensions "qa.tsx" di
@@ -68,7 +69,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           mainClassName="bc-guru flex-1 px-3.5 sm:px-6 lg:px-8 py-3.5 sm:py-6 lg:py-8 pb-24 md:pb-8 mx-auto max-w-[1440px] w-full"
           bottomNav={<GuruMobileNav role="GURU" isFounder={isFounder} />}
         >
-          <QaContent label={isFounder ? "Founder di peran Guru" : "Guru biasa"} />
+          {isFounder && q.content === "rak-ppt" ?
+            <PembacaPptFounder kode="TERANG-KATA-4-KK" nomor="01" judul="PPT QA (data palsu)" jumlah={3} /> :
+            <QaContent label={isFounder ? "Founder di peran Guru" : "Guru biasa"} />}
         </ShellLayout>
         </QaPathname>
       </>

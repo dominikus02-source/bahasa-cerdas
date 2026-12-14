@@ -38,6 +38,7 @@ function isBrowserSessionUser(value: unknown): value is BrowserSessionUser {
 }
 
 function getLoginError(error: unknown): BrowserPasswordLoginFailure {
+  const code = error && typeof error === "object" && "code" in error ? error.code : undefined;
   const status = getErrorStatus(error);
   const message = getErrorMessage(error);
 
@@ -48,12 +49,12 @@ function getLoginError(error: unknown): BrowserPasswordLoginFailure {
     };
   }
 
-  if (message === "Invalid login credentials") {
-    return { error: "Email atau kata sandi salah." };
+  if (code === "invalid_credentials" || message === "Invalid login credentials") {
+    return { error: "Email atau kata sandi tidak cocok. Pakai email saat mendaftar. Jika mendaftar lewat Google, pilih Masuk dengan Google. Jika lupa kata sandi, gunakan Lupa kata sandi." };
   }
 
-  if (message === "Email not confirmed") {
-    return { error: "Email belum dikonfirmasi. Cek inbox atau folder spam kamu." };
+  if (code === "email_not_confirmed" || message === "Email not confirmed") {
+    return { error: "Buka tautan konfirmasi yang dikirim saat mendaftar. Jika belum terlihat, cek folder Spam sebelum masuk lagi." };
   }
 
   return { error: "Login belum dapat diproses. Silakan coba lagi." };
@@ -106,6 +107,9 @@ export async function loginWithBrowserPassword(input: {
 
     if (response.status === 403 && payload && typeof payload === "object" && "code" in payload && payload.code === "FOUNDER_MFA_REQUIRED") {
       return { ok: false, requiresFounderMfa: true, error: "Verifikasi dua langkah diperlukan." };
+    }
+    if (response.status === 403 && payload && typeof payload === "object" && "code" in payload && payload.code === "STUDENT_CONSENT_REQUIRED") {
+      return { ok: false, error: "Akun murid ini memerlukan persetujuan orang tua atau wali. Hubungi guru untuk bantuan verifikasi." };
     }
     if (!response.ok || !payload || typeof payload !== "object") {
       return { ok: false, error: "Sesi berhasil dibuat, tetapi data akun belum dapat dimuat. Coba lagi sebentar." };

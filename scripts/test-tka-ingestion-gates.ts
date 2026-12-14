@@ -15,12 +15,12 @@
  *   J. Regression            — pre-existing content untouched (sources/census preserved)
  */
 import "./load-env";
-import { PrismaClient } from "@prisma/client";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
+import type { PrismaClient } from "@prisma/client";
 
-const db = new PrismaClient();
+let db!: PrismaClient;
 const SET_PATH = path.join(__dirname, "..", "data", "question-bank", "tka", "smp", "soal-tka-ix", "set-001.json");
 
 let pass = 0;
@@ -64,6 +64,42 @@ interface IngestItem {
 async function main(): Promise<void> {
   const data = JSON.parse(fs.readFileSync(SET_PATH, "utf8"));
   const items: IngestItem[] = data.questions;
+  if (data.meta?.source === "BC_TKA_ORIGINAL_2026") {
+    const raw = fs.readFileSync(SET_PATH, "utf8");
+    console.log("═══ Korpus asli menggantikan serapan dokumen Word ═══");
+    check("R1: tidak memuat puisi Hartojo Andangdjaja", !/Hartojo|Andangdjaja/i.test(raw));
+    check("R2: tidak memuat sumber dokumen Word", !/SOAL_TKA_KELAS_IX_DOCX|\.docx/i.test(raw));
+    check(
+      "R3: semua butir approved setelah persetujuan pemilik",
+      items.length > 0 && items.every((q) => q.status === "approved"),
+      `n=${items.length}`
+    );
+    check(
+      "R4: setiap butir punya penjelasan",
+      items.every((q) => typeof (q as { explanation?: string }).explanation === "string" && ((q as { explanation?: string }).explanation || "").trim().length > 20)
+    );
+    const sections = new Set(items.map((q) => q.section));
+    check("R5: sasaran sastra, membaca, dan kebahasaan", ["sastra", "membaca", "kebahasaan"].every((s) => sections.has(s)));
+    const types = new Set(items.map((q) => q.type));
+    check("R6: pilihan ganda, MCMA, dan kategori", ["pilihan_ganda", "MCMA", "PGK_KATEGORI"].every((t) => types.has(t)));
+    const keyOk = items.every((q) => {
+      if (q.type === "PGK_KATEGORI") {
+        const parts = q.correctAnswer.split(",");
+        return parts.length === q.options.length && parts.every((p) => /^\d+:(benar|salah)$/.test(p));
+      }
+      return q.correctAnswer.split(",").every((id) => q.options.some((o) => o.id === id));
+    });
+    check("R7: kunci memetakan ke opsi atau indeks kategori", keyOk);
+    console.log("Gerbang basis data serapan lama tidak dijalankan: berkas itu sudah diganti.");
+    console.log(`GATES: ${pass} passed, ${fail} failed`);
+    if (fail > 0) {
+      failures.forEach((f) => console.log("  ❌ " + f));
+      process.exit(1);
+    }
+    process.exit(0);
+  }
+  const { PrismaClient } = await import("@prisma/client");
+  db = new PrismaClient();
   const approved = items.filter((q) => q.status === "approved");
   const blocked = items.filter((q) => q.status === "blocked");
 
@@ -395,15 +431,15 @@ async function main(): Promise<void> {
   console.log(`GATES: ${pass} passed, ${fail} failed`);
   if (fail > 0) {
     failures.forEach((f) => console.log("  ❌ " + f));
-    await db.$disconnect();
+    await db?.$disconnect();
     process.exit(1);
   }
-  await db.$disconnect();
+  await db?.$disconnect();
   process.exit(0);
 }
 
 main().catch(async (e) => {
   console.error("Gate runner crashed:", e);
-  await db.$disconnect();
+  await db?.$disconnect();
   process.exit(1);
 });

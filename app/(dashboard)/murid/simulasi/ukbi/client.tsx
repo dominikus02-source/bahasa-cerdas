@@ -31,6 +31,9 @@ export function UKBISimulationClient({ tracks }: Props) {
         <p className="text-sm text-violet-200 max-w-2xl">
           Ukur kemampuan berbahasa Indonesia melalui latihan adaptif dan acak sesuai standar UKBI.
         </p>
+        <Link href="/murid/simulasi/riwayat" className="mt-3 inline-flex text-sm font-semibold text-white/90 underline">
+          Riwayat hasil
+        </Link>
       </div>
 
       {/* Disclaimer */}
@@ -66,8 +69,8 @@ export function UKBISimulationClient({ tracks }: Props) {
                     <TrackIcon name={track.icon} className="w-6 h-6 text-white" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <h3 className="font-bold text-foreground text-sm">{track.label}</h3>
-                    <p className="text-xs text-muted-foreground mt-0.5">{track.description}</p>
+                    <h3 className="font-bold text-foreground text-sm">{track.packageTitle || track.label}</h3>
+                    <p className="text-xs text-muted-foreground mt-0.5">{track.label}</p>
                     <p className="text-[11px] text-muted-foreground/80 mt-1">{track.target}</p>
                     {isAvailable ? (
                       <div className="flex items-center gap-3 mt-2 text-xs text-muted-foreground">
@@ -81,7 +84,7 @@ export function UKBISimulationClient({ tracks }: Props) {
                 </div>
                 {isAvailable && track.paketId && (
                   <Link
-                    href={`/kompetisi/${track.paketId}/device-check`}
+                    href={`/kompetisi/${track.paketId}`}
                     className="mt-4 block text-center py-2.5 bg-violet-600 text-white text-sm font-bold rounded-xl hover:bg-violet-700 transition-colors"
                   >
                     Mulai Simulasi

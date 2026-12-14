@@ -7,6 +7,8 @@ import { ok, err } from "@/lib/api/response";
 import { ERR } from "@/lib/api/errors";
 import type { AttemptSnapshot, AttemptAnswerDetails, UserAnswerRecord } from "@/lib/types/snapshot";
 import { buildAnswerRows, ukbiScoringFn, tkaScoringFn, type AnswerMap } from "@/lib/assessment/answer-rows";
+import { formatTkaScore, getUKBIPredikat } from "@/lib/assessment/predikat";
+import { mergeSavedAnswers } from "@/lib/question-bank/exam-session";
 import { gradeConstructed } from "@/lib/penilaian/ai-grade";
 import { acquireAiSlot } from "@/lib/ai-concurrency";
 import { trackAchievement } from "@/lib/gamification/achievement-engine";
@@ -75,22 +77,9 @@ export async function GET(
   }
 }
 
-function getUKBIPredikat(score: number): { predikat: string; predikatLama: string } {
-  if (score >= 725) return { predikat: "Istimewa", predikatLama: "I" };
-  if (score >= 641) return { predikat: "Sangat Unggul", predikatLama: "II" };
-  if (score >= 578) return { predikat: "Unggul", predikatLama: "III" };
-  if (score >= 482) return { predikat: "Madya", predikatLama: "IV" };
-  if (score >= 405) return { predikat: "Semenjana", predikatLama: "V" };
-  if (score >= 326) return { predikat: "Marginal", predikatLama: "VI" };
-  return { predikat: "Terbatas", predikatLama: "VII" };
-}
-
-function getTKAPredikat(percentage: number): string {
-  if (percentage >= 85) return "A";
-  if (percentage >= 70) return "B";
-  if (percentage >= 55) return "C";
-  return "D";
-}
+// Predikat UKBI: lib/assessment/predikat.ts (tabel resmi 251–800).
+// TKA tidak lagi diberi huruf A–D. Kepmendikdasmen 95/M/2025 melaporkan
+// skor 0–100; ambang kategori Istimewa/Baik/Memadai/Kurang tidak terbit.
 
 // ── Batch submission: collect answers in memory → single createMany ──
 
@@ -131,7 +120,15 @@ export async function POST(
 
     const lookupMs = Date.now() - t0;
 
-    const { answers, timeSpent } = await req.json();
+    const body = await req.json();
+    const timeSpent = body?.timeSpent;
+
+    const sessionBeforeScore = await db.testSession.findUnique({
+      where: { userId_paketId: { userId: dbUser.id, paketId } },
+    });
+    // Klien boleh tertinggal dari simpanan server (muat ulang). Server boleh
+    // tertinggal dari memori klien (simpan terakhir belum sempat). Gabungkan.
+    const answers = mergeSavedAnswers(sessionBeforeScore?.answers, body?.answers);
 
     // Guard against completing a test with an empty answers payload. A paket
     // with real questions but zero submitted answers is never a legitimate
@@ -153,9 +150,7 @@ export async function POST(
       );
     }
 
-    let session = await db.testSession.findUnique({
-      where: { userId_paketId: { userId: dbUser.id, paketId } },
-    });
+    let session = sessionBeforeScore;
 
     if (!session) {
       session = await db.testSession.create({
@@ -171,7 +166,7 @@ export async function POST(
     } else {
       session = await db.testSession.update({
         where: { id: session.id },
-        data: { status: "COMPLETED", finishedAt: new Date() },
+        data: { status: "COMPLETED", finishedAt: new Date(), answers },
       });
     }
 
@@ -370,13 +365,13 @@ export async function POST(
           rawScore,
           maxScore: maxPossible,
           percentage,
-          predikat: isUKBI ? getUKBIPredikat(Math.round(percentage * 8)).predikat : getTKAPredikat(percentage),
+          predikat: isUKBI ? getUKBIPredikat(Math.round(percentage * 8)).predikat : null,
           predikatLama: isUKBI ? getUKBIPredikat(Math.round(percentage * 8)).predikatLama : null,
           sectionScores: buildSectionScores(sectionScores),
           answerDetails: JSON.parse(JSON.stringify(buildDetails(
             isUKBI, paketId, nextAttempt, session, rawSnapshot, userAnswerRecords,
             totalQuestions, totalCorrect, rawScore, percentage,
-            isUKBI ? getUKBIPredikat(Math.round(percentage * 8)).predikat : getTKAPredikat(percentage),
+            isUKBI ? getUKBIPredikat(Math.round(percentage * 8)).predikat : "",
             sectionScores
           ))),
           finishedAt: new Date(),
@@ -401,7 +396,7 @@ export async function POST(
           paketId,
           progresId: progres.id,
           score: finalScore,
-          predikat: isUKBI ? getUKBIPredikat(finalScore).predikat : getTKAPredikat(percentage),
+          predikat: isUKBI ? getUKBIPredikat(finalScore).predikat : formatTkaScore(percentage).toFixed(2),
           percentage,
           certificateNo: certNo,
         },
@@ -429,7 +424,8 @@ export async function POST(
     const resultPayload: Record<string, unknown> = {
       totalScore: finalScore,
       percentage: Math.round(percentage * 100) / 100,
-      predikat: isUKBI ? getUKBIPredikat(finalScore).predikat : getTKAPredikat(percentage),
+      predikat: isUKBI ? getUKBIPredikat(finalScore).predikat : null,
+      tkaScore: isUKBI ? undefined : formatTkaScore(percentage),
       benar: totalCorrect,
       salah: totalQuestions - totalCorrect,
       total: totalQuestions,

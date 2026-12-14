@@ -32,10 +32,10 @@ const TRACK_CONFIG: Record<string, {
     tingkat: "SMP",
     title: "Latihan TKA SMP",
     description: "Latihan soal TKA untuk peserta SMP. Terdiri dari 30 soal literasi membaca. Soal original BahasaCerdas.",
-    duration: 90,
+    duration: 60,
     totalQuestions: 30,
     sections: [
-      { name: "Membaca", count: 30, timeLimit: 90 },
+      { name: "Membaca", count: 30, timeLimit: 60 },
     ],
   },
   TKA_SMA: {
@@ -43,10 +43,10 @@ const TRACK_CONFIG: Record<string, {
     tingkat: "SMA",
     title: "Latihan TKA SMA",
     description: "Latihan soal TKA untuk peserta SMA. Terdiri dari 30 soal literasi membaca. Soal original BahasaCerdas.",
-    duration: 120,
+    duration: 45,
     totalQuestions: 30,
     sections: [
-      { name: "Membaca", count: 30, timeLimit: 120 },
+      { name: "Membaca", count: 30, timeLimit: 45 },
     ],
   },
 };
