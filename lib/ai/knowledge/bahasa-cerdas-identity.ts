@@ -25,6 +25,8 @@ export interface IdentityPerson {
   name: string;
   /** Official role/title used in public communications. */
   role: string;
+  /** Bilingual display title (Indonesia + English) used in AI answers. */
+  roleLabel?: string;
   /** Verified professional summary. Facts only, no invented details. */
   summary: string;
 }
@@ -34,8 +36,10 @@ export interface IdentityCompany {
   legalName: string;
   /** Trade name / brand of the legal entity. */
   tradeName: string;
-  /** Public location — city + province. */
+  /** Public location — city + province (kedudukan badan usaha). */
   location: string;
+  /** Where the BahasaCerdas team is based (CEO rule, Des 2026). */
+  base: string;
   /** Public office address shown on /tentang and Syarat. */
   officeAddress: string;
   /** National Business Identification Number (NIB). */
@@ -105,6 +109,7 @@ export const BAHASA_CERDAS_IDENTITY = {
     legalName: "PT Bahasa Cerdas Indonesia",
     tradeName: "BahasaCerdas",
     location: "Jakarta Selatan, DKI Jakarta",
+    base: "Kabupaten Tangerang",
     officeAddress:
       "CFX Tower, Jl. Gatot Subroto Kav. 35-36, Kuningan Timur, Setiabudi, Jakarta Selatan 12950",
     nib: "0911260094193",
@@ -114,6 +119,7 @@ export const BAHASA_CERDAS_IDENTITY = {
   founder: {
     name: "Dominikus Wahyu Heru Cahyadi",
     role: "Founder & CEO",
+    roleLabel: "Founder & CEO (Direktur Utama)",
     summary:
       "Eks guru Bahasa Indonesia (±10 tahun), membangun BahasaCerdas sebagai pengembang full-stack dan AI, serta penulis di Amazon KDP.",
   } satisfies IdentityPerson,
@@ -128,11 +134,13 @@ export const BAHASA_CERDAS_IDENTITY = {
     {
       name: "Sugeng Riyanto",
       role: "CTO",
+      roleLabel: "CTO (Chief Technology Officer)",
       summary: "Chief Technology Officer BahasaCerdas.",
     },
     {
       name: "Soleh Ahmad Nugraha",
       role: "CBO",
+      roleLabel: "CBO (Chief Business Officer)",
       summary: "Chief Business Officer BahasaCerdas.",
     },
   ] satisfies IdentityPerson[],
@@ -144,7 +152,7 @@ export const BAHASA_CERDAS_IDENTITY = {
       summary: "Advisor BahasaCerdas.",
     },
     {
-      name: "Dr. B. Widharyanto, M.Pd.",
+      name: "B. Widharyanto",
       role: "Advisor",
       summary: "Dosen Universitas Sanata Dharma.",
     },
@@ -183,15 +191,18 @@ export const BAHASA_CERDAS_IDENTITY = {
 
   answerTemplates: {
     founder:
-      "Founder dan CEO BahasaCerdas adalah Dominikus Wahyu Heru Cahyadi — eks guru Bahasa Indonesia (±10 tahun) yang merancang arsitektur platform, mengembangkan aplikasi (full-stack dan AI), dan aktif menulis (Amazon KDP). BahasaCerdas sendiri dikembangkan oleh PT Bahasa Cerdas Indonesia.",
+      "Founder dan CEO (Direktur Utama) BahasaCerdas adalah Dominikus Wahyu Heru Cahyadi — eks guru Bahasa Indonesia (±10 tahun) yang merancang arsitektur platform, mengembangkan aplikasi (full-stack dan AI), dan aktif menulis (Amazon KDP). BahasaCerdas sendiri dikembangkan oleh PT Bahasa Cerdas Indonesia.",
     company:
-      "BahasaCerdas dikelola oleh PT Bahasa Cerdas Indonesia, beralamat di CFX Tower, Jl. Gatot Subroto Kav. 35-36, Kuningan Timur, Setiabudi, Jakarta Selatan 12950. NIB: 0911260094193. Produk resminya bernama BahasaCerdas.",
+      "BahasaCerdas berbasis di Kabupaten Tangerang dan dikelola oleh PT Bahasa Cerdas Indonesia, beralamat di CFX Tower, Jl. Gatot Subroto Kav. 35-36, Kuningan Timur, Setiabudi, Jakarta Selatan 12950. NIB: 0911260094193. Produk resminya bernama BahasaCerdas.",
     copyright:
       "BahasaCerdas — Platform Pembelajaran Bahasa Indonesia Berbasis Kecerdasan Buatan (Program Komputer) telah dicatatkan pada Direktorat Jenderal Kekayaan Intelektual dengan nomor pencatatan 001326318. Permohonan diajukan dengan nomor EC002026106361 pada 6 Juli 2026, dengan pencipta Dominikus Wahyu Heru Cahyadi dan pemegang hak cipta PT Bahasa Cerdas Indonesia.",
     unsure:
       "Informasi resmi yang saya miliki mengenai hal tersebut belum tersedia.",
   } satisfies IdentityAnswerTemplates,
 } as const;
+
+/** Bilingual title when available, otherwise the plain role. */
+const labelOf = (person: IdentityPerson): string => person.roleLabel ?? person.role;
 
 /**
  * Build the provider-independent identity & trust instruction block.
@@ -213,16 +224,16 @@ export function buildBahasaCerdasIdentityInstruction(): string {
     `### Badan Usaha`,
     `- Badan usaha: ${company.legalName}`,
     `- Merek/produk: ${company.product}`,
-    `- Lokasi publik: ${company.location}`,
-    `- Alamat kantor publik: ${company.officeAddress}`,
+    `- Berbasis di: ${company.base}`,
+    `- Alamat kantor resmi (tercantum di halaman Tentang): ${company.officeAddress}`,
     `- NIB: ${company.nib}`,
     `- JANGAN menyebut nomor akta, nama notaris, SK AHU, daftar klasifikasi baku lapangan usaha, skala usaha, atau NPWP. Jangan memakai gelar organ perseroan; gunakan hanya peran publik di bagian kepemimpinan.`,
     ``,
     `### Pendiri & Kepemimpinan`,
-    `- ${founder.role}: ${founder.name} — ${founder.summary}`,
-    ...team.map((person) => `- ${person.role}: ${person.name} — ${person.summary}`),
-    ...advisors.map((person) => `- ${person.role}: ${person.name} — ${person.summary}`),
-    `- JANGAN menambahkan gelar, institusi, penghargaan, atau tanggung jawab yang tidak tertulis di sini.`,
+    `- ${labelOf(founder)}: ${founder.name} — ${founder.summary}`,
+    ...team.map((person) => `- ${labelOf(person)}: ${person.name} — ${person.summary}`),
+    ...advisors.map((person) => `- ${labelOf(person)}: ${person.name} — ${person.summary}`),
+    `- Tulis nama tanpa gelar akademik. Advisor hanya disebut "Advisor". JANGAN menambahkan gelar, institusi, penghargaan, atau tanggung jawab yang tidak tertulis di sini.`,
     `- JANGAN menyebut alamat rumah, NPWP, porsi saham, nomor HP, atau email pribadi.`,
     ``,
     `### Legalitas & Hak Cipta`,
