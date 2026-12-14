@@ -30,6 +30,7 @@ import path from "path";
 import { config } from "dotenv";
 config({ path: path.join(process.cwd(), ".env.local") });
 import { PrismaClient } from "@prisma/client";
+import { cekBarisImpor } from "../lib/soal/impor-founder";
 
 const MANIFEST = path.join(process.cwd(), "data/founder-bank-gb4/manifest.json");
 const EXECUTE = process.argv.includes("--execute");
@@ -60,6 +61,9 @@ function loadManifest(): ManifestRow[] {
     if (r.correctAnswer === "" || r.correctAnswer == null) throw new Error(`empty key: ${r.kodeSoal}`);
     const idx = Number(r.correctAnswer);
     if (!Number.isInteger(idx) || idx < 0 || idx >= r.options.length) throw new Error(`key out of range: ${r.kodeSoal}`);
+    // Pelindung: opsi bersih, Benar-Salah berurutan baku, kunci di dalam opsi.
+    const masalah = cekBarisImpor(r);
+    if (masalah.length > 0) throw new Error(`unsafe row ${r.kodeSoal}: ${masalah.join(",")}`);
   }
   return rows;
 }

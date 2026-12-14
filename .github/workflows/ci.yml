@@ -136,6 +136,9 @@ jobs:
       - name: Soal arsip tersembunyi
         run: npm run test:soal-arsip
 
+      - name: Pelindung impor bank soal founder
+        run: npm run test:impor-founder
+
       - name: Android Google OAuth return-to-app regression (behavioural)
         run: npx tsx scripts/test-mobile-oauth-return.ts
 
