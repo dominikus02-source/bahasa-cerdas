@@ -53,6 +53,13 @@ ok(gb2.includes("AWALAN_KODE_FOUNDER.map"), "syarat mengecualikan semua awalan f
 ok(gb2.includes("ambilTeksOpsi(blockLines"), "parser opsi memakai ambilTeksOpsi");
 ok(/\.filter\(\(f\) => f\.endsWith\("\.md"\)\)\s*\.sort\(/.test(gb2), "daftar file md diurutkan (kode stabil lintas OS)");
 
+// 5. Impor tidak pernah menimpa isi baris yang sudah ada: perbaikan produksi (opsi bersih, isi soal isian) tidak bisa dibatalkan impor ulang.
+for (const f of ["scripts/import-founder-gb3.ts", "scripts/import-founder-gb4.ts"]) {
+  ok(!/soal\.(update|updateMany|upsert|delete|deleteMany)\(/.test(baca(f)), `${f}: tidak ada update/upsert/delete`);
+}
+ok((gb2.match(/soal\.(update|upsert|delete|deleteMany)\(/g) ?? []).length === 0 && (gb2.match(/soal\.updateMany\(/g) ?? []).length === 1, "impor GB2 hanya punya satu updateMany (pensiun soal lama)");
+ok(gb2.includes("skipDuplicates: true") && baca("scripts/import-founder-gb3.ts").includes("skipDuplicates: true"), "createMany memakai skipDuplicates");
+
 if (fail > 0) {
   console.log(`${fail} pengecekan gagal`);
   process.exit(1);

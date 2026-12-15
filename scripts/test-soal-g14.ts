@@ -8,6 +8,7 @@ import { nilaiJawaban, periksaKunci, jawabanDiterima } from "../lib/soal/jenis";
 import {
   rencanakan,
   BUTUH_TANPA_JAWABAN,
+  G15_KODE,
   type SoalRow,
 } from "./rapihin-soal-lama";
 
@@ -128,6 +129,13 @@ ok(
   g14([baris(contoh, { source: "ARSIP" })]).length === 0,
   "sumber lain: dilewati",
 );
+const semuaG = (rows: SoalRow[]) => rencanakan(rows, root).filter((r) => r.grup === "G14" || r.grup === "G15");
+ok(G15_KODE.size === 16, "16 soal berjawaban masuk G15");
+const kodeG15 = sumber.soal.filter((e) => G15_KODE.has(e.kodeSoal));
+ok(kodeG15.length === 16, "16 kode G15 ada di data isi baru");
+ok(kodeG15.every((e) => semuaG([baris(e)])[0]?.grup === "G15"), "baris G15 direncanakan sebagai G15");
+ok(sumber.soal.filter((e) => !G15_KODE.has(e.kodeSoal)).every((e) => semuaG([baris(e)])[0]?.grup === "G14"), "133 sisanya tetap G14");
+ok(!BUTUH_TANPA_JAWABAN.has("G15"), "G15 tidak dilewati karena riwayat jawaban");
 const rencana = g14([baris(contoh)])[0];
 ok(
   rencana.ke.text === contoh.text &&
