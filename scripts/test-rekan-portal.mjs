@@ -125,6 +125,27 @@ test("manifest menolak tautan, jalur berbahaya, dan kelas yang tidak cocok", () 
   assert.equal(kelas.ok, false);
 });
 
+test("halaman_bab hanya untuk PPT dan tidak melebihi buku pasangan", () => {
+  const dasar = (lain) => ({
+    kode: "TERANG-KATA-4-UMUM-PPT-03", judul: "Terang Kata", jenjang: "sd", kelas: 4, edisi: "umum",
+    varian: "full_color", bab: 3, versi: "1", jenis: "ppt", status: "menunggu",
+    sumber_id: "berkas-ppt", objek: null, jumlah: null, judul_bab: "Pasar", pasangan: "TERANG-KATA-4-UMUM-BUKU",
+    ...lain,
+  });
+  const buku = {
+    kode: "TERANG-KATA-4-UMUM-BUKU", judul: "Terang Kata", jenjang: "sd", kelas: 4, edisi: "umum",
+    varian: "full_color", bab: null, versi: "1", jenis: "buku_siswa", status: "siap",
+    sumber_id: "berkas-buku", objek: "buku-siswa/tk4", jumlah: 300, judul_bab: null, pasangan: null,
+  };
+  const ok = bacaManifest({ versi_manifest: 1, berkas: [buku, dasar({ halaman_bab: 106 })] });
+  assert.equal(ok.ok, true);
+  assert.equal(ok.ok && ok.berkas[1].halamanBab, 106);
+  assert.equal(ok.ok && ok.berkas[0].halamanBab, null);
+  assert.equal(bacaManifest({ versi_manifest: 1, berkas: [buku, dasar({ halaman_bab: 301 })] }).ok, false);
+  assert.equal(bacaManifest({ versi_manifest: 1, berkas: [buku, dasar({ halaman_bab: 0 })] }).ok, false);
+  assert.equal(bacaManifest({ versi_manifest: 1, berkas: [{ ...buku, halaman_bab: 5 }] }).ok, false);
+});
+
 test("tamu, menunggu, aktif, dicabut, dan admin", async () => {
   const { panggil, selesai } = await siapkan();
   try {

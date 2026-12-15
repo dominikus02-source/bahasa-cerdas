@@ -33,6 +33,10 @@ Mode presentasi (`/rekan/saji?mode=klien`) menolak buku guru, kunci, dan catatan
 1. Render halaman menjadi JPEG `001.jpg`, `002.jpg`, … (paling besar 4 MiB). Jangan menyalin PDF atau PPTX ke folder tayang. Alat render yang sudah ada: `scripts/render-founder-ppt-slides.py` dan pemeriksa `scripts/check-buku-reader-bundle.py`.
 2. Siapkan manifest. Contoh kosong: `docs/contoh-manifest-rekan.json`.
 3. Kolom: `judul`, `jenjang` (`sd`/`smp`/`sma`), `kelas`, `edisi` (`umum`/`kk`), `varian` (bawaan `full_color`), `bab`, `versi`, `sumber_id` (id berkas, bukan tautan), `status` (`siap`, `hilang`, `menunggu`, `ditolak`), `objek` (jalur relatif), `jumlah`, `judul_bab`, `pasangan`.
+   - `halaman_bab` (opsional, khusus PPT): halaman awal bab itu di buku pasangan. Dipakai tombol "Ke PPT Bab N" dari buku dan "Ke buku" dari PPT.
+   - PPT dipasangkan dengan Buku Siswa Full Color dari kelas dan edisi yang sama, jadi `varian` PPT `full_color`.
+   - Slide berlabel "Khusus guru" tidak ikut folder PPT. Slide itu masuk aset `kunci_jawaban` (kode `...-PPT-NN-KUNCI`). Catatan pembicara masuk aset `catatan_presenter` (kode `...-PPT-NN-CATATAN`), satu gambar per slide klien. Keduanya ditolak server di mode presentasi.
+   - Buku Guru SMA (Gabungan) memakai satu folder yang sama untuk baris `umum` dan `kk`.
 4. `versi_manifest` harus `1`.
 5. Cek tanpa menulis apa pun:
 
@@ -64,6 +68,15 @@ node --import tsx scripts/rekan-pratinjau.mjs
 ```
 
 Buka `http://127.0.0.1:4177/rekan`. Pilih Aktif, cari judul, buka buku, pindah halaman, buka PPT pasangan, lalu Mode Presentasi. Berkas di pratinjau adalah gambar uji, bukan master.
+
+Pratinjau dengan master asli (basis data lokal dan JPEG hasil render di luar repo). Login tetap disimulasikan:
+
+```sh
+REKAN_PRATINJAU_ASLI=1 DATABASE_URL=postgresql://postgres@127.0.0.1:54329/rekan_lokal \
+REKAN_STORAGE_ROOT=/jalur/privat/storage node --import tsx scripts/rekan-pratinjau.mjs
+```
+
+Perintah berhenti bila basis data bukan localhost atau `REKAN_STORAGE_ROOT` ada di dalam repo.
 
 Tabel produksi belum dibuat. SQL ada di `prisma/migrations/manual/2026-12-15_rekan_portal.sql` supaya deploy VPS tidak menjalankannya sendiri.
 

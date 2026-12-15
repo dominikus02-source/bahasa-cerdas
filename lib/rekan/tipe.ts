@@ -54,6 +54,8 @@ export type BarisAset = {
   jumlah: number | null;
   judulBab: string | null;
   pasangan: string | null;
+  /** PPT saja: halaman awal bab ini di buku pasangan. */
+  halamanBab: number | null;
 };
 
 export type MetaAset = {
@@ -69,6 +71,7 @@ export type MetaAset = {
   status: StatusAset;
   jumlah: number | null;
   pasangan: string | null;
+  halamanBab: number | null;
   versi: string;
 };
 
@@ -86,6 +89,7 @@ export function metaPublik(baris: BarisAset): MetaAset {
     status: baris.status,
     jumlah: baris.jumlah,
     pasangan: baris.pasangan,
+    halamanBab: baris.halamanBab ?? null,
     versi: baris.versi,
   };
 }

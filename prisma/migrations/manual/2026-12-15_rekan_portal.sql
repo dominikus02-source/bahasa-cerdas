@@ -55,6 +55,7 @@ CREATE TABLE IF NOT EXISTS rekan_aset (
   jumlah integer CHECK (jumlah IS NULL OR jumlah BETWEEN 1 AND 600),
   "judulBab" text CHECK ("judulBab" IS NULL OR char_length("judulBab") <= 160),
   pasangan text CHECK (pasangan IS NULL OR pasangan ~ '^[A-Z0-9][A-Z0-9-]{2,80}$'),
+  "halamanBab" integer CHECK ("halamanBab" IS NULL OR "halamanBab" BETWEEN 1 AND 600),
   "createdAt" timestamptz NOT NULL DEFAULT now(),
   "updatedAt" timestamptz NOT NULL DEFAULT now(),
   CHECK (
@@ -64,6 +65,9 @@ CREATE TABLE IF NOT EXISTS rekan_aset (
   ),
   CHECK (status <> 'siap' OR (objek IS NOT NULL AND jumlah IS NOT NULL))
 );
+
+-- Aman diulang bila tabel sudah ada dari versi sebelumnya.
+ALTER TABLE rekan_aset ADD COLUMN IF NOT EXISTS "halamanBab" integer CHECK ("halamanBab" IS NULL OR "halamanBab" BETWEEN 1 AND 600);
 
 CREATE INDEX IF NOT EXISTS rekan_agen_status_idx ON rekan_agen (status);
 CREATE INDEX IF NOT EXISTS rekan_aset_saring_idx ON rekan_aset (jenjang, kelas, edisi, varian);

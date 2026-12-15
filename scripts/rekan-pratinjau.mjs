@@ -3,6 +3,11 @@
  * Menjalankan gerbang yang sama dengan route Next, memakai berkas JPEG uji di folder sementara.
  *
  *   node --import tsx scripts/rekan-pratinjau.mjs
+ *
+ * Mode master asli (basis data localhost dan JPEG hasil render di luar repo):
+ *   REKAN_PRATINJAU_ASLI=1 DATABASE_URL=postgresql://...@127.0.0.1/... \
+ *   REKAN_STORAGE_ROOT=/jalur/privat node --import tsx scripts/rekan-pratinjau.mjs
+ * Login tetap disimulasikan; gerbang izin, basis data, dan berkas memakai jalur yang sama dengan route.
  */
 import { createServer } from "node:http";
 import { spawnSync } from "node:child_process";
@@ -17,7 +22,8 @@ import { bacaJpegAman } from "../lib/rekan/berkas.ts";
 const akarRepo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const simpan = path.join(tmpdir(), "rekan-pratinjau-" + process.pid);
 mkdirSync(simpan, { recursive: true });
-const toko = new TokoMemori();
+const asli = process.env.REKAN_PRATINJAU_ASLI === "1";
+const akarAsli = process.env.REKAN_STORAGE_ROOT || "";
 
 const orang = {
   menunggu: { id: "user-menunggu", role: "GURU", isFounder: false, fullName: "Rani Menunggu", email: "rani@contoh.test" },
@@ -26,12 +32,15 @@ const orang = {
   admin: { id: "user-admin", role: "ADMIN", isFounder: false, fullName: "Admin Rekan", email: "admin@contoh.test" },
 };
 
+const toko = asli ? await tokoAsli(orang) : new TokoMemori();
+
 await toko.ajukan(orang.menunggu.id, orang.menunggu.fullName, "SD Contoh", orang.menunggu.email);
 await toko.ajukan(orang.aktif.id, orang.aktif.fullName, "SMP Contoh", orang.aktif.email);
 await toko.ubahStatus(orang.aktif.id, "aktif", orang.admin.id);
 await toko.ajukan(orang.dicabut.id, orang.dicabut.fullName, "SMA Contoh", orang.dicabut.email);
 await toko.ubahStatus(orang.dicabut.id, "dicabut", orang.admin.id);
 
+if (!asli) {
 const judul = [
   ["TERANG-KATA-4-UMUM", "Terang Kata", "sd", 4, "Tumbuh Besar", 8, 4],
   ["JELAJAH-KATA-7-UMUM", "Jelajah Kata", "smp", 7, "Pesona Karya dan Alam di Sekitarku", 6, 3],
@@ -56,6 +65,30 @@ await toko.simpanAset([
   baris("TERANG-KATA-4-UMUM-GURU", "Terang Kata", "sd", 4, "umum", "full_color", null, "buku_guru", "siap", "uji/terang-kata-4-umum/guru", 2, null, null),
 ]);
 tulisHalaman("uji/terang-kata-4-umum/guru", 2, "Buku guru uji", "Halaman");
+}
+
+async function tokoAsli(daftar) {
+  let host = "";
+  try { host = new URL(process.env.DATABASE_URL || "").hostname; } catch { host = ""; }
+  if (host !== "localhost" && host !== "127.0.0.1") {
+    console.error("Ditolak: pratinjau master asli hanya untuk basis data localhost.");
+    process.exit(1);
+  }
+  const akar = path.resolve(akarAsli || ".");
+  if (!akarAsli || akar === akarRepo || akar.startsWith(akarRepo + path.sep)) {
+    console.error("REKAN_STORAGE_ROOT wajib diisi dan harus di luar repo.");
+    process.exit(1);
+  }
+  const { db } = await import("../lib/db.ts");
+  const { tokoPrisma } = await import("../lib/rekan/prisma-toko.ts");
+  for (const o of Object.values(daftar)) {
+    await db.$executeRaw`
+      INSERT INTO "User" (id, "supabaseId", email, "fullName", role, "updatedAt")
+      VALUES (${o.id}, ${"pratinjau-" + o.id}, ${o.email}, ${o.fullName}, ${o.role}::"Role", now())
+      ON CONFLICT DO NOTHING`;
+  }
+  return tokoPrisma(db);
+}
 
 function baris(kode, judulBuku, jenjang, kelas, edisi, varian, bab, jenis, status, objek, jumlah, judulBab, pasangan) {
   return { kode, judul: judulBuku, jenjang, kelas, edisi, varian, bab, versi: "uji", jenis, status, sumberId: null, objek, jumlah, judulBab, pasangan };
@@ -91,7 +124,7 @@ const berkasPublik = {
 };
 
 function html(awal) {
-  return `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rak Rekan | BahasaCerdas</title><link rel="stylesheet" href="/tema/tokens.css"><link rel="stylesheet" href="/tema/ui.css"><link rel="stylesheet" href="/rekan/portal.css"></head><body data-pratinjau="1"><main id="main-content" class="rk"><div id="rekan" data-awal="${awal}"></div></main><script src="/rekan/portal.js"></script></body></html>`;
+  return `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rak Rekan | BahasaCerdas</title><link rel="stylesheet" href="/tema/tokens.css"><link rel="stylesheet" href="/tema/ui.css"><link rel="stylesheet" href="/rekan/portal.css"></head><body data-pratinjau="1" data-sumber="${asli ? "asli" : "uji"}"><main id="main-content" class="rk"><div id="rekan" data-awal="${awal}"></div></main><script src="/rekan/portal.js"></script></body></html>`;
 }
 
 const port = Number(process.env.PORT || 4177);
@@ -131,7 +164,7 @@ const server = createServer(async (req, res) => {
   const pengguna = Object.values(orang).find((o) => o.id === id) || null;
   let tubuh;
   if (req.method === "POST") tubuh = JSON.parse(await bacaTubuh(req) || "null");
-  const hasil = await tanganiRekan(aksi, { url, tubuh, pengguna, toko, baca: (objek, n) => bacaJpegAman(simpan, objek, n) });
+  const hasil = await tanganiRekan(aksi, { url, tubuh, pengguna, toko, baca: (objek, n) => bacaJpegAman(asli ? akarAsli : simpan, objek, n) });
   const jawab = keResponse(hasil);
   res.writeHead(jawab.status, Object.fromEntries(jawab.headers));
   res.end(Buffer.from(await jawab.arrayBuffer()));
@@ -160,7 +193,7 @@ function bacaTubuh(req) {
 }
 
 server.listen(port, "127.0.0.1", () => {
-  console.log(`pratinjau rekan http://127.0.0.1:${port}/rekan`);
+  console.log(`pratinjau rekan http://127.0.0.1:${port}/rekan${asli ? " (master asli)" : ""}`);
 });
 
 process.on("SIGINT", () => { rmSync(simpan, { recursive: true, force: true }); process.exit(0); });

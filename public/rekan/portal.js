@@ -78,14 +78,14 @@
     const { res, data } = await api("/api/rekan/saya");
     if (res.status === 401) return gambarMasuk();
     if (!res.ok) return gambarPesan(data.pesan || "Layanan rekan belum siap.");
-    if (awal === "saji" && q.get("kode")) return gambarSaji(data, q.get("kode"), Number(q.get("posisi")) || 1, q.get("mode") === "kerja" ? "kerja" : "klien");
+    if (awal === "saji" && q.get("kode")) return gambarSaji(data, q.get("kode"), Number(q.get("posisi")) || null, q.get("mode") === "kerja" ? "kerja" : "klien");
     if (!data.admin && data.status !== "aktif") return gambarGerbang(data);
     return gambarRak(data);
   }
 
   function gambarPersona() {
     const bar = el("div", "rk-persona rk-wrap");
-    bar.append(el("p", "rk-banner", "Pratinjau lokal. Berkas uji, bukan master penerbit."));
+    bar.append(el("p", "rk-banner", document.body.dataset.sumber === "asli" ? "Pratinjau lokal dengan master asli. Login disimulasikan." : "Pratinjau lokal. Berkas uji, bukan master penerbit."));
     for (const [id, label] of [["tamu", "Tamu"], ["menunggu", "Menunggu"], ["aktif", "Aktif"], ["dicabut", "Dicabut"], ["admin", "Admin"]]) {
       const b = tombol("ui-btn ui-btn--secondary ui-btn--sm", label);
       b.addEventListener("click", async () => {
@@ -256,13 +256,13 @@
       const b = tombol("ui-btn ui-btn--secondary", "Buka PPT");
       b.addEventListener("click", () => {
         const ppt = ppts.find((p) => p.kode === pilihBab.value) || ppts[0];
-        location.href = tautan(ppt, "kerja", 1);
+        location.href = tautan(ppt, "kerja", null);
       });
       aksi.append(pilihBab, b);
     }
     if (buku) aksi.append(buka("Mode Presentasi", buku, "klien"));
     for (const ekstra of grup.filter((g) => g.jenis !== "buku_siswa" && g.jenis !== "ppt")) {
-      aksi.append(buka(labelJenis[ekstra.jenis] || ekstra.jenis, ekstra, "kerja"));
+      aksi.append(buka((labelJenis[ekstra.jenis] || ekstra.jenis) + (ekstra.bab ? " Bab " + ekstra.bab : ""), ekstra, "kerja"));
     }
     const status = el("p", "", grup.map((g) => (labelJenis[g.jenis] || g.jenis) + ": " + teksStatus(g.status)).join(" · "));
     kartuNode.append(aksi, status);
@@ -278,12 +278,12 @@
 
   function buka(teks, aset, mode) {
     const b = tombol(mode === "klien" ? "ui-btn ui-btn--primary" : "ui-btn ui-btn--secondary", teks);
-    b.addEventListener("click", () => { location.href = tautan(aset, mode, 1); });
+    b.addEventListener("click", () => { location.href = tautan(aset, mode, null); });
     return b;
   }
 
   function tautan(aset, mode, posisi) {
-    return "/rekan/saji?kode=" + encodeURIComponent(aset.kode) + "&jenis=" + encodeURIComponent(aset.jenis) + "&mode=" + mode + "&posisi=" + posisi;
+    return "/rekan/saji?kode=" + encodeURIComponent(aset.kode) + "&jenis=" + encodeURIComponent(aset.jenis) + "&mode=" + mode + (posisi ? "&posisi=" + posisi : "");
   }
 
   async function gambarAdmin(wrap) {
@@ -366,11 +366,33 @@
     if (saya.admin && mode === "kerja") wrap.append(el("p", "", "Mode kerja. Izin admin tetap lewat rak, tidak di layar presentasi."));
 
     let meta = null;
-    let posisi = posisiAwal;
+    let posisi = posisiAwal || 1;
     let urlGambar = "";
+    let dek = [];
+
+    async function muatDek() {
+      if (!meta || meta.jenis !== "buku_siswa") return;
+      const p = new URLSearchParams({ jenjang: meta.jenjang, kelas: String(meta.kelas), edisi: meta.edisi, varian: meta.varian, mode });
+      const { res, data } = await api("/api/rekan/rak?" + p);
+      if (!res.ok) return;
+      dek = (data.butir || []).filter((b) => b.jenis === "ppt" && b.pasangan === meta.kode).sort((a, b) => (a.bab || 0) - (b.bab || 0));
+    }
+
+    function dekUntuk(n) {
+      let pilihan = null;
+      for (const d of dek) {
+        if (d.halamanBab && d.halamanBab <= n && (!pilihan || d.halamanBab > pilihan.halamanBab)) pilihan = d;
+      }
+      if (pilihan) return pilihan;
+      let ingat = "";
+      try { ingat = sessionStorage.getItem("rkppt:" + meta.kode) || ""; } catch { /* abaikan */ }
+      return dek.find((d) => d.kode === ingat) || dek[0] || (meta.pasangan ? { kode: meta.pasangan, bab: null } : null);
+    }
 
     function jenisTeks() {
-      return meta && meta.jenis === "ppt" ? "Slide" : "Halaman";
+      if (!meta) return "Halaman";
+      // Kunci dan catatan dengan nomor bab berasal dari slide PPT.
+      return meta.jenis === "ppt" || (meta.bab && (meta.jenis === "kunci_jawaban" || meta.jenis === "catatan_presenter")) ? "Slide" : "Halaman";
     }
 
     async function muatMeta(kodeBaru) {
@@ -396,8 +418,14 @@
       judul.textContent = meta.judul + " Kelas " + meta.kelas;
       const bab = meta.bab ? "Bab " + meta.bab + (meta.judulBab ? " · " + meta.judulBab : "") : "Seluruh buku";
       sub.textContent = [labelJenjang[meta.jenjang], labelEdisi[meta.edisi], labelVarian(meta.varian), bab, labelJenis[meta.jenis]].filter(Boolean).join(" · ");
-      ganti.textContent = meta.jenis === "ppt" ? "Ke buku" : "Ke PPT";
-      ganti.disabled = !meta.pasangan;
+      if (meta.jenis === "ppt") {
+        ganti.textContent = "Ke buku";
+        ganti.disabled = !meta.pasangan;
+      } else {
+        const d = dekUntuk(posisi);
+        ganti.textContent = d && d.bab ? "Ke PPT Bab " + d.bab : "Ke PPT";
+        ganti.disabled = !d;
+      }
       posisiTeks.textContent = jenisTeks() + " " + posisi + " dari " + (meta.jumlah || "–");
       angka.value = String(posisi);
       prev.disabled = posisi <= 1;
@@ -427,8 +455,9 @@
 
     meta = await muatMeta(kode);
     if (meta) {
-      const ingat = bacaPosisi(meta.kode, posisiAwal);
-      await tampil(ingat, false);
+      await muatDek();
+      const mulaiDi = posisiAwal || bacaPosisi(meta.kode, 1);
+      await tampil(mulaiDi, false);
       judul.focus();
     }
 
@@ -437,10 +466,25 @@
     pergi.addEventListener("click", () => tampil(Number(angka.value), true));
     angka.addEventListener("keydown", (e) => { if (e.key === "Enter") tampil(Number(angka.value), true); });
     ganti.addEventListener("click", async () => {
-      if (!meta || !meta.pasangan) return;
+      if (!meta) return;
       simpanPosisi(meta.kode, posisi);
-      const n = bacaPosisi(meta.pasangan, posisi);
-      location.href = "/rekan/saji?kode=" + encodeURIComponent(meta.pasangan) + "&mode=" + mode + "&posisi=" + n;
+      let tujuan = null;
+      let n = 1;
+      if (meta.jenis === "ppt") {
+        if (!meta.pasangan) return;
+        tujuan = meta.pasangan;
+        let dari = "";
+        try { dari = sessionStorage.getItem("rkppt:" + tujuan) || ""; } catch { /* abaikan */ }
+        // Datang dari buku ini: kembali ke halaman terakhir. Selain itu: awal bab di buku.
+        n = dari === meta.kode ? bacaPosisi(tujuan, meta.halamanBab || 1) : (meta.halamanBab || bacaPosisi(tujuan, 1));
+      } else {
+        const d = dekUntuk(posisi);
+        if (!d) return;
+        tujuan = d.kode;
+        n = bacaPosisi(tujuan, 1);
+      }
+      try { sessionStorage.setItem("rkppt:" + (meta.jenis === "ppt" ? tujuan : meta.kode), meta.jenis === "ppt" ? meta.kode : tujuan); } catch { /* abaikan */ }
+      location.href = "/rekan/saji?kode=" + encodeURIComponent(tujuan) + "&mode=" + mode + "&posisi=" + n;
     });
     penuh.addEventListener("click", async () => {
       if (!document.fullscreenElement) {

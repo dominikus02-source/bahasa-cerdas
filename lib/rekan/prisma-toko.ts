@@ -98,10 +98,10 @@ async function ubahIzin(db: PrismaClient, userId: string, izin: IzinRekan, aktif
 async function bacaAset(db: Db, kode: string | null): Promise<BarisAset[]> {
   const baris = kode
     ? await db.$queryRaw<AsetSql[]>`
-        SELECT kode, judul, jenjang, kelas, edisi, varian, bab, versi, jenis, status, "sumberId", objek, jumlah, "judulBab", pasangan
+        SELECT kode, judul, jenjang, kelas, edisi, varian, bab, versi, jenis, status, "sumberId", objek, jumlah, "judulBab", pasangan, "halamanBab"
         FROM rekan_aset WHERE kode = ${kode} LIMIT 1`
     : await db.$queryRaw<AsetSql[]>`
-        SELECT kode, judul, jenjang, kelas, edisi, varian, bab, versi, jenis, status, "sumberId", objek, jumlah, "judulBab", pasangan
+        SELECT kode, judul, jenjang, kelas, edisi, varian, bab, versi, jenis, status, "sumberId", objek, jumlah, "judulBab", pasangan, "halamanBab"
         FROM rekan_aset ORDER BY kelas, kode LIMIT 2000`;
   return baris.map(keAset);
 }
@@ -117,17 +117,17 @@ async function simpan(db: PrismaClient, daftar: BarisAset[]): Promise<{ masuk: n
           judul = ${item.judul}, jenjang = ${item.jenjang}, kelas = ${item.kelas}, edisi = ${item.edisi},
           varian = ${item.varian}, bab = ${item.bab}, versi = ${item.versi}, jenis = ${item.jenis},
           status = ${item.status}, "sumberId" = ${item.sumberId}, objek = ${item.objek}, jumlah = ${item.jumlah},
-          "judulBab" = ${item.judulBab}, pasangan = ${item.pasangan}, "updatedAt" = now()
+          "judulBab" = ${item.judulBab}, pasangan = ${item.pasangan}, "halamanBab" = ${item.halamanBab ?? null}, "updatedAt" = now()
         WHERE kode = ${item.kode}`;
       diperbarui += 1;
     } else {
       await db.$executeRaw`
         INSERT INTO rekan_aset
-          (id, kode, judul, jenjang, kelas, edisi, varian, bab, versi, jenis, status, "sumberId", objek, jumlah, "judulBab", pasangan)
+          (id, kode, judul, jenjang, kelas, edisi, varian, bab, versi, jenis, status, "sumberId", objek, jumlah, "judulBab", pasangan, "halamanBab")
         VALUES
           (${randomUUID()}, ${item.kode}, ${item.judul}, ${item.jenjang}, ${item.kelas}, ${item.edisi}, ${item.varian},
            ${item.bab}, ${item.versi}, ${item.jenis}, ${item.status}, ${item.sumberId}, ${item.objek}, ${item.jumlah},
-           ${item.judulBab}, ${item.pasangan})`;
+           ${item.judulBab}, ${item.pasangan}, ${item.halamanBab ?? null})`;
       masuk += 1;
     }
   }
@@ -151,6 +151,7 @@ function keAset(baris: AsetSql): BarisAset {
     jumlah: baris.jumlah,
     judulBab: baris.judulBab,
     pasangan: baris.pasangan,
+    halamanBab: baris.halamanBab,
   };
 }
 
@@ -159,4 +160,5 @@ type AsetSql = {
   kode: string; judul: string; jenjang: string; kelas: number; edisi: string; varian: string;
   bab: number | null; versi: string; jenis: string; status: string; sumberId: string | null;
   objek: string | null; jumlah: number | null; judulBab: string | null; pasangan: string | null;
+  halamanBab: number | null;
 };

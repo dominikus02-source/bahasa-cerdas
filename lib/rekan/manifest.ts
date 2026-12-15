@@ -50,6 +50,9 @@ export function bacaManifest(data: unknown): HasilManifest {
     if (lawan.kelas !== baris.kelas || lawan.edisi !== baris.edisi || lawan.varian !== baris.varian) {
       galat.push(`${baris.kode}: pasangan ${baris.pasangan} beda kelas, edisi, atau varian.`);
     }
+    if (baris.halamanBab !== null && lawan.jumlah !== null && baris.halamanBab > lawan.jumlah) {
+      galat.push(`${baris.kode}: halaman_bab ${baris.halamanBab} melebihi jumlah halaman ${lawan.kode}.`);
+    }
   }
   return galat.length ? { ok: false, galat } : { ok: true, berkas };
 }
@@ -94,6 +97,9 @@ function satuBaris(nilai: unknown, indeks: number): BarisAset | string {
   const pasangan = b.pasangan === null || b.pasangan === undefined ? null : teks(b.pasangan);
   if (pasangan && !KODE.test(pasangan)) return `${awal}: pasangan tidak sah.`;
   if (pasangan === kode) return `${awal}: pasangan tidak boleh menunjuk dirinya.`;
+  const halamanBab = b.halaman_bab === null || b.halaman_bab === undefined ? null : angka(b.halaman_bab, 1, 600);
+  if (b.halaman_bab !== null && b.halaman_bab !== undefined && halamanBab === null) return `${awal}: halaman_bab harus 1 sampai 600.`;
+  if (halamanBab !== null && jenis !== "ppt") return `${awal}: halaman_bab hanya untuk PPT.`;
   return {
     kode,
     judul,
@@ -110,6 +116,7 @@ function satuBaris(nilai: unknown, indeks: number): BarisAset | string {
     jumlah,
     judulBab,
     pasangan,
+    halamanBab,
   };
 }
 
