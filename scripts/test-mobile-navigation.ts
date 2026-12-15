@@ -108,7 +108,7 @@ function main() {
     () => ["Beranda", "Literasi", "Gim", "Profil"].every((l) => guruNav.includes(`label: "${l}"`)));
   test("AdminMobileNav tabs = 4 (Tower/Konten/Pengguna/Finance) + Menu",
     () => ["Tower", "Konten", "Pengguna", "Finance"].every((l) => adminMobileNav.includes(`label: "${l}"`)));
-  test("BottomNav APK = 5 items", () => (arenaBottomNav.match(/href: "\//g) || []).length === 5);
+  test("BottomNav APK = 6 items (termasuk Premium)", () => (arenaBottomNav.match(/href: "\//g) || []).length === 6);
 
   // 9. Active route detection
   console.log("\n── 9. Active route detection ──");

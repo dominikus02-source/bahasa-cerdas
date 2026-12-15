@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Home, Sparkles, Store, Gamepad2, Users, BookOpen, ClipboardCheck,
-  Bot, User, CalendarDays, ChevronDown, Menu, X, LogOut, Wallet, Crown,
+  Bot, User, CalendarDays, ChevronDown, Menu, X, LogOut, Wallet, Gem,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { RoleSections } from "@/components/shell/RoleSections";
@@ -164,7 +164,7 @@ export const GURU_NAV: NavGroup[] = [
   {
     id: "premium",
     label: "Premium",
-    icon: Crown,
+    icon: Gem,
     href: "/guru/berlangganan",
   },
   {
@@ -264,14 +264,17 @@ function NavLinks({
 export function GuruNavList({
   isFounder,
   onNavigate,
+  sembunyikanPremium = false,
 }: {
   isFounder: boolean;
   onNavigate?: () => void;
+  /** Drawer ponsel sudah menampilkan Premium di atas; jangan dobel. */
+  sembunyikanPremium?: boolean;
 }) {
   const pathname = usePathname();
   return (
     <nav className="py-4 px-3 flex-1 overflow-y-auto">
-      {GURU_NAV.filter((g) => !g.founderOnly || isFounder).map((group) => (
+      {GURU_NAV.filter((g) => (!g.founderOnly || isFounder) && !(sembunyikanPremium && g.id === "premium")).map((group) => (
         <NavLinks key={group.id} group={group} pathname={pathname} onNavigate={onNavigate} />
       ))}
     </nav>
@@ -355,7 +358,21 @@ export function GuruMobileNav({ role, isFounder }: { role: string; isFounder: bo
               </button>
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom)]">
-              <GuruNavList isFounder={isFounder} onNavigate={() => setDrawer(false)} />
+              {/* Premium terlihat langsung di atas daftar menu ponsel. */}
+              <div className="px-3 pt-3">
+                <Link
+                  href="/guru/berlangganan"
+                  onClick={() => setDrawer(false)}
+                  aria-current={pathname.startsWith("/guru/berlangganan") ? "page" : undefined}
+                  className={`flex min-h-12 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-bold transition-colors ${pathname.startsWith("/guru/berlangganan") ? "bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300" : "bg-gradient-to-r from-blue-50 to-violet-50 text-slate-800 hover:from-blue-100 hover:to-violet-100 dark:from-blue-950/40 dark:to-violet-950/40 dark:text-slate-100"}`}
+                >
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-blue-600 to-violet-600 text-white">
+                    <Gem className="h-4 w-4" aria-hidden />
+                  </span>
+                  <span className="min-w-0 flex-1">Premium</span>
+                </Link>
+              </div>
+              <GuruNavList isFounder={isFounder} onNavigate={() => setDrawer(false)} sembunyikanPremium />
               <RoleSections role={role} isFounder={isFounder} />
             </div>
             {/*

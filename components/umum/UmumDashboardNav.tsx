@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
-import { Bell, Compass, Crown, House, LayoutGrid, Library, UserRound } from "lucide-react";
+import { Bell, Compass, Gem, House, LayoutGrid, Library, UserRound } from "lucide-react";
 import {
   NAV_ICON_CLASS,
   NAV_ICON_INACTIVE,
@@ -24,24 +24,26 @@ interface NavItem {
   /** Rute yang membuat item aktif (exact). Item anchor (#) tidak pernah aktif. */
   match?: string;
   mobile?: boolean;
+  /** Urutan di bar bawah (bila beda dari urutan sidebar). */
+  urutanMobile?: number;
 }
 
 /**
  * Navigasi dasbor UMUM — semua tujuan di dalam /umum (tanpa area guru/murid).
- * Mobile (bar bawah) = 4 item sesuai desain: Beranda · Semua Produk ·
- * Jelajahi · Akun. Notifikasi lewat lonceng header, Koleksi lewat menu akun.
+ * Mobile (bar bawah) = 5 item: Beranda · Semua Produk ·
+ * Jelajahi · Premium · Akun (Premium wajib terlihat di ponsel). Notifikasi lewat lonceng header, Koleksi lewat menu akun.
  */
 export const UMUM_DASHBOARD_NAV: NavItem[] = [
   { key: "beranda", label: "Beranda", href: "/umum", icon: House, match: "/umum", mobile: true },
   { key: "produk", label: "Semua Produk", href: "/umum#produk", icon: LayoutGrid, mobile: true },
   { key: "jelajahi", label: "Jelajahi", href: "/umum#gim", icon: Compass, mobile: true },
   { key: "koleksi", label: "Koleksi Saya", href: "/umum/koleksi", icon: Library, match: "/umum/koleksi" },
-  { key: "premium", label: "Premium", href: "/umum/premium", icon: Crown, match: "/umum/premium" },
+  { key: "premium", label: "Premium", href: "/umum/premium", icon: Gem, match: "/umum/premium", mobile: true, urutanMobile: 3 },
   { key: "notifikasi", label: "Notifikasi", href: "/umum/notifikasi", icon: Bell, match: "/umum/notifikasi" },
-  { key: "akun", label: "Akun", href: "/umum/pengaturan", icon: UserRound, match: "/umum/pengaturan", mobile: true },
+  { key: "akun", label: "Akun", href: "/umum/pengaturan", icon: UserRound, match: "/umum/pengaturan", mobile: true, urutanMobile: 4 },
 ];
 
-const MOBILE_SHORT: Record<string, string> = {};
+const MOBILE_SHORT: Record<string, string> = { produk: "Produk" };
 
 function useActive() {
   const pathname = usePathname() ?? "";
@@ -84,13 +86,15 @@ export function UmumSidebarNav({ unread = 0 }: { unread?: number }) {
 
 export function UmumMobileBottomNav({ unread = 0 }: { unread?: number }) {
   const isActive = useActive();
-  const items = UMUM_DASHBOARD_NAV.filter((i) => i.mobile);
+  const items = UMUM_DASHBOARD_NAV.filter((i) => i.mobile).sort(
+    (a, b) => (a.urutanMobile ?? UMUM_DASHBOARD_NAV.indexOf(a)) - (b.urutanMobile ?? UMUM_DASHBOARD_NAV.indexOf(b)),
+  );
   return (
     <nav
       aria-label="Navigasi utama dasbor umum"
       className="bc-mobile-nav fixed inset-x-0 bottom-0 z-40 border-t border-bc-line bg-bc-surface/[.97] shadow-[0_-10px_28px_-18px_var(--clr-line-strong)] safe-area-bottom lg:hidden"
     >
-      <div className="grid grid-cols-4 items-end px-1 pb-2 pt-1.5">
+      <div className="grid grid-cols-5 items-end px-1 pb-2 pt-1.5">
         {items.map((item) => {
           const active = isActive(item);
           const Icon = item.icon;
