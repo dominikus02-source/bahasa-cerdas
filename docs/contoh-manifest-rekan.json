@@ -1,0 +1,40 @@
+{
+  "versi_manifest": 1,
+  "berkas": [
+    {
+      "kode": "TERANG-KATA-4-UMUM-BUKU",
+      "judul": "Terang Kata",
+      "jenjang": "sd",
+      "kelas": 4,
+      "edisi": "umum",
+      "varian": "full_color",
+      "bab": null,
+      "versi": "belum-diisi",
+      "jenis": "buku_siswa",
+      "status": "menunggu",
+      "sumber_id": null,
+      "objek": null,
+      "jumlah": null,
+      "judul_bab": null,
+      "pasangan": "TERANG-KATA-4-UMUM-PPT-01"
+    },
+    {
+      "kode": "TERANG-KATA-4-UMUM-PPT-01",
+      "judul": "Terang Kata",
+      "jenjang": "sd",
+      "kelas": 4,
+      "edisi": "umum",
+      "varian": "full_color",
+      "bab": 1,
+      "versi": "belum-diisi",
+      "jenis": "ppt",
+      "status": "menunggu",
+      "sumber_id": null,
+      "objek": null,
+      "jumlah": null,
+      "judul_bab": "Tumbuh Besar",
+      "pasangan": "TERANG-KATA-4-UMUM-BUKU",
+      "halaman_bab": null
+    }
+  ]
+}

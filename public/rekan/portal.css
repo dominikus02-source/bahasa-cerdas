@@ -1,0 +1,76 @@
+body { margin: 0; }
+#rekan, #rekan *, .rk-persona, .rk-persona * { box-sizing: border-box; }
+.rk { color: var(--clr-text); background: var(--clr-bg); min-height: 100vh; min-width: 0; }
+.rk-wrap { width: min(1120px, calc(100% - 32px)); max-width: 100%; margin: 0 auto; padding-bottom: 32px; min-width: 0; }
+.rk-bar, .rk-aksi, .rk-nav, .rk-persona { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; min-width: 0; max-width: 100%; }
+.rk-bar > *, .rk-aksi > *, .rk-nav > *, .rk-persona > * { min-width: 0; }
+.rk-bar { justify-content: space-between; padding: 16px 0; }
+.rk-judul { min-width: 0; }
+.rk h1, .rk h2, .rk p, .rk label, .rk button, .rk a { overflow-wrap: anywhere; }
+.rk h1 { font-size: var(--bc-fs-h1); line-height: 1.15; margin: 0; }
+.rk h2 { font-size: var(--bc-fs-h3); line-height: 1.25; margin: 0; }
+.rk p { color: var(--clr-text-2); margin: 0; }
+.rk-saring { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 148px), 1fr)); gap: 8px; margin: 16px 0; }
+.rk-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 16px; }
+.rk-kartu { animation: rk-naik var(--bc-dur-slow, .32s) var(--bc-ease, ease) both; min-width: 0; }
+.rk-meta { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.rk-aksi .ui-btn { flex: 1 1 132px; }
+.rk-panel { margin-top: 28px; display: grid; gap: 12px; }
+.rk-agen { display: grid; gap: 8px; padding-bottom: 12px; border-bottom: 1px solid var(--clr-line); }
+.rk-banner { flex: 1 1 100%; margin: 0 0 12px; padding: 10px 12px; border-radius: var(--bc-r-ctl); background: var(--clr-warning-soft); color: var(--clr-warning-strong); }
+.rk-status { padding: 16px; border-radius: var(--bc-r-card); background: var(--clr-surface); border: 1px solid var(--clr-line); display: grid; gap: 8px; }
+.rk-layar { display: grid; gap: 12px; padding-top: 12px; }
+.rk-lembar { background: var(--bc-grad-tint); border: 1px solid var(--clr-line); border-radius: var(--bc-r-card); min-height: 42vh; display: grid; place-items: center; padding: 12px; }
+.rk-lembar img { max-width: 100%; width: auto; height: auto; max-height: min(72vh, 920px); object-fit: contain; }
+.rk-nav { justify-content: space-between; }
+.rk-posisi { flex: 1 1 140px; text-align: center; color: var(--clr-text); font-weight: 700; }
+.rk-lompat { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.rk-lompat .ui-input { width: 6.5rem; flex: 0 1 6.5rem; }
+.rk-layar:fullscreen { background: var(--clr-bg); padding: 12px; overflow: auto; }
+.rk-kosong { padding: 8px 0 24px; }
+@keyframes rk-naik { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (max-width: 400px) {
+  .rk-wrap { width: calc(100% - 24px); }
+  .rk-aksi .ui-btn, .rk-nav .ui-btn { flex-basis: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rk-kartu { animation: none; }
+}
+
+/* Flipbook */
+.rk-lembar--buku { overflow: hidden; padding: 16px 12px; }
+.rk-buku { --hw: 300px; --hh: 426px; position: relative; display: flex; justify-content: center; width: var(--hw); height: var(--hh); perspective: 2200px; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: grab; transition: opacity .18s ease, transform .2s ease; }
+.rk-buku--ganda { width: calc(var(--hw) * 2); }
+.rk-buku:active { cursor: grabbing; }
+.rk-hal { position: relative; width: var(--hw); height: var(--hh); background: #fff; overflow: hidden; box-shadow: 0 10px 28px rgba(31, 41, 80, .14); }
+.rk-hal img { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+.rk-buku:not(.rk-buku--ganda) .rk-hal--kiri { display: none; }
+.rk-buku--ganda .rk-hal--kiri { border-radius: 6px 0 0 6px; }
+.rk-buku--ganda .rk-hal--kanan { border-radius: 0 6px 6px 0; }
+.rk-buku--ganda .rk-hal--kiri::after, .rk-buku--ganda .rk-hal--kanan::after { content: ""; position: absolute; inset: 0; pointer-events: none; }
+.rk-buku--ganda .rk-hal--kiri::after { background: linear-gradient(to left, rgba(20, 30, 60, .16), transparent 7%); }
+.rk-buku--ganda .rk-hal--kanan::after { background: linear-gradient(to right, rgba(20, 30, 60, .16), transparent 7%); }
+.rk-hal--kosong { background: transparent; box-shadow: none; }
+.rk-hal--kosong img { visibility: hidden; }
+.rk-daun { position: absolute; top: 0; width: var(--hw); height: var(--hh); transform-style: preserve-3d; z-index: 3; will-change: transform; pointer-events: none; }
+.rk-buku:not(.rk-buku--ganda) .rk-daun, .rk-daun--kanan { left: 50%; transform-origin: left center; }
+.rk-buku:not(.rk-buku--ganda) .rk-daun { left: 0; }
+.rk-daun--kiri { left: 0; transform-origin: right center; }
+.rk-daun-muka, .rk-daun-balik { position: absolute; inset: 0; background: #fff; backface-visibility: hidden; -webkit-backface-visibility: hidden; overflow: hidden; box-shadow: 0 12px 30px rgba(31, 41, 80, .18); }
+.rk-daun-balik { transform: rotateY(180deg); }
+.rk-daun-polos { background: linear-gradient(135deg, #F7F9FC, #eef2fb); }
+.rk-daun img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.rk-daun-bayang { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to left, rgba(15, 118, 110, .0) 40%, rgba(20, 30, 60, .22)); animation: rk-bayang .62s ease both; }
+.rk-daun--kiri .rk-daun-bayang { background: linear-gradient(to right, rgba(15, 118, 110, .0) 40%, rgba(20, 30, 60, .22)); }
+@keyframes rk-bayang { 0% { opacity: .1; } 50% { opacity: 1; } 100% { opacity: .15; } }
+.rk-buku--pudar { opacity: .35; }
+.rk-buku--geser-maju { animation: rk-geser-maju .2s ease; }
+.rk-buku--geser-mundur { animation: rk-geser-mundur .2s ease; }
+@keyframes rk-geser-maju { from { opacity: .4; transform: translateX(16px); } to { opacity: 1; transform: none; } }
+@keyframes rk-geser-mundur { from { opacity: .4; transform: translateX(-16px); } to { opacity: 1; transform: none; } }
+.rk-layar:fullscreen .rk-lembar--buku { min-height: calc(100vh - 170px); }
+@media (prefers-reduced-motion: reduce) {
+  .rk-buku { transition: none; }
+  .rk-daun-bayang { animation: none; }
+}
+.rk-lembar .rk-hal img, .rk-lembar .rk-daun img { max-width: none; max-height: none; width: 100%; height: 100%; }

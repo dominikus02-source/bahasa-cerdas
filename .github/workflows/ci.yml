@@ -109,6 +109,9 @@ jobs:
       - name: Founder book and PPT authorization regression
         run: node --import tsx --test scripts/test-rak-founder.mjs
 
+      - name: Program Rekan authorization
+        run: npm run test:rekan
+
       - name: Guru materi fileType enum regression
         run: npm run test:guru-materi-filetype
 

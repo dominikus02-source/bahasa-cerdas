@@ -66,6 +66,18 @@ Kamu adalah **Senior Full-Stack Engineer** yang sangat autonomous, teliti, dan b
 > database, DNS, deploy, atau status game server, yang menang: **Critical Context** di file ini
 > + **README §CI dan Deployment**. Tanda respons produksi: `via: 1.1 Caddy` (bukan Vercel).
 
+## Program Rekan
+
+Rak agen, izin, dan berkas utuh ada di aplikasi ini. Halaman publik tetap di repo `Publikasi-BC` (`dist/rekan/`), file statis saja, tanpa basis data atau env Sites.
+
+- Gerbang: `getUser()` lalu `lib/rekan/http.ts`. Route di `app/api/rekan/*` hanya memanggil `layani()`.
+- UI: `app/rekan` memuat `public/rekan/portal.js`. Mode presentasi: `/rekan/saji`.
+- Tabel: `prisma/migrations/manual/2026-12-15_rekan_portal.sql`. **Tidak** ikut `migrate deploy`. Jangan jalankan di produksi sebelum CEO setuju.
+- Berkas tayang: JPEG di `REKAN_STORAGE_ROOT` (atau bucket privat `rekan-materi` bila `REKAN_STORAGE=supabase`). Bukan di git, bukan di `dist/`.
+- Uji: `npm run test:rekan`. Pratinjau lokal: `node --import tsx scripts/rekan-pratinjau.mjs` → `http://127.0.0.1:4177/rekan`.
+- Impor: `node --import tsx scripts/rekan-impor.mjs --manifest berkas.json`. `--execute` hanya ke localhost. Panduan: `docs/PANDUAN-ADMIN-REKAN.md`.
+- Jangan gabung atau deploy ke `main` sebelum CEO menyetujui migrasi dan pemasangan berkas. Jangan taruh buku utuh, kunci, catatan presenter, atau tautan Drive di repo.
+
 ## Goal
 Transform BahasaCerdas into a social-creative platform for Bahasa Indonesia where students write daily (puisi, cerpen, artikel, anekdot, pantun), showcase works in social-style portfolios, earn Coin Cerdas, and compete in weekly leagues — UKBI/TKA as supporting features, not core.
 
