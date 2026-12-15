@@ -10,7 +10,8 @@
  *  3. Paket guru disebut "Guru Pro" (bukan "Guru Premium") di NARA.
  *  4. Merek ditulis "BahasaCerdas" (nama badan hukum "PT Bahasa Cerdas Indonesia" tetap).
  */
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { readFileSync } from "node:fs";
+import { buildBahasaCerdasIdentityInstruction } from "@/lib/ai/knowledge/bahasa-cerdas-identity";
 import { join } from "node:path";
 
 const ROOT = join(__dirname, "..");
@@ -40,10 +41,10 @@ for (const f of orangPublik) {
 
 // Jabatan sesuai berkas identitas.
 const peran = [
-  "Founder & CEO (Direktur Utama)",
-  "Co-Founder & CLO (Chief Learning Officer)",
-  "CTO (Chief Technology Officer)",
-  "CBO (Chief Business Officer)",
+  "Direktur Utama (Chief Executive Officer)",
+  "Direktur Pembelajaran (Chief Learning Officer)",
+  "Direktur Teknologi (Chief Technology Officer)",
+  "Direktur Bisnis (Chief Business Officer)",
 ];
 for (const f of ["components/tentang/AboutTeam.tsx", "components/landing/AboutBridge.tsx"]) {
   const s = read(f);
@@ -51,10 +52,10 @@ for (const f of ["components/tentang/AboutTeam.tsx", "components/landing/AboutBr
 }
 const cp = read("public/company-profile/index.html");
 const peranHtml = [
-  "Founder &amp; CEO (Direktur Utama)",
-  "Co-Founder &amp; CLO (Chief Learning Officer)",
-  "CTO (Chief Technology Officer)",
-  "CBO (Chief Business Officer)",
+  "Direktur Utama (Chief Executive Officer)",
+  "Direktur Pembelajaran (Chief Learning Officer)",
+  "Direktur Teknologi (Chief Technology Officer)",
+  "Direktur Bisnis (Chief Business Officer)",
 ];
 ok("company-profile: jabatan dua bahasa sesuai berkas identitas", peranHtml.every((r) => cp.includes(">" + r + "<")));
 ok("company-profile: tidak ada 'Head of Business Development'", !cp.includes("Head of Business Development"));
@@ -65,6 +66,16 @@ for (const f of ["components/tentang/AboutTeam.tsx", "components/landing/AboutBr
     !/Komisaris|Penelaah dan penasihat/.test(s) && s.includes('role: "Advisor"'));
 }
 ok("webinar: narasumber B. Widharyanto tanpa gelar", read("lib/webinar/catalog.ts").includes('name: "B. Widharyanto"'));
+
+// Jabatan: Indonesia dulu, Inggris dalam kurung. Format lama (Inggris dulu) tidak boleh tampil.
+const lama = /Founder &amp; CEO|Founder & CEO \(|\bCTO \(|\bCBO \(|CLO \(/;
+for (const f of ["components/tentang/AboutTeam.tsx", "components/landing/AboutBridge.tsx", "public/company-profile/index.html"]) {
+  ok(f + ": tidak ada jabatan format lama (Inggris dulu)", !lama.test(read(f)));
+}
+{
+  const t = buildBahasaCerdasIdentityInstruction();
+  ok("NARA/identitas: jabatan Indonesia dulu", ["Direktur Utama (Chief Executive Officer): Dominikus", "Direktur Pembelajaran (Chief Learning Officer): Alexander", "Direktur Teknologi (Chief Technology Officer): Sugeng", "Direktur Bisnis (Chief Business Officer): Soleh"].every((x) => t.includes(x)) && !/CTO \(|CBO \(|Founder & CEO \(/.test(t));
+}
 
 // Guru Pro.
 ok("NARA: paket guru disebut Guru Pro", read("lib/ai/knowledge/bahasa-cerdas-products.ts").includes("- Guru Pro:"));

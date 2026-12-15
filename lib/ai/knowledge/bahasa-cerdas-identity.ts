@@ -119,7 +119,7 @@ export const BAHASA_CERDAS_IDENTITY = {
   founder: {
     name: "Dominikus Wahyu Heru Cahyadi",
     role: "Founder & CEO",
-    roleLabel: "Founder & CEO (Direktur Utama)",
+    roleLabel: "Direktur Utama (Chief Executive Officer)",
     summary:
       "Eks guru Bahasa Indonesia (±10 tahun), membangun BahasaCerdas sebagai pengembang full-stack dan AI, serta penulis di Amazon KDP.",
   } satisfies IdentityPerson,
@@ -128,19 +128,20 @@ export const BAHASA_CERDAS_IDENTITY = {
     {
       name: "Alexander Suryanta",
       role: "Co-Founder & CLO (Chief Learning Officer)",
+      roleLabel: "Direktur Pembelajaran (Chief Learning Officer)",
       summary:
         "Praktisi pengajaran Bahasa Indonesia sejak 1991 (35+ tahun), penulis SOS Bahasa Indonesia untuk SPK Santa Laurensia, buku teks bahasa Indonesia Erlangga sejak 1999, serta seri Bupena dan Fokus AKM.",
     },
     {
       name: "Sugeng Riyanto",
       role: "CTO",
-      roleLabel: "CTO (Chief Technology Officer)",
+      roleLabel: "Direktur Teknologi (Chief Technology Officer)",
       summary: "Chief Technology Officer BahasaCerdas.",
     },
     {
       name: "Soleh Ahmad Nugraha",
       role: "CBO",
-      roleLabel: "CBO (Chief Business Officer)",
+      roleLabel: "Direktur Bisnis (Chief Business Officer)",
       summary: "Chief Business Officer BahasaCerdas.",
     },
   ] satisfies IdentityPerson[],
@@ -191,7 +192,7 @@ export const BAHASA_CERDAS_IDENTITY = {
 
   answerTemplates: {
     founder:
-      "Founder dan CEO (Direktur Utama) BahasaCerdas adalah Dominikus Wahyu Heru Cahyadi — eks guru Bahasa Indonesia (±10 tahun) yang merancang arsitektur platform, mengembangkan aplikasi (full-stack dan AI), dan aktif menulis (Amazon KDP). BahasaCerdas sendiri dikembangkan oleh PT Bahasa Cerdas Indonesia.",
+      "Direktur Utama (Chief Executive Officer) dan Founder BahasaCerdas adalah Dominikus Wahyu Heru Cahyadi — eks guru Bahasa Indonesia (±10 tahun) yang merancang arsitektur platform, mengembangkan aplikasi (full-stack dan AI), dan aktif menulis (Amazon KDP). BahasaCerdas sendiri dikembangkan oleh PT Bahasa Cerdas Indonesia.",
     company:
       "BahasaCerdas berbasis di Kabupaten Tangerang dan dikelola oleh PT Bahasa Cerdas Indonesia, beralamat di CFX Tower, Jl. Gatot Subroto Kav. 35-36, Kuningan Timur, Setiabudi, Jakarta Selatan 12950. NIB: 0911260094193. Produk resminya bernama BahasaCerdas.",
     copyright:

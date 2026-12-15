@@ -11,28 +11,28 @@ type Member = {
 const coreTeam: Member[] = [
   {
     name: "Dominikus Wahyu Heru Cahyadi",
-    role: "Founder & CEO (Direktur Utama)",
+    role: "Direktur Utama (Chief Executive Officer)",
     initials: "DW",
     image: "/founders/dominikus.png",
     desc: "Memimpin visi produk, arsitektur platform, pengembangan teknologi, AI, dan arah pertumbuhan BahasaCerdas. Sekaligus pendidik yang memahami pekerjaan guru Bahasa Indonesia dari dalam.",
   },
   {
     name: "Alexander Suryanta",
-    role: "Co-Founder & CLO (Chief Learning Officer)",
+    role: "Direktur Pembelajaran (Chief Learning Officer)",
     initials: "AS",
     image: "/founders/alexander.jpg",
     desc: "Menguatkan fondasi konten dan pedagogi BahasaCerdas melalui pengalaman panjang dalam pengajaran Bahasa Indonesia, penulisan buku teks, dan pengembangan materi pembelajaran.",
   },
   {
     name: "Sugeng Riyanto",
-    role: "CTO (Chief Technology Officer)",
+    role: "Direktur Teknologi (Chief Technology Officer)",
     initials: "SR",
     image: "/founders/sugeng.jpg",
     desc: "Chief Technology Officer BahasaCerdas.",
   },
   {
     name: "Soleh Ahmad Nugraha",
-    role: "CBO (Chief Business Officer)",
+    role: "Direktur Bisnis (Chief Business Officer)",
     initials: "SA",
     image: "/founders/soleh.jpg",
     desc: "Chief Business Officer BahasaCerdas.",
