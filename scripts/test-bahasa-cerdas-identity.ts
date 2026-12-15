@@ -40,7 +40,7 @@ ok("Co-Founder CLO tercatat", BAHASA_CERDAS_IDENTITY.team[0].name === "Alexander
 ok("CTO tercatat", BAHASA_CERDAS_IDENTITY.team[1].name === "Sugeng Riyanto" && BAHASA_CERDAS_IDENTITY.team[1].role === "CTO");
 ok("CBO tercatat", BAHASA_CERDAS_IDENTITY.team[2].name === "Soleh Ahmad Nugraha" && BAHASA_CERDAS_IDENTITY.team[2].role === "CBO");
 ok("Advisor Melany tercatat", BAHASA_CERDAS_IDENTITY.advisors[0].name === "Melany Kusumawati");
-ok("Advisor Widharyanto tercatat", BAHASA_CERDAS_IDENTITY.advisors[1].name === "Dr. B. Widharyanto, M.Pd.");
+ok("Advisor Widharyanto tercatat", BAHASA_CERDAS_IDENTITY.advisors[1].name === "B. Widharyanto");
 ok(
   "Tidak ada posisi palsu (semua peran dari daftar resmi)",
   ["Founder & CEO", "Co-Founder & CLO (Chief Learning Officer)", "CTO", "CBO", "Advisor"]

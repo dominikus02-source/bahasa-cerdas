@@ -139,6 +139,9 @@ jobs:
       - name: Pelindung impor bank soal founder
         run: npm run test:impor-founder
 
+      - name: Isi baru soal isian bank lama (G14)
+        run: npm run test:soal-g14
+
       - name: Android Google OAuth return-to-app regression (behavioural)
         run: npx tsx scripts/test-mobile-oauth-return.ts
 
@@ -221,6 +224,12 @@ jobs:
         run: npm run test:aku-sastrawan-ekspor
       - name: AKU SASTRAWAN Pendamping (Markdown aman, Bahasa Indonesia penuh)
         run: npm run test:aku-sastrawan-pendamping
+
+      - name: Pengetahuan NARA (identitas, produk, harga, guard peran)
+        run: |
+          npm run test:bahasa-cerdas-identity
+          npm run test:nara-knowledge
+          npm run test:ai-bc-role-safety
 
       - name: Approved BahasaCerdas icons guard
         run: node scripts/test-bc-approved-icons.cjs
