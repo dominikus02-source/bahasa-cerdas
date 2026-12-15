@@ -6,7 +6,7 @@ export function publicPeopleLd() {
   return [founder, ...team, ...advisors].map((person) => ({
     "@type": "Person" as const,
     name: person.name,
-    jobTitle: person.role,
+    jobTitle: "roleLabel" in person ? person.roleLabel : person.role,
   }));
 }
 

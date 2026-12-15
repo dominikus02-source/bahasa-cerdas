@@ -22,15 +22,15 @@
 
 | Orang | Peran publik BahasaCerdas |
 |-------|---------------------------|
-| Dominikus Wahyu Heru Cahyadi | Founder & CEO (Direktur Utama) |
-| Alexander Suryanta | Co-Founder & CLO (Chief Learning Officer) |
-| Sugeng Riyanto | CTO (Chief Technology Officer) |
-| Soleh Ahmad Nugraha | CBO (Chief Business Officer) |
+| Dominikus Wahyu Heru Cahyadi | Direktur Utama (Chief Executive Officer) |
+| Alexander Suryanta | Direktur Pembelajaran (Chief Learning Officer) |
+| Sugeng Riyanto | Direktur Teknologi (Chief Technology Officer) |
+| Soleh Ahmad Nugraha | Direktur Bisnis (Chief Business Officer) |
 | Melany Kusumawati | Advisor |
 | B. Widharyanto | Advisor |
 
 **Aturan:**
-- Nama ditulis tanpa gelar akademik. Jabatan boleh dua bahasa (mis. "Founder & CEO (Direktur Utama)").
+- Nama ditulis tanpa gelar akademik. Jabatan ditulis dua bahasa, Indonesia dulu lalu Inggris dalam kurung (mis. "Direktur Utama (Chief Executive Officer)").
 - Jangan menambahkan posisi, kredensial, institusi, penghargaan, atau tanggung jawab yang tidak tercantum di sini.
 - Jangan menyebut NPWP, porsi saham, alamat rumah, nomor HP, atau email pribadi.
 

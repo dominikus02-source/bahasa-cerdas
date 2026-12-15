@@ -42,7 +42,7 @@ type MentorOutput = z.infer<typeof MentorOutputSchema>;
  */
 const mentorAgent: AgentDefinition<MentorInput, MentorOutput> = {
   id: "mentor",
-  name: "Mentor Bahasa Cerdas",
+  name: "Mentor BahasaCerdas",
   description: "Mentor belajar Bahasa Indonesia berbasis data siswa",
   role: "Mentor pribadi yang membantu siswa memahami kondisi belajar mereka",
   targetUser: "murid",

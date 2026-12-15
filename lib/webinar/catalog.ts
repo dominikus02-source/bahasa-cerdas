@@ -56,7 +56,7 @@ const LITERASI: WebinarSpec = {
   registrationClosesAt: wib(2026, 12, 16, 21, 0),
   capacity: null,
   speakers: [
-    { name: "Dr. B. Widharyanto, M.Pd.", role: "Akademisi Universitas Sanata Dharma" },
+    { name: "B. Widharyanto", role: "Akademisi Universitas Sanata Dharma" },
     { name: CEO_PUBLIC_NAME, role: CEO_ROLE_LABEL },
   ],
   host: { name: "Soleh Ahmad Nugraha", role: "MC dan moderator" },

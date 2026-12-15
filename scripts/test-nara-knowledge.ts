@@ -51,10 +51,10 @@ for (const k of ROLES) {
 // ── 2. Fakta wajib ───────────────────────────────────────────────────────
 const semua = blok("teacher");
 const wajib: [string, string][] = [
-  ["Dominikus Wahyu Heru Cahyadi", "Founder & CEO (Direktur Utama)"],
-  ["Alexander Suryanta", "Co-Founder & CLO (Chief Learning Officer)"],
-  ["Sugeng Riyanto", "CTO (Chief Technology Officer)"],
-  ["Soleh Ahmad Nugraha", "CBO (Chief Business Officer)"],
+  ["Dominikus Wahyu Heru Cahyadi", "Direktur Utama (Chief Executive Officer)"],
+  ["Alexander Suryanta", "Direktur Pembelajaran (Chief Learning Officer)"],
+  ["Sugeng Riyanto", "Direktur Teknologi (Chief Technology Officer)"],
+  ["Soleh Ahmad Nugraha", "Direktur Bisnis (Chief Business Officer)"],
   ["Melany Kusumawati", "Advisor"],
   ["B. Widharyanto", "Advisor"],
 ];

@@ -35,7 +35,7 @@ export function FounderVerification() {
         setFactor(existing.id);
         return;
       }
-      const enrolled = await mfa.enroll({ factorType: "totp", issuer: "Bahasa Cerdas" });
+      const enrolled = await mfa.enroll({ factorType: "totp", issuer: "BahasaCerdas" });
       if (enrolled.error) throw enrolled.error;
       setSecret(enrolled.data.totp.secret);
       try {

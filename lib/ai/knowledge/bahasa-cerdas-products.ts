@@ -150,7 +150,7 @@ export function buildBahasaCerdasProductInstruction(options: ProductInstructionO
     "",
     "### Paket & Harga",
     `- Murid Premium: ${rupiah("MURID_PREMIUM_MONTHLY")}/bulan atau ${rupiah("MURID_PREMIUM_YEARLY")}/tahun.`,
-    `- Guru Premium (di aplikasi tertulis Guru Pro): ${rupiah("GURU_PRO_MONTHLY")}/bulan atau ${rupiah("GURU_PRO_YEARLY")}/tahun. Guru mendapat uji coba 30 hari yang tidak otomatis berlanjut ke paket berbayar.`,
+    `- Guru Pro: ${rupiah("GURU_PRO_MONTHLY")}/bulan atau ${rupiah("GURU_PRO_YEARLY")}/tahun. Guru mendapat uji coba 30 hari yang tidak otomatis berlanjut ke paket berbayar.`,
     `- Premium Umum: ${rupiah("UMUM_PREMIUM_MONTHLY")}/bulan atau ${rupiah("UMUM_PREMIUM_YEARLY")}/tahun.`,
     "- Pembayaran sekali bayar per masa aktif, tanpa perpanjangan otomatis. Gratis untuk memulai.",
     "",

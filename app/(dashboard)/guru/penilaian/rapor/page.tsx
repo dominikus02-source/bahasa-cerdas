@@ -181,7 +181,7 @@ export default function RaporPage() {
             <p className="mt-12 text-gray-600 underline decoration-dotted">( ______________________________ )</p>
           </div>
           <div className="mt-6 pt-3 border-t border-gray-100 text-center text-[10px] text-gray-400 print:mt-8 print:border-gray-300">
-            &copy; {new Date().getFullYear()} Bahasa Cerdas. All rights reserved.
+            &copy; {new Date().getFullYear()} BahasaCerdas. Hak cipta dilindungi.
           </div>
         </div>
       )}

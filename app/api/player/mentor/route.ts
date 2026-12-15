@@ -86,7 +86,7 @@ export async function POST(req: NextRequest) {
         {
           error: "Fitur ini hanya untuk Premium",
           code: "ENTITLEMENT_REQUIRED",
-          message: "Upgrade ke Premium untuk mengakses Mentor Bahasa Cerdas.",
+          message: "Upgrade ke Premium untuk mengakses Mentor BahasaCerdas.",
         },
         { status: 403 }
       );
