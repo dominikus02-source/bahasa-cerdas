@@ -1,6 +1,5 @@
 "use client";
 
-import { JumpaPremiumPlanCopy } from "@/components/jumpa/JumpaPremiumPlanCopy";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AlertCircle, BarChart3, Brain, Check, ChevronDown, Gem, Info, Loader2, Minus, Target } from "lucide-react";
@@ -12,23 +11,23 @@ import PaymentStatusPanel, { PanelView, fetchPaymentView } from "@/components/bi
 import PaymentHistory from "@/components/billing/PaymentHistory";
 import { PayMethods, PlanPicker, PriceSummary, ProBadge, formatTanggal, sisaHari } from "@/components/billing/parts";
 import "@/components/billing/billing.css";
+import "@/components/premium/premium.css";
+import MintaOrangTuaBayar from "@/components/premium/MintaOrangTuaBayar";
+import { getPlan } from "@/lib/billing/plans";
+import { buatPenawaran, formatRupiah } from "@/lib/premium/penawaran";
 
 type MuridPlan = "MURID_PREMIUM_MONTHLY" | "MURID_PREMIUM_YEARLY";
 
+// Harga dari lib/billing/plans.ts (satu sumber), bukan ditulis ulang.
+const HARGA_BULANAN = getPlan("MURID_PREMIUM_MONTHLY")!.price;
+const HARGA_TAHUNAN = getPlan("MURID_PREMIUM_YEARLY")!.price;
 const PLANS: Record<MuridPlan, { name: string; label: string; price: number; note: string; period: string; badge?: string }> = {
-  MURID_PREMIUM_MONTHLY: { name: "Bulanan", label: "Premium Bulanan", price: 19000, note: "30 hari", period: "Aktif 30 hari" },
-  MURID_PREMIUM_YEARLY: { name: "Tahunan", label: "Premium Tahunan", price: 180000, note: "365 hari · ± Rp 15.000/bulan", period: "Aktif 365 hari", badge: "Hemat Rp 48.000" },
+  MURID_PREMIUM_MONTHLY: { name: "Bulanan", label: "Premium Bulanan", price: HARGA_BULANAN, note: "30 hari", period: "Aktif 30 hari" },
+  MURID_PREMIUM_YEARLY: { name: "Tahunan", label: "Premium Tahunan", price: HARGA_TAHUNAN, note: "365 hari · ± " + formatRupiah(Math.round(HARGA_TAHUNAN / 12)) + "/bulan", period: "Aktif 365 hari", badge: "Hemat " + formatRupiah(HARGA_BULANAN * 12 - HARGA_TAHUNAN) },
 };
 
-const COMPARE: Array<[string, string, string]> = [
-  ["Latihan personal", "", "Ya"],
-  ["NARA Mentor: kenapa salah?", "", "Ya"],
-  ["Ringkasan perkembangan", "", "Mingguan"],
-  ["Simulasi UKBI/TKA", "3/bulan", "10/bulan"],
-  ["Peta kemampuan", "Dasar", "Rinci"],
-  ["Jaga runtunan", "", "1/bulan"],
-  ["Bingkai & gelar profil", "", "Ya"],
-];
+/** [fitur, Gratis, Premium] dari lib/premium/penawaran.ts — sama dengan /premium. */
+const COMPARE: Array<[string, string, string]> = buatPenawaran().murid.banding;
 
 interface UserInfo { isPremium: boolean; premiumUntil: string | null }
 
@@ -66,7 +65,10 @@ export default function MuridPremiumPage() {
   }, [refreshUser]);
 
   useEffect(() => {
-    const orderId = new URLSearchParams(window.location.search).get("order_id");
+    const params = new URLSearchParams(window.location.search);
+    const orderId = params.get("order_id");
+    if (params.get("plan") === "monthly") setPlan("MURID_PREMIUM_MONTHLY");
+    if (params.get("ortu") === "1") requestAnimationFrame(() => document.getElementById("minta-ortu")?.scrollIntoView({ block: "center" }));
     refreshUser().finally(() => setUserLoading(false));
     if (orderId) void showOrder(orderId);
     loadMidtransSnap(process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY || "").catch(() => {});
@@ -213,6 +215,11 @@ export default function MuridPremiumPage() {
               {loading ? "Membuka pembayaran…" : `${active ? "Perpanjang" : "Bayar"} ${formatCurrency(current.price)}`}
             </button>
           </div>
+          {!active && (
+            <div id="minta-ortu" style={{ marginTop: 12, scrollMarginTop: 96 }}>
+              <MintaOrangTuaBayar planId={plan} harga={formatRupiah(current.price) + (plan === "MURID_PREMIUM_YEARLY" ? "/tahun" : "/bulan")} />
+            </div>
+          )}
           <PayMethods />
         </section>
 
@@ -229,12 +236,11 @@ export default function MuridPremiumPage() {
               {COMPARE.map(([label, free, pro]) => (
                 <div key={label} className="bp-compare__row" role="row">
                   <span role="cell">{label}</span>
-                  <span role="cell">{free || <Minus size={14} aria-label="Tidak" />}</span>
+                  <span role="cell">{free === "Ya" ? <Check size={16} aria-label="Ya" /> : free || <Minus size={14} aria-label="Tidak" />}</span>
                   <span role="cell">{pro === "Ya" ? <Check size={16} aria-label="Ya" /> : pro}</span>
                 </div>
               ))}
             </div>
-            <JumpaPremiumPlanCopy />
             <p className="bp-small" style={{ margin: "10px 0 0" }}>Jalur Cerdas, XP, koin, dan lencana tetap gratis untuk semua.</p>
           </section>
 

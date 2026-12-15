@@ -190,7 +190,7 @@ function TamanBermain() {
 function BannerPremium() {
   return (
     <Link
-      href="/premium"
+      href="/premium?untuk=murid"
       className="group flex items-center gap-4 rounded-3xl bg-gradient-to-br from-purple-500 to-indigo-600 p-5 text-white shadow-lg transition hover:scale-[1.02] active:scale-[0.98]"
     >
       <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/20">

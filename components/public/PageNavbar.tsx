@@ -10,6 +10,7 @@ const navLinks = [
   { href: "/#produk", label: "Produk" },
   { href: "https://publikasi.bahasacerdas.com/", label: "Buku" },
   { href: "/marketplace#toko-karya", label: "Toko Karya" },
+  { href: "/premium", label: "Harga" },
 ];
 
 const audienceLinks = [

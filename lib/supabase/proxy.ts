@@ -1,3 +1,4 @@
+import { loginUrlWithNext } from "@/lib/auth/login-next";
 import { GUEST_LEARNING_PATH } from "@/lib/auth/guest-learning";
 import { db } from "@/lib/db";
 import { needsFounderTotp } from "@/lib/auth/founder-mfa";
@@ -45,6 +46,8 @@ const publicPaths = [
   // pengunjung tanpa sesi tidak diarahkan ke /login.
   "/company-profile",
   "/faq", "/cart", "/checkout", "/orders", "/payment", "/reset-password",
+  // Halaman paket & harga publik. Status akun dibaca klien (/api/user/me).
+  "/premium",
   // Pendaftaran webinar publik. Mutasi tetap divalidasi di route handler.
   "/webinar",
   // Parents install the APK before anyone has an account — gating this behind
@@ -287,7 +290,9 @@ export async function updateSession(request: NextRequest, nonce?: string) {
         return supabaseResponse;
       }
 
-      const response = NextResponse.redirect(new URL(loginPath, request.url));
+      // Bawa jalur asal (aman, same-origin) agar kembali setelah masuk.
+      const kembali = request.method === "GET" && !pathname.startsWith("/api/") ? pathname + request.nextUrl.search : null;
+      const response = NextResponse.redirect(new URL(loginUrlWithNext(kembali, loginPath), request.url));
       request.cookies.getAll()
         .filter((c) => c.name.startsWith("sb-") || c.name.startsWith("supabase-"))
         .forEach((c) => response.cookies.set(c.name, "", { maxAge: 0, path: "/" }));

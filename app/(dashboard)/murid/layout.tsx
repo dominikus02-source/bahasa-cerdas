@@ -2,6 +2,8 @@ import { getUser } from "@/lib/supabase/server";
 import { levelFromXp } from "@/lib/gamification/levels"
 import { rankFromLevel } from "@/lib/gamification/ranks"
 import { redirect } from "next/navigation";
+import { headers } from "next/headers";
+import { loginUrlWithNext } from "@/lib/auth/login-next";
 import { dashboardForUser } from "@/lib/auth/redirect";
 // Kerangka (sidebar · header [BackHome … UserAvatar, NotificationBell, ThemeToggle] · MuridMobileNav)
 // ada di components/shell/MuridShellFrame.tsx.
@@ -10,7 +12,8 @@ export default async function MuridLayout({ children }: { children: React.ReactN
   const user = await getUser();
 
   if (!user) {
-    redirect("/login");
+    // Kembali ke halaman asal setelah masuk (jalur divalidasi isSafeNext).
+    redirect(loginUrlWithNext((await headers()).get("x-pathname")));
   }
 
   // 4.2.2 — Guru boleh mengintip Student Shell sebagai mode pratinjau

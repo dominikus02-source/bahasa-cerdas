@@ -1,6 +1,5 @@
 "use client";
 
-import { JumpaPremiumPlanCopy } from "@/components/jumpa/JumpaPremiumPlanCopy";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AlertCircle, Check, ChevronDown, Crown, Info, Loader2, Minus } from "lucide-react";
 import { loadMidtransSnap } from "@/lib/midtrans-client";
@@ -12,25 +11,24 @@ import PaymentStatusPanel, { PanelView, fetchPaymentView } from "@/components/bi
 import PaymentHistory from "@/components/billing/PaymentHistory";
 import { PayMethods, PlanPicker, PriceSummary, ProBadge, formatTanggal, sisaHari } from "@/components/billing/parts";
 import "@/components/billing/billing.css";
+import { getPlan } from "@/lib/billing/plans";
+import { buatPenawaran, formatRupiah } from "@/lib/premium/penawaran";
 
 type GuruPlan = "GURU_PRO_MONTHLY" | "GURU_PRO_YEARLY";
 
+// Harga dari lib/billing/plans.ts (satu sumber; Rp49.000 / Rp399.000).
+const HARGA_BULANAN = getPlan("GURU_PRO_MONTHLY")!.price;
+const HARGA_TAHUNAN = getPlan("GURU_PRO_YEARLY")!.price;
 const PLANS: Record<GuruPlan, { name: string; label: string; price: number; note: string; period: string; badge?: string }> = {
-  GURU_PRO_MONTHLY: { name: "Bulanan", label: "Guru Pro Bulanan", price: 49000, note: "30 hari", period: "Aktif 30 hari" },
-  GURU_PRO_YEARLY: { name: "Tahunan", label: "Guru Pro Tahunan", price: 399000, note: "365 hari · ± Rp 33.250/bulan", period: "Aktif 365 hari", badge: "Hemat Rp 189.000" },
+  GURU_PRO_MONTHLY: { name: "Bulanan", label: "Guru Pro Bulanan", price: HARGA_BULANAN, note: "30 hari", period: "Aktif 30 hari" },
+  GURU_PRO_YEARLY: { name: "Tahunan", label: "Guru Pro Tahunan", price: HARGA_TAHUNAN, note: "365 hari · ± " + formatRupiah(Math.round(HARGA_TAHUNAN / 12)) + "/bulan", period: "Aktif 365 hari", badge: "Hemat " + formatRupiah(HARGA_BULANAN * 12 - HARGA_TAHUNAN) },
 };
 
 /** Kode Program Guru Cerdas — hanya untuk paket Bulanan. */
 const PROMO_GURU = "bcgurucerdas1000";
 
-const COMPARE: Array<[string, string, string]> = [
-  ["Kredit AI per bulan", "30", "500"],
-  ["Pakai AI per hari", "20×", "200×"],
-  ["Unduh dokumen per hari", "1×", "10×"],
-  ["Simpan hasil AI", "50", "Tanpa batas"],
-  ["Jual karya berbayar", "", "Ya · 85%"],
-  ["Bantuan prioritas", "", "Ya"],
-];
+/** [fitur, Gratis, Pro] dari lib/premium/penawaran.ts — sama dengan /premium. */
+const COMPARE: Array<[string, string, string]> = [...buatPenawaran().guru.banding, ["Bantuan prioritas", "", "Ya"]];
 
 interface UserInfo { isPremium: boolean; premiumPlan: string; premiumUntil: string | null }
 interface PlanInfo { isTrial: boolean; daysRemaining: number }
@@ -276,12 +274,11 @@ export default function BerlanggananPage() {
               {COMPARE.map(([label, free, pro]) => (
                 <div key={label} className="bp-compare__row" role="row">
                   <span role="cell">{label}</span>
-                  <span role="cell">{free || <Minus size={14} aria-label="Tidak" />}</span>
+                  <span role="cell">{free === "Ya" ? <Check size={16} aria-label="Ya" /> : free || <Minus size={14} aria-label="Tidak" />}</span>
                   <span role="cell">{pro === "Ya" ? <Check size={16} aria-label="Ya" /> : pro}</span>
                 </div>
               ))}
             </div>
-            <JumpaPremiumPlanCopy />
           </section>
 
           <PaymentHistory refreshKey={historyKey} onPaid={() => void refreshUser()} />

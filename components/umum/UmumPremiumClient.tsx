@@ -1,6 +1,5 @@
 "use client";
 
-import { JumpaPremiumPlanCopy } from "@/components/jumpa/JumpaPremiumPlanCopy";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -15,19 +14,16 @@ import PaymentHistory from "@/components/billing/PaymentHistory";
 import CouponInput, { AppliedCoupon } from "@/components/billing/CouponInput";
 import { PayMethods, PlanPicker, PriceSummary, ProBadge, formatTanggal, sisaHari } from "@/components/billing/parts";
 import "@/components/billing/billing.css";
+import { buatPenawaran } from "@/lib/premium/penawaran";
 
 export interface UmumPlanView { planId: string; label: string; price: number; durationDays: number }
 
 /** [fitur, Gratis, Premium, segera?] — "Ya" = centang, "" = tidak. */
+/** [fitur, Gratis, Premium, segera?] — dari lib/premium/penawaran.ts (sama dengan /premium).
+ * Angka JUMPA dari lib/jumpa/tiers.ts. Jual karya akun Umum belum jalan → "segera". */
 const COMPARE: Array<[string, string, string, boolean?]> = [
-  ["NARA, AKSARA, Gim, BIGT, Jalur Cerdas, Main Bersama", "Ya", "Ya"],
-  ["Beli karya di Toko Karya", "Ya", "Ya"],
-  ["JUMPA: peserta per ruang", "10", "25", true],
-  ["JUMPA: durasi ruang", "45 mnt", "120 mnt", true],
-  ["JUMPA: video 1080p & latar blur", "", "Ya", true],
-  ["AKU SASTRAWAN: ruang menulis", "", "Ya", true],
+  ...buatPenawaran().umum.banding.map(([f, g, p]): [string, string, string, boolean?] => [f, g, p]),
   ["Jual karya di Toko Karya", "", "Ya", true],
-  ["Lencana Premium Umum", "", "Ya"],
 ];
 
 function planOption(p: UmumPlanView, monthly?: UmumPlanView) {
@@ -66,9 +62,12 @@ export default function UmumPremiumClient({ view, plans }: { view: UmumTrialView
   }, [router]);
 
   useEffect(() => {
-    const orderId = new URLSearchParams(window.location.search).get("order_id");
+    const params = new URLSearchParams(window.location.search);
+    const orderId = params.get("order_id");
+    if (params.get("plan") === "monthly" && monthly) setPlan(monthly.planId);
     if (orderId) void showOrder(orderId);
     if (view.enabled) loadMidtransSnap(process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY || "").catch(() => {});
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- sekali saat dibuka
   }, [showOrder, view.enabled]);
 
   const trial = useCallback(async (method: "POST" | "DELETE") => {
@@ -155,7 +154,7 @@ export default function UmumPremiumClient({ view, plans }: { view: UmumTrialView
             </h1>
             <p className="bp-text">
               {state === "free"
-                ? "Ruang JUMPA lebih besar, ruang menulis AKU SASTRAWAN, dan jual karya di Toko Karya — tanpa langganan otomatis."
+                ? "Ruang menulis AKU SASTRAWAN dengan Pendamping Menulis AI dan ruang JUMPA lebih lega. Tanpa langganan otomatis."
                 : "Fitur Premium Umum terbuka di akunmu."}
             </p>
           </div>
@@ -299,7 +298,6 @@ export default function UmumPremiumClient({ view, plans }: { view: UmumTrialView
                 </div>
               ))}
             </div>
-            <JumpaPremiumPlanCopy />
             <p className="bp-small" style={{ margin: "10px 0 0" }}>Fitur bertanda “segera” terbuka otomatis untuk Premium Umum saat diluncurkan.</p>
           </section>
 
