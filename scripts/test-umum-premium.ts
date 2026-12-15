@@ -213,8 +213,8 @@ async function main() {
   console.log("\n1. Paket Premium Umum");
   const mo = plans.getPlan("UMUM_PREMIUM_MONTHLY");
   const yr = plans.getPlan("UMUM_PREMIUM_YEARLY");
-  assert(mo?.price === 79000 && mo.durationDays === 30 && mo.aiCreditsMonthly === 0 && mo.targetRole === "UMUM", "UMUM_PREMIUM_MONTHLY = Rp79.000 / 30 hari / 0 kredit / UMUM");
-  assert(yr?.price === 849000 && yr.durationDays === 365 && yr.aiCreditsMonthly === 0 && yr.targetRole === "UMUM", "UMUM_PREMIUM_YEARLY = Rp849.000 / 365 hari / 0 kredit / UMUM");
+  assert(mo?.price === 49000 && mo.durationDays === 30 && mo.aiCreditsMonthly === 0 && mo.targetRole === "UMUM", "UMUM_PREMIUM_MONTHLY = Rp49.000 / 30 hari / 0 kredit / UMUM");
+  assert(yr?.price === 399000 && yr.durationDays === 365 && yr.aiCreditsMonthly === 0 && yr.targetRole === "UMUM", "UMUM_PREMIUM_YEARLY = Rp399.000 / 365 hari / 0 kredit / UMUM");
   assert(plans.getUmumPlans().map((p: Row) => p.planId).sort().join() === "UMUM_PREMIUM_MONTHLY,UMUM_PREMIUM_YEARLY", "getUmumPlans hanya 2 paket UMUM");
   assert(plans.isUmumPlanId("UMUM_PREMIUM_MONTHLY") && !plans.isUmumPlanId("GURU_PRO_MONTHLY") && !plans.isUmumPlanId("UMUM_PREMIUM_X") && !plans.isUmumPlanId(undefined), "isUmumPlanId: allowlist persis");
   assert(plans.transactionTypeForPlan(mo) === "UMUM_PREMIUM" && plans.transactionTypeForPlan(plans.getPlan("GURU_PRO_MONTHLY")) === "PREMIUM_UPGRADE" && plans.transactionTypeForPlan(plans.getPlan("MURID_PREMIUM_MONTHLY")) === "MURID_PREMIUM", "tipe transaksi: UMUM_PREMIUM / PREMIUM_UPGRADE / MURID_PREMIUM (guru/murid tetap)");
@@ -224,7 +224,7 @@ async function main() {
   const fallback = notif.slice(notif.indexOf("function getPlanFromAmount"), notif.indexOf("}", notif.indexOf("MURID_PREMIUM_MONTHLY\" };")) + 1);
   assert(fallback.length > 0 && !/79000|849000|79_000|849_000|UMUM/.test(fallback), "fallback nominal webhook tidak mengenal UMUM (tidak ditebak dari nominal)");
   const page = src("app/umum/premium/page.tsx");
-  assert(/getUmumPlans\(\)/.test(page) && !/79\.?000|849\.?000/.test(src("components/umum/UmumPremiumClient.tsx")), "halaman /umum/premium membaca harga dari plans.ts (tidak hardcode)");
+  assert(/getUmumPlans\(\)/.test(page) && !/\b(49|79|399|849)\.?000\b/.test(src("components/umum/UmumPremiumClient.tsx")), "halaman /umum/premium membaca harga dari plans.ts (tidak hardcode)");
   assert(/Tidak ada perpanjangan atau tagihan otomatis/.test(src("components/umum/UmumPremiumClient.tsx")) && /berhenti kapan saja/.test(src("components/umum/UmumPremiumClient.tsx")), "halaman menyatakan sekali bayar, tanpa tagihan otomatis, berhenti kapan saja");
   assert(/Coba gratis 1 bulan/.test(src("components/umum/UmumPremiumClient.tsx")) && /UmumTrialOffer/.test(src("app/umum/page.tsx")), "tawaran 'Coba gratis 1 bulan' di /umum/premium & tawaran lunak di /umum");
   assert(!/fetch\(/.test(src("components/umum/UmumTrialOffer.tsx")), "tawaran di /umum hanya tautan (tidak mengklaim otomatis)");
@@ -330,7 +330,7 @@ async function main() {
   assert(res.status === 400 && res.body.error === "CHECKOUT_INVALID_COUPON" && snapCalls.length === 0 && T("transaksi").length === 0, "checkout UMUM + kupon '*' → 400, tanpa Transaksi/Snap");
   res = await post(umumBuyer, "UMUM_PREMIUM_MONTHLY", "UMUM10");
   const kt = T("transaksi")[0];
-  assert(res.status === 200 && kt.amount === 71100 && kt.metadata.kuponKode === "UMUM10" && snapCalls[0]?.amount === 71100, "checkout UMUM + kupon UMUM10 → Rp71.100 ditagih");
+  assert(res.status === 200 && kt.amount === 44100 && kt.metadata.kuponKode === "UMUM10" && snapCalls[0]?.amount === 44100, "checkout UMUM + kupon UMUM10 → Rp44.100 ditagih");
 
   // ═══ 5. Webhook ═══
   console.log("\n5. Webhook Midtrans — UMUM_PREMIUM");
@@ -347,54 +347,54 @@ async function main() {
   resetDb(); commissionCalls.length = 0; cacheDel.length = 0;
   flag(false); // webhook mengabaikan flag
   let u = addUser({ id: "w1" });
-  let oid = order("w1", 79000, { planId: "UMUM_PREMIUM_MONTHLY", durationDays: 30, aiCreditsMonthly: 0 });
-  let out = await settle(oid, 79000);
+  let oid = order("w1", 49000, { planId: "UMUM_PREMIUM_MONTHLY", durationDays: 30, aiCreditsMonthly: 0 });
+  let out = await settle(oid, 49000);
   u = getRow("user", "w1");
   assert(out.httpStatus === 200 && u.isPremium && near(u.premiumUntil, Date.now() + 30 * DAY) && resolveIdentity(u).plan === "UMUM_PREMIUM", "lunas → Premium Umum 30 hari (flag mati diabaikan webhook)");
   assert(getRow("transaksi", oid).status === "SUCCESS" && sideEffects() === 0, "tanpa ledger kredit AI & tanpa komisi");
   assert(cacheDel.includes("user:me:id:sb-w1") && cacheDel.includes("user:me:v2:id:sb-w1"), "cache /api/user/me dibersihkan (v1 & v2)");
   const until1 = u.premiumUntil, notifs1 = T("notifikasi").length;
-  out = await settle(oid, 79000);
+  out = await settle(oid, 49000);
   u = getRow("user", "w1");
   assert(out.httpStatus === 200 && eq(u.premiumUntil, until1) && T("notifikasi").length === notifs1, "notifikasi duplikat → idempoten (tidak menambah hari/notifikasi)");
-  await hook({ order_id: oid, transaction_status: "expire", gross_amount: "79000.00" });
+  await hook({ order_id: oid, transaction_status: "expire", gross_amount: "49000.00" });
   assert(getRow("transaksi", oid).status === "SUCCESS", "event susulan expire tidak menurunkan SUCCESS");
-  oid = order("w1", 849000, { planId: "UMUM_PREMIUM_YEARLY" });
-  await settle(oid, 849000);
+  oid = order("w1", 399000, { planId: "UMUM_PREMIUM_YEARLY" });
+  await settle(oid, 399000);
   assert(near(getRow("user", "w1").premiumUntil, new Date(until1).getTime() + 365 * DAY), "bayar saat aktif → masa aktif ditumpuk (+365)");
 
   resetDb(); commissionCalls.length = 0;
   addUser({ id: "w2" });
-  oid = order("w2", 79000, { planId: "UMUM_PREMIUM_MONTHLY" });
+  oid = order("w2", 49000, { planId: "UMUM_PREMIUM_MONTHLY" });
   out = await settle(oid, 1000);
   assert(out.httpStatus === 400 && getRow("transaksi", oid).status === "PENDING" && !getRow("user", "w2").isPremium, "nominal salah → 400, tetap PENDING, tidak aktif");
-  out = await settle(oid, 849000);
+  out = await settle(oid, 399000);
   assert(out.httpStatus === 400 && !getRow("user", "w2").isPremium, "nominal paket lain → 400 (tidak naik ke tahunan)");
 
   for (const [label, meta] of [["metadata null", null], ["metadata tanpa planId", { durationDays: 30 }], ["planId guru pada transaksi UMUM", { planId: "GURU_PRO_MONTHLY", durationDays: 30 }], ["planId asing", { planId: "UMUM_PREMIUM_LIFETIME" }]] as Array<[string, Row | null]>) {
     resetDb();
     addUser({ id: "w3" });
-    oid = order("w3", 79000, meta);
-    out = await settle(oid, 79000);
+    oid = order("w3", 49000, meta);
+    out = await settle(oid, 49000);
     const t = getRow("transaksi", oid);
     assert(out.httpStatus === 200 && t.status === "SUCCESS" && t.metadata?.needsManualReview === true && !getRow("user", "w3").isPremium && resolveIdentity(getRow("user", "w3")).plan === "FREE",
-      `${label} (Rp79.000) → SUCCESS + needsManualReview, TIDAK diaktifkan dari nominal`);
+      `${label} (Rp49.000) → SUCCESS + needsManualReview, TIDAK diaktifkan dari nominal`);
   }
   resetDb();
   addUser({ id: "w4", role: "GURU" });
-  oid = order("w4", 79000, { planId: "UMUM_PREMIUM_MONTHLY" });
-  await settle(oid, 79000);
+  oid = order("w4", 49000, { planId: "UMUM_PREMIUM_MONTHLY" });
+  await settle(oid, 49000);
   assert(getRow("transaksi", oid).metadata.manualReviewReason === "role_mismatch" && !getRow("user", "w4").isPremium, "akun bukan UMUM → tinjau manual (tidak memberi Pro guru)");
 
   resetDb();
   addUser({ id: "w5", trialStartedAt: new Date(Date.now() - 20 * DAY), trialPlan: UMUM_TRIAL_PLAN, trialEndsAt: new Date(Date.now() + 10 * DAY) });
-  oid = order("w5", 79000, { planId: "UMUM_PREMIUM_MONTHLY" });
-  await settle(oid, 79000);
+  oid = order("w5", 49000, { planId: "UMUM_PREMIUM_MONTHLY" });
+  await settle(oid, 49000);
   u = getRow("user", "w5");
   assert(near(u.premiumUntil, Date.now() + 40 * DAY) && near(u.trialEndsAt, Date.now()) && resolveIdentity(u).subscriptionStatus === "ACTIVE", "bayar saat uji coba (sisa 10 hari) → 30 + 10 = 40 hari; uji coba ditutup");
-  oid = order("w5", 79000, { planId: "UMUM_PREMIUM_MONTHLY" });
+  oid = order("w5", 49000, { planId: "UMUM_PREMIUM_MONTHLY" });
   const before = new Date(u.premiumUntil).getTime();
-  await settle(oid, 79000);
+  await settle(oid, 49000);
   assert(near(getRow("user", "w5").premiumUntil, before + 30 * DAY), "sisa uji coba tidak dihitung dua kali");
 
   resetDb(); commissionCalls.length = 0;
@@ -488,8 +488,8 @@ async function main() {
   resetDb();
   addUser({ id: "adm", role: "ADMIN", isFounder: true });
   addUser({ id: "mr", trialStartedAt: new Date(), trialPlan: UMUM_TRIAL_PLAN, trialEndsAt: new Date(Date.now() + 5 * DAY) });
-  oid = order("mr", 79000, null);
-  await settle(oid, 79000);
+  oid = order("mr", 49000, null);
+  await settle(oid, 49000);
   const txId = getRow("transaksi", oid).id;
   const manual = R("app/api/admin/payments/manual-activate/route.ts");
   const adminPost = async (body: Row) => {

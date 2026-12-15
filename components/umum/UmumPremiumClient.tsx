@@ -1,51 +1,33 @@
 "use client";
 
-import { JumpaPremiumPlanCopy } from "@/components/jumpa/JumpaPremiumPlanCopy";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertCircle, Check, ChevronDown, Crown, Gift, Info, Loader2, Minus, Store } from "lucide-react";
+import { Gift, Loader2, Store } from "lucide-react";
 import { loadMidtransSnap } from "@/lib/midtrans-client";
 import { reconcilePayment } from "@/lib/billing/reconcile-client";
 import { paymentErrorMessage, PAYMENT_HELP_CODES } from "@/lib/billing/messages";
-import { formatCurrency } from "@/lib/format";
 import type { UmumTrialView } from "@/lib/umum/trial";
 import PaymentStatusPanel, { PanelView, fetchPaymentView } from "@/components/billing/PaymentStatusPanel";
 import PaymentHistory from "@/components/billing/PaymentHistory";
 import CouponInput, { AppliedCoupon } from "@/components/billing/CouponInput";
-import { PayMethods, PlanPicker, PriceSummary, ProBadge, formatTanggal, sisaHari } from "@/components/billing/parts";
+import { PriceSummary, formatTanggal, sisaHari } from "@/components/billing/parts";
 import "@/components/billing/billing.css";
+import PremiumPeran from "@/components/premium/PremiumPeran";
+import { Catatan, PesanGalat, TombolBayar } from "@/components/premium/bagian";
+import { buatPenawaran, formatRupiah } from "@/lib/premium/penawaran";
 
 export interface UmumPlanView { planId: string; label: string; price: number; durationDays: number }
 
-/** [fitur, Gratis, Premium, segera?] — "Ya" = centang, "" = tidak. */
-const COMPARE: Array<[string, string, string, boolean?]> = [
-  ["NARA, AKSARA, Gim, BIGT, Jalur Cerdas, Main Bersama", "Ya", "Ya"],
-  ["Beli karya di Toko Karya", "Ya", "Ya"],
-  ["JUMPA: peserta per ruang", "10", "25", true],
-  ["JUMPA: durasi ruang", "45 mnt", "120 mnt", true],
-  ["JUMPA: video 1080p & latar blur", "", "Ya", true],
-  ["AKU SASTRAWAN: ruang menulis", "", "Ya", true],
-  ["Jual karya di Toko Karya", "", "Ya", true],
-  ["Lencana Premium Umum", "", "Ya"],
-];
-
-function planOption(p: UmumPlanView, monthly?: UmumPlanView) {
-  const yearly = p.durationDays >= 365;
-  const hemat = yearly && monthly ? monthly.price * 12 - p.price : 0;
-  return {
-    id: p.planId,
-    name: yearly ? "Tahunan" : "Bulanan",
-    price: p.price,
-    note: yearly ? `365 hari · ± ${formatCurrency(Math.round(p.price / 12))}/bulan` : "30 hari",
-    ...(hemat > 0 ? { badge: `Hemat ${formatCurrency(hemat)}` } : {}),
-  };
-}
+// Paket, harga, dan fitur dari lib/premium/penawaran.ts (sumber: plans.ts).
+// Jual karya akun Umum belum jalan → ditandai "segera", tidak dijual.
+const PENAWARAN = buatPenawaran().umum;
 
 export default function UmumPremiumClient({ view, plans }: { view: UmumTrialView; plans: UmumPlanView[] }) {
   const router = useRouter();
   const monthly = plans.find((p) => p.durationDays < 365);
-  const [plan, setPlan] = useState<string>(plans.find((p) => p.durationDays >= 365)?.planId ?? plans[0]?.planId ?? "");
+  const yearly = plans.find((p) => p.durationDays >= 365);
+  const [plan, setPlan] = useState<string>(yearly?.planId ?? plans[0]?.planId ?? "");
   const [coupon, setCoupon] = useState<AppliedCoupon | null>(null);
   const [loading, setLoading] = useState(false);
   const [trialBusy, setTrialBusy] = useState<"claim" | "cancel" | null>(null);
@@ -66,9 +48,12 @@ export default function UmumPremiumClient({ view, plans }: { view: UmumTrialView
   }, [router]);
 
   useEffect(() => {
-    const orderId = new URLSearchParams(window.location.search).get("order_id");
+    const params = new URLSearchParams(window.location.search);
+    const orderId = params.get("order_id");
+    if (params.get("plan") === "monthly" && monthly) setPlan(monthly.planId);
     if (orderId) void showOrder(orderId);
     if (view.enabled) loadMidtransSnap(process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY || "").catch(() => {});
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- sekali saat dibuka
   }, [showOrder, view.enabled]);
 
   const trial = useCallback(async (method: "POST" | "DELETE") => {
@@ -142,200 +127,146 @@ export default function UmumPremiumClient({ view, plans }: { view: UmumTrialView
   const trialDays = sisaHari(view.endsAt);
   const state: "paid" | "trial" | "free" = view.paid ? "paid" : view.active ? "trial" : "free";
   const canBuy = view.enabled;
+  const tahunan = Boolean(current && current.durationDays >= 365);
+  const pilihPeriode = (t: boolean) => {
+    const target = t ? yearly : monthly;
+    if (!target) return;
+    setPlan(target.planId);
+    setCoupon(null);
+    setError(null);
+  };
 
   return (
-    <div className="bp" data-testid="umum-premium" data-state={state}>
-      <section className="bp-card bp-card--accent bp-in">
-        <div className="bp-head">
-          <span className="bp-icon bp-icon--lg" aria-hidden="true"><Crown size={26} /></span>
-          <div style={{ minWidth: 0 }}>
-            <p className="bp-eyebrow">Akun Umum</p>
-            <h1 className="bp-h1">
-              {state === "paid" ? "Premium Umum aktif" : state === "trial" ? "Uji coba Premium Umum" : "Premium Umum"}
-            </h1>
-            <p className="bp-text">
-              {state === "free"
-                ? "Ruang JUMPA lebih besar, ruang menulis AKU SASTRAWAN, dan jual karya di Toko Karya — tanpa langganan otomatis."
-                : "Fitur Premium Umum terbuka di akunmu."}
-            </p>
-          </div>
-        </div>
-        <div className="bp-badges" style={{ marginTop: 14 }}>
-          {state === "paid" && (
-            <>
-              <ProBadge label="Premium Umum" />
-              {view.paidUntil && <span className="bp-badge bp-badge--ok">Sampai {formatTanggal(view.paidUntil, { short: true })}</span>}
-            </>
-          )}
-          {state === "trial" && (
-            <>
-              <ProBadge label="Uji coba" />
-              {view.endsAt && <span className="bp-badge bp-badge--ok" data-testid="trial-ends">Sisa {trialDays} hari · sampai {formatTanggal(view.endsAt, { short: true })}</span>}
-            </>
-          )}
-          {state === "free" && <span className="bp-badge bp-badge--mute">Paket Gratis</span>}
-        </div>
-        {state === "paid" && view.paidUntil && paidDays <= 7 && (
-          <p className="bp-alert bp-alert--info" style={{ marginTop: 12 }}>
-            <Info size={18} aria-hidden="true" />Tinggal {paidDays} hari. Setelah itu akunmu kembali ke Gratis — tidak ada tagihan otomatis.
-          </p>
-        )}
-      </section>
-
-      {notice && <p className="bp-alert bp-alert--info" role="status"><Info size={18} aria-hidden="true" />{notice}</p>}
-
-      {!view.enabled && state === "free" && (
-        <p className="bp-alert bp-alert--info" role="status" data-testid="premium-closed">
-          <Info size={18} aria-hidden="true" />Premium Umum segera dibuka. Semua fitur Gratis tetap bisa kamu pakai.
-        </p>
-      )}
-
-      {order && (
-        <div ref={panelRef} style={{ scrollMarginTop: 80 }}>
-          <PaymentStatusPanel
-            key={order.orderId + order.status}
-            initial={order}
-            loggedIn
-            onSettled={() => { router.refresh(); setHistoryKey((k) => k + 1); }}
-          />
-        </div>
-      )}
-
-      {(view.eligible || state === "trial") && (
-        <section className="bp-card bp-in" aria-labelledby="uji-coba" data-testid="trial-card">
-          <div className="bp-head">
-            <span className="bp-icon" aria-hidden="true"><Gift size={22} /></span>
-            <div style={{ minWidth: 0 }}>
-              <p className="bp-eyebrow">Uji coba gratis</p>
-              <h2 id="uji-coba" className="bp-h2">{state === "trial" ? "Uji coba sedang berjalan" : "Coba gratis 1 bulan"}</h2>
-              <p className="bp-text">
-                {state === "trial"
-                  ? "Berhenti kapan saja. Saat uji coba selesai, akunmu kembali ke Gratis — tidak ada tagihan dan tidak berubah jadi langganan."
-                  : "Tanpa kartu, tanpa tagihan. Sekali per orang. Setelah 30 hari akunmu kembali ke Gratis dengan sendirinya."}
-              </p>
-            </div>
-          </div>
-          <div className="bp-actions">
-            {state === "trial" ? (
-              confirmCancel ? (
-                <>
-                  <button type="button" className="bp-btn" onClick={() => void trial("DELETE")} disabled={trialBusy !== null} data-testid="trial-cancel-confirm">
-                    {trialBusy === "cancel" ? <Loader2 size={18} className="bp-spin" aria-hidden="true" /> : null} Ya, hentikan
-                  </button>
-                  <button type="button" className="bp-ghost" onClick={() => setConfirmCancel(false)}>Batal</button>
-                </>
-              ) : (
-                <button type="button" className="bp-ghost" onClick={() => setConfirmCancel(true)} data-testid="trial-cancel">Hentikan uji coba</button>
-              )
-            ) : (
-              <button type="button" className="bp-btn" onClick={() => void trial("POST")} disabled={trialBusy !== null} data-testid="trial-claim">
-                {trialBusy === "claim" ? <Loader2 size={18} className="bp-spin" aria-hidden="true" /> : <Gift size={18} aria-hidden="true" />}
-                {trialBusy === "claim" ? "Mengaktifkan…" : "Coba gratis 1 bulan"}
-              </button>
+    <div data-testid="umum-premium" data-state={state}>
+      <PremiumPeran
+        aud="umum"
+        p={PENAWARAN}
+        judul={state === "paid" ? "Premium Umum aktif" : state === "trial" ? "Uji coba Premium Umum" : "Premium Umum"}
+        lencana={
+          <>
+            {state === "paid" && (
+              <>
+                <span className="pp-badge pp-badge--pro">Premium Umum</span>
+                {view.paidUntil && <span className="pp-badge pp-badge--ok">{"Sampai " + formatTanggal(view.paidUntil, { short: true })}</span>}
+              </>
             )}
-          </div>
-        </section>
-      )}
-
-      {error && (
-        <div className="bp-alert" role="alert">
-          <AlertCircle size={18} aria-hidden="true" />
-          <div style={{ minWidth: 0 }}>
-            <p style={{ margin: 0, fontWeight: 700 }}>{error.message}</p>
-            {PAYMENT_HELP_CODES.has(error.code) && <p className="bp-small" style={{ margin: "4px 0 0" }}>Kode {error.code}</p>}
-          </div>
-        </div>
-      )}
-
-      <div className="bp-grid bp-grid--2">
-        <section className="bp-card bp-in" aria-labelledby="pilih-paket" data-testid="plan-card">
-          <p className="bp-eyebrow">{state === "paid" ? "Tambah masa aktif" : "Pilih paket"}</p>
-          <h2 id="pilih-paket" className="bp-h2">{state === "paid" ? "Perpanjang sekali bayar" : "Sekali bayar, tanpa langganan"}</h2>
-          {current && (
-            <>
-              <PlanPicker
-                label="Paket Premium Umum"
-                value={plan}
-                onChange={(id) => { setPlan(id); setCoupon(null); setError(null); }}
-                options={plans.map((p) => planOption(p, monthly))}
-              />
-              {canBuy && <CouponInput planId={plan} price={current.price} value={coupon} onChange={setCoupon} />}
-              <PriceSummary
-                planName={current.label}
-                price={current.price}
-                promo={coupon ? { kode: coupon.kode, hargaDiskon: coupon.hargaDiskon } : null}
-                period={`Aktif ${current.durationDays} hari${state === "trial" ? " + sisa uji coba" : ""}`}
-              />
-            </>
-          )}
-          <p className="bp-small" style={{ margin: "12px 2px 0" }} data-testid="no-autorenew">
-            Pembayaran sekali saja lewat Midtrans. <strong>Tidak ada perpanjangan atau tagihan otomatis</strong> — kamu bisa berhenti kapan saja
-            cukup dengan tidak membayar lagi.{state === "trial" ? " Sisa hari uji coba ditambahkan ke masa aktif." : ""}
-          </p>
-          <div className="bp-actions">
-            <button type="button" className="bp-btn" onClick={pay} disabled={loading || !canBuy || !current} data-testid="pay">
-              {loading ? <Loader2 size={18} className="bp-spin" aria-hidden="true" /> : null}
-              {!canBuy ? "Segera dibuka" : loading ? "Membuka pembayaran…" : `Bayar ${formatCurrency(coupon ? coupon.hargaDiskon : current?.price ?? 0)}`}
-            </button>
-          </div>
-          <PayMethods note="Sekali bayar, tanpa perpanjangan otomatis." />
-        </section>
-
-        <div className="bp-stack">
-          <section className="bp-card bp-in" aria-labelledby="yang-didapat">
-            <p className="bp-eyebrow">Yang kamu dapat</p>
-            <h2 id="yang-didapat" className="bp-h2">Gratis dan Premium Umum</h2>
-            <div className="bp-compare" role="table" aria-label="Perbandingan paket Gratis dan Premium Umum">
-              <div className="bp-compare__row bp-compare__head" role="row">
-                <span role="columnheader">Fitur</span>
-                <span role="columnheader">Gratis</span>
-                <span role="columnheader">Premium</span>
+            {state === "trial" && (
+              <>
+                <span className="pp-badge pp-badge--pro">Uji coba</span>
+                {view.endsAt && <span className="pp-badge pp-badge--ok" data-testid="trial-ends">{"Sisa " + trialDays + " hari · sampai " + formatTanggal(view.endsAt, { short: true })}</span>}
+              </>
+            )}
+            {state === "free" && <span className="pp-badge">Paket Gratis</span>}
+          </>
+        }
+        info={state === "paid" && view.paidUntil && paidDays <= 7 ? (
+          <p className="pp-info">{"Tinggal " + paidDays + " hari. Setelah itu akunmu kembali ke Gratis, tanpa tagihan otomatis."}</p>
+        ) : undefined}
+        tahunan={tahunan}
+        onPeriode={pilihPeriode}
+        aktif={state !== "free"}
+        atas={
+          <>
+            {notice && <Catatan status>{notice}</Catatan>}
+            {!view.enabled && state === "free" && (
+              <p className="pp-note" role="status" data-testid="premium-closed">Premium Umum segera dibuka. Semua fitur Gratis tetap bisa kamu pakai.</p>
+            )}
+            {order && (
+              <div ref={panelRef} className="bp pp-bp" style={{ scrollMarginTop: 80 }}>
+                <PaymentStatusPanel
+                  key={order.orderId + order.status}
+                  initial={order}
+                  loggedIn
+                  onSettled={() => { router.refresh(); setHistoryKey((k) => k + 1); }}
+                />
               </div>
-              {COMPARE.map(([label, free, pro, soon]) => (
-                <div key={label} className="bp-compare__row" role="row">
-                  <span role="cell">{label}{soon ? <span className="bp-small"> · segera</span> : null}</span>
-                  <span role="cell">{free === "Ya" ? <Check size={16} aria-label="Ya" /> : free || <Minus size={14} aria-label="Tidak" />}</span>
-                  <span role="cell">{pro === "Ya" ? <Check size={16} aria-label="Ya" /> : pro}</span>
+            )}
+            {(view.eligible || state === "trial") && (
+              <section className="pp-uji" aria-labelledby="uji-coba" data-testid="trial-card">
+                <span className="pp-uji__ikon" aria-hidden="true"><Gift size={22} /></span>
+                <div style={{ minWidth: 0 }}>
+                  <p className="pp-eyebrow">Uji coba gratis</p>
+                  <h2 id="uji-coba" className="pp-h3">{state === "trial" ? "Uji coba sedang berjalan" : "Coba gratis 1 bulan"}</h2>
+                  <p className="pp-sub">
+                    {state === "trial"
+                      ? "Berhenti kapan saja. Saat uji coba selesai, akunmu kembali ke Gratis. Tidak ada tagihan dan tidak berubah jadi langganan."
+                      : "Tanpa kartu, tanpa tagihan. Sekali per orang. Setelah 30 hari akunmu kembali ke Gratis dengan sendirinya."}
+                  </p>
+                  <div className="pp-uji__aksi">
+                    {state === "trial" ? (
+                      confirmCancel ? (
+                        <>
+                          <button type="button" className="pp-btn pp-btn--primary" onClick={() => void trial("DELETE")} disabled={trialBusy !== null} data-testid="trial-cancel-confirm">
+                            {trialBusy === "cancel" ? <Loader2 size={18} className="pp-spin" aria-hidden="true" /> : null} Ya, hentikan
+                          </button>
+                          <button type="button" className="pp-btn pp-btn--ghost" onClick={() => setConfirmCancel(false)}>Batal</button>
+                        </>
+                      ) : (
+                        <button type="button" className="pp-btn pp-btn--ghost" onClick={() => setConfirmCancel(true)} data-testid="trial-cancel">Hentikan uji coba</button>
+                      )
+                    ) : (
+                      <button type="button" className="pp-btn pp-btn--primary" onClick={() => void trial("POST")} disabled={trialBusy !== null} data-testid="trial-claim">
+                        {trialBusy === "claim" ? <Loader2 size={18} className="pp-spin" aria-hidden="true" /> : <Gift size={18} aria-hidden="true" />}
+                        {trialBusy === "claim" ? "Mengaktifkan…" : "Coba gratis 1 bulan"}
+                      </button>
+                    )}
+                  </div>
                 </div>
-              ))}
-            </div>
-            <JumpaPremiumPlanCopy />
-            <p className="bp-small" style={{ margin: "10px 0 0" }}>Fitur bertanda “segera” terbuka otomatis untuk Premium Umum saat diluncurkan.</p>
-          </section>
-
-          <section id="jual-karya" className="bp-card bp-in" aria-labelledby="judul-jual" data-testid="jual-karya-hook">
-            <div className="bp-head">
-              <span className="bp-icon" aria-hidden="true"><Store size={22} /></span>
-              <div style={{ minWidth: 0 }}>
-                <p className="bp-eyebrow">Toko Karya</p>
-                <h2 id="judul-jual" className="bp-h2">Jual karya (Premium)</h2>
-                <p className="bp-text">
-                  Menjelajah dan membeli karya gratis untuk semua. Menjual karya akan dibuka untuk Premium Umum —
-                  kami sedang menyiapkan pencairan dana dan peninjauan karya.
-                </p>
+              </section>
+            )}
+          </>
+        }
+        aksiPremium={
+          <>
+            {current && canBuy && (
+              <div className="bp pp-bp pp-kupon">
+                <CouponInput planId={plan} price={current.price} value={coupon} onChange={setCoupon} />
+                {coupon && (
+                  <PriceSummary
+                    planName={current.label}
+                    price={current.price}
+                    promo={{ kode: coupon.kode, hargaDiskon: coupon.hargaDiskon }}
+                    period={"Aktif " + current.durationDays + " hari" + (state === "trial" ? " + sisa uji coba" : "")}
+                  />
+                )}
               </div>
-            </div>
-            <div className="bp-actions">
-              <Link href="/marketplace" className="bp-ghost"><Store size={18} aria-hidden="true" /> Jelajahi Toko Karya</Link>
-            </div>
-          </section>
-
-          <PaymentHistory refreshKey={historyKey} onPaid={() => router.refresh()} />
-
-          <section className="bp-card">
-            <details className="bp-details">
-              <summary>Ketentuan <ChevronDown size={18} aria-hidden="true" /></summary>
-              <ul>
-                <li>Sekali bayar lewat Midtrans. Tidak ada perpanjangan otomatis dan kami tidak pernah menagihmu otomatis.</li>
-                <li>Uji coba gratis 1 bulan hanya sekali per orang, tanpa kartu. Bisa dihentikan kapan saja dan tidak berubah jadi langganan.</li>
-                <li>Bayar saat uji coba berjalan: sisa hari uji coba ditambahkan ke masa aktif. Bayar saat Premium aktif menambah masa aktif.</li>
-                <li>Setelah masa aktif habis, akun kembali ke Gratis. Tulisan dan karyamu tetap tersimpan dan bisa dibaca serta diekspor.</li>
-                <li>Kode promo yang berlaku hanya kode khusus Premium Umum.</li>
-              </ul>
-            </details>
-          </section>
-        </div>
-      </div>
+            )}
+            {error && <PesanGalat pesan={error.message} kode={PAYMENT_HELP_CODES.has(error.code) ? error.code : undefined} />}
+            <TombolBayar onClick={pay} sibuk={loading} mati={!canBuy || !current}>
+              <span data-testid="pay">
+                {!canBuy ? "Segera dibuka" : loading ? "Membuka pembayaran…" : "Bayar " + formatRupiah(coupon ? coupon.hargaDiskon : current?.price ?? 0)}
+              </span>
+            </TombolBayar>
+            <p className="pp-small" data-testid="no-autorenew">
+              Pembayaran sekali saja lewat Midtrans. <strong>Tidak ada perpanjangan atau tagihan otomatis.</strong> Kamu bisa berhenti kapan saja cukup dengan tidak membayar lagi.{state === "trial" ? " Sisa hari uji coba ditambahkan ke masa aktif." : ""}
+            </p>
+          </>
+        }
+        bawah={
+          <>
+            <section id="jual-karya" className="pp-uji" aria-labelledby="judul-jual" data-testid="jual-karya-hook">
+              <span className="pp-uji__ikon" aria-hidden="true"><Store size={22} /></span>
+              <div style={{ minWidth: 0 }}>
+                <p className="pp-eyebrow">Toko Karya</p>
+                <h2 id="judul-jual" className="pp-h3">Jual karya (Premium)</h2>
+                <p className="pp-sub">Menjelajah dan membeli karya gratis untuk semua. Menjual karya akan dibuka untuk Premium Umum. Kami sedang menyiapkan pencairan dana dan peninjauan karya.</p>
+                <div className="pp-uji__aksi">
+                  <Link href="/marketplace" className="pp-btn pp-btn--ghost"><Store size={18} aria-hidden="true" /> Jelajahi Toko Karya</Link>
+                </div>
+              </div>
+            </section>
+            <div className="bp pp-bp"><PaymentHistory refreshKey={historyKey} onPaid={() => router.refresh()} /></div>
+          </>
+        }
+        ketentuan={[
+          "Sekali bayar lewat Midtrans. Tidak ada perpanjangan otomatis dan kami tidak pernah menagihmu otomatis.",
+          "Uji coba gratis 1 bulan hanya sekali per orang, tanpa kartu. Bisa dihentikan kapan saja dan tidak berubah jadi langganan.",
+          "Bayar saat uji coba berjalan: sisa hari uji coba ditambahkan ke masa aktif. Bayar saat Premium aktif menambah masa aktif.",
+          "Setelah masa aktif habis, akun kembali ke Gratis. Tulisan dan karyamu tetap tersimpan dan bisa dibaca serta diekspor.",
+          "Kode promo yang berlaku hanya kode khusus Premium Umum.",
+        ]}
+        catatanBanding="Fitur bertanda segera terbuka otomatis untuk Premium Umum saat diluncurkan."
+      />
     </div>
   );
 }

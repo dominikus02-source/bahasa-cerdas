@@ -1,5 +1,6 @@
 import { getUser } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
+import { loginUrlWithNext } from "@/lib/auth/login-next";
 import { dashboardForUser } from "@/lib/auth/redirect";
 import { headers } from "next/headers";
 import Link from "next/link";
@@ -31,7 +32,8 @@ export default async function GuruLayout({ children }: { children: React.ReactNo
   const user = await getUser();
 
   if (!user) {
-    redirect("/login");
+    // Kembali ke halaman asal setelah masuk (jalur divalidasi isSafeNext).
+    redirect(loginUrlWithNext(requestHeaders.get("x-pathname")));
   }
 
   // Allowlist: hanya GURU/founder. Peran lain ke dasbor kanoniknya sendiri

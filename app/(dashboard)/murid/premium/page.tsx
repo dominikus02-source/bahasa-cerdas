@@ -1,34 +1,26 @@
 "use client";
 
-import { JumpaPremiumPlanCopy } from "@/components/jumpa/JumpaPremiumPlanCopy";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { AlertCircle, BarChart3, Brain, Check, ChevronDown, Gem, Info, Loader2, Minus, Target } from "lucide-react";
+import { BarChart3, Brain, Target } from "lucide-react";
 import { loadMidtransSnap } from "@/lib/midtrans-client";
 import { reconcilePayment } from "@/lib/billing/reconcile-client";
 import { paymentErrorMessage, PAYMENT_HELP_CODES } from "@/lib/billing/messages";
-import { formatCurrency } from "@/lib/format";
 import PaymentStatusPanel, { PanelView, fetchPaymentView } from "@/components/billing/PaymentStatusPanel";
 import PaymentHistory from "@/components/billing/PaymentHistory";
-import { PayMethods, PlanPicker, PriceSummary, ProBadge, formatTanggal, sisaHari } from "@/components/billing/parts";
+import { formatTanggal, sisaHari } from "@/components/billing/parts";
 import "@/components/billing/billing.css";
+import MintaOrangTuaBayar from "@/components/premium/MintaOrangTuaBayar";
+import PremiumPeran from "@/components/premium/PremiumPeran";
+import { Catatan, PesanGalat, TombolBayar } from "@/components/premium/bagian";
+import { buatPenawaran, formatRupiah } from "@/lib/premium/penawaran";
 
 type MuridPlan = "MURID_PREMIUM_MONTHLY" | "MURID_PREMIUM_YEARLY";
 
-const PLANS: Record<MuridPlan, { name: string; label: string; price: number; note: string; period: string; badge?: string }> = {
-  MURID_PREMIUM_MONTHLY: { name: "Bulanan", label: "Premium Bulanan", price: 19000, note: "30 hari", period: "Aktif 30 hari" },
-  MURID_PREMIUM_YEARLY: { name: "Tahunan", label: "Premium Tahunan", price: 180000, note: "365 hari · ± Rp 15.000/bulan", period: "Aktif 365 hari", badge: "Hemat Rp 48.000" },
-};
-
-const COMPARE: Array<[string, string, string]> = [
-  ["Latihan personal", "", "Ya"],
-  ["NARA Mentor: kenapa salah?", "", "Ya"],
-  ["Ringkasan perkembangan", "", "Mingguan"],
-  ["Simulasi UKBI/TKA", "3/bulan", "10/bulan"],
-  ["Peta kemampuan", "Dasar", "Rinci"],
-  ["Jaga runtunan", "", "1/bulan"],
-  ["Bingkai & gelar profil", "", "Ya"],
-];
+// Paket, harga, dan fitur dari lib/premium/penawaran.ts (sumber: plans.ts).
+const PENAWARAN = buatPenawaran().murid;
+const HARGA = PENAWARAN.kartu.find((k) => k.kind === "premium")!.harga!;
+const HARGA_PLAN: Record<MuridPlan, number> = { MURID_PREMIUM_MONTHLY: HARGA.bulanan, MURID_PREMIUM_YEARLY: HARGA.tahunan };
 
 interface UserInfo { isPremium: boolean; premiumUntil: string | null }
 
@@ -39,6 +31,7 @@ export default function MuridPremiumPage() {
   const [plan, setPlan] = useState<MuridPlan>("MURID_PREMIUM_YEARLY");
   const [user, setUser] = useState<UserInfo | null>(null);
   const [userLoading, setUserLoading] = useState(true);
+  const [userGalat, setUserGalat] = useState(false);
   const [order, setOrder] = useState<PanelView | null>(null);
   const [historyKey, setHistoryKey] = useState(0);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -50,8 +43,10 @@ export default function MuridPremiumPage() {
       const u = d.user || d;
       const next: UserInfo = { isPremium: Boolean(u.isPremium), premiumUntil: u.premiumUntil || null };
       setUser(next);
+      setUserGalat(false);
       return next;
     } catch {
+      setUserGalat(true);
       return null;
     }
   }, []);
@@ -66,7 +61,10 @@ export default function MuridPremiumPage() {
   }, [refreshUser]);
 
   useEffect(() => {
-    const orderId = new URLSearchParams(window.location.search).get("order_id");
+    const params = new URLSearchParams(window.location.search);
+    const orderId = params.get("order_id");
+    if (params.get("plan") === "monthly") setPlan("MURID_PREMIUM_MONTHLY");
+    if (params.get("ortu") === "1") requestAnimationFrame(() => document.getElementById("minta-ortu")?.scrollIntoView({ block: "center" }));
     refreshUser().finally(() => setUserLoading(false));
     if (orderId) void showOrder(orderId);
     loadMidtransSnap(process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY || "").catch(() => {});
@@ -116,142 +114,75 @@ export default function MuridPremiumPage() {
     }
   }, [plan, refreshUser, showOrder]);
 
-  if (userLoading) {
-    return (
-      <div className="bp" data-tone="murid" style={{ placeItems: "center", minHeight: "50vh" }} aria-busy="true">
-        <Loader2 size={24} className="bp-spin" style={{ color: "var(--clr-violet)" }} aria-label="Memuat" />
-      </div>
-    );
-  }
-
   const until = user?.premiumUntil ?? null;
   const daysLeft = sisaHari(until);
   const active = Boolean(user?.isPremium) && (!until || daysLeft > 0);
-  const current = PLANS[plan];
+  const tahunan = plan === "MURID_PREMIUM_YEARLY";
 
   return (
-    <div className="bp" data-tone="murid">
-      <section className="bp-card bp-card--accent bp-in">
-        <div className="bp-head">
-          <span className="bp-icon bp-icon--lg" aria-hidden="true"><Gem size={26} /></span>
-          <div style={{ minWidth: 0 }}>
-            <p className="bp-eyebrow">Paket murid</p>
-            <h1 className="bp-h1">{active ? "Premium aktif" : "Premium"}</h1>
-            <p className="bp-text">
-              {active
-                ? "Latihan personal, NARA Mentor, dan ringkasan perkembangan sudah terbuka."
-                : "Latihan yang menyesuaikan kemampuanmu, dengan NARA Mentor yang menjelaskan kesalahan."}
-            </p>
-          </div>
-        </div>
-        <div className="bp-badges" style={{ marginTop: 14 }}>
-          {active ? (
-            <>
-              <ProBadge label="Premium" />
-              <span className="bp-badge bp-badge--ok">{until ? `Sampai ${formatTanggal(until, { short: true })}` : "Aktif"}</span>
-            </>
-          ) : (
-            <span className="bp-badge bp-badge--mute">Paket Gratis</span>
-          )}
-        </div>
-        {active && (
+    <PremiumPeran
+      aud="murid"
+      p={PENAWARAN}
+      judul={active ? "Premium aktif" : "Premium murid"}
+      lencana={
+        active ? (
           <>
-            {until && daysLeft <= 7 && (
-              <p className="bp-alert bp-alert--info" style={{ marginTop: 12 }}>
-                <Info size={18} aria-hidden="true" />Tinggal {daysLeft} hari. Perpanjang agar belajarmu tidak terputus.
-              </p>
-            )}
-            <div className="bp-actions" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(9.5rem, 1fr))" }}>
-              <Link href="/murid/belajar" className="bp-ghost"><Target size={18} aria-hidden="true" /> Latihan</Link>
-              <Link href="/murid/mentor" className="bp-ghost"><Brain size={18} aria-hidden="true" /> NARA Mentor</Link>
-              <Link href="/murid/progresku" className="bp-ghost"><BarChart3 size={18} aria-hidden="true" /> Perkembangan</Link>
-            </div>
+            <span className="pp-badge pp-badge--pro">Premium</span>
+            <span className="pp-badge pp-badge--ok">{until ? "Sampai " + formatTanggal(until, { short: true }) : "Aktif"}</span>
           </>
-        )}
-      </section>
-
-      {notice && (
-        <p className="bp-alert bp-alert--info" role="status"><Info size={18} aria-hidden="true" />{notice}</p>
-      )}
-
-      {order && !(order.status === "REPLACED" && active) && (
-        <div ref={panelRef} style={{ scrollMarginTop: 80 }}>
-          <PaymentStatusPanel
-            key={order.orderId + order.status}
-            initial={order}
-            loggedIn
-            onSettled={() => { void refreshUser(); setHistoryKey((k) => k + 1); }}
-          />
+        ) : (
+          <span className="pp-badge">Paket Gratis</span>
+        )
+      }
+      info={active ? (
+        <div className="pp-aksi-cepat">
+          <Link href="/murid/belajar" className="pp-btn pp-btn--ghost"><Target size={18} aria-hidden="true" /> Latihan</Link>
+          <Link href="/murid/mentor" className="pp-btn pp-btn--ghost"><Brain size={18} aria-hidden="true" /> NARA Mentor</Link>
+          <Link href="/murid/progresku" className="pp-btn pp-btn--ghost"><BarChart3 size={18} aria-hidden="true" /> Perkembangan</Link>
         </div>
-      )}
-
-      <div className="bp-grid bp-grid--2">
-        <section className="bp-card bp-in" aria-labelledby="pilih-paket">
-          <p className="bp-eyebrow">{active ? "Perpanjang" : "Pilih paket"}</p>
-          <h2 id="pilih-paket" className="bp-h2">{active ? "Tambah masa aktif" : "Mulai Premium"}</h2>
-          <PlanPicker
-            label="Paket Premium"
-            value={plan}
-            onChange={(id) => { setPlan(id as MuridPlan); setError(null); }}
-            options={(Object.keys(PLANS) as MuridPlan[]).map((id) => ({ id, ...PLANS[id] }))}
-          />
-          <PriceSummary planName={current.label} price={current.price} promo={null} period={current.period} />
-
-          {error && (
-            <div className="bp-alert" role="alert" style={{ marginTop: 14 }}>
-              <AlertCircle size={18} aria-hidden="true" />
-              <div style={{ minWidth: 0 }}>
-                <p style={{ margin: 0, fontWeight: 700 }}>{error.message}</p>
-                {PAYMENT_HELP_CODES.has(error.code) && <p className="bp-small" style={{ margin: "4px 0 0" }}>Kode {error.code}</p>}
-              </div>
+      ) : undefined}
+      tahunan={tahunan}
+      onPeriode={(t) => { setPlan(t ? "MURID_PREMIUM_YEARLY" : "MURID_PREMIUM_MONTHLY"); setError(null); }}
+      aktif={active}
+      memuat={userLoading}
+      galat={userGalat}
+      onCobaLagi={() => void refreshUser()}
+      atas={
+        <>
+          {active && until && daysLeft <= 7 && <Catatan>{"Tinggal " + daysLeft + " hari. Perpanjang agar belajarmu tidak terputus."}</Catatan>}
+          {notice && <Catatan status>{notice}</Catatan>}
+          {order && !(order.status === "REPLACED" && active) && (
+            <div ref={panelRef} className="bp pp-bp" style={{ scrollMarginTop: 80 }}>
+              <PaymentStatusPanel
+                key={order.orderId + order.status}
+                initial={order}
+                loggedIn
+                onSettled={() => { void refreshUser(); setHistoryKey((k) => k + 1); }}
+              />
             </div>
           )}
-
-          <div className="bp-actions">
-            <button type="button" className="bp-btn" onClick={pay} disabled={loading}>
-              {loading ? <Loader2 size={18} className="bp-spin" aria-hidden="true" /> : null}
-              {loading ? "Membuka pembayaran…" : `${active ? "Perpanjang" : "Bayar"} ${formatCurrency(current.price)}`}
-            </button>
-          </div>
-          <PayMethods />
-        </section>
-
-        <div className="bp-stack">
-          <section className="bp-card bp-in" aria-labelledby="yang-didapat">
-            <p className="bp-eyebrow">Yang kamu dapat</p>
-            <h2 id="yang-didapat" className="bp-h2">Gratis dan Premium</h2>
-            <div className="bp-compare" role="table" aria-label="Perbandingan paket Gratis dan Premium">
-              <div className="bp-compare__row bp-compare__head" role="row">
-                <span role="columnheader">Fitur</span>
-                <span role="columnheader">Gratis</span>
-                <span role="columnheader">Premium</span>
-              </div>
-              {COMPARE.map(([label, free, pro]) => (
-                <div key={label} className="bp-compare__row" role="row">
-                  <span role="cell">{label}</span>
-                  <span role="cell">{free || <Minus size={14} aria-label="Tidak" />}</span>
-                  <span role="cell">{pro === "Ya" ? <Check size={16} aria-label="Ya" /> : pro}</span>
-                </div>
-              ))}
+        </>
+      }
+      aksiPremium={
+        <>
+          {error && <PesanGalat pesan={error.message} kode={PAYMENT_HELP_CODES.has(error.code) ? error.code : undefined} />}
+          <TombolBayar onClick={pay} sibuk={loading} mati={userLoading}>
+            {loading ? "Membuka pembayaran…" : (active ? "Perpanjang " : "Bayar ") + formatRupiah(HARGA_PLAN[plan])}
+          </TombolBayar>
+          {!active && (
+            <div id="minta-ortu" style={{ scrollMarginTop: 96 }}>
+              <MintaOrangTuaBayar planId={plan} harga={formatRupiah(HARGA_PLAN[plan]) + (tahunan ? "/tahun" : "/bulan")} />
             </div>
-            <JumpaPremiumPlanCopy />
-            <p className="bp-small" style={{ margin: "10px 0 0" }}>Jalur Cerdas, XP, koin, dan lencana tetap gratis untuk semua.</p>
-          </section>
-
-          <PaymentHistory refreshKey={historyKey} onPaid={() => void refreshUser()} />
-
-          <section className="bp-card">
-            <details className="bp-details">
-              <summary>Ketentuan <ChevronDown size={18} aria-hidden="true" /></summary>
-              <ul>
-                <li>Sekali bayar, tanpa perpanjangan otomatis.</li>
-                <li>Bayar saat Premium aktif menambah masa aktif.</li>
-                <li>Setelah masa aktif habis, akun kembali ke paket Gratis. Data belajarmu tetap tersimpan.</li>
-              </ul>
-            </details>
-          </section>
-        </div>
-      </div>
-    </div>
+          )}
+        </>
+      }
+      bawah={<div className="bp pp-bp"><PaymentHistory refreshKey={historyKey} onPaid={() => void refreshUser()} /></div>}
+      ketentuan={[
+        "Sekali bayar, tanpa perpanjangan otomatis.",
+        "Bayar saat Premium aktif menambah masa aktif.",
+        "Setelah masa aktif habis, akun kembali ke paket Gratis. Data belajarmu tetap tersimpan.",
+      ]}
+      catatanBanding="Jalur Cerdas, XP, koin, dan lencana tetap gratis untuk semua."
+    />
   );
 }

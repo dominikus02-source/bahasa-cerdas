@@ -51,12 +51,15 @@ const PLANS: Record<PlanId, ProductPlan> = {
     targetRole: "MURID",
   },
   // Premium Umum — sekali bayar via Midtrans Snap, TANPA perpanjangan
-  // otomatis, TANPA kredit AI, TANPA komisi guru. Harga keputusan pendiri
-  // (26 Okt 2026). Halaman /umum/premium membaca angka dari sini.
+  // otomatis, TANPA kredit AI, TANPA komisi guru. Harga = Guru Pro
+  // (keputusan CEO 15 Des 2026; sebelumnya Rp79.000/Rp849.000). Aktivasi
+  // dibaca dari Transaksi.type UMUM_PREMIUM + metadata.planId, tidak pernah
+  // dari nominal, jadi harga yang sama dengan Guru Pro aman. Halaman
+  // /umum/premium dan /premium membaca angka dari sini.
   UMUM_PREMIUM_MONTHLY: {
     planId: "UMUM_PREMIUM_MONTHLY",
     label: "Premium Umum Bulanan",
-    price: 79000,
+    price: 49000,
     durationDays: 30,
     aiCreditsMonthly: 0,
     targetRole: "UMUM",
@@ -64,7 +67,7 @@ const PLANS: Record<PlanId, ProductPlan> = {
   UMUM_PREMIUM_YEARLY: {
     planId: "UMUM_PREMIUM_YEARLY",
     label: "Premium Umum Tahunan",
-    price: 849000,
+    price: 399000,
     durationDays: 365,
     aiCreditsMonthly: 0,
     targetRole: "UMUM",

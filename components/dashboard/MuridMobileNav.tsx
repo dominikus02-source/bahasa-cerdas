@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, BookOpen, Zap, PenLine, UserCircle } from "lucide-react";
+import { Home, BookOpen, Zap, PenLine, UserCircle, Gem } from "lucide-react";
 
 const PRIMARY = [
   { href: "/murid/beranda", label: "Beranda", icon: Home },
   { href: "/murid/belajar", label: "Belajar", icon: BookOpen },
   { href: "/arena", label: "Arena", icon: Zap },
   { href: "/murid/karya", label: "Karya", icon: PenLine },
+  { href: "/murid/premium", label: "Premium", icon: Gem },
   { href: "/murid/profile", label: "Profil", icon: UserCircle },
 ];
 
@@ -25,7 +26,7 @@ export default function MuridMobileNav(_props: LegacyProps) {
 
   return (
     <nav className="bc-mobile-nav md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-bc-line bg-bc-surface/[.97] shadow-[0_-10px_28px_-18px_var(--clr-line-strong)] safe-area-bottom" aria-label="Navigasi utama murid">
-      <div className="grid grid-cols-5 items-end px-1.5 pt-1.5 pb-2">
+      <div className="grid grid-cols-6 items-end px-1 pt-1.5 pb-2">
         {PRIMARY.map(({ href, label, icon: Icon }) => {
           const active = isActive(href);
           return (

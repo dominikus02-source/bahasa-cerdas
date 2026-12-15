@@ -6,7 +6,7 @@ Status: di balik flag `ENABLE_UMUM_PREMIUM` (default **mati**). Stacked di atas 
 
 | Topik | Keputusan |
 |---|---|
-| Paket | `UMUM_PREMIUM_MONTHLY` Rp79.000 / 30 hari · `UMUM_PREMIUM_YEARLY` Rp849.000 / 365 hari · **tanpa kredit AI** |
+| Paket | `UMUM_PREMIUM_MONTHLY` Rp49.000 / 30 hari · `UMUM_PREMIUM_YEARLY` Rp399.000 / 365 hari (sama dengan Guru Pro, keputusan CEO 15 Des 2026; dulu Rp79.000/Rp849.000) · **tanpa kredit AI** |
 | Pembayaran | Midtrans Snap **sekali bayar**. Tidak ada perpanjangan / tagihan otomatis; berhenti kapan saja (tidak membayar lagi). Halaman menyatakan ini secara eksplisit. |
 | Uji coba | **Ditawarkan, tidak pernah otomatis**. "Coba gratis 1 bulan" di `/umum/premium` + tawaran lunak di `/umum` (hanya tautan). Sekali per akun **dan** per orang. Batal kapan saja; tidak dikonversi; habis → Gratis. Bayar saat uji coba → sisa hari uji coba **ditambahkan**. |
 | TOKO KARYA | Jelajah & beli gratis untuk semua. Jual = Premium, **belum dibangun** (lihat bawah). |
@@ -35,7 +35,7 @@ Status: di balik flag `ENABLE_UMUM_PREMIUM` (default **mati**). Stacked di atas 
 
 ## Webhook (`lib/payments/midtrans-notification.ts`)
 
-- `UMUM_PREMIUM` **tidak pernah** ditebak dari nominal: fallback `getPlanFromAmount` tidak mengenal 79.000/849.000.
+- `UMUM_PREMIUM` **tidak pernah** ditebak dari nominal: fallback `getPlanFromAmount` hanya dipakai tipe guru/murid; Transaksi UMUM_PREMIUM tidak pernah memakainya, jadi nominal yang sama dengan Guru Pro tidak tertukar.
 - Nominal Midtrans ≠ nominal lokal → 400, tetap PENDING.
 - Metadata hilang / `planId` bukan UMUM / akun bukan UMUM → transaksi `SUCCESS` + `needsManualReview: true` (`manualReviewReason`), premium **tidak** diaktifkan. Founder mengaktifkan lewat `POST /api/admin/payments/manual-activate` dengan `planId` UMUM eksplisit (klaim optimistik, tidak dobel).
 - Aktif: `isPremium=true`, `premiumPlan="PRO"` (kolom lama), `premiumUntil` ditumpuk + sisa uji coba; uji coba ditutup. **Tanpa** ledger kredit AI, **tanpa** komisi guru. Cache `/api/user/me` (v1 & v2) dibersihkan.

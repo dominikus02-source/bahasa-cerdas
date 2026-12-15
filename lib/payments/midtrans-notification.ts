@@ -316,7 +316,7 @@ export async function processVerifiedMidtransNotification(
 
         // ── PREMIUM UMUM ─────────────────────────────────────────────
         // Paket HANYA dari metadata.planId yang tervalidasi (UMUM_PREMIUM_*).
-        // TIDAK pernah ditebak dari nominal (Rp79.000 dsb.). Metadata hilang /
+        // TIDAK pernah ditebak dari nominal (harga sama dengan Guru Pro). Metadata hilang /
         // asing, atau akun bukan UMUM → uang tercatat SUCCESS (dana sudah
         // masuk), hak TIDAK diberikan, ditandai needsManualReview untuk
         // founder (POST /api/admin/payments/manual-activate). Tanpa kredit AI,

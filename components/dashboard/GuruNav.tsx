@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Home, Sparkles, Store, Gamepad2, Users, BookOpen, ClipboardCheck,
-  Bot, User, CalendarDays, ChevronDown, Menu, X, LogOut, Wallet,
+  Bot, User, CalendarDays, ChevronDown, Menu, X, LogOut, Wallet, Crown,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { RoleSections } from "@/components/shell/RoleSections";
@@ -160,6 +160,12 @@ export const GURU_NAV: NavGroup[] = [
     label: "Kalender",
     icon: CalendarDays,
     href: "/guru/olimpiade",
+  },
+  {
+    id: "premium",
+    label: "Premium",
+    icon: Crown,
+    href: "/guru/berlangganan",
   },
   {
     id: "profil",
