@@ -58,6 +58,16 @@ services:
       # Bound headers while allowing migrated browser sessions to reach cleanup.
       NODE_OPTIONS: ${BC_WEB_NODE_OPTIONS:---max-http-header-size=65536}
       REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
+      # Program Rekan: JPEG halaman/slide privat, hanya dibaca server setelah cek izin.
+      REKAN_STORAGE_ROOT: /run/rekan-materi
+    volumes:
+      # Di luar jalur yang disajikan Caddy; baca saja. Folder harus sudah ada (deploy gagal aman bila tidak).
+      - type: bind
+        source: ${BC_REKAN_HOST_DIR:-/opt/bahasacerdas/data/rekan-materi}
+        target: /run/rekan-materi
+        read_only: true
+        bind:
+          create_host_path: false
     ports:
       - "127.0.0.1:3000:3000"
     networks:

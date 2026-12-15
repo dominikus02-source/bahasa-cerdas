@@ -325,6 +325,257 @@
     await api("/api/rekan/admin/izin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ userId, izin, aktif }) });
   }
 
+  // Penampil buku gaya flipbook: dua halaman di layar lebar (sampul sendiri), satu halaman di ponsel.
+  // Gambar diambil lewat API berizin satu per satu, hanya halaman di sekitar posisi.
+  function buatFlip(lembar, opsi) {
+    const jumlah = opsi.jumlah;
+    const kurangGerak = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const lebar = window.matchMedia("(min-width: 900px)");
+    const buku = el("div", "rk-buku");
+    buku.setAttribute("role", "group");
+    buku.setAttribute("aria-roledescription", "buku");
+    const kiri = halamanKosong("rk-hal rk-hal--kiri");
+    const kanan = halamanKosong("rk-hal rk-hal--kanan");
+    buku.append(kiri.node, kanan.node);
+    lembar.prepend(buku);
+    const cache = new Map();
+    let sekarang = null;
+    let sibuk = null;
+    let rasio = 0.704;
+    let seret = null;
+
+    function halamanKosong(cls) {
+      const node = el("div", cls);
+      const img = bidang("img", "");
+      img.alt = "";
+      img.draggable = false;
+      img.decoding = "async";
+      node.append(img);
+      return { node, img };
+    }
+
+    function muat(n) {
+      if (!n || n < 1 || n > jumlah) return Promise.resolve(null);
+      if (!cache.has(n)) cache.set(n, opsi.ambil(n).catch(() => null));
+      return cache.get(n);
+    }
+
+    function buang(pusat) {
+      for (const [n, janji] of cache) {
+        if (Math.abs(n - pusat) <= 8) continue;
+        cache.delete(n);
+        janji.then((u) => { if (u) setTimeout(() => URL.revokeObjectURL(u), 2000); });
+      }
+    }
+
+    function ganda() { return lebar.matches; }
+
+    function bentang(p) {
+      if (!ganda()) return { kiri: null, kanan: p };
+      if (p <= 1) return { kiri: null, kanan: 1 };
+      const a = p % 2 === 0 ? p : p - 1;
+      return { kiri: a, kanan: a + 1 <= jumlah ? a + 1 : null };
+    }
+
+    function halamanDi(b) { return [b.kiri, b.kanan].filter(Boolean); }
+
+    async function isi(h, n) {
+      h.node.dataset.n = n ? String(n) : "";
+      h.node.classList.toggle("rk-hal--kosong", !n);
+      if (!n) { h.img.removeAttribute("src"); h.img.alt = ""; return; }
+      const u = await muat(n);
+      if (h.node.dataset.n !== String(n)) return;
+      if (u) {
+        h.img.src = u;
+        h.img.alt = "Halaman " + n;
+        if (h.img.decode) await h.img.decode().catch(() => {});
+        if (h.img.naturalWidth && n === 1) { rasio = h.img.naturalWidth / h.img.naturalHeight; ukur(); }
+      } else {
+        h.img.removeAttribute("src");
+        h.img.alt = "Halaman " + n + " gagal dimuat";
+      }
+    }
+
+    function ukur() {
+      const gaya = getComputedStyle(lembar);
+      const w = lembar.clientWidth - parseFloat(gaya.paddingLeft) - parseFloat(gaya.paddingRight);
+      const penuh = document.fullscreenElement && document.fullscreenElement.contains(lembar);
+      const h = penuh ? window.innerHeight - 190 : Math.min(window.innerHeight * 0.72, 920);
+      const kolom = ganda() ? 2 : 1;
+      let hw = Math.min(w / kolom, h * rasio);
+      hw = Math.max(120, Math.floor(hw));
+      buku.style.setProperty("--hw", hw + "px");
+      buku.style.setProperty("--hh", Math.floor(hw / rasio) + "px");
+      buku.classList.toggle("rk-buku--ganda", ganda());
+    }
+
+    function prefetch(b) {
+      const a = Math.min(...halamanDi(b));
+      const z = Math.max(...halamanDi(b));
+      for (let n = a - 2; n <= z + 3; n += 1) muat(n);
+      buang(a);
+    }
+
+    async function pasang(b) {
+      await Promise.all([isi(kiri, b.kiri), isi(kanan, b.kanan)]);
+      sekarang = b;
+      prefetch(b);
+    }
+
+    function daun(depan, belakang, sisi) {
+      const d = el("div", "rk-daun rk-daun--" + sisi);
+      const muka = el("div", "rk-daun-muka");
+      const balik = el("div", "rk-daun-balik");
+      for (const [wadah, n] of [[muka, depan], [balik, belakang]]) {
+        const img = bidang("img", "");
+        img.alt = "";
+        img.draggable = false;
+        wadah.append(img, el("span", "rk-daun-bayang"));
+        if (n) muat(n).then((u) => { if (u) img.src = u; });
+        else wadah.classList.add("rk-daun-polos");
+      }
+      d.append(muka, balik);
+      buku.append(d);
+      return d;
+    }
+
+    // Menyiapkan lembar yang dibalik. maju: sudut 0 -> -180 (poros kiri); mundur: 0 -> 180 (poros kanan).
+    async function siapkan(lama, baru, arah) {
+      await Promise.all(halamanDi(baru).map(muat));
+      let d;
+      if (ganda()) {
+        if (arah > 0) {
+          d = daun(lama.kanan, baru.kiri, "kanan");
+          await isi(kanan, baru.kanan);
+        } else {
+          d = daun(lama.kiri, baru.kanan, "kiri");
+          await isi(kiri, baru.kiri);
+        }
+      } else if (arah > 0) {
+        d = daun(lama.kanan, null, "kanan");
+        await isi(kanan, baru.kanan);
+      } else {
+        d = daun(baru.kanan, null, "kanan");
+        d.dataset.masuk = "1";
+      }
+      return d;
+    }
+
+    function sudutAwal(d, arah) { return d.dataset.masuk ? -180 : 0; }
+    function sudutAkhir(d, arah) { return d.dataset.masuk ? 0 : (arah > 0 ? -180 : 180); }
+
+    function putar(d, dari, ke, ms) {
+      d.style.setProperty("--sudut", ke + "deg");
+      const anim = d.animate(
+        [{ transform: "rotateY(" + dari + "deg)" }, { transform: "rotateY(" + ke + "deg)" }],
+        { duration: ms, easing: "cubic-bezier(.3,.7,.25,1)", fill: "forwards" },
+      );
+      return anim.finished.catch(() => {});
+    }
+
+    async function tutup(d, baru) {
+      await Promise.all([isi(kiri, baru.kiri), isi(kanan, baru.kanan)]);
+      d.remove();
+      sekarang = baru;
+      prefetch(baru);
+    }
+
+    async function ke(p, arah) {
+      if (sibuk) await sibuk;
+      ukur();
+      const baru = bentang(p);
+      const lama = sekarang;
+      const sama = lama && lama.kiri === baru.kiri && lama.kanan === baru.kanan;
+      if (sama) return;
+      const tugas = (async () => {
+        if (!lama || !arah) {
+          buku.classList.add("rk-buku--pudar");
+          await pasang(baru);
+          requestAnimationFrame(() => buku.classList.remove("rk-buku--pudar"));
+          return;
+        }
+        if (kurangGerak.matches) {
+          buku.classList.add("rk-buku--geser-" + (arah > 0 ? "maju" : "mundur"));
+          await pasang(baru);
+          setTimeout(() => buku.classList.remove("rk-buku--geser-maju", "rk-buku--geser-mundur"), 220);
+          return;
+        }
+        const d = await siapkan(lama, baru, arah);
+        await putar(d, sudutAwal(d, arah), sudutAkhir(d, arah), 620);
+        await tutup(d, baru);
+      })();
+      sibuk = tugas;
+      await tugas;
+      if (sibuk === tugas) sibuk = null;
+    }
+
+    // Seret dengan jari atau tetikus; klik di sisi kanan/kiri juga membalik.
+    buku.addEventListener("pointerdown", (e) => {
+      if (sibuk || e.button > 0) return;
+      seret = { x: e.clientX, y: e.clientY, id: e.pointerId, arah: 0, d: null, baru: null, sudut: 0, mulai: false };
+    });
+    buku.addEventListener("pointermove", async (e) => {
+      if (!seret || e.pointerId !== seret.id) return;
+      const dx = e.clientX - seret.x;
+      if (!seret.mulai) {
+        if (Math.abs(dx) < 12 || Math.abs(dx) < Math.abs(e.clientY - seret.y)) return;
+        seret.mulai = true;
+        try { buku.setPointerCapture(e.pointerId); } catch { /* abaikan */ }
+        const arah = dx < 0 ? 1 : -1;
+        const target = opsi.tujuan(arah);
+        if (!target || kurangGerak.matches) { seret.batal = true; seret.arah = arah; seret.target = target; return; }
+        seret.arah = arah;
+        seret.target = target;
+        seret.baru = bentang(target);
+        const s = seret;
+        s.siap = siapkan(sekarang, s.baru, arah).then((d) => { s.d = d; s.awal = sudutAwal(d, arah); s.akhir = sudutAkhir(d, arah); });
+      }
+      if (!seret.d) return;
+      const w = buku.getBoundingClientRect().width / (ganda() ? 2 : 1);
+      const t = Math.min(1, Math.abs(dx) / w);
+      seret.sudut = seret.awal + (seret.akhir - seret.awal) * t;
+      seret.d.style.transform = "rotateY(" + seret.sudut + "deg)";
+    });
+    async function lepas(e) {
+      if (!seret || e.pointerId !== seret.id) return;
+      const s = seret;
+      seret = null;
+      if (!s.mulai) {
+        const r = buku.getBoundingClientRect();
+        const arah = e.clientX - r.left > r.width / 2 ? 1 : -1;
+        opsi.minta(arah);
+        return;
+      }
+      if (s.batal) { if (s.target) opsi.minta(s.arah); return; }
+      const tugas = (async () => {
+        await s.siap;
+        const jauh = Math.abs(s.sudut - s.awal) > 45;
+        if (jauh) {
+          await putar(s.d, s.sudut, s.akhir, 320);
+          await tutup(s.d, s.baru);
+          opsi.selesai(s.target);
+        } else {
+          await putar(s.d, s.sudut, s.awal, 240);
+          s.d.remove();
+          await pasang(sekarang);
+        }
+      })();
+      sibuk = tugas;
+      await tugas;
+      if (sibuk === tugas) sibuk = null;
+    }
+    buku.addEventListener("pointerup", lepas);
+    buku.addEventListener("pointercancel", lepas);
+    buku.addEventListener("contextmenu", (e) => e.preventDefault());
+
+    const ulang = () => { if (!sekarang) return; const p = opsi.posisi(); sekarang = null; ke(p, 0); };
+    lebar.addEventListener("change", ulang);
+    window.addEventListener("resize", () => ukur());
+    document.addEventListener("fullscreenchange", () => ukur());
+
+    return { ke, bentang, ganda, halamanDi };
+  }
+
   async function gambarSaji(saya, kode, posisiAwal, mode) {
     const wrap = bungkus();
     const layar = el("section", "rk-layar");
@@ -344,9 +595,11 @@
     const lembar = el("div", "rk-lembar");
     const pesan = el("p", "");
     pesan.setAttribute("role", "status");
+    pesan.hidden = true;
     const gambar = bidang("img", "");
     gambar.alt = "";
     gambar.hidden = true;
+    gambar.draggable = false;
     lembar.append(gambar, pesan);
     const nav = el("div", "rk-nav");
     const prev = tombol("ui-btn ui-btn--secondary", "Sebelumnya");
@@ -369,6 +622,7 @@
     let posisi = posisiAwal || 1;
     let urlGambar = "";
     let dek = [];
+    let flip = null;
 
     async function muatDek() {
       if (!meta || meta.jenis !== "buku_siswa") return;
@@ -410,10 +664,13 @@
       return data;
     }
 
-    async function tampil(n, gantiUrl) {
-      if (!meta) return;
+    async function ambilHalaman(n) {
+      const { jpeg } = await api("/api/rekan/aset/" + encodeURIComponent(meta.kode) + "/halaman/" + n + "?mode=" + mode);
+      return jpeg ? URL.createObjectURL(jpeg) : null;
+    }
+
+    function perbaruiUi(gantiUrl) {
       const jumlah = meta.jumlah || 1;
-      posisi = Math.min(Math.max(1, n), jumlah);
       simpanPosisi(meta.kode, posisi);
       judul.textContent = meta.judul + " Kelas " + meta.kelas;
       const bab = meta.bab ? "Bab " + meta.bab + (meta.judulBab ? " · " + meta.judulBab : "") : "Seluruh buku";
@@ -426,15 +683,49 @@
         ganti.textContent = d && d.bab ? "Ke PPT Bab " + d.bab : "Ke PPT";
         ganti.disabled = !d;
       }
-      posisiTeks.textContent = jenisTeks() + " " + posisi + " dari " + (meta.jumlah || "–");
+      let awalH = posisi;
+      let akhirH = posisi;
+      if (flip) {
+        const h = flip.halamanDi(flip.bentang(posisi));
+        awalH = Math.min(...h);
+        akhirH = Math.max(...h);
+      }
+      posisiTeks.textContent = jenisTeks() + " " + (akhirH > awalH ? awalH + "–" + akhirH : awalH) + " dari " + (meta.jumlah || "–");
       angka.value = String(posisi);
-      prev.disabled = posisi <= 1;
-      next.disabled = !meta.jumlah || posisi >= meta.jumlah;
+      prev.disabled = awalH <= 1;
+      next.disabled = !meta.jumlah || akhirH >= jumlah;
       if (gantiUrl) history.replaceState(null, "", tautan(meta, mode, posisi));
+    }
+
+    function tujuanArah(arah) {
+      if (!meta) return null;
+      const jumlah = meta.jumlah || 1;
+      let t = posisi + arah;
+      if (flip) {
+        const h = flip.halamanDi(flip.bentang(posisi));
+        t = arah > 0 ? Math.max(...h) + 1 : Math.min(...h) - 1;
+      }
+      return t >= 1 && t <= jumlah ? t : null;
+    }
+
+    function belok(arah) {
+      const t = tujuanArah(arah);
+      if (t) tampil(t, true, arah);
+    }
+
+    async function tampil(n, gantiUrl, arah) {
+      if (!meta) return;
+      const jumlah = meta.jumlah || 1;
+      posisi = Math.min(Math.max(1, Number(n) || 1), jumlah);
+      perbaruiUi(gantiUrl);
       if (meta.status !== "siap") {
         gambar.hidden = true;
         pesan.hidden = false;
         pesan.textContent = teksStatus(meta.status) + ". Edisi lain tidak dibuka sebagai pengganti.";
+        return;
+      }
+      if (flip) {
+        await flip.ke(posisi, arah || 0);
         return;
       }
       const { res, jpeg, data } = await api("/api/rekan/aset/" + encodeURIComponent(meta.kode) + "/halaman/" + posisi + "?mode=" + mode);
@@ -453,18 +744,10 @@
       }
     }
 
-    meta = await muatMeta(kode);
-    if (meta) {
-      await muatDek();
-      const mulaiDi = posisiAwal || bacaPosisi(meta.kode, 1);
-      await tampil(mulaiDi, false);
-      judul.focus();
-    }
-
-    prev.addEventListener("click", () => tampil(posisi - 1, true));
-    next.addEventListener("click", () => tampil(posisi + 1, true));
-    pergi.addEventListener("click", () => tampil(Number(angka.value), true));
-    angka.addEventListener("keydown", (e) => { if (e.key === "Enter") tampil(Number(angka.value), true); });
+    prev.addEventListener("click", () => belok(-1));
+    next.addEventListener("click", () => belok(1));
+    pergi.addEventListener("click", () => tampil(Number(angka.value), true, 0));
+    angka.addEventListener("keydown", (e) => { if (e.key === "Enter") tampil(Number(angka.value), true, 0); });
     ganti.addEventListener("click", async () => {
       if (!meta) return;
       simpanPosisi(meta.kode, posisi);
@@ -501,16 +784,39 @@
     window.addEventListener("keydown", (e) => {
       if (e.altKey || e.ctrlKey || e.metaKey) return;
       if (e.target === angka) return;
-      if (e.key === "ArrowLeft") { e.preventDefault(); tampil(posisi - 1, true); }
-      if (e.key === "ArrowRight") { e.preventDefault(); tampil(posisi + 1, true); }
+      if (e.key === "ArrowLeft") { e.preventDefault(); belok(-1); }
+      if (e.key === "ArrowRight") { e.preventDefault(); belok(1); }
     });
-    let sentuh = 0;
-    lembar.addEventListener("touchstart", (e) => { sentuh = e.changedTouches[0].clientX; }, { passive: true });
-    lembar.addEventListener("touchend", (e) => {
-      const dx = e.changedTouches[0].clientX - sentuh;
-      if (Math.abs(dx) < 40) return;
-      tampil(posisi + (dx < 0 ? 1 : -1), true);
-    }, { passive: true });
+    // Muat setelah semua pendengar terpasang, supaya tombol dan panah langsung bekerja.
+    meta = await muatMeta(kode);
+    if (meta) {
+      const modelBuku = (meta.jenis === "buku_siswa" || meta.jenis === "buku_guru") && meta.status === "siap" && meta.jumlah;
+      if (modelBuku) {
+        lembar.classList.add("rk-lembar--buku");
+        flip = buatFlip(lembar, {
+          jumlah: meta.jumlah,
+          ambil: ambilHalaman,
+          posisi: () => posisi,
+          tujuan: tujuanArah,
+          minta: belok,
+          selesai: (t) => { posisi = t; perbaruiUi(true); },
+        });
+      }
+      await muatDek();
+      const mulaiDi = posisiAwal || bacaPosisi(meta.kode, 1);
+      await tampil(mulaiDi, false, 0);
+      judul.focus();
+    }
+
+    if (!flip) {
+      let sentuh = 0;
+      lembar.addEventListener("touchstart", (e) => { sentuh = e.changedTouches[0].clientX; }, { passive: true });
+      lembar.addEventListener("touchend", (e) => {
+        const dx = e.changedTouches[0].clientX - sentuh;
+        if (Math.abs(dx) < 40) return;
+        belok(dx < 0 ? 1 : -1);
+      }, { passive: true });
+    }
   }
 
   mulai();

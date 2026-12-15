@@ -80,6 +80,19 @@ Perintah berhenti bila basis data bukan localhost atau `REKAN_STORAGE_ROOT` ada 
 
 Tabel produksi belum dibuat. SQL ada di `prisma/migrations/manual/2026-12-15_rekan_portal.sql` supaya deploy VPS tidak menjalankannya sendiri.
 
+## Produksi (VPS)
+
+- Berkas tayang: folder privat `/opt/bahasacerdas/data/rekan-materi` di VPS (di luar jalur Caddy, tidak bisa dibaca pengguna lain). Compose memasangnya baca saja ke `/run/rekan-materi` dan mengisi `REKAN_STORAGE_ROOT`. Folder wajib ada sebelum deploy; bila tidak, container baru gagal naik dan deploy kembali ke image lama.
+- Impor baris: buat SQL dari manifest tanpa koneksi basis data, uji dengan ROLLBACK, lalu COMMIT lewat `psql` di container basis data:
+
+```sh
+node --import tsx scripts/rekan-impor.mjs --manifest berkas.json --sql-keluar /jalur/privat/uji.sql --akhir rollback
+node --import tsx scripts/rekan-impor.mjs --manifest berkas.json --sql-keluar /jalur/privat/impor.sql
+```
+
+  SQL hanya berisi upsert ke `rekan_aset` per kode, tanpa DELETE. Simpan berkas SQL dan sha256-nya sebagai jejak audit, di luar git.
+- Penampil buku: gaya flipbook. Layar lebar menampilkan dua halaman (sampul sendiri), ponsel satu halaman. Balik halaman dengan geser, seret, klik sisi halaman, atau panah. Bila pengguna memilih gerak dikurangi, halaman bergeser tanpa lipatan 3D. Hanya halaman di sekitar posisi yang diambil dari server.
+
 ## Rilis
 
 Belum. Menggabungkan ke `main` memicu deploy VPS. Jangan gabung, jangan jalankan SQL di produksi, dan jangan unggah JPEG sebelum CEO menyetujui. Halaman publik Publikasi juga belum dirilis ke domain; GitHub tidak menayangkan Sites.
