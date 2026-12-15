@@ -222,6 +222,12 @@ jobs:
       - name: AKU SASTRAWAN Pendamping (Markdown aman, Bahasa Indonesia penuh)
         run: npm run test:aku-sastrawan-pendamping
 
+      - name: Pengetahuan NARA (identitas, produk, harga, guard peran)
+        run: |
+          npm run test:bahasa-cerdas-identity
+          npm run test:nara-knowledge
+          npm run test:ai-bc-role-safety
+
       - name: Approved BahasaCerdas icons guard
         run: node scripts/test-bc-approved-icons.cjs
 

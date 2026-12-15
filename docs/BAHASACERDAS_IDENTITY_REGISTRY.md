@@ -13,7 +13,8 @@
 - **Produk**: BahasaCerdas
 - **Badan usaha**: PT Bahasa Cerdas Indonesia
 - **Merek**: BahasaCerdas
-- **Lokasi publik**: Jakarta Selatan, DKI Jakarta
+- **Berbasis di**: Kabupaten Tangerang
+- **Lokasi publik (kedudukan badan usaha)**: Jakarta Selatan, DKI Jakarta
 - **NIB**: 0911260094193
 - **Alamat kantor publik**: CFX Tower, Jl. Gatot Subroto Kav. 35-36, Kuningan Timur, Setiabudi, Jakarta Selatan 12950
 
@@ -21,14 +22,15 @@
 
 | Orang | Peran publik BahasaCerdas |
 |-------|---------------------------|
-| Dominikus Wahyu Heru Cahyadi | Founder & CEO |
+| Dominikus Wahyu Heru Cahyadi | Founder & CEO (Direktur Utama) |
 | Alexander Suryanta | Co-Founder & CLO (Chief Learning Officer) |
-| Sugeng Riyanto | CTO |
-| Soleh Ahmad Nugraha | CBO |
+| Sugeng Riyanto | CTO (Chief Technology Officer) |
+| Soleh Ahmad Nugraha | CBO (Chief Business Officer) |
 | Melany Kusumawati | Advisor |
-| Dr. B. Widharyanto, M.Pd. | Advisor |
+| B. Widharyanto | Advisor |
 
 **Aturan:**
+- Nama ditulis tanpa gelar akademik. Jabatan boleh dua bahasa (mis. "Founder & CEO (Direktur Utama)").
 - Jangan menambahkan posisi, kredensial, institusi, penghargaan, atau tanggung jawab yang tidak tercantum di sini.
 - Jangan menyebut NPWP, porsi saham, alamat rumah, nomor HP, atau email pribadi.
 
@@ -116,7 +118,7 @@ AI boleh menyebut alamat kantor publik di atas. Jangan menyebut nomor akta, nama
 ## 12. Advisor
 
 - **Melany Kusumawati** — Advisor.
-- **Dr. B. Widharyanto, M.Pd.** — Advisor. Dosen Universitas Sanata Dharma.
+- **B. Widharyanto** — Advisor. Dosen Universitas Sanata Dharma.
 
 Bagian Legalitas di `/tentang` tidak menampilkan gelar organ perseroan. Peran publik tim hanya yang tercantum di §2, §11, dan §12.
 
@@ -198,3 +200,7 @@ Jika tidak ada fakta terverifikasi di registry ini (mis. investor, pendanaan, va
 
 - Fakta di registry ini diverifikasi terhadap dokumen resmi (akta pendirian, SK Kemenkumham, NIB, pencatatan hak cipta) dan keputusan publik terbaru.
 - Semua check otomatis: `scripts/test-bahasa-cerdas-identity.ts` (lihat package.json `test:bahasa-cerdas-identity`).
+
+## 14. Pengetahuan Produk NARA
+
+Fakta produk (buku, JUMPA, harga paket, Main Bersama, Bank Soal/Buat Soal, AKU SASTRAWAN, webinar) ada di `lib/ai/knowledge/bahasa-cerdas-products.ts`. Blok identitas ini dan blok produk dirakit oleh `src/ai/bc/knowledge.ts` dan dipasang ke prompt NARA di `app/api/ai/bc/chat/route.ts`. Harga dibaca dari `lib/billing/plans.ts`; jadwal webinar dari `lib/webinar/catalog.ts`. Setiap perubahan fakta: ubah SSOT, lalu jalankan `npm run test:nara-knowledge`.
