@@ -33,6 +33,7 @@ import fs from "fs";
 import path from "path";
 import crypto from "crypto";
 import { PrismaClient } from "@prisma/client";
+import { AWALAN_KODE_FOUNDER, ambilTeksOpsi, cekBarisImpor } from "../lib/soal/impor-founder";
 
 // ─────────────────────────────────────────────────────────── config ──
 const REPO_DIR = path.join(process.cwd(), "data/founder-bank-soal");
@@ -228,7 +229,8 @@ function parseFile(file: string): FileReport {
     for (let oi = 0; oi < optStarts.length; oi++) {
       const o = optStarts[oi];
       const oEnd = oi + 1 < optStarts.length ? optStarts[oi + 1].line : blockLines.length;
-      const otext = normWS(blockLines.slice(o.line, oEnd).join(" ").replace(/^\s*[A-E][.)]\s*/, ""));
+      // Berhenti di garis "---" / judul "###" agar judul bagian berikutnya tidak menempel ke opsi.
+      const otext = ambilTeksOpsi(blockLines, o.line, oEnd);
       options.push({ letter: o.letter, text: otext });
     }
 
@@ -239,6 +241,10 @@ function parseFile(file: string): FileReport {
     if (letters && letters !== "ABCD") issues.push(`OPTION_LETTERS_${letters}`);
     if (!key) issues.push("NO_KEY");
     if (key && !options.some((o) => o.letter === key.letter)) issues.push("KEY_NOT_IN_OPTIONS");
+    // Opsi kembar sengaja tidak diblokir di sini: memblokir satu soal menggeser nomor kodeSoal soal sesudahnya.
+    if (options.length > 0 && cekBarisImpor({ kodeSoal: `${file}#${num}`, type: "PILIHAN_GANDA", options: options.map((o) => o.text), correctAnswer: "0" }).some((m) => m === "OPSI_BERISI_JUDUL_BAGIAN" || m === "OPSI_KOSONG")) {
+      issues.push("OPTION_TEXT_UNSAFE");
+    }
 
     const stemHash = sha(normKey(stem));
     const contentHash = sha(normKey(stem + "|" + options.map((o) => o.text).join("|")));
@@ -256,7 +262,19 @@ function parseFile(file: string): FileReport {
 }
 
 // ─────────────────────────────────────────────────────── main ──
-const founderFiles = fs.readdirSync(REPO_DIR).filter((f) => f.endsWith(".md"));
+// Urutan file harus tetap: nomor urut kodeSoal (BC-GB2-<tema>-NNN) mengikuti urutan baca file.
+// readdirSync tidak menjamin urutan, jadi diurutkan secara eksplisit agar kode sama di Windows, Linux, dan CI.
+// Satu pengecualian: kode BC-GB2-EJAAN-001..050 di produksi berasal dari file "TATA BAHASA - EJAAN ..." (dibaca lebih dulu),
+// sehingga file itu dikunci di depan agar kode yang dibangun ulang sama persis dengan produksi.
+const URUTAN_DIDAHULUKAN = ["TATA BAHASA - EJAAN (HURUF KAPITAL & TANDA BACA).md"];
+const urutanBaca = (f: string) => {
+  const i = URUTAN_DIDAHULUKAN.indexOf(f);
+  return i >= 0 ? i : URUTAN_DIDAHULUKAN.length;
+};
+const founderFiles = fs
+  .readdirSync(REPO_DIR)
+  .filter((f) => f.endsWith(".md"))
+  .sort((a, b) => urutanBaca(a) - urutanBaca(b) || (a < b ? -1 : a > b ? 1 : 0));
 for (const file of founderFiles) if (!THEME_MAP[file]) {
   console.error(`FATAL: unmapped founder file: ${file}`);
   process.exit(2);
@@ -338,13 +356,18 @@ if (!CONFIRMED) {
 }
 
 // ─────────────────────────────────────────────── DB mutation ──
+// Hanya soal bank lama yang dipensiunkan. Batch founder GB2, GB3, dan GB4 tidak pernah disentuh,
+// sehingga menjalankan ulang impor ini tidak mematikan soal GB3/GB4 yang sedang aktif.
+const BUKAN_FOUNDER_AKTIF = {
+  source: "MASTER_BANK",
+  AND: AWALAN_KODE_FOUNDER.map((awalan) => ({ kodeSoal: { not: { startsWith: awalan } } })),
+};
+
 async function main(): Promise<void> {
 const db = new PrismaClient();
 // expected retired = every pre-existing non-founder MASTER_BANK row (live count,
 // not a hardcoded baseline)
-const result_expectedRetired = await db.soal.count({
-  where: { source: "MASTER_BANK", kodeSoal: { not: { startsWith: KODE_PREFIX } } },
-});
+const result_expectedRetired = await db.soal.count({ where: BUKAN_FOUNDER_AKTIF });
 const guru = await db.user.findUnique({ where: { email: "guru@demo.com" }, select: { id: true } });
 if (!guru) { console.error("FATAL: uploader guru@demo.com not found"); process.exit(2); }
 
@@ -352,7 +375,7 @@ const allRows = themes.flatMap((t) => themeAgg.get(t.topik)!.rows);
 const result = await db.$transaction(async (tx) => {
   // 1. retire ALL old active master bank rows (MASTER_BANK → MASTER_BANK_RETIRED)
   const retired = await tx.soal.updateMany({
-    where: { source: "MASTER_BANK", kodeSoal: { not: { startsWith: KODE_PREFIX } } },
+    where: BUKAN_FOUNDER_AKTIF,
     data: { source: "MASTER_BANK_RETIRED" },
   });
   // 2. insert founder rows in BATCHES. Idempotency: kodeSoal is globally

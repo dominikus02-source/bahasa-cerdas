@@ -39,6 +39,8 @@
  *       dengan penjelasan baru dan alias jawaban (data/question-bank/audit/g2-isian-baru.json).
  *       Kunci kata tetap dipertahankan. Baris yang sudah dijawab siswa (QuizAnswer) atau
  *       punya salinan Main DILEWATI agar tampilan percobaan lama tidak berubah. source tidak diubah.
+ *   G15 Sama dengan G14 untuk 16 soal yang SUDAH dijawab siswa (disetujui CEO 15 Des 2026).
+ *       Hanya teks, penjelasan, dan kunci soal yang diganti; tabel jawaban/percobaan/nilai tidak disentuh.
  */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -56,7 +58,7 @@ export type SoalRow = {
   soalSetId?: string | null;
 };
 
-export const SEMUA_GRUP = ["G2", "G3", "G4", "G6", "G8", "G9", "G10", "G11", "G12", "G13", "G14"] as const;
+export const SEMUA_GRUP = ["G2", "G3", "G4", "G6", "G8", "G9", "G10", "G11", "G12", "G13", "G14", "G15"] as const;
 export type Grup = (typeof SEMUA_GRUP)[number];
 
 type Isi = {
@@ -98,6 +100,26 @@ export const BUTUH_TANPA_RIWAYAT: ReadonlySet<Grup> = new Set<Grup>(["G8", "G11"
  * Grup yang mengubah isi tampilan soal: wajib tanpa jawaban siswa (kuis) dan tanpa salinan Main.
  * Soal yang hanya terpasang di kuis tetapi belum pernah dijawab boleh diubah.
  */
+/** 16 soal isian bank lama yang sudah dijawab siswa; ditulis ulang lewat G15 atas persetujuan CEO (15 Des 2026). */
+export const G15_KODE: ReadonlySet<string> = new Set([
+  "BC-ANTONIM-0015",
+  "BC-EJAAN-0005",
+  "BC-EJAAN-0015",
+  "BC-EJAAN-0025",
+  "BC-GAGASAN-UTAMA-0025",
+  "BC-IDE-POKOK-0005",
+  "BC-IDE-POKOK-0015",
+  "BC-IDE-POKOK-0025",
+  "BC-KALIMAT-0005",
+  "BC-KATA-BAKU-0005",
+  "BC-TEKS-ARGUMENTASI-0005",
+  "BC-TEKS-ARGUMENTASI-0015",
+  "BC-TEKS-ARGUMENTASI-0025",
+  "BC-TEKS-EKSPLANASI-0005",
+  "BC-TEKS-EKSPLANASI-0015",
+  "BC-TEKS-EKSPLANASI-0025",
+]);
+
 export const BUTUH_TANPA_JAWABAN: ReadonlySet<Grup> = new Set<Grup>(["G14"]);
 
 type SumberAdh = { kodeSoal: string; options: string[]; correctAnswer: string };
@@ -226,7 +248,7 @@ export function rencanakan(rows: readonly SoalRow[], root = process.cwd()): Renc
       row.correctAnswer === sumber.kunciLama
     ) {
       const dari: Isi = { type: row.type, options: [], correctAnswer: row.correctAnswer, text: row.text, explanation: row.explanation };
-      rencana.push({ id: row.id, grup: "G14", dari, ke: { ...dari, text: sumber.text, explanation: sumber.explanation, correctAnswer: sumber.correctAnswer } });
+      rencana.push({ id: row.id, grup: G15_KODE.has(row.kodeSoal!) ? "G15" : "G14", dari, ke: { ...dari, text: sumber.text, explanation: sumber.explanation, correctAnswer: sumber.correctAnswer } });
     }
   }
 
@@ -298,14 +320,14 @@ async function bacaDariDb(): Promise<Sumber> {
           correctAnswer: r.dari.correctAnswer,
           ...(r.grup === "G12" ? { soalSetId: r.dari.soalSetId ?? null } : {}),
           ...(r.grup === "G13" ? { source: r.dari.source } : {}),
-          ...(r.grup === "G14" ? { text: r.dari.text, explanation: r.dari.explanation, source: "MASTER_BANK_RETIRED" } : {}),
+          ...(r.grup === "G14" || r.grup === "G15" ? { text: r.dari.text, explanation: r.dari.explanation, source: "MASTER_BANK_RETIRED" } : {}),
         },
         data:
           r.grup === "G12"
             ? { soalSetId: null }
             : r.grup === "G13"
               ? { source: "ARSIP" }
-              : r.grup === "G14"
+              : r.grup === "G14" || r.grup === "G15"
                 ? { text: r.ke.text, explanation: r.ke.explanation, correctAnswer: r.ke.correctAnswer }
                 : { type: r.ke.type, options: r.ke.options, correctAnswer: r.ke.correctAnswer },
       });

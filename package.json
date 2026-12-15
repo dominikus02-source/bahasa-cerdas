@@ -253,6 +253,7 @@
     "test:e2e-soal": "bash e2e/run-soal-murid.sh",
     "test:soal-jenis": "npx tsx scripts/test-soal-jenis.ts",
     "test:soal-arsip": "npx tsx scripts/test-soal-arsip.ts",
+    "test:impor-founder": "npx tsx scripts/test-impor-founder.ts",
     "test:soal-g14": "npx tsx scripts/test-soal-g14.ts",
     "test:tts-generator": "npx tsx scripts/test-tts-generator.ts",
     "test:kuis-tempur-progression": "npx tsx scripts/test-kuis-tempur-progression.ts",

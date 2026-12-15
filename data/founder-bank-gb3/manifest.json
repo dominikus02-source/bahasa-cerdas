@@ -160,10 +160,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SEDANG",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "0",
+  "correctAnswer": "1",
   "explanation": "Pernyataan tersebut salah. \"Kutu buku\" adalah ungkapan kiasan untuk orang yang sangat gemar dan rajin membaca buku, bukan ada kutu sungguhan.",
   "topik": "Apa Maksudnya?",
   "kelas": "SEMUA",
@@ -280,10 +280,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "MUDAH",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "0",
+  "correctAnswer": "1",
   "explanation": "Pernyataan tersebut salah. \"Jalan tikus\" adalah istilah kiasan untuk jalur alternatif tersembunyi yang biasa dipakai pengendara untuk menghindari kemacetan, bukan jalan khusus hewan tikus.",
   "topik": "Apa Maksudnya?",
   "kelas": "SEMUA",
@@ -369,10 +369,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "MUDAH",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "0",
+  "correctAnswer": "1",
   "explanation": "Pernyataan tersebut salah. \"Naik daun\" adalah kiasan populer yang berarti sedang terkenal, populer, atau sukses berkarier.",
   "topik": "Apa Maksudnya?",
   "kelas": "SEMUA",
@@ -518,10 +518,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SEDANG",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Pernyataan tersebut benar. \"Kaki tangan\" adalah kiasan bagi antek-antek, anak buah, atau orang suruhan penjahat.",
   "topik": "Apa Maksudnya?",
   "kelas": "SEMUA",
@@ -758,10 +758,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SULIT",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "0",
+  "correctAnswer": "1",
   "explanation": "Pernyataan tersebut salah. \"Tangan besi\" adalah ungkapan kiasan untuk gaya kepemimpinan yang keras, kejam, dan otoriter, bukan lengan robot besi.",
   "topik": "Apa Maksudnya?",
   "kelas": "SEMUA",
@@ -1052,10 +1052,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SULIT",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Pernyataan tersebut benar (green-eyed monster diserap dalam kiasan sastra global/lokal untuk kecemburuan/keserakahan).",
   "topik": "Apa Maksudnya?",
   "kelas": "SEMUA",
@@ -1113,10 +1113,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "MUDAH",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "0",
+  "correctAnswer": "1",
   "explanation": "Pernyataan tersebut salah. \"Meja hijau\" adalah kiasan pengadilan tempat menyelesaikan sengketa jalur hukum, bukan meja pingpong.",
   "topik": "Apa Maksudnya?",
   "kelas": "SEMUA",
@@ -1442,10 +1442,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "MUDAH",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "0",
+  "correctAnswer": "1",
   "explanation": "Salah! Mengobrol saat guru menerangkan adalah bentuk ketidaksopanan dan mengganggu ketertiban kelas.",
   "topik": "Baca Situasi",
   "kelas": "SEMUA",
@@ -1616,10 +1616,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SULIT",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Benar! Norma kesantunan mewajibkan penggunaan bahasa hormat kepada orang yang lebih tua.",
   "topik": "Baca Situasi",
   "kelas": "SEMUA",
@@ -1732,10 +1732,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SULIT",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Benar! Etika diskusi kelompok mengharuskan sikap saling mendengarkan dan menghargai giliran bicara.",
   "topik": "Baca Situasi",
   "kelas": "SEMUA",
@@ -1790,10 +1790,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "MUDAH",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "0",
+  "correctAnswer": "1",
   "explanation": "Salah! Mengingatkan teman harus dengan cara baik dan ramah, bukan mengejek.",
   "topik": "Baca Situasi",
   "kelas": "SEMUA",
@@ -1848,10 +1848,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SEDANG",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "0",
+  "correctAnswer": "1",
   "explanation": "Salah! Etika makan melarang berbicara saat mulut penuh makanan demi kesopanan dan kesehatan.",
   "topik": "Baca Situasi",
   "kelas": "SEMUA",
@@ -1964,10 +1964,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SULIT",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "0",
+  "correctAnswer": "1",
   "explanation": "Salah! Etika digital melarang keras perundungan siber (cyberbullying) dan ujaran kebencian dalam bentuk apa pun.",
   "topik": "Baca Situasi",
   "kelas": "SEMUA",
@@ -2229,10 +2229,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "MUDAH",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Benar! Mengucapkan maaf saat melakukan kesalahan kecil di tempat umum adalah norma kesopanan dasar.",
   "topik": "Baca Situasi",
   "kelas": "SEMUA",
@@ -2558,10 +2558,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "MUDAH",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Pernyataan tersebut benar. Unsur penting dalam pengumuman agar tidak membingungkan adalah kejelasan siapa yang mengumumkan, waktu, dan tempat kejadian.",
   "topik": "Bahasa Sehari-hari",
   "kelas": "SEMUA",
@@ -2736,10 +2736,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SULIT",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "0",
+  "correctAnswer": "1",
   "explanation": "Pernyataan tersebut salah. Undangan ulang tahun antarteman sebaya bersifat pribadi/semi-resmi, sehingga menggunakan ragam bahasa yang akrab, ramah, dan komunikatif, bukan kaku seperti surat diplomatik.",
   "topik": "Bahasa Sehari-hari",
   "kelas": "SEMUA",
@@ -2883,10 +2883,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "MUDAH",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "0",
+  "correctAnswer": "1",
   "explanation": "Pernyataan tersebut salah. Pesan tertulis harus bersifat singkat, padat, jelas, dan langsung pada intinya agar tidak menimbulkan salah paham.",
   "topik": "Bahasa Sehari-hari",
   "kelas": "SEMUA",
@@ -3119,10 +3119,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SEDANG",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Pernyataan tersebut benar. Etika digital (netiquette) mewajibkan pengiriman pesan kepada pengajar/orang tua diawali salam, perkenalan nama, dan bahasa santun.",
   "topik": "Bahasa Sehari-hari",
   "kelas": "SEMUA",
@@ -3299,10 +3299,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SULIT",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "0",
+  "correctAnswer": "1",
   "explanation": "Pernyataan tersebut salah. Etika berkomunikasi di ruang publik maupun media sosial melarang penggunaan kata kasar/makian; kritik harus disampaikan secara objektif dan santun.",
   "topik": "Bahasa Sehari-hari",
   "kelas": "SEMUA",
@@ -3415,10 +3415,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "MUDAH",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "0",
+  "correctAnswer": "1",
   "explanation": "Pernyataan tersebut salah. Batas akhir pendaftaran sangat krusial dicantumkan agar calon peserta tidak mendaftar terlambat.",
   "topik": "Bahasa Sehari-hari",
   "kelas": "SEMUA",
@@ -3686,10 +3686,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SEDANG",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "0",
+  "correctAnswer": "1",
   "explanation": "Salah! Canggih artinya modern, sedangkan kuno/jadul adalah antonimnya.",
   "topik": "Benar atau Hampir Benar?",
   "kelas": "SEMUA",
@@ -3744,10 +3744,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "MUDAH",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Benar! Tanda koma wajib memisahkan unsur dalam perincian.",
   "topik": "Benar atau Hampir Benar?",
   "kelas": "SEMUA",
@@ -3802,10 +3802,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "MUDAH",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Benar! Optimis (berpandangan baik) berlawanan dengan pesimis (muram/putus asa).",
   "topik": "Benar atau Hampir Benar?",
   "kelas": "SEMUA",
@@ -3860,10 +3860,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SEDANG",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "0",
+  "correctAnswer": "1",
   "explanation": "Salah! Huruf 's' luluh jadi 'ny-', bentuk bakunya adalah menyapu.",
   "topik": "Benar atau Hampir Benar?",
   "kelas": "SEMUA",
@@ -3922,10 +3922,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "MUDAH",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Benar! Kata-kata tersebut adalah penanda khas kalimat saran.",
   "topik": "Benar atau Hampir Benar?",
   "kelas": "SEMUA",
@@ -4043,10 +4043,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "MUDAH",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Benar! Nama hari dan bulan ditulis dengan huruf kecil dalam EYD (kecuali awal kalimat).",
   "topik": "Benar atau Hampir Benar?",
   "kelas": "SEMUA",
@@ -4103,10 +4103,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SULIT",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Benar! Titik koma berfungsi menjembatani klausa setara tanpa konjungsi.",
   "topik": "Benar atau Hampir Benar?",
   "kelas": "SEMUA",
@@ -4219,10 +4219,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "MUDAH",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "0",
+  "correctAnswer": "1",
   "explanation": "Salah! Biografi didasarkan pada data dan fakta nyata, sehingga masuk nonfiksi.",
   "topik": "Benar atau Hampir Benar?",
   "kelas": "SEMUA",
@@ -4455,10 +4455,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SEDANG",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Benar! Koma dipakai di antara nama orang dan singkatan gelar akademisnya.",
   "topik": "Benar atau Hampir Benar?",
   "kelas": "SEMUA",
@@ -4631,10 +4631,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SEDANG",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Benar! Peribahasa itu menggambarkan penyesalan atas sesuatu yang sudah terlanjur terjadi.",
   "topik": "Benar atau Hampir Benar?",
   "kelas": "SEMUA",
@@ -5411,10 +5411,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "MUDAH",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "0",
+  "correctAnswer": "1",
   "explanation": "Pernyataan tersebut salah. Teks fiksi bersumber dari imajinasi atau rekaan pengarang, bukan laporan data ilmiah nyata.",
   "topik": "Campur Cerdas",
   "kelas": "SEMUA",
@@ -5864,10 +5864,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "MUDAH",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Pernyataan tersebut benar. \"Di\" sebagai kata depan (penunjuk tempat) harus ditulis terpisah dari kata yang mengikutinya (\"di dalam\").",
   "topik": "Campur Cerdas",
   "kelas": "SEMUA",
@@ -6137,10 +6137,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "MUDAH",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Pernyataan tersebut benar. Kaidah dasar penulisan bahasa Indonesia mengharuskan tanda titik di akhir kalimat pernyataan.",
   "topik": "Cepat Tepat Literasi",
   "kelas": "SEMUA",
@@ -6226,10 +6226,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SEDANG",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "0",
+  "correctAnswer": "1",
   "explanation": "Pernyataan tersebut salah. Judul teks justru memberikan gambaran besar atau arah informasi utama yang akan dibahas dalam bacaan.",
   "topik": "Cepat Tepat Literasi",
   "kelas": "SEMUA",
@@ -6437,10 +6437,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "MUDAH",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "0",
+  "correctAnswer": "1",
   "explanation": "Pernyataan tersebut salah. Kata tanya \"mengapa\" menanyakan alasan atau sebab, sedangkan untuk menanyakan proses/cara digunakan kata tanya \"bagaimana\".",
   "topik": "Cepat Tepat Literasi",
   "kelas": "SEMUA",
@@ -6526,10 +6526,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SEDANG",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "0",
+  "correctAnswer": "1",
   "explanation": "Pernyataan tersebut salah. Makna denotasi adalah makna lugas atau sebenarnya, sedangkan makna kias/tambahan rasa disebut konotasi.",
   "topik": "Cepat Tepat Literasi",
   "kelas": "SEMUA",
@@ -6820,10 +6820,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SULIT",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Pernyataan tersebut benar. Kaidah EYD mewajibkan penggunaan huruf miring untuk judul karya, majalah, dan istilah bahasa asing/daerah.",
   "topik": "Cepat Tepat Literasi",
   "kelas": "SEMUA",
@@ -6878,10 +6878,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SEDANG",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "0",
+  "correctAnswer": "1",
   "explanation": "Pernyataan tersebut salah. Satu paragraf yang padu hanya memiliki satu ide pokok atau gagasan utama yang mendasari seluruh kalimat penjelas.",
   "topik": "Cepat Tepat Literasi",
   "kelas": "SEMUA",
@@ -6996,10 +6996,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SULIT",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "0",
+  "correctAnswer": "1",
   "explanation": "Pernyataan tersebut salah. Tanda petik ganda adalah ciri khas dari kalimat langsung, sedangkan kalimat tidak langsung tidak menggunakan tanda petik.",
   "topik": "Cepat Tepat Literasi",
   "kelas": "SEMUA",
@@ -7242,10 +7242,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "MUDAH",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "0",
+  "correctAnswer": "1",
   "explanation": "Pernyataan tersebut salah. Informasi tersurat dapat ditemukan secara langsung di dalam teks bacaan, sehingga kita harus membaca teks dengan teliti, bukan menebak.",
   "topik": "Detektif Teks",
   "kelas": "SEMUA",
@@ -7513,10 +7513,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SEDANG",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Pernyataan tersebut benar. Inferensi melibatkan kemampuan pembaca membaca \"di antara baris-baris teks\".",
   "topik": "Detektif Teks",
   "kelas": "SEMUA",
@@ -7633,10 +7633,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "MUDAH",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "0",
+  "correctAnswer": "1",
   "explanation": "Pernyataan tersebut salah. Teks nonfiksi didasarkan atas fakta, data, dan kejadian nyata, sedangkan teks fiksilah yang bersifat khayalan.",
   "topik": "Detektif Teks",
   "kelas": "SEMUA",
@@ -7753,10 +7753,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SEDANG",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Pernyataan tersebut benar. Data konkret seperti angka, tanggal, dan nama tempat merupakan ciri utama informasi faktual yang objektif.",
   "topik": "Detektif Teks",
   "kelas": "SEMUA",
@@ -8086,10 +8086,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SULIT",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Pernyataan tersebut benar. Paragraf ineratif adalah paragraf yang menempatkan gagasan utamanya di bagian tengah bacaan.",
   "topik": "Detektif Teks",
   "kelas": "SEMUA",
@@ -8415,10 +8415,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "MUDAH",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Benar! Singkatan gelar akademis atau sapaan umum menggunakan tanda titik di belakangnya.",
   "topik": "Editor Cilik",
   "kelas": "SEMUA",
@@ -8632,10 +8632,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SEDANG",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Benar! Penulisan baku ungkapan tersebut dipisah menjadi \"terima kasih\".",
   "topik": "Editor Cilik",
   "kelas": "SEMUA",
@@ -8690,10 +8690,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "MUDAH",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Benar! Tanda petik ganda adalah ciri khas pengapit kalimat langsung.",
   "topik": "Editor Cilik",
   "kelas": "SEMUA",
@@ -8779,10 +8779,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SEDANG",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "0",
+  "correctAnswer": "1",
   "explanation": "Salah! Bentuk tak langsung berubah fungsi jadi kalimat berita, sehingga wajib diakhiri tanda titik (.), bukan tanda tanya.",
   "topik": "Editor Cilik",
   "kelas": "SEMUA",
@@ -8840,10 +8840,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "MUDAH",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Benar! Angka satu digit/kata utuh ditulis dengan huruf sesuai kaidah EYD.",
   "topik": "Editor Cilik",
   "kelas": "SEMUA",
@@ -8933,10 +8933,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SULIT",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "0",
+  "correctAnswer": "1",
   "explanation": "Salah! Nama jabatan ditulis dengan huruf kecil jika tidak diikuti nama diri orang atau instansi penandanya.",
   "topik": "Editor Cilik",
   "kelas": "SEMUA",
@@ -8993,10 +8993,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SEDANG",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": null,
   "topik": "Editor Cilik",
   "kelas": "SEMUA",
@@ -9053,10 +9053,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "MUDAH",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Benar! Aturan EYD mewajibkan penulisan huruf miring untuk istilah asing yang belum dibakukan.",
   "topik": "Editor Cilik",
   "kelas": "SEMUA",
@@ -9229,10 +9229,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SULIT",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "0",
+  "correctAnswer": "1",
   "explanation": "Salah! Huruf pertama petikan langsung wajib menggunakan huruf kapital.",
   "topik": "Editor Cilik",
   "kelas": "SEMUA",
@@ -9347,10 +9347,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SULIT",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "0",
+  "correctAnswer": "1",
   "explanation": "Salah! Singkatan nama lembaga/akronim resmi ditulis dengan huruf kapital tanpa tanda titik di antara hurufnya (DPR, KPI, UI).",
   "topik": "Editor Cilik",
   "kelas": "SEMUA",
@@ -9408,10 +9408,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SULIT",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Benar! Bilangan tingkat lazim ditulis dengan angka Romawi atau bentuk ke- dengan tanda hubung.",
   "topik": "Editor Cilik",
   "kelas": "SEMUA",
@@ -9469,10 +9469,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SULIT",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Benar! Gelar kehormatan/sapaan yang mengikuti atau mendahului nama ditulis dengan huruf kapital.",
   "topik": "Editor Cilik",
   "kelas": "SEMUA",
@@ -9742,10 +9742,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "MUDAH",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Pernyataan tersebut benar. Fungsi utama teks deskripsi adalah pelukisan pancaindra secara konkret.",
   "topik": "Jelajah Nusantara",
   "kelas": "SEMUA",
@@ -9833,10 +9833,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SEDANG",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "0",
+  "correctAnswer": "1",
   "explanation": "Pernyataan tersebut salah. Kata \"suku\" ditulis dengan huruf kecil (suku), sedangkan nama sukunya ditulis dengan huruf kapital awal hurufnya (Suku Jawa, Suku Sunda).",
   "topik": "Jelajah Nusantara",
   "kelas": "SEMUA",
@@ -9956,10 +9956,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SEDANG",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Pernyataan tersebut benar. Candi Prambanan adalah candi Hindu terbesar di Indonesia yang berlokasi di perbatasan Jateng dan DIY.",
   "topik": "Jelajah Nusantara",
   "kelas": "SEMUA",
@@ -10045,10 +10045,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "MUDAH",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "0",
+  "correctAnswer": "1",
   "explanation": "Pernyataan tersebut salah. Legenda dan mitos adalah cerita rakyat berbalut imajinasi budaya, bukan laporan riset ilmiah sejarah baku.",
   "topik": "Jelajah Nusantara",
   "kelas": "SEMUA",
@@ -10283,10 +10283,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SEDANG",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "0",
+  "correctAnswer": "1",
   "explanation": "Pernyataan tersebut salah. Kata serapan daerah yang sudah masuk KBBI sah dan sangat dianjurkan digunakan untuk memperkaya kosakata bahasa Indonesia baku.",
   "topik": "Jelajah Nusantara",
   "kelas": "SEMUA",
@@ -10341,10 +10341,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "MUDAH",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Pernyataan tersebut benar. Definisi fabel adalah cerita moral dengan tokoh hewan berkarakter manusia.",
   "topik": "Jelajah Nusantara",
   "kelas": "SEMUA",
@@ -10430,10 +10430,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SULIT",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Pernyataan tersebut benar. Nama tahun, bulan, hari, dan hari raya/besar keagamaan/nasional ditulis dengan huruf kapital di awal unsurnya.",
   "topik": "Jelajah Nusantara",
   "kelas": "SEMUA",
@@ -10490,10 +10490,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SEDANG",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "0",
+  "correctAnswer": "1",
   "explanation": "Pernyataan tersebut salah. Laporan perjalanan adalah teks nonfiksi faktual yang memuat pengalaman dan data nyata di lokasi kunjungan.",
   "topik": "Jelajah Nusantara",
   "kelas": "SEMUA",
@@ -10606,10 +10606,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SULIT",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Pernyataan tersebut benar. Dalam kaidah ejaan resmi bahasa Indonesia, penggunaan angka 2 untuk singkatan kata ulang dalam teks formal/akademik dilarang keras; wajib ditulis lengkap dengan tanda hubung.",
   "topik": "Jelajah Nusantara",
   "kelas": "SEMUA",
@@ -10666,10 +10666,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "MUDAH",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Pernyataan tersebut benar. Peta memberikan visualisasi spasial letak geografis suatu wilayah secara akurat.",
   "topik": "Jelajah Nusantara",
   "kelas": "SEMUA",
@@ -10940,10 +10940,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "MUDAH",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Benar! Kata \"amplop\" bergeser dari makna denotasi (pembungkus surat) menjadi konotasi (suap/uang pelicin).",
   "topik": "Kata dalam Konteks",
   "kelas": "SEMUA",
@@ -11032,10 +11032,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "MUDAH",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "0",
+  "correctAnswer": "1",
   "explanation": "Salah! \"Keras kepala\" adalah kiasan sifat seseorang yang tidak mau mendengarkan nasihat orang lain (tegar pendirian secara negatif).",
   "topik": "Kata dalam Konteks",
   "kelas": "SEMUA",
@@ -11121,10 +11121,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SEDANG",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Benar! Awalan peN- pada kata dasar kerajinan menyatakan profesi/orang yang membuat sesuatu.",
   "topik": "Kata dalam Konteks",
   "kelas": "SEMUA",
@@ -11482,10 +11482,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SEDANG",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "0",
+  "correctAnswer": "1",
   "explanation": "Salah! Kata \"wanita\" cenderung bernuansa lebih formal dan terhormat dalam konteks tertentu dibandingkan sebutan sehari-hari.",
   "topik": "Kata dalam Konteks",
   "kelas": "SEMUA",
@@ -11540,10 +11540,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "MUDAH",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Benar! \"Meninggal\" memiliki konotasi nilai rasa yang jauh lebih halus dan santun daripada kata \"mati\".",
   "topik": "Kata dalam Konteks",
   "kelas": "SEMUA",
@@ -11691,10 +11691,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SEDANG",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Benar! Idiom memiliki makna kiasan baru yang menyatu, bukan arti perkata.",
   "topik": "Kata dalam Konteks",
   "kelas": "SEMUA",
@@ -11749,10 +11749,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SULIT",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Benar! Ameliorasi adalah proses perubahan makna kata menjadi lebih tinggi/halus, sedangkan peyorasi sebaliknya.",
   "topik": "Kata dalam Konteks",
   "kelas": "SEMUA",
@@ -11809,10 +11809,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "MUDAH",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Benar! Sinonim menjaga variasi diksi agar tulisan kaya dan tidak monoton.",
   "topik": "Kata dalam Konteks",
   "kelas": "SEMUA",
@@ -12147,10 +12147,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "MUDAH",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Pernyataan tersebut benar. Kalimat penjelas bertugas menyokong dan merinci ide pokok yang dibahas.",
   "topik": "Kilas Balik Bahasa",
   "kelas": "SEMUA",
@@ -12236,10 +12236,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SULIT",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "0",
+  "correctAnswer": "1",
   "explanation": "Pernyataan tersebut salah. Tanda titik koma dipakai sebagai pengganti konjungsi untuk memisahkan bagian kalimat setara, bukan untuk mengakhiri baris puisi.",
   "topik": "Kilas Balik Bahasa",
   "kelas": "SEMUA",
@@ -12356,10 +12356,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SEDANG",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Pernyataan tersebut benar. Judul buku, majalah, atau surat kabar dalam tulisan diatur menggunakan huruf miring.",
   "topik": "Kilas Balik Bahasa",
   "kelas": "SEMUA",
@@ -12743,10 +12743,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SEDANG",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Pernyataan tersebut benar. Kaidah morfologi awalan ber- luluh jadi be- jika bertemu kata dasar berhuruf awal r atau suku kata yang mengandung r (contoh: ber- + rintis = merintis? -> ber- + rantai = berantai / ber- + rekreasi = berekreasi).",
   "topik": "Kilas Balik Bahasa",
   "kelas": "SEMUA",
@@ -12838,10 +12838,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SULIT",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "0",
+  "correctAnswer": "1",
   "explanation": "Pernyataan tersebut salah. Singkatan nama gelar di belakang nama ditulis dengan menggunakan huruf kapital pada setiap unsur singkatannya (misalnya: S.Pd., M.Si.).",
   "topik": "Kilas Balik Bahasa",
   "kelas": "SEMUA",
@@ -12896,10 +12896,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SEDANG",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Pernyataan tersebut benar. Kata ulang dasar wajib dihubungkan dengan tanda hubung (-) secara penuh.",
   "topik": "Kilas Balik Bahasa",
   "kelas": "SEMUA",
@@ -12956,10 +12956,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SULIT",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "0",
+  "correctAnswer": "1",
   "explanation": "Pernyataan tersebut salah. Kalimat majemuk yang memiliki induk kalimat dan anak kalimat disebut kalimat majemuk bertingkat, sedangkan kalimat majemuk setara klausa-klausanya sederajat.",
   "topik": "Kilas Balik Bahasa",
   "kelas": "SEMUA",
@@ -13194,10 +13194,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SULIT",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "0",
+  "correctAnswer": "1",
   "explanation": "Salah! Ini adalah bentuk sesat pikir korelasi palsu (false causality), karena pakaian tidak memiliki hubungan kausalitas dengan hasil skor pertandingan.",
   "topik": "Level Up Bahasa",
   "kelas": "SEMUA",
@@ -13470,10 +13470,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SEDANG",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Benar! \"Kambing hitam\" adalah idiom populer untuk pihak yang dikorbankan dituduh bersalah.",
   "topik": "Level Up Bahasa",
   "kelas": "SEMUA",
@@ -13528,10 +13528,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SEDANG",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Benar! Paragraf campuran memiliki gagasan utama di awal dan penegas di akhir teks.",
   "topik": "Level Up Bahasa",
   "kelas": "SEMUA",
@@ -13589,10 +13589,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SEDANG",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Benar! Transisi tersebut berfungsi menyambung gagasan penjelas penambahan yang selaras.",
   "topik": "Level Up Bahasa",
   "kelas": "SEMUA",
@@ -13707,10 +13707,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SEDANG",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Benar! Karakteristik mutlak nonfiksi ilmiah adalah objektivitas data dan kebisaverifikasiannya.",
   "topik": "Level Up Bahasa",
   "kelas": "SEMUA",
@@ -13765,10 +13765,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "MUDAH",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Benar! Itu adalah pembedaan dasar struktur letak kalimat utama kedua jenis paragraf tersebut.",
   "topik": "Level Up Bahasa",
   "kelas": "SEMUA",
@@ -13950,10 +13950,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "MUDAH",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Benar! Kalimat penjelas merinci pokok pikiran kalimat utama.",
   "topik": "Level Up Bahasa",
   "kelas": "SEMUA",
@@ -14010,10 +14010,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SEDANG",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Benar! Ciri gramatikal transitif adalah wajib memiliki objek pelengkap penderita.",
   "topik": "Level Up Bahasa",
   "kelas": "SEMUA",
@@ -14219,10 +14219,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SEDANG",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Benar! Sifat arbitrer (manasuka) adalah ciri universal lambang bunyi bahasa manusia.",
   "topik": "Level Up Bahasa",
   "kelas": "SEMUA",
@@ -14279,10 +14279,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SEDANG",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Benar! Gelar keagamaan/kebangsawanan ditulis huruf kecil jika berdiri sendiri tanpa nama diri di belakangnya.",
   "topik": "Level Up Bahasa",
   "kelas": "SEMUA",
@@ -14430,10 +14430,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "MUDAH",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "0",
+  "correctAnswer": "1",
   "explanation": "Pernyataan tersebut salah. Berdasarkan KBBI, bentuk baku yang benar adalah \"hisap\" (dengan huruf h di awal), sedangkan \"isap\" merupakan bentuk tidak bakunya.",
   "topik": "Misteri Kata",
   "kelas": "SEMUA",
@@ -14552,10 +14552,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SEDANG",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "0",
+  "correctAnswer": "1",
   "explanation": "Pernyataan tersebut salah. Awalan ter- pada kata \"terbawa\" bermakna tidak sengaja atau terjadi begitu saja, bukan perbuatan yang disengaja.",
   "topik": "Misteri Kata",
   "kelas": "SEMUA",
@@ -14855,10 +14855,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SULIT",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "0",
+  "correctAnswer": "1",
   "explanation": "Pernyataan tersebut salah. \"Panjang tangan\" adalah ungkapan bersinonim dengan suka mencuri atau gemar mengambil barang milik orang lain (negatif).",
   "topik": "Misteri Kata",
   "kelas": "SEMUA",
@@ -14944,10 +14944,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SEDANG",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "0",
+  "correctAnswer": "1",
   "explanation": "Pernyataan tersebut salah. Huruf t pada awal kata \"tulis\" luluh ketika mendapat awalan meN-, sehingga bentuk bakunya yang benar adalah \"menulis\".",
   "topik": "Misteri Kata",
   "kelas": "SEMUA",
@@ -15130,10 +15130,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SEDANG",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Pernyataan tersebut benar. Antara panas dan dingin terdapat jenjang tingkatan suhu lain seperti hangat atau sejuk, sehingga disebut antonim berjenjang/relatif.",
   "topik": "Misteri Kata",
   "kelas": "SEMUA",
@@ -15277,10 +15277,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "MUDAH",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "0",
+  "correctAnswer": "1",
   "explanation": "Pernyataan tersebut salah. Sinonim adalah persamaan makna kata, sedangkan kata yang berlawanan arti disebut antonim.",
   "topik": "Misteri Kata",
   "kelas": "SEMUA",
@@ -15368,10 +15368,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SEDANG",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Pernyataan tersebut benar. Bentuk baku sesuai KBBI adalah \"sekadar\" (menggunakan huruf a, bukan e).",
   "topik": "Misteri Kata",
   "kelas": "SEMUA",
@@ -15648,10 +15648,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SEDANG",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Pernyataan tersebut benar. Paragraf induktif bergerak dari hal khusus ke umum, dengan kalimat utama di akhir teks.",
   "topik": "Pemburu Ide Pokok",
   "kelas": "SEMUA",
@@ -15739,10 +15739,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "MUDAH",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Pernyataan tersebut benar. Ide pokok adalah jiwanya (gagasan), sedangkan kalimat utama adalah wujud wadah fisiknya di dalam paragraf.",
   "topik": "Pemburu Ide Pokok",
   "kelas": "SEMUA",
@@ -15861,10 +15861,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "MUDAH",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Pernyataan tersebut benar. Paragraf campuran (deduktif-induktif) memiliki gagasan utama di awal dan ditegaskan ulang di akhir.",
   "topik": "Pemburu Ide Pokok",
   "kelas": "SEMUA",
@@ -15952,10 +15952,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "MUDAH",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Pernyataan tersebut benar. Paragraf deduktif menaruh ide pokoknya di kalimat awal, sehingga mudah ditemukan secara tersurat di sana.",
   "topik": "Pemburu Ide Pokok",
   "kelas": "SEMUA",
@@ -16010,10 +16010,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SEDANG",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Pernyataan tersebut benar. Kohesi dan koherensi adalah prasyarat mutlak terciptanya paragraf yang padu dan utuh.",
   "topik": "Pemburu Ide Pokok",
   "kelas": "SEMUA",
@@ -16186,10 +16186,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "MUDAH",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "0",
+  "correctAnswer": "1",
   "explanation": "Pernyataan tersebut salah. Setiap paragraf deskriptif tetap wajib memiliki gagasan utama untuk mengarahkan fokus penggambaran objek.",
   "topik": "Pemburu Ide Pokok",
   "kelas": "SEMUA",
@@ -16244,10 +16244,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SULIT",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Pernyataan tersebut benar. Anafora dan kata penunjuk adalah alat kohesi gramatikal penting dalam menjaga kepaduan teks.",
   "topik": "Pemburu Ide Pokok",
   "kelas": "SEMUA",
@@ -16364,10 +16364,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SEDANG",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "0",
+  "correctAnswer": "1",
   "explanation": "Pernyataan tersebut salah. Paragraf campuran memiliki satu gagasan utama yang sama, di mana kalimat di akhir hanya berfungsi menegaskan kembali kalimat utama di awal.",
   "topik": "Pemburu Ide Pokok",
   "kelas": "SEMUA",
@@ -16424,10 +16424,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SEDANG",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Pernyataan tersebut benar. Koherensi berkaitan dengan keselarasan makna logis, sementara kohesi berkaitan dengan bentuk kebahasaannya.",
   "topik": "Pemburu Ide Pokok",
   "kelas": "SEMUA",
@@ -16482,10 +16482,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "MUDAH",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Pernyataan tersebut benar. Hubungan fungsional kalimat penjelas adalah memerinci gagasan kalimat utama.",
   "topik": "Pemburu Ide Pokok",
   "kelas": "SEMUA",
@@ -16964,10 +16964,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SEDANG",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Pernyataan tersebut benar. Kesepadanan struktur menghendaki kejelasan subjek dan predikat agar kalimat memiliki keutuhan makna.",
   "topik": "Pilih Kalimat Terbaik",
   "kelas": "SEMUA",
@@ -17053,10 +17053,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "MUDAH",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Pernyataan tersebut benar. Singkatan gelar atau sapaan yang berupa singkatan umum wajib dibubuhi tanda titik di belakangnya.",
   "topik": "Pilih Kalimat Terbaik",
   "kelas": "SEMUA",
@@ -17175,10 +17175,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SEDANG",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Pernyataan tersebut benar. Klausa \"meskipun hari hujan lebat\" adalah anak kalimat penanda konsesif yang bergantung pada induk kalimat di belakangnya.",
   "topik": "Pilih Kalimat Terbaik",
   "kelas": "SEMUA",
@@ -17266,10 +17266,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "MUDAH",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Pernyataan tersebut benar. Setiap awal kalimat petikan langsung di dalam tanda petik wajib diawali huruf kapital.",
   "topik": "Pilih Kalimat Terbaik",
   "kelas": "SEMUA",
@@ -17355,10 +17355,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SEDANG",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "0",
+  "correctAnswer": "1",
   "explanation": "Pernyataan tersebut salah. Keterangan bersifat manasuka (fleksibel), bisa diletakkan di awal, tengah, atau akhir kalimat, tidak wajib mendahului subjek.",
   "topik": "Pilih Kalimat Terbaik",
   "kelas": "SEMUA",
@@ -17504,10 +17504,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SEDANG",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "0",
+  "correctAnswer": "1",
   "explanation": "Pernyataan tersebut salah. Pidato kenegaraan resmi wajib menggunakan ragam bahasa baku dan santun, bukan ragam bahasa gaul.",
   "topik": "Pilih Kalimat Terbaik",
   "kelas": "SEMUA",
@@ -17566,10 +17566,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "MUDAH",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Pernyataan tersebut benar. Kata \"tolong\" melembutkan kalimat suruhan menjadi kalimat perintah yang santun.",
   "topik": "Pilih Kalimat Terbaik",
   "kelas": "SEMUA",
@@ -17716,10 +17716,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SEDANG",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Pernyataan tersebut benar. Ciri gramatikal kalimat pasif bahasa Indonesia ditandai verba berawalan di- atau ter- dan opsional pelengkap pelaku dengan kata \"oleh\".",
   "topik": "Pilih Kalimat Terbaik",
   "kelas": "SEMUA",
@@ -17897,10 +17897,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "MUDAH",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Pernyataan tersebut benar. Pemisahan kalimat pengantar dialog dengan petikan langsung menggunakan tanda koma sebelum tanda petik.",
   "topik": "Pilih Kalimat Terbaik",
   "kelas": "SEMUA",
@@ -18048,10 +18048,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "MUDAH",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Benar! \"Tetapi\" adalah kata penghubung koordinatif yang menyatakan pertentangan atau perbedaan isi.",
   "topik": "Sambung Logika",
   "kelas": "SEMUA",
@@ -18168,10 +18168,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SEDANG",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "0",
+  "correctAnswer": "1",
   "explanation": "Salah! \"Karena\" menyatakan hubungan sebab/alasan, bukan penanda urutan waktu (urutan waktu memakai kemudian, lalu, atau setelah itu).",
   "topik": "Sambung Logika",
   "kelas": "SEMUA",
@@ -18623,10 +18623,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "MUDAH",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "0",
+  "correctAnswer": "1",
   "explanation": "Salah! Alur maju menceritakan keberangkatan memulai petualangan terlebih dahulu sebelum menemukan tujuannya.",
   "topik": "Sambung Logika",
   "kelas": "SEMUA",
@@ -19266,10 +19266,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "MUDAH",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Benar! Simpulan merangkum inti sari informasi bacaan secara utuh.",
   "topik": "Simpulkan!",
   "kelas": "SEMUA",
@@ -19502,10 +19502,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "MUDAH",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "0",
+  "correctAnswer": "1",
   "explanation": "Salah! Rincian khusus dipaparkan di awal/tengah, sedangkan simpulan/kalimat utamanya justru terletak di bagian akhir teks induktif.",
   "topik": "Simpulkan!",
   "kelas": "SEMUA",
@@ -19792,10 +19792,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "MUDAH",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Benar! Ide pokok adalah fondasi utama dalam merumuskan kesimpulan teks.",
   "topik": "Simpulkan!",
   "kelas": "SEMUA",
@@ -19966,10 +19966,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "MUDAH",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Benar! Konjungsi tersebut adalah penanda khas kalimat simpulan/akibat.",
   "topik": "Simpulkan!",
   "kelas": "SEMUA",
@@ -20231,10 +20231,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SULIT",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Benar! Objektivitas adalah syarat mutlak validitas kesimpulan ilmiah.",
   "topik": "Simpulkan!",
   "kelas": "SEMUA",
@@ -20440,10 +20440,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "MUDAH",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Benar! Kohesi dan koherensi adalah syarat mutlak karangan paragraf yang baik dan runtut.",
   "topik": "Susun Pikiran",
   "kelas": "SEMUA",
@@ -20678,10 +20678,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SULIT",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "0",
+  "correctAnswer": "1",
   "explanation": "Salah! Karangan yang baik membutuhkan kalimat transisi atau konjungsi antarpenggalan paragraf agar alur logisnya tidak terputus.",
   "topik": "Susun Pikiran",
   "kelas": "SEMUA",
@@ -20885,10 +20885,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SULIT",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "0",
+  "correctAnswer": "1",
   "explanation": "Salah! Kalimat sumpal justru merusak koherensi dan struktur logika paragraf.",
   "topik": "Susun Pikiran",
   "kelas": "SEMUA",
@@ -21061,10 +21061,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SEDANG",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Benar! Ineratif adalah istilah paragraf berkalimat utama di tengah.",
   "topik": "Susun Pikiran",
   "kelas": "SEMUA",
@@ -21177,10 +21177,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "MUDAH",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Benar! Struktur awal narasi disebut orientasi (pengenalan).",
   "topik": "Susun Pikiran",
   "kelas": "SEMUA",
@@ -21299,10 +21299,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SEDANG",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Benar! Kerangka argumentasi bergerak dari alasan/premis logis menuju simpulan akhir.",
   "topik": "Susun Pikiran",
   "kelas": "SEMUA",
@@ -21357,10 +21357,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SEDANG",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Benar! Koda adalah bagian akhir cerita yang memuat pesan moral atau amanat kisah.",
   "topik": "Susun Pikiran",
   "kelas": "SEMUA",
@@ -21756,10 +21756,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "MUDAH",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Pernyataan tersebut benar. Ide pokok bersifat umum dan mendasar, lalu diperinci oleh kalimat penjelas yang bersifat khusus.",
   "topik": "Tantangan Bahasa Hari Ini",
   "kelas": "SEMUA",
@@ -21973,10 +21973,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SEDANG",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Pernyataan tersebut benar. Struktur wajib teks prosedur adalah tujuan, bahan/alat (opsional tergantung jenis), dan langkah-langkah kerja.",
   "topik": "Tantangan Bahasa Hari Ini",
   "kelas": "SEMUA",
@@ -22360,10 +22360,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "MUDAH",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Pernyataan tersebut benar. Kata depan ke dan di ditulis terpisah jika merujuk arah atau tempat.",
   "topik": "Tantangan Bahasa Hari Ini",
   "kelas": "SEMUA",
@@ -22454,10 +22454,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SULIT",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Pernyataan tersebut benar. Singkatan umum tiga huruf atau lebih menggunakan tanda titik di akhir (dan singkatan resmi lembaga tidak pakai titik).",
   "topik": "Tantangan Bahasa Hari Ini",
   "kelas": "SEMUA",
@@ -24193,10 +24193,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SEDANG",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "0",
+  "correctAnswer": "1",
   "explanation": "Pernyataan tersebut salah. \"Oleh karena itu\" digunakan untuk menyatakan hubungan akibat atau konsekuensi, bukan pertentangan (pertentangan menggunakan kata seperti namun atau meskipun demikian).",
   "topik": "Uji Nalar Bahasa",
   "kelas": "SEMUA",
@@ -24286,10 +24286,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "MUDAH",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Pernyataan tersebut benar. Ini adalah bentuk silogisme penalaran deduktif yang sah dan valid secara logika.",
   "topik": "Uji Nalar Bahasa",
   "kelas": "SEMUA",
@@ -24830,10 +24830,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "MUDAH",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "0",
+  "correctAnswer": "1",
   "explanation": "Pernyataan tersebut salah. \"Tetapi\" dan \"namun\" adalah konjungsi antarkalimat/intrakalimat yang menyatakan pertentangan atau perlawanan makna.",
   "topik": "Uji Nalar Bahasa",
   "kelas": "SEMUA",
@@ -24888,10 +24888,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SULIT",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "0",
+  "correctAnswer": "1",
   "explanation": "Pernyataan tersebut salah. Penarikan kesimpulan dari umum ke khusus disebut penalaran deduktif, sedangkan induktif sebaliknya (khusus ke umum).",
   "topik": "Uji Nalar Bahasa",
   "kelas": "SEMUA",
@@ -25037,10 +25037,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "SEDANG",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Pernyataan tersebut benar. Dalam realitas kehidupan maupun teks naratif/informasi, sebuah peristiwa sering kali dipicu oleh gabungan beberapa faktor penyebab sekaligus.",
   "topik": "Uji Nalar Bahasa",
   "kelas": "SEMUA",
@@ -25095,10 +25095,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "MUDAH",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Pernyataan tersebut benar. Bukti faktual memberikan landasan objektif yang memperkuat daya persuasif sebuah argumen.",
   "topik": "Uji Nalar Bahasa",
   "kelas": "SEMUA",
@@ -25211,10 +25211,10 @@
   "type": "BENAR_SALAH",
   "difficulty": "MUDAH",
   "options": [
-   "Salah",
-   "Benar"
+   "Benar",
+   "Salah"
   ],
-  "correctAnswer": "1",
+  "correctAnswer": "0",
   "explanation": "Pernyataan tersebut benar. Perawatan (penyiraman dan pemupukan) adalah sebab yang logis bagi pertumbuhan subur tanaman (akibat).",
   "topik": "Uji Nalar Bahasa",
   "kelas": "SEMUA",
