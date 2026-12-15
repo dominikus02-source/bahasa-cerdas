@@ -2,16 +2,18 @@
 
 import { usePathname } from "next/navigation"
 import Link from "next/link"
-import { Compass, Flame, Gamepad2, ShoppingBag, UserCircle } from "lucide-react"
+import { Compass, Flame, Gamepad2, Gem, ShoppingBag, UserCircle } from "lucide-react"
 
 const items = [
   { href: "/arena", label: "Beranda", icon: Compass },
   { href: "/arena/feed", label: "Karya", icon: Flame },
   { href: "/arena/game", label: "Gim", icon: Gamepad2 },
   { href: "/arena/toko-koin", label: "Toko", icon: ShoppingBag },
+  { href: "/murid/premium", label: "Premium", icon: Gem },
   { href: "/arena/player", label: "Pemain", icon: UserCircle },
 ]
 
+/** Dipakai hanya di dalam APK Arena (bc_apk). Premium ikut agar mudah ditemukan di ponsel. */
 export function BottomNav() {
   const path = usePathname()
 
