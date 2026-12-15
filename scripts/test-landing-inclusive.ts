@@ -287,13 +287,13 @@ test("24. tim inti + dewan penasihat terpisah, tanpa jabatan pengurus di kartu t
     last = i;
   }
   const melany = advisorBlock.indexOf("Melany Kusumawati");
-  const widhar = advisorBlock.indexOf("Dr. B. Widharyanto, M.Pd.");
-  return coreBlock.includes('role: "Founder & CEO"') &&
-    !coreBlock.includes("Direktur") &&
+  const widhar = advisorBlock.indexOf('"B. Widharyanto"');
+  return coreBlock.includes('role: "Founder & CEO (Direktur Utama)"') &&
+    !coreBlock.includes("Direktur:") &&
     coreBlock.includes('role: "Co-Founder & CLO (Chief Learning Officer)"') &&
     !coreBlock.includes("Komisaris") &&
-    coreBlock.includes('role: "CTO"') &&
-    coreBlock.includes('role: "CBO"') &&
+    coreBlock.includes('role: "CTO (Chief Technology Officer)"') &&
+    coreBlock.includes('role: "CBO (Chief Business Officer)"') &&
     !coreBlock.includes("Co-Founder & CTO") &&
     !coreBlock.includes("Co-Founder & CBO") &&
     !coreBlock.includes("Head of Content") &&

@@ -12,7 +12,7 @@ export default function WebAppPage() {
     <div style={shell}>
       {/* Status bar */}
       <div style={statusBar}>
-        <span>Bahasa Cerdas</span>
+        <span>BahasaCerdas</span>
         <span style={{ fontSize: 12 }}>Web App</span>
       </div>
 
@@ -55,7 +55,7 @@ function HomeTab() {
   return (
     <div>
       <h2 style={{ marginTop: 0 }}>Halo, Selamat Belajar!</h2>
-      <p style={{ color: "#64748b" }}>Versi web app Bahasa Cerdas. Pasang ke layar utama untuk pengalaman seperti aplikasi.</p>
+      <p style={{ color: "#64748b" }}>Versi web app BahasaCerdas. Pasang ke layar utama untuk pengalaman seperti aplikasi.</p>
       <div style={card}>
         <strong>Jalur Cerdas</strong>
         <p style={{ margin: "6px 0 0", color: "#64748b", fontSize: 14 }}>Lanjutkan materi terakhir</p>

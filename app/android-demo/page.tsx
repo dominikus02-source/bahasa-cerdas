@@ -3,8 +3,8 @@ import Image from "next/image";
 import styles from "./demo.module.css";
 
 export const metadata: Metadata = {
-  title: "Demo Android Bahasa Cerdas",
-  description: "Coba aplikasi Bahasa Cerdas di emulator Android melalui browser.",
+  title: "Demo Android BahasaCerdas",
+  description: "Coba aplikasi BahasaCerdas di emulator Android melalui browser.",
   robots: { index: false, follow: false },
 };
 
@@ -21,20 +21,20 @@ export default function AndroidDemoPage() {
     <main className={styles.page}>
       <div className={styles.container}>
         <header className={styles.header}>
-          <Image className={styles.brand} src="/icon-192.png" alt="Logo Bahasa Cerdas" width={58} height={58} priority />
+          <Image className={styles.brand} src="/icon-192.png" alt="Logo BahasaCerdas" width={58} height={58} priority />
           <div>
-            <h1 className={styles.heading}>Demo Android Bahasa Cerdas</h1>
+            <h1 className={styles.heading}>Demo Android BahasaCerdas</h1>
             <p className={styles.subheading}>Jalankan aplikasi di browser, tanpa perlu memasang APK.</p>
           </div>
         </header>
 
         <div className={styles.columns}>
-          <section className={styles.panel} aria-label="Emulator Android Bahasa Cerdas">
+          <section className={styles.panel} aria-label="Emulator Android BahasaCerdas">
             {embedUrl ? (
               <>
                 <iframe
                   className={styles.emulator}
-                  title="Emulator Android Bahasa Cerdas"
+                  title="Emulator Android BahasaCerdas"
                   src={embedUrl}
                   allow="fullscreen; clipboard-read; clipboard-write"
                   referrerPolicy="strict-origin-when-cross-origin"
@@ -74,7 +74,7 @@ export default function AndroidDemoPage() {
               fisik karena emulator cloud tidak selalu mendukung semua fitur.
             </p>
             <a className={styles.link} href="https://www.bahasacerdas.com/">
-              Buka website Bahasa Cerdas
+              Buka website BahasaCerdas
             </a>
           </aside>
         </div>

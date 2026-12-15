@@ -230,6 +230,7 @@ jobs:
           npm run test:bahasa-cerdas-identity
           npm run test:nara-knowledge
           npm run test:ai-bc-role-safety
+          npm run test:info-publik
 
       - name: Approved BahasaCerdas icons guard
         run: node scripts/test-bc-approved-icons.cjs

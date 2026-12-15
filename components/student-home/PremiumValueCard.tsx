@@ -177,7 +177,7 @@ export function PremiumValueCard() {
               {/* Mentor Result */}
               {mentorResult && (
                 <div className="mt-3 p-3 rounded-lg bg-bc-violet-soft border border-bc-violet/30">
-                  <p className="text-xs font-bold text-[var(--px-royal-2)] mb-2">✨ Mentor Bahasa Cerdas</p>
+                  <p className="text-xs font-bold text-[var(--px-royal-2)] mb-2">✨ Mentor BahasaCerdas</p>
                   <p className="text-sm font-semibold text-[var(--px-text)] mb-1">{mentorResult.headline}</p>
                   <p className="text-xs text-[var(--px-text-dim)] mb-2">{mentorResult.diagnosis}</p>
                   <div className="space-y-1">

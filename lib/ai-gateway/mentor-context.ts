@@ -142,7 +142,7 @@ export async function buildMentorContext(userId: string): Promise<MentorContext>
 export function buildMentorSystemPrompt(context: MentorContext): string {
   const contextJson = JSON.stringify(context, null, 2);
 
-  return `Kamu adalah Mentor Bahasa Cerdas — mentor belajar Bahasa Indonesia untuk siswa SMA.
+  return `Kamu adalah Mentor BahasaCerdas — mentor belajar Bahasa Indonesia untuk siswa SMA.
 
 KARAKTER:
 - Hangat dan suportif
