@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Gem } from "lucide-react";
 import { usePathname } from "next/navigation";
 import {
   isNavActive,
@@ -18,10 +19,13 @@ import {
 } from "@/components/shell/icon-tokens";
 
 /** Sidebar Murid: tujuan utama tetap terlihat; destinasi sekunder dikelompokkan agar IA desktop konsisten dengan mobile. */
+/** Menu Premium murid: di luar STUDENT_NAV (5 tujuan utama), tampil sebagai bagian sendiri. */
+const PREMIUM_NAV = { label: "Premium", href: "/murid/premium", icon: Gem };
+
 export function ShellNavList() {
   const pathname = usePathname();
 
-  const renderItem = (item: (typeof STUDENT_NAV)[number]) => {
+  const renderItem = (item: Pick<(typeof STUDENT_NAV)[number], "label" | "href" | "icon" | "match">) => {
     const active = isNavActive(item, pathname);
     const Icon = item.icon;
 
@@ -51,6 +55,9 @@ export function ShellNavList() {
       </div>
 
       <div className="mt-4 pt-3 border-t border-bc-line space-y-3">
+        <section aria-label="Langganan">
+          <div className="space-y-1">{renderItem(PREMIUM_NAV)}</div>
+        </section>
         {STUDENT_NAV_GROUPS.map((group) => (
           <section key={group.title} aria-label={group.title}>
             <p className="shell-label px-3 mb-1.5 text-bc-eyebrow uppercase text-bc-text-3">

@@ -46,7 +46,7 @@ const publicPaths = [
   // pengunjung tanpa sesi tidak diarahkan ke /login.
   "/company-profile",
   "/faq", "/cart", "/checkout", "/orders", "/payment", "/reset-password",
-  // Halaman paket & harga publik. Status akun dibaca klien (/api/user/me).
+  // Pengarah ke halaman Premium peran (tanpa halaman harga publik). Server memeriksa sesi sendiri.
   "/premium",
   // Pendaftaran webinar publik. Mutasi tetap divalidasi di route handler.
   "/webinar",

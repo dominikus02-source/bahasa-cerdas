@@ -54,6 +54,9 @@ function harga(bulananId: PlanId, tahunanId: PlanId): HargaPaket {
   };
 }
 
+/** [fitur, gratis, premium, segera?] — "Ya" = centang, "" = tidak ada. */
+export type BarisBanding = [string, string, string, boolean?];
+
 export interface KartuPaket {
   kind: "gratis" | "premium" | "sekolah";
   nama: string;
@@ -72,8 +75,8 @@ export interface Penawaran {
   bayarPath: string;
   peran: "MURID" | "GURU" | "UMUM";
   kartu: KartuPaket[];
-  /** Baris tabel perbandingan: [fitur, gratis, premium]. */
-  banding: Array<[string, string, string]>;
+  /** Baris tabel perbandingan: [fitur, gratis, premium, segera?]. */
+  banding: BarisBanding[];
 }
 
 const sim = (plan: keyof typeof DEFAULT_ENTITLEMENT_MATRIX) => DEFAULT_ENTITLEMENT_MATRIX[plan].SIMULATION_MONTHLY_LIMIT;
@@ -87,7 +90,7 @@ export function buatPenawaran(): Record<Audiens, Penawaran> {
   return {
     murid: {
       audiens: "murid",
-      judul: "Latihan yang pas buat kamu",
+      judul: "Belajar makin seru, naik level lebih cepat",
       sub: "Mulai gratis. Premium membuka latihan pribadi dan NARA Mentor.",
       bayarPath: "/murid/premium",
       peran: "MURID",
@@ -159,6 +162,7 @@ export function buatPenawaran(): Record<Audiens, Penawaran> {
         ["Aku Sastrawan: menulis", "", "Ya"],
         ["JUMPA per ruang", jumpaGratis, jumpaPremium],
         ["Jual karya di Toko Karya", "", "85%"],
+        ["Bantuan prioritas", "", "Ya"],
       ],
     },
     umum: {
@@ -191,6 +195,7 @@ export function buatPenawaran(): Record<Audiens, Penawaran> {
         ["Pendamping Menulis AI", "", "Ya"],
         ["JUMPA per ruang", jumpaGratis, jumpaPremium],
         ["Lencana Premium Umum", "", "Ya"],
+        ["Jual karya di Toko Karya", "", "Ya", true],
       ],
     },
   };
