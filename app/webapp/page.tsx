@@ -55,7 +55,7 @@ function HomeTab() {
   return (
     <div>
       <h2 style={{ marginTop: 0 }}>Halo, Selamat Belajar!</h2>
-      <p style={{ color: "#64748b" }}>Versi web app BahasaCerdas. Pasang ke layar utama untuk pengalaman seperti aplikasi.</p>
+      <p style={{ color: "var(--clr-text-3)" }}>Versi web app BahasaCerdas. Pasang ke layar utama untuk pengalaman seperti aplikasi.</p>
       <div style={card}>
         <strong>Jalur Cerdas</strong>
         <p style={{ margin: "6px 0 0", color: "#64748b", fontSize: 14 }}>Lanjutkan materi terakhir</p>
