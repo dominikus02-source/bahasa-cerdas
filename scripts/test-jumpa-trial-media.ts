@@ -6,6 +6,7 @@ import { buildJoinGrant } from "../lib/jumpa/token";
 import { parseParticipantLimit } from "../lib/jumpa/server-limits";
 import { isOpenMeeting } from "../lib/jumpa/trial-policy";
 import { VisibleTracks, shouldReceiveTrack } from "../components/jumpa/visible-subscriptions";
+import { classifyDevice, publishPolicy, receivePolicy } from "../components/jumpa/media-policy";
 import { applyServerMediaCommand } from "../components/jumpa/server-media";
 import { encodeSignal, parseServerSignal, JUMPA_TOPICS } from "../lib/jumpa/signals";
 import { mediaErrorMessage, withDefaultDeviceFallback } from "../components/jumpa/media-errors";
@@ -60,6 +61,19 @@ async function main() {
       }
     }
   }
+  // Mobile Auto reduces camera capture; changes to camera count do not remove audio/presentations.
+  const android = classifyDevice({ userAgent: "Android", hardwareConcurrency: 8 });
+  const entryAndroid = classifyDevice({ userAgent: "Android", hardwareConcurrency: 4 });
+  const ios = classifyDevice({ userAgent: "iPhone", hardwareConcurrency: 8 });
+  assert.equal(publishPolicy("auto", android, 720).capture.maxBitrate, 450_000);
+  assert.equal(publishPolicy("auto", android, 720).capture.height, 360);
+  assert.equal(publishPolicy("auto", entryAndroid, 720).capture.maxBitrate, 300_000);
+  assert.equal(publishPolicy("auto", ios, 720).codec, "h264");
+  assert.equal(publishPolicy("auto", android, 720, 1080).screen.height, 1080);
+  assert.equal(receivePolicy("auto", android).pageSize, 4);
+  assert.equal(receivePolicy("auto", android, true).pageSize, 2);
+  assert.equal(receivePolicy("hemat", android).stripMax, 1);
+
   // 150 publications: only visible page is received; audio remains available.
   let changes = 0;
   const visible = new VisibleTracks(() => changes++);

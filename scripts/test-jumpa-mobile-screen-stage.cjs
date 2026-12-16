@@ -23,5 +23,18 @@ const { chromium } = require("playwright");
    console.log("PASS", width+"x"+height, JSON.stringify(r));
    await page.close();
   }
+  for (const [width,height] of [[320,640],[390,844],[667,375],[768,1024],[1440,900]]) {
+   const wide = width >= 768;
+   const page = await browser.newPage({viewport:{width,height},hasTouch:!wide,isMobile:!wide});
+   const ctl = (name, leave=false) => '<div class="jumpa-ctl'+(leave?' jumpa-ctl-leave':'')+'"><button class="jumpa-key" '+(leave?'data-variant="leave"':'')+' aria-label="'+name+'">●</button><span class="jumpa-ctl-label">'+name+'</span></div>';
+   await page.setContent('<meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0} *{box-sizing:border-box}</style><div class="jumpa-scope"><div class="jumpa-dock-wrap jumpa-panggung-dock"><nav aria-label="Kontrol ruang" class="jumpa-dock"><div class="jumpa-dock-group">'+ctl('Mikrofon')+ctl('Kamera')+'</div><div class="jumpa-dock-group">'+ctl('Hemat data')+(wide?ctl('Layar')+ctl('Tangan')+ctl('Pengaturan'):'')+ctl('Lainnya')+'</div>'+ctl('Keluar',true)+'</nav></div></div>');
+   await page.addStyleTag({content:css});
+   const result=await page.evaluate(()=>({viewport:innerWidth,width:document.documentElement.scrollWidth,rects:[...document.querySelectorAll('nav button')].map(b=>{ const r=b.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height}; })}));
+   assert.equal(result.rects.length,wide?8:5);
+   assert.ok(result.width<=result.viewport+1,'Dock tidak menyebabkan overflow');
+   assert.ok(result.rects.every((r,i,all)=>r.w>=44&&r.h>=44&&Math.abs(r.y-all[0].y)<1&&(i===0||r.x>=all[i-1].x+all[i-1].w)),'Tombol cukup besar dan tidak bertumpuk: '+JSON.stringify(result));
+   console.log("PASS dock", width+"x"+height);
+   await page.close();
+  }
  } finally {await browser.close();}
 })().catch(e=>{console.error(e); process.exitCode=1;});

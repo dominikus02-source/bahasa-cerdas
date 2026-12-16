@@ -7,7 +7,7 @@
  *  - membatasi kualitas langganan video peserta lain (Hemat Data / koneksi
  *    lemah) dan berhenti berlangganan video kamera di mode audio saja;
  *  - memantau kualitas koneksi sendiri: Buruk ≥ 6 dtk di mode Otomatis →
- *    turunkan kualitas terima & jumlah video; pulih setelah Baik ≥ 20 dtk.
+ *    turunkan kualitas terima & jumlah video; pulih setelah Baik ≥ 30 dtk.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useConnectionQualityIndicator, useRoomContext } from "@livekit/components-react";
@@ -125,45 +125,36 @@ export function MediaProvider({ initial, device, tier, children }: { initial: Ju
   const [visibleTracks] = useState(() => new VisibleTracks(() => refreshSubscriptions.current()));
   const observeVisibleTrack = useCallback((sid: string, element: HTMLElement) => observeTile(visibleTracks, sid, element), [visibleTracks]);
 
+  // Perubahan Poor ↔ Lost atau Good ↔ Excellent tidak mereset timer.
+  const weakSignal = quality === ConnectionQuality.Poor || quality === ConnectionQuality.Lost;
+  const stableSignal = quality === ConnectionQuality.Good || quality === ConnectionQuality.Excellent;
   // Koneksi lemah di mode Otomatis → turunkan kualitas terima sementara.
   useEffect(() => {
     if (prefs.quality !== "auto") {
       setDegraded(false);
       return;
     }
-    const poor = quality === ConnectionQuality.Poor || quality === ConnectionQuality.Lost;
-    const good = quality === ConnectionQuality.Good || quality === ConnectionQuality.Excellent;
-    if (poor && !degraded) {
+    if (weakSignal && !degraded) {
       const t = setTimeout(() => {
         setDegraded(true);
         toast("Koneksi lemah, kualitas video diturunkan.", "warn");
       }, 6000);
       return () => clearTimeout(t);
     }
-    if (good && degraded) {
+    if (stableSignal && degraded) {
       const t = setTimeout(() => {
         setDegraded(false);
         toast("Koneksi pulih, kualitas video normal.", "ok");
-      }, 20000);
+      }, 30000);
       return () => clearTimeout(t);
     }
-  }, [quality, degraded, prefs.quality, toast]);
+  }, [weakSignal, stableSignal, degraded, prefs.quality, toast]);
 
   const recv = useMemo(() => receivePolicy(prefs.quality, device, degraded), [prefs.quality, device, degraded]);
 
-  // Saat koneksi memburuk pada mode Otomatis, turunkan juga video KIRIM
-  // (bukan hanya video yang diterima). Pulihkan setelah indikator koneksi stabil.
-  const lastDegraded = useRef(degraded);
-  useEffect(() => {
-    if (lastDegraded.current === degraded) return;
-    lastDegraded.current = degraded;
-    if (prefs.quality !== "auto") return;
-    const effectiveQuality = degraded ? "hemat" : "auto";
-    const nextPolicy = publishPolicy(effectiveQuality, device, tier.maxCameraHeight, tier.maxScreenHeight);
-    void adjustCameraQuality(room, prefs, nextPolicy).catch(() => {
-      toast("Kualitas kamera belum dapat disesuaikan. Coba matikan kamera sebentar.", "warn");
-    });
-  }, [degraded, prefs, room, device, tier.maxCameraHeight, tier.maxScreenHeight, toast]);
+  // LiveKit menyesuaikan kiriman pada jaringan lemah. Jangan restart kamera
+  // otomatis ketika koneksi naik-turun: pergantian perangkat capture bisa
+  // memotong video yang sedang dikirim. Perubahan kualitas manual tetap berlaku.
 
   // Jangan menerima semua kamera lalu menyembunyikannya. Mulai tanpa
   // autoSubscribe; hanya tile yang terlihat berlangganan video. Suara tetap aktif.
@@ -176,26 +167,42 @@ export function MediaProvider({ initial, device, tier, children }: { initial: Ju
           const wanted = shouldReceiveTrack({ kind: pub.kind, source: pub.source, visible: visibleTracks.has(pub.trackSid), screenVisible, audioOnly: prefs.audioOnly, pageVisible });
           // isDesired juga mencakup permintaan yang masih dalam perjalanan.
           if (pub.isDesired !== wanted) pub.setSubscribed(wanted);
-          if (wanted && pub.kind === Track.Kind.Video) pub.setVideoQuality(recv.remoteQuality ? REMOTE_Q[recv.remoteQuality] : VideoQuality.HIGH);
+          // Hemat kamera saja. Adaptive Stream tetap menyesuaikan layar
+          // dengan ukuran panggung agar teks presentasi tidak dipaksa buram.
+          if (wanted && pub.kind === Track.Kind.Video && pub.source === Track.Source.Camera) {
+            pub.setVideoQuality(recv.remoteQuality ? REMOTE_Q[recv.remoteQuality] : VideoQuality.HIGH);
+          }
         }
       }
     };
-    refreshSubscriptions.current = run;
+    // Perpindahan halaman menyalakan/mematikan beberapa tile dalam satu
+    // giliran. Gabungkan notifikasi tersebut agar tidak memindai semua track
+    // dan mengirim perubahan langganan untuk setiap tile secara terpisah.
+    let queued: ReturnType<typeof setTimeout> | undefined;
+    const schedule = () => {
+      if (queued !== undefined) return;
+      queued = setTimeout(() => {
+        queued = undefined;
+        run();
+      }, 0);
+    };
+    refreshSubscriptions.current = schedule;
     run();
-    const onPublished = (_pub: RemoteTrackPublication) => run();
-    const onSubscribed = (_track: RemoteTrack, _pub: RemoteTrackPublication) => run();
+    const onPublished = (_pub: RemoteTrackPublication) => schedule();
+    const onSubscribed = (_track: RemoteTrack, _pub: RemoteTrackPublication) => schedule();
     room.on(RoomEvent.TrackPublished, onPublished);
     room.on(RoomEvent.TrackSubscribed, onSubscribed);
-    room.on(RoomEvent.Connected, run);
-    room.on(RoomEvent.Reconnected, run);
-    document.addEventListener("visibilitychange", run);
+    room.on(RoomEvent.Connected, schedule);
+    room.on(RoomEvent.Reconnected, schedule);
+    document.addEventListener("visibilitychange", schedule);
     return () => {
+      if (queued !== undefined) clearTimeout(queued);
       refreshSubscriptions.current = () => undefined;
       room.off(RoomEvent.TrackPublished, onPublished);
       room.off(RoomEvent.TrackSubscribed, onSubscribed);
-      room.off(RoomEvent.Connected, run);
-      room.off(RoomEvent.Reconnected, run);
-      document.removeEventListener("visibilitychange", run);
+      room.off(RoomEvent.Connected, schedule);
+      room.off(RoomEvent.Reconnected, schedule);
+      document.removeEventListener("visibilitychange", schedule);
     };
   }, [room, prefs.audioOnly, recv.remoteQuality, visibleTracks]);
 

@@ -1660,3 +1660,55 @@ html:not(.dark) .jumpa-scope {
 @media (max-width: 767px) and (orientation: portrait) {
   .jumpa-lobby-preview .jumpa-preview { max-height: 30dvh; }
 }
+
+/* Panggung JUMPA: konten rapat lebih utama daripada bingkai aplikasi. */
+.jumpa-panggung-header {
+  border-bottom: 1px solid var(--jp-line);
+  margin-bottom: 6px;
+}
+.jumpa-panggung-header .jumpa-mark {
+  flex: 0 0 auto;
+  color: var(--clr-bg);
+  background: linear-gradient(145deg, var(--clr-info), var(--clr-violet));
+}
+.jumpa-panggung-header .jumpa-head-btn {
+  min-height: 44px;
+  min-width: 44px;
+}
+.jumpa-panggung-stage {
+  isolation: isolate;
+  border-radius: 20px;
+}
+.jumpa-panggung-dock {
+  background: var(--clr-surface);
+  border-top: 1px solid var(--jp-line);
+}
+.jumpa-panggung-dock .jumpa-dock {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  border-radius: 0;
+  padding: 0;
+}
+.jumpa-panggung-dock .jumpa-dock::before { content: none; }
+.jumpa-panggung-dock .jumpa-key[data-tone="data"][data-on="true"] {
+  color: var(--jp-text);
+  border-color: var(--clr-violet);
+  background: color-mix(in srgb, var(--clr-violet) 20%, var(--clr-surface));
+}
+@media (max-width: 767px) {
+  .jumpa-panggung-dock .jumpa-dock {
+    justify-content: center;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(44px, 1fr));
+    gap: 3px;
+    max-width: 26rem;
+  }
+  .jumpa-panggung-dock .jumpa-ctl { max-width: none; }
+  .jumpa-panggung-dock .jumpa-key { min-width: 44px; }
+  .jumpa-panggung-dock .jumpa-key[data-variant="leave"] { width: 48px; }
+}
+@media (orientation: landscape) and (max-height: 600px) and (pointer: coarse) {
+  .jumpa-panggung-header { margin-bottom: 3px; }
+  .jumpa-panggung-dock .jumpa-dock { gap: 3px; }
+}
