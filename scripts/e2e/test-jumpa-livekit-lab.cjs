@@ -74,11 +74,12 @@ window.stop=async()=>{await publisher?.disconnect();await subscriber?.disconnect
  assert.deepEqual(hem.enc.map(x=>x.maxBitrate),[100000,300000],"Hemat must change live sender limits");
  assert.equal(await page.evaluate(()=>window.cameraTrack()),trackBefore,"Same-dimension Hemat must keep the camera track");
  await page.evaluate(()=>window.change({quality:'auto'}));
- await page.waitForFunction(async()=>(await window.stats()).enc?.some(x=>x.maxBitrate===450000),{},{timeout:10000});
+ await observe(x=>x.enc?.some(e=>e.maxBitrate===450000),10000);
  console.log('PASS camera limits: 450 -> 300 -> 450 kbps, camera track unchanged.');
 
  assert.equal(await page.evaluate(()=>window.presentation()),true);
- await page.waitForFunction(async()=>(await window.stats()).subs>=3,{},{timeout:15000});
+ const receivedSlide=await observe(x=>x.subs>=3,15000);
+ console.log('PASS remote synthetic presentation subscribed; total tracks:',receivedSlide.subs);
  assert.equal(typeof dropPublisher,'function','publisher signal route must be captured');
  const beforeDrop=await page.evaluate(()=>window.stats());
  const previousReconnects=beforeDrop.events.filter(e=>e==='reconnected').length;
