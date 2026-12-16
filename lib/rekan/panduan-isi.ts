@@ -1,6 +1,6 @@
 /**
  * Isi "Panduan Rekan" (halaman /rekan/panduan, hanya rekan aktif dan admin).
- * Sumber: Buku Pegangan Agen & Rekan Kemitraan, Edisi 1.1 (16 Desember 2026, draf operasional)
+ * Sumber: Buku Pegangan Agen & Rekan Kemitraan, Edisi 1.1 (16 Desember 2026, acuan resmi rekan)
  * dan Proposal Kemitraan Pendidikan 2027/2028.
  * Ubah teks di berkas ini saja. Angka hanya dari kedua sumber itu.
  * Yang belum disahkan direksi ditandai "belum" agar rekan tidak menjanjikannya.
@@ -26,7 +26,7 @@ export const PANDUAN_META = {
   judul: "Panduan Rekan",
   subjudul: "Acuan agen dan rekan kemitraan · Tahun Ajaran 2027/2028",
   sumber: "Dari Buku Pegangan Agen & Rekan Kemitraan Edisi 1.1 dan Proposal Kemitraan Pendidikan.",
-  status: "Draf operasional. Komisi dan pengecualian belum disahkan direksi.",
+  status: "Acuan resmi rekan. Komisi belum ditetapkan.",
 };
 
 export const BERKAS_PANDUAN = [
@@ -459,7 +459,7 @@ export const PANDUAN: BagianPanduan[] = [
       { jenis: "catatan", isi: "Target ini contoh awal untuk diuji selama empat minggu." },
       {
         jenis: "catatan",
-        isi: "Komisi rekan belum ditetapkan. Jangan menjanjikan nominal apa pun sebelum disahkan.",
+        isi: "Komisi rekan belum ditetapkan. Jangan menjanjikan nominal apa pun.",
       },
     ],
   },
