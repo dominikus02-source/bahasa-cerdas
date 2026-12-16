@@ -17,7 +17,7 @@ window.start=async(url,pubToken,subToken)=>{
  publisher=new Room(buildRoomOptions(prefs,device,tier));
  subscriber=new Room({adaptiveStream:false});
  subscriber.on(RoomEvent.TrackSubscribed,(t)=>{subs++;const el=t.attach();el.muted=true;document.body.append(el);collectors.push(t);});
- for(const e of [RoomEvent.Reconnecting,RoomEvent.Reconnected,RoomEvent.Disconnected])publisher.on(e,()=>events.push(e));
+ for(const e of [RoomEvent.SignalReconnecting,RoomEvent.Reconnecting,RoomEvent.Reconnected,RoomEvent.Disconnected])publisher.on(e,()=>events.push(e));
  await subscriber.connect(url,subToken);await publisher.connect(url,pubToken);
  const root=createRoot(document.querySelector('#root'));root.render(<RoomContext.Provider value={publisher}><MediaProvider initial={prefs} device={device} tier={tier}><Bridge/></MediaProvider></RoomContext.Provider>);
  const tracks=await createLocalTracks({audio:true,video:publisher.options.videoCaptureDefaults});
@@ -53,6 +53,11 @@ window.stop=async()=>{await publisher?.disconnect();await subscriber?.disconnect
  browser=await chromium.launch({executablePath:process.env.CHROME_BIN || undefined,headless:true,args:['--no-sandbox','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--autoplay-policy=no-user-gesture-required']});
  const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true,permissions:['camera','microphone']});
  page.on('pageerror',e=>console.error('PAGE',e.message));
+ let dropPublisher;
+ await page.routeWebSocket(url=>url.hostname==='127.0.0.1'&&url.port==='17880'&&url.searchParams.get('access_token')===pub,ws=>{
+   ws.connectToServer();
+   dropPublisher??=()=>ws.close({code:1011,reason:'Synthetic signaling check'});
+ });
  await page.goto('http://127.0.0.1:'+server.address().port);
  await page.evaluate(([url,p,s])=>window.start(url,p,s),['ws://127.0.0.1:17880',pub,sub]);
  await page.waitForFunction(async()=>{const s=await window.stats();return s.subs>=2&&s.out.some(x=>x.bytes>0)&&s.mic.some(x=>x.bytes>0);},{},{timeout:16000});
@@ -73,6 +78,13 @@ window.stop=async()=>{await publisher?.disconnect();await subscriber?.disconnect
 
  assert.equal(await page.evaluate(()=>window.presentation()),true);
  await page.waitForFunction(async()=>(await window.stats()).subs>=3,{},{timeout:15000});
+ assert.equal(typeof dropPublisher,'function','publisher signal route must be captured');
+ const dropAt=Date.now();
+ await dropPublisher();
+ await page.waitForFunction(async()=>{const s=await window.stats();return s.events.includes('reconnected')&&s.mic.some(a=>a.bytes>0);},{},{timeout:22000});
+ const resumed=await page.evaluate(()=>window.stats());assert.equal(resumed.active,true);
+ assert(resumed.events.some(e=>e==='signalReconnecting'||e==='reconnecting'),'expected a reconnect transition');
+ console.log('PASS signaling interruption: reconnected in <= '+(Date.now()-dropAt)+' ms; audio bytes and camera active.');
  await page.evaluate(()=>window.muteLocal());
  await page.evaluate(()=>window.change({quality:'auto'}));
  await page.waitForTimeout(700);
