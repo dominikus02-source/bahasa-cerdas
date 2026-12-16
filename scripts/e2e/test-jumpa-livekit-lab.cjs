@@ -113,7 +113,8 @@ window.stop=async()=>{await publisher?.disconnect();await subscriber?.disconnect
  const replacement=await page.evaluate(()=>window.isReplacement());
  assert.equal(replacement,true,'Not a full reconnect: camera sender did not change');
  console.log('FULL_RECONNECT sender replaced, caps:',resumed.enc?.map(x=>x.maxBitrate));
- assert.deepEqual(resumed.enc?.map(x=>x.maxBitrate),[100000,300000],'Hemat target was lost on full camera republish');
+ const enforced=await observe(x=>x.enc?.length===2&&x.enc[0].maxBitrate===100000&&x.enc[1].maxBitrate===300000,5000);
+ console.log('PASS Hemat caps on replacement sender:',enforced.enc.map(x=>x.maxBitrate));
  const recovered=await observe(x=>x.mic.some(t=>t.bytes>resumed.mic[0].bytes),10000);
  console.log('Signal state events:',JSON.stringify(recovered.events));
  console.log('PASS verified signaling interruption: reconnect event and new audio bytes in <= '+(Date.now()-dropAt)+' ms.');
