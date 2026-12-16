@@ -33,11 +33,24 @@ import {
 } from "@/lib/game/kuis-tempur-characters";
 import { KUIS_TEMPUR_MONSTERS, type KuisTempurMonsterId } from "@/lib/game/kuis-tempur-monsters";
 import { kuisTempurAudio } from "@/lib/game/kuis-tempur-audio";
+import {
+  KESEIMBANGAN,
+  kerusakanKesalahan,
+  kerusakanPeluru,
+  hpMusuh,
+  nyawaMaks,
+  perisaiAktif,
+  penyembuhan,
+  pesanBenar,
+  pesanSalah,
+  pesanWaktuHabis,
+  tingkatDariKo,
+  waktuSoal,
+} from "@/lib/game/kuis-tempur-balance";
 import { setQuiet } from "@/lib/notif-quiet";
 
-const SOLO_DURATION = 180;
-const QUESTION_SECONDS = 15;
-const MAX_AMMO = 6;
+const SOLO_DURATION = KESEIMBANGAN.durasiDetik;
+const MAX_AMMO = KESEIMBANGAN.amunisiMaks;
 const PLAYER_ID = "solo-player";
 const BOT_MONSTER_IDS: KuisTempurMonsterId[] = ["korog", "korog-perang", "golem-batu", "korog-bayangan"];
 const BOT_SPAWNS = [
@@ -86,8 +99,8 @@ function initialEntities(characterId: KuisTempurCharacterId): PhaserArenaEntity[
     characterId,
     x: 520,
     y: 470,
-    hp: 100,
-    hpMax: 100,
+    hp: nyawaMaks(1),
+    hpMax: nyawaMaks(1),
     ammo: 0,
     score: 0,
     kills: 0,
@@ -109,8 +122,8 @@ function initialEntities(characterId: KuisTempurCharacterId): PhaserArenaEntity[
     monsterId,
     x: BOT_SPAWNS[index].x,
     y: BOT_SPAWNS[index].y,
-    hp: 70,
-    hpMax: 70,
+    hp: hpMusuh(1),
+    hpMax: hpMusuh(1),
     ammo: 99,
     score: 0,
     kills: 0,
@@ -136,7 +149,7 @@ export default function KuisTempurSolo({ backHref = "/arena/game/kuis-tempur" }:
     entities: initialEntities("arga"),
   });
   const [question, setQuestion] = useState<QuestionView | null>(null);
-  const [questionTime, setQuestionTime] = useState(QUESTION_SECONDS);
+  const [questionTime, setQuestionTime] = useState(waktuSoal(1));
   const [lockedAnswer, setLockedAnswer] = useState<number | null>(null);
   const [feedback, setFeedback] = useState<{ correct: boolean; text: string } | null>(null);
   const [hitEvent, setHitEvent] = useState<{ seq: number; fromId: string; targetId: string; damage: number } | null>(null);
@@ -153,10 +166,11 @@ export default function KuisTempurSolo({ backHref = "/arena/game/kuis-tempur" }:
   const gameSessionIdRef = useRef("");
   const endingRef = useRef(false);
   const finalRushPlayedRef = useRef(false);
-  const botAttackTickRef = useRef(0);
+  const mulaiPadaRef = useRef(0);
+  const kebalSampaiRef = useRef(0);
 
   const player = arena.entities.find((entity) => entity.id === PLAYER_ID) || arena.entities[0];
-  const level = Math.max(1, 1 + Math.floor((player?.kills || 0) / 3));
+  const level = tingkatDariKo(player?.kills || 0);
   const selectedCharacter = getKuisTempurCharacter(selectedCharacterId);
 
   useEffect(() => {
@@ -196,7 +210,8 @@ export default function KuisTempurSolo({ backHref = "/arena/game/kuis-tempur" }:
     const next = questionDeckRef.current.pop();
     if (!next) return;
     setQuestion(makeQuestion(next));
-    setQuestionTime(QUESTION_SECONDS);
+    const saya = arenaRef.current.entities.find((entity) => entity.id === PLAYER_ID);
+    setQuestionTime(waktuSoal(tingkatDariKo(saya?.kills || 0)));
     setLockedAnswer(null);
     setFeedback(null);
   }, []);
@@ -246,7 +261,8 @@ export default function KuisTempurSolo({ backHref = "/arena/game/kuis-tempur" }:
     void kuisTempurAudio.unlock();
     endingRef.current = false;
     finalRushPlayedRef.current = false;
-    botAttackTickRef.current = 0;
+    mulaiPadaRef.current = Date.now();
+    kebalSampaiRef.current = 0;
     gameSessionIdRef.current = crypto.randomUUID();
     questionDeckRef.current = [...QUESTION_BANK_EXPANDED].sort(() => Math.random() - 0.5);
     setArena({
@@ -263,6 +279,25 @@ export default function KuisTempurSolo({ backHref = "/arena/game/kuis-tempur" }:
     nextQuestion();
     kuisTempurAudio.play("countdown");
   }, [nextQuestion, selectedCharacterId]);
+
+  const lanjutkan = useCallback(() => {
+    endingRef.current = false;
+    kebalSampaiRef.current = 0;
+    const tingkat = tingkatDariKo(arenaRef.current.entities.find((entity) => entity.id === PLAYER_ID)?.kills || 0);
+    const batas = nyawaMaks(tingkat);
+    setArena((current) => ({
+      ...current,
+      seq: current.seq + 1,
+      timeLeft: Math.max(current.timeLeft, 90),
+      entities: current.entities.map((entity) =>
+        entity.id === PLAYER_ID
+          ? { ...entity, hp: batas, hpMax: Math.max(entity.hpMax, batas), alive: true }
+          : entity
+      ),
+    }));
+    setPhase("play");
+    nextQuestion();
+  }, [nextQuestion]);
 
   const chooseDisplayAndStart = useCallback((mode: KuisTempurDisplayMode) => {
     setPreferredDisplayMode(mode);
@@ -295,9 +330,9 @@ export default function KuisTempurSolo({ backHref = "/arena/game/kuis-tempur" }:
       if (endingRef.current) return;
       setArena((current) => {
         const me = current.entities.find((entity) => entity.id === PLAYER_ID);
-        const currentLevel = Math.max(1, 1 + Math.floor((me?.kills || 0) / 3));
+        const currentLevel = tingkatDariKo(me?.kills || 0);
         const index = Math.max(0, Number(botId.split("-").at(-1) || 1) - 1);
-        const hp = 70 + (currentLevel - 1) * 8;
+        const hp = hpMusuh(currentLevel);
         return {
           ...current,
           seq: current.seq + 1,
@@ -332,7 +367,7 @@ export default function KuisTempurSolo({ backHref = "/arena/game/kuis-tempur" }:
       return;
     }
 
-    const damage = 28 + Math.min(12, level * 2);
+    const damage = kerusakanPeluru(level);
     const remaining = Math.max(0, target.hp - damage);
     const ko = remaining <= 0;
 
@@ -370,6 +405,10 @@ export default function KuisTempurSolo({ backHref = "/arena/game/kuis-tempur" }:
   }, [level, registerHit, respawnBot]);
 
   const damagePlayer = useCallback((damage: number, fromId: string) => {
+    if (damage <= 0) return;
+    const sekarang = Date.now();
+    if (sekarang < kebalSampaiRef.current) return;
+    kebalSampaiRef.current = sekarang + KESEIMBANGAN.jedaKebalMs;
     let shouldFinish = false;
     setArena((current) => ({
       ...current,
@@ -391,34 +430,69 @@ export default function KuisTempurSolo({ backHref = "/arena/game/kuis-tempur" }:
     if (shouldFinish) window.setTimeout(() => finishGame("ko"), 260);
   }, [finishGame, registerHit]);
 
+  const musuhTerdekat = useCallback(() => {
+    const current = arenaRef.current;
+    const me = current.entities.find((entity) => entity.id === PLAYER_ID);
+    if (!me) return PLAYER_ID;
+    const attacker = current.entities
+      .filter((entity) => entity.kind === "bot" && entity.alive)
+      .reduce<PhaserArenaEntity | null>((nearest, entity) => {
+        if (!nearest) return entity;
+        const a = Math.hypot(nearest.x - me.x, nearest.y - me.y);
+        const b = Math.hypot(entity.x - me.x, entity.y - me.y);
+        return b < a ? entity : nearest;
+      }, null);
+    return attacker?.id || PLAYER_ID;
+  }, []);
+
+  const jawabSalah = useCallback((kunci: string, waktuHabis: boolean) => {
+    const saya = arenaRef.current.entities.find((entity) => entity.id === PLAYER_ID);
+    const tingkat = tingkatDariKo(saya?.kills || 0);
+    const detik = (Date.now() - mulaiPadaRef.current) / 1000;
+    const perisai = !waktuHabis && perisaiAktif(saya?.combo || 0);
+    const rusak = perisai ? 0 : kerusakanKesalahan(tingkat, detik);
+    updatePlayer((me) => ({
+      ...me,
+      wrong: me.wrong + 1,
+      combo: 0,
+    }));
+    if (rusak > 0) damagePlayer(rusak, musuhTerdekat());
+    setFeedback({
+      correct: false,
+      text: waktuHabis ? pesanWaktuHabis(kunci, rusak) : pesanSalah(kunci, rusak, perisai),
+    });
+    kuisTempurAudio.play("wrong");
+  }, [damagePlayer, musuhTerdekat, updatePlayer]);
+
   const answerQuestion = useCallback((index: number) => {
     if (!question || lockedAnswer !== null || phase !== "play") return;
     const option = question.options[index];
     if (!option) return;
     setLockedAnswer(index);
+    const kunci = question.options.find((item) => item.correct)?.text || "";
 
     if (option.correct) {
+      const saya = arenaRef.current.entities.find((entity) => entity.id === PLAYER_ID);
+      const rentetan = (saya?.combo || 0) + 1;
+      const sembuh = penyembuhan(rentetan);
+      const batas = nyawaMaks(tingkatDariKo(saya?.kills || 0));
       updatePlayer((me) => ({
         ...me,
         ammo: Math.min(MAX_AMMO, me.ammo + 1),
         score: me.score + 100 + me.combo * 15,
         correct: me.correct + 1,
-        combo: me.combo + 1,
+        combo: rentetan,
+        hp: Math.min(batas, me.hp + sembuh),
+        hpMax: Math.max(me.hpMax, batas),
       }));
-      setFeedback({ correct: true, text: "Benar! Peluru +1" });
+      setFeedback({ correct: true, text: pesanBenar(rentetan, sembuh) });
       kuisTempurAudio.play("correct");
     } else {
-      updatePlayer((me) => ({
-        ...me,
-        wrong: me.wrong + 1,
-        combo: 0,
-      }));
-      setFeedback({ correct: false, text: "Belum tepat. Tidak mendapat peluru." });
-      kuisTempurAudio.play("wrong");
+      jawabSalah(kunci, false);
     }
 
-    window.setTimeout(nextQuestion, 650);
-  }, [damagePlayer, lockedAnswer, nextQuestion, phase, question, updatePlayer]);
+    window.setTimeout(nextQuestion, KESEIMBANGAN.jedaUmpanMs);
+  }, [jawabSalah, lockedAnswer, nextQuestion, phase, question, updatePlayer]);
 
   useEffect(() => {
     if (phase !== "play") return;
@@ -439,18 +513,17 @@ export default function KuisTempurSolo({ backHref = "/arena/game/kuis-tempur" }:
   useEffect(() => {
     if (phase !== "play" || lockedAnswer !== null) return;
     if (questionTime <= 0) {
+      const kunci = question?.options.find((item) => item.correct)?.text || "";
       setLockedAnswer(-1);
-      setFeedback({ correct: false, text: "Waktu habis. Tidak mendapat peluru." });
-      updatePlayer((me) => ({ ...me, wrong: me.wrong + 1, combo: 0 }));
-      kuisTempurAudio.play("wrong");
+      jawabSalah(kunci, true);
       window.setTimeout(() => {
         if (!endingRef.current) nextQuestion();
-      }, 650);
+      }, KESEIMBANGAN.jedaUmpanMs);
       return;
     }
     const timeout = window.setTimeout(() => setQuestionTime((value) => value - 1), 1000);
     return () => window.clearTimeout(timeout);
-  }, [damagePlayer, lockedAnswer, nextQuestion, phase, questionTime, updatePlayer]);
+  }, [jawabSalah, lockedAnswer, nextQuestion, phase, question, questionTime]);
 
   useEffect(() => {
     if (phase !== "play") return;
@@ -459,7 +532,6 @@ export default function KuisTempurSolo({ backHref = "/arena/game/kuis-tempur" }:
       const me = current.entities.find((entity) => entity.id === PLAYER_ID);
       if (!me?.alive) return;
 
-      botAttackTickRef.current += 1;
       const attacker = current.entities
         .filter((entity) => entity.kind === "bot" && entity.alive)
         .reduce<PhaserArenaEntity | null>((nearest, entity) => {
@@ -492,13 +564,9 @@ export default function KuisTempurSolo({ backHref = "/arena/game/kuis-tempur" }:
         }),
       }));
 
-      if (botAttackTickRef.current % 2 === 0 && attacker) {
-        const distance = Math.hypot(attacker.x - me.x, attacker.y - me.y);
-        if (distance < 300) damagePlayer(6 + Math.min(8, level), attacker.id);
-      }
     }, 850);
     return () => window.clearInterval(ai);
-  }, [damagePlayer, level, phase]);
+  }, [phase]);
 
   const accuracy = useMemo(() => {
     const total = finalStats.correct + finalStats.wrong;
@@ -577,7 +645,7 @@ export default function KuisTempurSolo({ backHref = "/arena/game/kuis-tempur" }:
                   <div className="text-[10px] font-black tracking-[.2em] text-slate-500">KAMPUNG KATA · MAIN SENDIRI</div>
                   <h2 className="mt-1.5 text-2xl font-black tracking-tight sm:text-3xl">Jawab. Dapat amunisi. Tempur.</h2>
                   <p className="mt-2 text-sm font-semibold leading-6 text-slate-400">
-                    Jawaban benar memberi peluru. Bergerak di arena, pilih monster, lalu serang. Tidak ada stat berbayar—semua petarung setara.
+                    Jawaban benar memberi peluru. Musuh menyerang saat jawaban salah atau waktu soal habis, bukan sepanjang waktu. Dua puluh detik pertama adalah masa tenang.
                   </p>
 
                   <div className="mt-4 grid grid-cols-3 gap-2">
@@ -684,6 +752,14 @@ export default function KuisTempurSolo({ backHref = "/arena/game/kuis-tempur" }:
             </div>
 
             <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
+              {resultReason === "ko" && (
+                <button
+                  onClick={lanjutkan}
+                  className="inline-flex items-center justify-center gap-2 rounded-2xl bg-bc-accent px-6 py-4 font-black text-bc-on-brand"
+                >
+                  <Heart size={18} /> LANJUT
+                </button>
+              )}
               <button
                 onClick={startGame}
                 className="inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-amber-300 to-orange-400 px-6 py-4 font-black text-[#2c0d00]"
@@ -789,10 +865,10 @@ export default function KuisTempurSolo({ backHref = "/arena/game/kuis-tempur" }:
       <div className="pointer-events-none absolute left-1/2 top-3 z-20 flex -translate-x-1/2 flex-col items-center gap-2 sm:top-4">
         <div className="rounded-[18px] border border-amber-300/30 bg-slate-950/78 px-7 py-2 text-center shadow-xl backdrop-blur-xl">
           <div className="text-[9px] font-black tracking-[.22em] text-amber-300">TINGKAT {level}</div>
-          <div className="text-[10px] font-bold text-slate-300">{player?.kills || 0} KO · {player?.combo || 0}× combo</div>
+          <div className="text-[10px] font-bold text-slate-300">{player?.kills || 0} KO · {player?.combo || 0}× rentetan{(player?.combo || 0) >= KESEIMBANGAN.rentetanPerisai ? " · perisai" : ""}</div>
         </div>
         <div className="rounded-full border border-white/12 bg-slate-950/70 px-4 py-1.5 text-[10px] font-black text-white shadow-lg backdrop-blur-xl">
-          💡 Jawab untuk dapat amunisi!
+          Jawab benar untuk mendapat peluru. Salah mengurangi nyawa.
         </div>
       </div>
 
@@ -853,7 +929,7 @@ export default function KuisTempurSolo({ backHref = "/arena/game/kuis-tempur" }:
           <div className="solo-question-progress mt-3 h-1.5 overflow-hidden rounded-full bg-white/[.07]">
             <div
               className={`h-full rounded-full transition-all duration-1000 ${questionTime <= 5 ? "bg-rose-400" : "bg-cyan-300"}`}
-              style={{ width: `${(questionTime / QUESTION_SECONDS) * 100}%` }}
+              style={{ width: `${(questionTime / waktuSoal(level)) * 100}%` }}
             />
           </div>
 

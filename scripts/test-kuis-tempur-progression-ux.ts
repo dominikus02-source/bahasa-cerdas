@@ -44,13 +44,13 @@ test("4. world Kampung Kata berasal dari renderer shared", () =>
   phaser.includes("arena_base_01.png") && phaser.includes("buildVillage") && phaser.includes("buildAtmosphere"));
 
 console.log("\n── Session & combat loop ──");
-test("5. sesi solo 3 menit", () => solo.includes("SOLO_DURATION = 180"));
-test("6. HP pemain dimulai 100", () => solo.includes("hp: 100") && solo.includes("hpMax: 100"));
-test("7. ammo cap 6", () => solo.includes("MAX_AMMO = 6") && solo.includes("Math.min(MAX_AMMO, me.ammo + 1)"));
+test("5. sesi solo memakai durasi dari pengaturan", () => solo.includes("KESEIMBANGAN.durasiDetik"));
+test("6. nyawa pemain diambil dari pengaturan", () => solo.includes("nyawaMaks(1)"));
+test("7. ammo cap dari pengaturan", () => solo.includes("KESEIMBANGAN.amunisiMaks") && solo.includes("Math.min(MAX_AMMO, me.ammo + 1)"));
 test("8. ada empat monster authored", () => solo.includes('BOT_MONSTER_IDS') && solo.includes('korog-bayangan'));
 test("9. bot bergerak dengan AI interval", () => solo.includes("window.setInterval") && solo.includes('entity.kind !== "bot"'));
-test("10. bot menyerang pemain dan damage dirender shared", () =>
-  solo.includes("damagePlayer(") && solo.includes("hitEvent={hitEvent}") && phaser.includes("playHit"));
+test("10. serangan hanya lewat jawaban salah atau waktu habis", () =>
+  solo.includes("jawabSalah(") && !solo.includes("damagePlayer(6") && solo.includes("hitEvent={hitEvent}") && phaser.includes("playHit"));
 test("11. click-to-move memakai callback lokal", () =>
   solo.includes("onMove={handleMove}") && phaser.includes("onMoveRef.current"));
 test("12. click target untuk menembak", () =>
@@ -58,9 +58,9 @@ test("12. click target untuk menembak", () =>
 test("13. KO menambah kill + score", () =>
   solo.includes("kills: entity.kills + (ko ? 1 : 0)") && solo.includes("score: entity.score + (ko ? 240 : 25)"));
 test("14. bot respawn dan menguat per level", () =>
-  solo.includes("respawnBot") && solo.includes("70 + (currentLevel - 1) * 8"));
+  solo.includes("respawnBot") && solo.includes("hpMusuh(currentLevel)"));
 test("15. level berasal dari KO", () =>
-  solo.includes("Math.floor((player?.kills || 0) / 3)"));
+  solo.includes("tingkatDariKo(player?.kills || 0)"));
 
 console.log("\n── Question system ──");
 const bank = QUESTION_BANK_EXPANDED.map((q, i) => normalizeBankQuestion(q, i, "bank"));
@@ -70,9 +70,9 @@ test("16. soal memakai bank tervalidasi", () =>
 test("17. semua soal punya minimum empat opsi", () => bank.every((q) => q.options.length >= 4));
 test("18. deck diacak per sesi", () => solo.includes("sort(() => Math.random() - 0.5)") && solo.includes(".pop()"));
 test("19. jawaban benar memberi ammo + feedback energi", () =>
-  solo.includes('text: "Benar! Peluru +1"') && solo.includes('kuisTempurAudio.play("correct")'));
+  solo.includes("pesanBenar(") && solo.includes('kuisTempurAudio.play("correct")'));
 test("20. timeout soal punya konsekuensi", () =>
-  solo.includes("questionTime <= 0") && solo.includes('text: "Waktu habis. Tidak mendapat peluru."'));
+  solo.includes("questionTime <= 0") && solo.includes("jawabSalah(kunci, true)"));
 
 console.log("\n── Result, XP & layout ──");
 test("21. XP tetap lewat API server", () =>
@@ -82,7 +82,7 @@ test("22. guard mencegah result/XP ganda", () =>
 test("23. result baru punya skor/KO/akurasi/XP", () =>
   solo.includes("MISI SELESAI") && solo.includes("finalStats.kills") && solo.includes("accuracy") && solo.includes("xpEarned"));
 test("24. HUD baru berisi HP, AMUNISI, SKOR, WAKTU", () =>
-  ["HP", "AMUNISI", "SKOR", "WAKTU"].every((label) => solo.includes(label)));
+  ["NYAWA", "AMUNISI", "SKOR", "WAKTU"].every((label) => solo.includes(label)));
 test("25. soal menjadi combat panel bawah", () =>
   solo.includes("SOAL AMUNISI") && solo.includes("absolute inset-x-0 bottom-0"));
 test("26. select screen memakai bahasa game", () =>

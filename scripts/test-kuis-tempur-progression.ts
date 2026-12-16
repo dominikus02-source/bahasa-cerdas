@@ -140,8 +140,8 @@ const AKAR = path.resolve(__dirname, "..")
   cek(komponen.includes('localStorage.getItem("kuis-tempur-character"'), "pilihan roster baru dibaca saat halaman dibuka")
   cek(komponen.includes("KuisTempurPhaserWorld"), "solo memakai renderer Phaser shared")
   cek(komponen.includes("BOT_MONSTER_IDS") && komponen.includes("respawnBot") && komponen.includes("KUIS_TEMPUR_MONSTERS"), "monster authored + respawn lokal terhubung")
-  cek(komponen.includes("70 + (currentLevel - 1) * 8"), "HP bot meningkat mengikuti level performa")
-  cek(komponen.includes("hp: 100") && komponen.includes("MAX_AMMO = 6"), "baseline pemain eksplisit & terkontrol")
+  cek(komponen.includes("hpMusuh(currentLevel)"), "HP bot meningkat mengikuti tingkat")
+  cek(komponen.includes("nyawaMaks(1)") && komponen.includes("KESEIMBANGAN.amunisiMaks"), "nyawa dan amunisi diambil dari satu pengaturan")
   cek(komponen.includes('gameType: "RIMBA_KATA"') && komponen.includes('"/api/game/xp"'), "identitas XP solo tetap kompatibel")
 
   // ── 15. Anti-cheat XP (server tidak percaya klien) ───────────────────────

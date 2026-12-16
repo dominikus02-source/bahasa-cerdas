@@ -33,6 +33,7 @@ import {
   normalizeKuisTempurCharacterId,
   type KuisTempurCharacterId,
 } from "@/lib/game/kuis-tempur-characters";
+import { waktuSoal } from "@/lib/game/kuis-tempur-balance";
 
 type AppUser = {
   id: string;
@@ -381,7 +382,7 @@ export default function KuisTempurHub() {
         category: "KUIS_TEMPUR_ARENA",
         difficulty: "MEDIUM",
         questionCount: 20,
-        timePerQuestion: 15,
+        timePerQuestion: waktuSoal(1),
         characterId: selectedCharacterId,
       });
     },
@@ -432,7 +433,7 @@ export default function KuisTempurHub() {
       category: "KUIS_TEMPUR_ARENA",
       difficulty: "MEDIUM",
       questionCount: 20,
-      timePerQuestion: 15,
+      timePerQuestion: waktuSoal(1),
       characterId: selectedCharacterId,
     });
   }, [creating, me, selectedCharacterId, serverOffline]);
