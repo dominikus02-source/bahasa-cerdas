@@ -35,6 +35,16 @@ window.stats=async()=>{
  return {enc:e,out:out(r,'video'),mic:out(m,'audio'),subs,events:[...events],active:p.isCameraEnabled,notice:[...window.__notice]};
 };
 window.cameraTrack=()=>publisher.localParticipant.getTrackPublication(Track.Source.Camera)?.track?.mediaStreamTrack?.id;
+let originalSender;
+window.armFullReconnect=()=>{
+ originalSender=publisher.localParticipant.getTrackPublication(Track.Source.Camera)?.track?.sender;
+ if(!publisher.engine || !originalSender)throw Error('Test camera sender not available');
+ publisher.engine.fullReconnectOnNext=true;
+};
+window.isReplacement=()=>{
+ const sender=publisher.localParticipant.getTrackPublication(Track.Source.Camera)?.track?.sender;
+ return Boolean(sender && sender!==originalSender);
+};
 window.muteLocal=()=>publisher.localParticipant.setCameraEnabled(false);
 window.presentation=async()=>{
  const c=document.createElement('canvas');c.width=1280;c.height=720;
@@ -81,6 +91,9 @@ window.stop=async()=>{await publisher?.disconnect();await subscriber?.disconnect
  const receivedSlide=await observe(x=>x.subs>=3,15000);
  console.log('PASS remote synthetic presentation subscribed; total tracks:',receivedSlide.subs);
  assert.equal(typeof dropPublisher,'function','publisher signal route must be captured');
+ await page.evaluate(()=>window.change({quality:'hemat'}));
+ await observe(x=>x.enc?.some(e=>e.maxBitrate===300000),10000);
+ await page.evaluate(()=>window.armFullReconnect());
  const beforeDrop=await page.evaluate(()=>window.stats());
  const previousReconnects=beforeDrop.events.filter(e=>e==='reconnected').length;
  const dropAt=Date.now();
@@ -97,6 +110,10 @@ window.stop=async()=>{await publisher?.disconnect();await subscriber?.disconnect
  }
  const resumed=await observe(x=>x.events.filter(e=>e==='reconnected').length>previousReconnects&&x.mic.some(t=>t.bytes>0),22000);
  assert.equal(resumed.active,true);
+ const replacement=await page.evaluate(()=>window.isReplacement());
+ assert.equal(replacement,true,'Not a full reconnect: camera sender did not change');
+ console.log('FULL_RECONNECT sender replaced, caps:',resumed.enc?.map(x=>x.maxBitrate));
+ assert.deepEqual(resumed.enc?.map(x=>x.maxBitrate),[100000,300000],'Hemat target was lost on full camera republish');
  const recovered=await observe(x=>x.mic.some(t=>t.bytes>resumed.mic[0].bytes),10000);
  console.log('Signal state events:',JSON.stringify(recovered.events));
  console.log('PASS verified signaling interruption: reconnect event and new audio bytes in <= '+(Date.now()-dropAt)+' ms.');
