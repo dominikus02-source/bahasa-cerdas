@@ -103,3 +103,14 @@ Belum. Menggabungkan ke `main` memicu deploy VPS. Jangan gabung, jangan jalankan
 - Setiap gambar lewat pemeriksaan server. Menyembunyikan tombol bukan pengamanan.
 - Jangan menjanjikan bahwa tangkapan layar bisa dicegah.
 - Jangan mengubah pembayaran, inti auth, atau tabel lama. Tambahan hanya tabel rekan.
+
+## Panduan Rekan
+
+- Halaman `/rekan/panduan` dan unduhan PDF `/api/rekan/panduan/<proposal|pegangan>` hanya untuk rekan aktif dan admin. Tamu diarahkan ke login; pengajuan menunggu atau dicabut ditolak di server.
+- Isi halaman ada di `lib/rekan/panduan-isi.ts`. Ubah teks di sana.
+- PDF tidak disimpan di git. Letakkan di folder privat di luar repo dan di luar jalur publik:
+  - `<REKAN_STORAGE_ROOT>/panduan/proposal-kemitraan-pendidikan-2027-2028.pdf`
+  - `<REKAN_STORAGE_ROOT>/panduan/buku-pegangan-agen-rekan-1.1.pdf`
+  - Atau folder lain lewat `REKAN_PANDUAN_ROOT` (folder `panduan` di dalamnya).
+- Di VPS, akar berkas tayang adalah `/opt/bahasacerdas/data/rekan-materi`. Menyalin PDF ke sana adalah penulisan ke produksi dan perlu persetujuan CEO. Sebelum PDF ada, tombol unduh menjawab "Berkas belum tersedia."
+- Pratinjau lokal: `REKAN_STORAGE_ROOT=/jalur/privat node --import tsx scripts/rekan-panduan-pratinjau.tsx`. Uji: `node --import tsx --test scripts/test-rekan-panduan.mjs`.
