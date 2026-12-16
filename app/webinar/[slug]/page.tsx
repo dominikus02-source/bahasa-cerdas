@@ -12,8 +12,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const spec = getWebinarSpec(slug);
   if (!spec) return { title: "Webinar" };
   return {
-    title: `${spec.title}`,
-    description: `${spec.subtitle} ${formatRupiah(spec.feeAmount)}, termasuk Premium BahasaCerdas 1 bulan.`,
+    title: spec.cancelled ? `${spec.title} | Dibatalkan` : spec.title,
+    description: spec.cancelled ? "Webinar ini dibatalkan. Jangan lanjutkan pembayaran." : `${spec.subtitle} ${formatRupiah(spec.feeAmount)}, termasuk Premium BahasaCerdas 1 bulan.`,
     alternates: { canonical: `https://www.bahasacerdas.com/webinar/${spec.slug}` },
   };
 }
@@ -22,6 +22,17 @@ export default async function WebinarRoute({ params }: { params: Promise<{ slug:
   const { slug } = await params;
   const spec = getWebinarSpec(slug);
   if (!spec) notFound();
+
+  if (spec.cancelled) {
+    return (
+      <main className="mx-auto max-w-2xl px-5 py-16">
+        <h1 className="text-bc-h1">{spec.title}</h1>
+        <p className="mt-4 text-bc-h2">Acara dibatalkan</p>
+        <p className="mt-3">Pendaftaran ditutup. Jika sudah mendapat tagihan, jangan lanjutkan pembayaran.</p>
+        <p className="mt-3">Jika sudah membayar, hubungi <a className="underline" href="mailto:halo@bahasacerdas.com">halo@bahasacerdas.com</a> untuk tindak lanjut.</p>
+      </main>
+    );
+  }
 
   let stored = { registrationOpensAt: spec.registrationOpensAt, registrationClosesAt: spec.registrationClosesAt };
   try {
