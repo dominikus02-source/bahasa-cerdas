@@ -33,6 +33,7 @@ window.stats=async()=>{
  const out=(rep,kind)=>[...(rep?.values()??[])].filter(x=>x.type==='outbound-rtp'&&x.kind===kind).map(x=>({bytes:x.bytesSent,rid:x.rid,height:x.frameHeight,fps:x.framesPerSecond}));
  return {enc:e,out:out(r,'video'),mic:out(m,'audio'),subs,events:[...events],active:p.isCameraEnabled,notice:[...window.__notice]};
 };
+window.cameraTrack=()=>publisher.localParticipant.getTrackPublication(Track.Source.Camera)?.track?.mediaStreamTrack?.id;
 window.muteLocal=()=>publisher.localParticipant.setCameraEnabled(false);
 window.presentation=async()=>{
  const c=document.createElement('canvas');c.width=1280;c.height=720;
@@ -57,11 +58,19 @@ window.stop=async()=>{await publisher?.disconnect();await subscriber?.disconnect
  await page.waitForFunction(async()=>{const s=await window.stats();return s.subs>=2&&s.out.some(x=>x.bytes>0)&&s.mic.some(x=>x.bytes>0);},{},{timeout:16000});
  await page.waitForTimeout(1500);
  const pre=await page.evaluate(()=>window.stats());console.log('AUTO:',JSON.stringify(pre));
+ const trackBefore=await page.evaluate(()=>window.cameraTrack());assert.ok(trackBefore);
+ assert.equal(Math.max(...pre.enc.filter(x=>x.active!==false).map(x=>x.maxBitrate)),450000);
+
  await page.evaluate(()=>window.change({quality:'hemat'}));
  await page.waitForTimeout(2500);
  const hem=await page.evaluate(()=>window.stats());console.log('HEMAT:',JSON.stringify(hem));
- console.log('Sender cap under Hemat (diagnostic, not total traffic):',hem.enc?.filter(x=>x.active!==false).map(x=>x.maxBitrate));
  assert(hem.mic[0]?.bytes>pre.mic[0]?.bytes,'audio bytes should progress during Hemat toggle');
+ assert.deepEqual(hem.enc.map(x=>x.maxBitrate),[100000,300000],"Hemat must change live sender limits");
+ assert.equal(await page.evaluate(()=>window.cameraTrack()),trackBefore,"Same-dimension Hemat must keep the camera track");
+ await page.evaluate(()=>window.change({quality:'auto'}));
+ await page.waitForFunction(async()=>(await window.stats()).enc?.some(x=>x.maxBitrate===450000),{},{timeout:10000});
+ console.log('PASS camera limits: 450 -> 300 -> 450 kbps, camera track unchanged.');
+
  assert.equal(await page.evaluate(()=>window.presentation()),true);
  await page.waitForFunction(async()=>(await window.stats()).subs>=3,{},{timeout:15000});
  await page.evaluate(()=>window.muteLocal());
