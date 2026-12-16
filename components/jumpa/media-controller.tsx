@@ -110,15 +110,18 @@ async function applyLiveCameraLimits(sender: RTCRtpSender, pub: PublishPolicy) {
   const params = sender.getParameters();
   if (!params.encodings?.length) return;
   const layers = [...pub.layers, pub.capture];
+  let needsUpdate = false;
   params.encodings.forEach((encoding, index) => {
     const layerIndex = Math.max(0, layers.length - params.encodings.length + index);
     const layer = layers[layerIndex];
     // Firefox dapat memakai cap sentinel untuk layer simulcast yang dijeda.
     if (encoding.active === false && (encoding.maxBitrate ?? Infinity) <= 10) return;
+    if (encoding.maxBitrate === layer.maxBitrate && encoding.maxFramerate === layer.fps) return;
+    needsUpdate = true;
     encoding.maxBitrate = layer.maxBitrate;
     encoding.maxFramerate = layer.fps;
   });
-  await sender.setParameters(params);
+  if (needsUpdate) await sender.setParameters(params);
 }
 
 async function adjustCameraQuality(room: Room, prefs: JumpaMediaPrefs, pub: PublishPolicy) {
@@ -134,6 +137,13 @@ async function adjustCameraQuality(room: Room, prefs: JumpaMediaPrefs, pub: Publ
   if (width !== pub.capture.width || height !== pub.capture.height) {
     await camera.restartTrack(capture);
   }
+  await syncCurrentCameraSender(room, pub);
+}
+
+async function syncCurrentCameraSender(room: Room, pub: PublishPolicy) {
+  const lp = room.localParticipant;
+  const camera = lp.getTrackPublication(Track.Source.Camera)?.track;
+  if (!lp.isCameraEnabled || !(camera instanceof LocalVideoTrack)) return;
   const activeSender = () => lp.isCameraEnabled && lp.getTrackPublication(Track.Source.Camera)?.track === camera
     ? camera.sender
     : undefined;
@@ -242,6 +252,30 @@ export function MediaProvider({ initial, device, tier, children }: { initial: Ju
       document.removeEventListener("visibilitychange", schedule);
     };
   }, [room, prefs.audioOnly, recv.remoteQuality, visibleTracks]);
+
+  // A full LiveKit reconnect can republish with the previous publication's
+  // saved encodings. Apply the current preference to the resulting sender,
+  // without reopening capture, touching a muted camera or touching screens.
+  useEffect(() => {
+    let disposed = false;
+    const onReconnected = () => {
+      cameraQualityQueue.current = cameraQualityQueue.current.catch(() => undefined).then(() => {
+        if (disposed) return;
+        const current = prefsRef.current;
+        return syncCurrentCameraSender(room, publishPolicy(current.quality, device, tier.maxCameraHeight, tier.maxScreenHeight));
+      });
+      void cameraQualityQueue.current.catch(() => {
+        if (!disposed && room.localParticipant.isCameraEnabled) {
+          toast("Kualitas kamera belum dipulihkan. Pilih lagi di Pengaturan.", "warn");
+        }
+      });
+    };
+    room.on(RoomEvent.Reconnected, onReconnected);
+    return () => {
+      disposed = true;
+      room.off(RoomEvent.Reconnected, onReconnected);
+    };
+  }, [room, device, tier.maxCameraHeight, tier.maxScreenHeight, toast]);
 
   const update = useCallback(
     (patch: Partial<JumpaMediaPrefs>) => {
