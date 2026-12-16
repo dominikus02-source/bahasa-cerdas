@@ -1,0 +1,79 @@
+name: Redeploy Game Server
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: "Ketik REBUILD_GAME. Hanya kontainer game yang dibangun ulang."
+        required: true
+        type: string
+
+concurrency:
+  group: production-vps
+  cancel-in-progress: false
+
+jobs:
+  redeploy-game:
+    name: Rebuild game container only
+    if: >-
+      ${{ github.ref == 'refs/heads/main' &&
+          github.event.inputs.confirm == 'REBUILD_GAME' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+
+    steps:
+      - name: Prepare SSH
+        env:
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          test -n "$VPS_SSH_KEY"
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" | tr -d '\r' > ~/.ssh/id_ed25519
+          printf '\n' >> ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keygen -y -f ~/.ssh/id_ed25519 >/dev/null
+          ssh-keyscan -H 103.129.222.182 >> ~/.ssh/known_hosts
+
+      - name: Redeploy game
+        env:
+          RUN_TAG: gh-${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          SSH=(ssh -i "$HOME/.ssh/id_ed25519" -o IdentitiesOnly=yes -o ServerAliveInterval=15 -o ServerAliveCountMax=8 -o ConnectTimeout=20 bcadmin@103.129.222.182)
+          LOG="/tmp/bc-game-$RUN_TAG.log"
+          EXIT="/tmp/bc-game-$RUN_TAG.exit"
+
+          "${SSH[@]}" "LOG=$LOG EXIT=$EXIT bash -s" <<'REMOTE'
+          set -euo pipefail
+          rm -f "$EXIT"
+          nohup setsid bash -c '
+            flock -w 2400 /tmp/bahasacerdas-deploy.lock true || { echo "lock wait timeout"; echo 75 > "$1"; exit 0; }
+            cd /opt/bahasacerdas/apps/bahasa-cerdas
+            rc=0
+            { git fetch --prune origin && git checkout main && git pull --ff-only origin main && bash ops/vps/redeploy-game.sh; } || rc=$?
+            echo "$rc" > "$1"
+          ' _ "$EXIT" > "$LOG" 2>&1 < /dev/null &
+          echo "Detached game redeploy started; log: $LOG"
+          REMOTE
+
+          deadline=$(( $(date +%s) + 1800 ))
+          while :; do
+            sleep 20
+            if code=$("${SSH[@]}" "cat '$EXIT' 2>/dev/null || true; tail -n 3 '$LOG' >&2"); then
+              if [[ -n "${code//[[:space:]]/}" ]]; then
+                echo "==== game redeploy log (tail) ===="
+                "${SSH[@]}" "tail -n 200 '$LOG'" || true
+                echo "redeploy-game.sh exit code: $code"
+                exit "${code//[[:space:]]/}"
+              fi
+            else
+              echo "SSH poll failed; retrying"
+            fi
+            if (( $(date +%s) > deadline )); then
+              echo "Timed out waiting for game redeploy" >&2
+              exit 1
+            fi
+          done
