@@ -171,7 +171,7 @@ export default function JumpaRoomView(props: ViewProps) {
         else props.onLeave("disconnected");
       }}
       onMediaDeviceFailure={() => setDeviceNote("Kamera atau mikrofon tidak bisa dipakai. Periksa izin browser.")}
-      className="flex h-[100dvh] w-full min-w-0 flex-col overflow-hidden relative"
+      className="jumpa-panggung-room flex h-[100dvh] w-full min-w-0 flex-col overflow-hidden relative"
 
     >
       <JumpaRoomProvider initial={props.info} self={props.self}>

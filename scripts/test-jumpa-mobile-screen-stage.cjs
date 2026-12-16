@@ -36,5 +36,26 @@ const { chromium } = require("playwright");
    console.log("PASS dock", width+"x"+height);
    await page.close();
   }
+  const theme = await browser.newPage();
+  const tokens = fs.readFileSync("app/theme/tokens.css","utf8");
+  await theme.setContent('<div class="jumpa-scope"><main class="jumpa-panggung-room"><div class="jumpa-panggung-header">Panggung JUMPA</div><section class="jumpa-panggung-stage"><div class="jumpa-tile" data-speaking="true"></div></section><div class="jumpa-panggung-dock"><button class="jumpa-key" data-tone="data" data-on="true">Hemat data</button></div></main></div>');
+  await theme.addStyleTag({content:tokens});
+  await theme.addStyleTag({content:css});
+  const colors = () => theme.evaluate(() => {
+   const room=getComputedStyle(document.querySelector("main"));
+   const tile=getComputedStyle(document.querySelector(".jumpa-tile"), "::after");
+   const saver=getComputedStyle(document.querySelector("button"));
+   return { background:room.backgroundImage, accent:room.getPropertyValue("--jp-accent").trim(), info:room.getPropertyValue("--clr-info").trim(), animation:tile.animationName, saverBg:saver.backgroundColor };
+  });
+  const light = await colors();
+  assert.match(light.background, /linear-gradient/);
+  assert.equal(light.accent,light.info);
+  assert.equal(light.animation,"none");
+  await theme.evaluate(()=>document.documentElement.classList.add("dark"));
+  const dark = await colors();
+  assert.equal(dark.background,"none");
+  assert.notEqual(dark.saverBg,light.saverBg);
+  console.log("PASS Panggung light + dark themes");
+  await theme.close();
  } finally {await browser.close();}
 })().catch(e=>{console.error(e); process.exitCode=1;});

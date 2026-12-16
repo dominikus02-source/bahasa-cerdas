@@ -1662,6 +1662,29 @@ html:not(.dark) .jumpa-scope {
 }
 
 /* Panggung JUMPA: konten rapat lebih utama daripada bingkai aplikasi. */
+html:not(.dark) .jumpa-panggung-room {
+  --jp-accent: var(--clr-info);
+  --jp-accent-glow: color-mix(in srgb, var(--clr-violet) 14%, transparent);
+  background: linear-gradient(160deg, var(--clr-surface) 30%, var(--clr-info-soft) 100%);
+}
+html:not(.dark) .jumpa-panggung-room .jumpa-panggung-header {
+  background: color-mix(in srgb, var(--clr-surface) 90%, var(--clr-info-soft));
+}
+html:not(.dark) .jumpa-panggung-room .jumpa-panggung-stage {
+  background: color-mix(in srgb, var(--clr-surface) 78%, var(--clr-info-soft));
+}
+html:not(.dark) .jumpa-panggung-room .jumpa-tile[data-speaking="true"] {
+  box-shadow: 0 0 0 2px var(--clr-info), 0 0 16px var(--jp-accent-glow);
+}
+html:not(.dark) .jumpa-panggung-room .jumpa-tile[data-speaking="true"]::after {
+  box-shadow: inset 0 0 0 1px var(--jp-accent-glow);
+  animation: none;
+}
+html:not(.dark) .jumpa-panggung-room .jumpa-key[data-tone="data"][data-on="true"] {
+  color: var(--clr-violet);
+  background: var(--clr-violet-soft);
+}
+
 .jumpa-panggung-header {
   border-bottom: 1px solid var(--jp-line);
   margin-bottom: 6px;
