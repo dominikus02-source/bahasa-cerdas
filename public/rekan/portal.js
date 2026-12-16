@@ -162,6 +162,11 @@
     const wrap = bungkus();
     const h = kepala(wrap, "Rak Rekan");
     wrap.append(el("p", "", "Buku siswa dan PPT untuk rekan yang disetujui. Varian bawaan: Full Color."));
+    const navPanduan = el("div", "rk-aksi");
+    const tautanPanduan = el("a", "ui-btn ui-btn--secondary", "Panduan Rekan");
+    tautanPanduan.href = "/rekan/panduan";
+    navPanduan.append(tautanPanduan);
+    wrap.append(navPanduan);
     const form = bidang("form", "rk-saring");
     const cari = bidang("input", "ui-input");
     cari.name = "q";
