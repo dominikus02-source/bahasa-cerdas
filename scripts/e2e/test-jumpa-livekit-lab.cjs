@@ -60,6 +60,7 @@ window.stop=async()=>{await publisher?.disconnect();await subscriber?.disconnect
  await page.evaluate(()=>window.change({quality:'hemat'}));
  await page.waitForTimeout(2500);
  const hem=await page.evaluate(()=>window.stats());console.log('HEMAT:',JSON.stringify(hem));
+ console.log('Sender cap under Hemat (diagnostic, not total traffic):',hem.enc?.filter(x=>x.active!==false).map(x=>x.maxBitrate));
  assert(hem.mic[0]?.bytes>pre.mic[0]?.bytes,'audio bytes should progress during Hemat toggle');
  assert.equal(await page.evaluate(()=>window.presentation()),true);
  await page.waitForFunction(async()=>(await window.stats()).subs>=3,{},{timeout:15000});
