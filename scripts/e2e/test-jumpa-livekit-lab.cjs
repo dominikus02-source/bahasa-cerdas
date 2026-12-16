@@ -56,8 +56,8 @@ window.stop=async()=>{await publisher?.disconnect();await subscriber?.disconnect
  page.on('pageerror',e=>console.error('PAGE',e.message));
  let dropPublisher;
  await page.routeWebSocket(url=>url.hostname==='127.0.0.1'&&url.port==='17880'&&url.searchParams.get('access_token')===pub,ws=>{
-   ws.connectToServer();
-   dropPublisher??=()=>ws.close({code:1011,reason:'Synthetic signaling check'});
+   const upstream=ws.connectToServer();
+   dropPublisher??=async()=>{await upstream.close({code:1011,reason:'Synthetic signaling check'});await ws.close({code:1011,reason:'Synthetic signaling check'});};
  });
  await page.goto('http://127.0.0.1:'+server.address().port);
  await page.evaluate(([url,p,s])=>window.start(url,p,s),['ws://127.0.0.1:17880',pub,sub]);
@@ -80,14 +80,25 @@ window.stop=async()=>{await publisher?.disconnect();await subscriber?.disconnect
  assert.equal(await page.evaluate(()=>window.presentation()),true);
  await page.waitForFunction(async()=>(await window.stats()).subs>=3,{},{timeout:15000});
  assert.equal(typeof dropPublisher,'function','publisher signal route must be captured');
- const previousReconnects=(await page.evaluate(()=>window.stats())).events.filter(e=>e==='reconnected').length;
+ const beforeDrop=await page.evaluate(()=>window.stats());
+ const previousReconnects=beforeDrop.events.filter(e=>e==='reconnected').length;
  const dropAt=Date.now();
  await dropPublisher();
- await page.waitForFunction(async(n)=>{const s=await window.stats();return s.events.filter(e=>e==='reconnected').length>n&&s.mic.some(a=>a.bytes>0);},previousReconnects,{timeout:22000});
- const resumed=await page.evaluate(()=>window.stats());assert.equal(resumed.active,true);
- await page.waitForFunction(async before=>(await window.stats()).mic.some(a=>a.bytes>before),resumed.mic[0].bytes,{timeout:10000});
- console.log('Signal state events:',JSON.stringify(resumed.events));
- console.log('PASS signaling interruption: reconnected with new audio bytes in <= '+(Date.now()-dropAt)+' ms; audio bytes and camera active.');
+ async function observe(predicate,limit){
+   let last;
+   const deadline=Date.now()+limit;
+   do {
+     last=await page.evaluate(()=>window.stats());
+     if(predicate(last))return last;
+     await new Promise(r=>setTimeout(r,80));
+   } while(Date.now()<deadline);
+   throw new Error("No verified post-drop recovery: "+JSON.stringify(last?.events));
+ }
+ const resumed=await observe(x=>x.events.filter(e=>e==='reconnected').length>previousReconnects&&x.mic.some(t=>t.bytes>0),22000);
+ assert.equal(resumed.active,true);
+ const recovered=await observe(x=>x.mic.some(t=>t.bytes>resumed.mic[0].bytes),10000);
+ console.log('Signal state events:',JSON.stringify(recovered.events));
+ console.log('PASS verified signaling interruption: reconnect event and new audio bytes in <= '+(Date.now()-dropAt)+' ms.');
  await page.evaluate(()=>window.muteLocal());
  await page.evaluate(()=>window.change({quality:'auto'}));
  await page.waitForTimeout(700);
