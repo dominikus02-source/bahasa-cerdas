@@ -18,6 +18,7 @@ window.start=async(url,pubToken,subToken)=>{
  subscriber=new Room({adaptiveStream:false});
  subscriber.on(RoomEvent.TrackSubscribed,(t)=>{subs++;const el=t.attach();el.muted=true;document.body.append(el);collectors.push(t);});
  for(const e of [RoomEvent.SignalReconnecting,RoomEvent.Reconnecting,RoomEvent.Reconnected,RoomEvent.Disconnected])publisher.on(e,()=>events.push(e));
+ publisher.on(RoomEvent.ConnectionStateChanged,(state)=>events.push('state:'+state));
  await subscriber.connect(url,subToken);await publisher.connect(url,pubToken);
  const root=createRoot(document.querySelector('#root'));root.render(<RoomContext.Provider value={publisher}><MediaProvider initial={prefs} device={device} tier={tier}><Bridge/></MediaProvider></RoomContext.Provider>);
  const tracks=await createLocalTracks({audio:true,video:publisher.options.videoCaptureDefaults});
@@ -79,12 +80,14 @@ window.stop=async()=>{await publisher?.disconnect();await subscriber?.disconnect
  assert.equal(await page.evaluate(()=>window.presentation()),true);
  await page.waitForFunction(async()=>(await window.stats()).subs>=3,{},{timeout:15000});
  assert.equal(typeof dropPublisher,'function','publisher signal route must be captured');
+ const previousReconnects=(await page.evaluate(()=>window.stats())).events.filter(e=>e==='reconnected').length;
  const dropAt=Date.now();
  await dropPublisher();
- await page.waitForFunction(async()=>{const s=await window.stats();return s.events.includes('reconnected')&&s.mic.some(a=>a.bytes>0);},{},{timeout:22000});
+ await page.waitForFunction(async(n)=>{const s=await window.stats();return s.events.filter(e=>e==='reconnected').length>n&&s.mic.some(a=>a.bytes>0);},previousReconnects,{timeout:22000});
  const resumed=await page.evaluate(()=>window.stats());assert.equal(resumed.active,true);
- assert(resumed.events.some(e=>e==='signalReconnecting'||e==='reconnecting'),'expected a reconnect transition');
- console.log('PASS signaling interruption: reconnected in <= '+(Date.now()-dropAt)+' ms; audio bytes and camera active.');
+ await page.waitForFunction(async before=>(await window.stats()).mic.some(a=>a.bytes>before),resumed.mic[0].bytes,{timeout:10000});
+ console.log('Signal state events:',JSON.stringify(resumed.events));
+ console.log('PASS signaling interruption: reconnected with new audio bytes in <= '+(Date.now()-dropAt)+' ms; audio bytes and camera active.');
  await page.evaluate(()=>window.muteLocal());
  await page.evaluate(()=>window.change({quality:'auto'}));
  await page.waitForTimeout(700);
