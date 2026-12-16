@@ -1,4 +1,14 @@
 import type { Server, Socket } from "socket.io";
+import {
+  KESEIMBANGAN,
+  kerusakanKesalahan,
+  perisaiAktif,
+  penyembuhan,
+  pesanBenar,
+  pesanSalah,
+  pesanWaktuHabis,
+  tingkatDariKesalahan,
+} from "./kuis-tempur-balance";
 const WORLD_W = 1400;
 const WORLD_H = 840;
 const MATCH_SECONDS = Math.max(1, Number(process.env.KUIS_TEMPUR_MATCH_SECONDS || 180));
@@ -6,7 +16,7 @@ const FINISHED_CLEANUP_MS = Math.max(
   100,
   Number(process.env.KUIS_TEMPUR_FINISHED_CLEANUP_MS || 60_000)
 );
-const HUMAN_HP = 100;
+const HUMAN_HP = KESEIMBANGAN.nyawaAwal;
 const BOT_HP = 82;
 const HUMAN_SPEED = 245;
 const BOT_SPEED = 118;
@@ -14,9 +24,7 @@ const MAX_BOTS = 3;
 const MAX_HUMAN_PLAYERS = 10;
 const HUMAN_DAMAGE_TO_HUMAN = 18;
 const HUMAN_DAMAGE_TO_BOT = 28;
-const BOT_DAMAGE = 8;
 const HUMAN_RANGE = 520;
-const BOT_RANGE = 330;
 const RESPAWN_MS = 3500;
 const HUMAN_SHOT_COOLDOWN = 360;
 const SNAPSHOT_MS = 100;
@@ -377,6 +385,29 @@ export function createKuisTempurArena({ io, rooms, loadQuestions, persistResults
     }
   }
 
+  function lawanTerdekat(match: ArenaMatch, target: ArenaEntity) {
+    const bots = Array.from(match.entities.values()).filter((entity) => entity.kind === "bot" && entity.alive);
+    if (!bots.length) return null;
+    bots.sort((a, b) => distance(a, target) - distance(b, target));
+    return bots[0];
+  }
+
+  function hukumSoal(match: ArenaMatch, entity: ArenaEntity, waktuHabis: boolean) {
+    const detik = (Date.now() - match.startedAt) / 1000;
+    const perisai = !waktuHabis && perisaiAktif(entity.combo);
+    const rusak = perisai ? 0 : kerusakanKesalahan(tingkatDariKesalahan(entity.wrong), detik);
+    if (rusak > 0) {
+      const lawan = lawanTerdekat(match, entity);
+      if (lawan) damage(match, lawan, entity, rusak);
+    }
+    return { rusak, perisai };
+  }
+
+  function kunciSoal(question: QuestionLike) {
+    const indeks = Number.parseInt(question.correctAnswer, 10);
+    return question.options[indeks] || "";
+  }
+
   function handleQuestionTimeouts(match: ArenaMatch, now: number) {
     for (const entity of match.entities.values()) {
       if (entity.kind !== "human" || !entity.connected) continue;
@@ -388,6 +419,7 @@ export function createKuisTempurArena({ io, rooms, loadQuestions, persistResults
       if (match.answeredQuestion.get(entity.id) === question.id) continue;
 
       match.answeredQuestion.set(entity.id, question.id);
+      const hukuman = hukumSoal(match, entity, true);
       entity.combo = 0;
       entity.wrong += 1;
       const player = match.room.players.get(entity.id);
@@ -401,10 +433,10 @@ export function createKuisTempurArena({ io, rooms, loadQuestions, persistResults
           correct: false,
           ammo: entity.ammo,
           combo: entity.combo,
-          message: "Waktu habis. Soal berikutnya!",
+          message: pesanWaktuHabis(kunciSoal(question), hukuman.rusak),
         });
       }
-      nextQuestion(match, entity.id, 450);
+      nextQuestion(match, entity.id, KESEIMBANGAN.jedaUmpanMs);
     }
   }
 
@@ -450,11 +482,6 @@ export function createKuisTempurArena({ io, rooms, loadQuestions, persistResults
         moveToward(entity, entity.x + (dx / len) * 80, entity.y + (dy / len) * 80, BOT_SPEED * 0.8, dt);
       }
 
-      const botCooldown = 1250 + (Number(entity.id.replace("bot-", "")) % 3) * 220;
-      if (d <= BOT_RANGE && now - entity.lastShotAt >= botCooldown) {
-        entity.lastShotAt = now;
-        damage(match, entity, target, BOT_DAMAGE);
-      }
     });
 
     if (now - match.lastSnapshotAt >= SNAPSHOT_MS) {
@@ -667,35 +694,38 @@ export function createKuisTempurArena({ io, rooms, loadQuestions, persistResults
     player.answerTimes.push(elapsed);
 
     const correct = Number(answerIndex) === Number.parseInt(question.correctAnswer, 10);
+    let pesan = "";
     if (correct) {
       entity.correct += 1;
       entity.combo += 1;
       entity.maxCombo = Math.max(entity.maxCombo, entity.combo);
-      entity.ammo = Math.min(6, entity.ammo + 1);
+      entity.ammo = Math.min(KESEIMBANGAN.amunisiMaks, entity.ammo + 1);
+      const sembuh = penyembuhan(entity.combo);
+      if (sembuh > 0) entity.hp = Math.min(entity.hpMax, entity.hp + sembuh);
       entity.score += 30 + Math.min(30, (entity.combo - 1) * 5);
       player.correct += 1;
       player.streak = entity.combo;
       player.maxStreak = entity.maxCombo;
       player.score = entity.score;
+      pesan = pesanBenar(entity.combo, sembuh).replace("Peluru", "Amunisi");
     } else {
+      const perisai = perisaiAktif(entity.combo);
+      const hukuman = hukumSoal(match, entity, false);
       entity.wrong += 1;
       entity.combo = 0;
       player.wrong += 1;
       player.streak = 0;
+      pesan = pesanSalah(kunciSoal(question), hukuman.rusak, perisai);
     }
 
     io.to(player.odiceId).emit("arena-feedback", {
       correct,
       ammo: entity.ammo,
       combo: entity.combo,
-      message: correct
-        ? entity.combo >= 3
-          ? `Benar! +1 amunisi · ${entity.combo}× kombo!`
-          : "Benar! +1 amunisi."
-        : "Belum tepat. Tidak mendapat amunisi.",
+      message: pesan,
     });
 
-    nextQuestion(match, userId, correct ? 500 : 700);
+    nextQuestion(match, userId, KESEIMBANGAN.jedaUmpanMs);
     broadcast(match);
   }
 

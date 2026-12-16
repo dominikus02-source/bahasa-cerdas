@@ -258,6 +258,7 @@
     "test:soal-g14": "npx tsx scripts/test-soal-g14.ts",
     "test:tts-generator": "npx tsx scripts/test-tts-generator.ts",
     "test:kuis-tempur-progression": "npx tsx scripts/test-kuis-tempur-progression.ts",
+    "test:kuis-tempur-balance": "npx tsx scripts/test-kuis-tempur-balance.ts",
     "test:kuis-tempur-world": "npx tsx scripts/test-kuis-tempur-world.ts",
     "test:kuis-tempur-multiplayer-phaser": "npx tsx scripts/test-kuis-tempur-multiplayer-phaser.ts",
     "test:kuis-tempur-10p-stress": "npx tsx scripts/test-kuis-tempur-10p-stress.ts",
