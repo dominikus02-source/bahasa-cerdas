@@ -32,6 +32,7 @@ import {
   Hand,
   Heart,
   LayoutGrid,
+  Leaf,
   Laugh,
   Lightbulb,
   Link2,
@@ -66,7 +67,7 @@ import { fitGrid, gridColumns, parseParticipantMeta } from "./format";
 import { useNativeScreenShare } from "./native-screen-share";
 import { isScreenIdentity, screenOwnerOf } from "@/lib/jumpa/screen-identity";
 import { detectDevice, publishPolicy, type DeviceClass } from "./media-policy";
-import { writeMediaPrefs, type JumpaMediaPrefs } from "./media-prefs";
+import { writeMediaPrefs, type JumpaMediaPrefs, type JumpaQuality } from "./media-prefs";
 import { backgroundById, backgroundImageFor } from "./backgrounds";
 import { BackgroundProcessor } from "@livekit/track-processors";
 import { BACKGROUND_ASSET_PATHS } from "./media-assets";
@@ -170,7 +171,7 @@ export default function JumpaRoomView(props: ViewProps) {
         else props.onLeave("disconnected");
       }}
       onMediaDeviceFailure={() => setDeviceNote("Kamera atau mikrofon tidak bisa dipakai. Periksa izin browser.")}
-      className="flex h-[100dvh] w-full min-w-0 flex-col overflow-hidden relative"
+      className="jumpa-panggung-room flex h-[100dvh] w-full min-w-0 flex-col overflow-hidden relative"
 
     >
       <JumpaRoomProvider initial={props.info} self={props.self}>
@@ -290,7 +291,7 @@ function ConnectionNotice() {
 function RoomShell(props: ViewProps & { deviceNote: string | null; clearDeviceNote: () => void }) {
   const wide = useIsWide();
   const [layoutChoice, setLayoutChoice] = useState<Layout | null>(null);
-  const layout: Layout = layoutChoice ?? (wide ? "grid" : "speaker");
+  const layout: Layout = layoutChoice ?? "speaker";
   const count = useParticipantCount();
   const { info, unread, hands, setChatVisible, self } = useJumpa();
   const { recv, tier } = useMedia();
@@ -306,13 +307,13 @@ function RoomShell(props: ViewProps & { deviceNote: string | null; clearDeviceNo
 
   return (
     <>
-      <header className="jumpa-header">
+      <header className="jumpa-header jumpa-panggung-header">
         <div className="flex min-w-0 items-center gap-3">
           <span className="jumpa-mark" aria-hidden>J</span>
           <div className="min-w-0">
             <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[.16em] text-[var(--jp-accent)]">
               <span className="jumpa-live-dot" role="img" aria-label="Berlangsung" />
-              JUMPA
+              Panggung JUMPA
               <span className="hidden font-semibold normal-case tracking-normal text-[var(--jp-text-3)] sm:inline">dari BahasaCerdas</span>
               {info.isLocked && <Lock size={12} aria-label="Ruang terkunci" className="text-[var(--clr-warning)]" />}
             </p>
@@ -345,7 +346,7 @@ function RoomShell(props: ViewProps & { deviceNote: string | null; clearDeviceNo
       )}
 
       <div className="flex min-h-0 min-w-0 flex-1 gap-3 pl-[max(12px,env(safe-area-inset-left))] pr-[max(12px,env(safe-area-inset-right))] sm:px-6 lg:gap-4 lg:px-8 lg:pt-1">
-        <section className="relative min-h-0 min-w-0 flex-1" aria-label="Video peserta">
+        <section className="jumpa-panggung-stage relative min-h-0 min-w-0 flex-1" aria-label="Video peserta">
           <Stage layout={layout} wide={wide} pageSize={recv.pageSize} stripMax={recv.stripMax} onShowPeople={showPeople} />
           <ReactionsLayer />
         </section>
@@ -619,7 +620,7 @@ function MicKey({ on, busy, onToggle }: { on: boolean; busy: boolean; onToggle: 
       <button type="button" className="jumpa-key" data-off={!on} data-speaking={on && speaking} aria-pressed={on} aria-label={on ? "Matikan mikrofon" : "Nyalakan mikrofon"} onClick={onToggle} disabled={busy}>
         {on ? <Mic size={22} /> : <MicOff size={22} />}
       </button>
-      <span className="jumpa-ctl-label">{on ? "Mik" : "Mik mati"}</span>
+      <span className="jumpa-ctl-label">Mikrofon</span>
     </div>
   );
 }
@@ -646,6 +647,15 @@ function ControlBar({
   const [busy, setBusy] = useState<ReadonlySet<"mic" | "camera" | "screen">>(new Set());
   const mediaBusy = useRef(new Set<"mic" | "camera" | "screen">());
   const [menuOpen, setMenuOpen] = useState(false);
+  const qualityBeforeSaver = useRef<Exclude<JumpaQuality, "hemat">>("auto");
+  const toggleDataSaver = () => {
+    if (prefs.quality === "hemat") {
+      update({ quality: qualityBeforeSaver.current });
+    } else {
+      qualityBeforeSaver.current = prefs.quality;
+      update({ quality: "hemat" });
+    }
+  };
   const [shareOpen, setShareOpen] = useState(false);
   const [endAsk, setEndAsk] = useState(false);
   const [ending, setEnding] = useState(false);
@@ -781,7 +791,7 @@ function ControlBar({
   }, [prefs.background, prefs.customBackgroundUrl, isCameraEnabled, localParticipant]);
 
   return (
-    <div className="jumpa-dock-wrap">
+    <div className="jumpa-dock-wrap jumpa-panggung-dock">
       {shareOpen && <ShareSheet target={shareTargetOf(info, self)} onClose={() => setShareOpen(false)} />}
       {endAsk && (
         <ConfirmDialog
@@ -817,6 +827,11 @@ function ControlBar({
               ))}
             </div>
             <div className="my-1 h-px bg-[var(--jp-line)]" />
+            {!wide && canScreen && (
+              <button type="button" role="menuitemcheckbox" aria-checked={screenOn} className="jumpa-menu-item" disabled={busy.has("screen")} onClick={() => { close(); void toggleScreen(); }}>
+                <MonitorUp size={20} /> {screenOn ? "Hentikan berbagi layar" : "Bagikan layar"}
+              </button>
+            )}
             {!wide && (
               <button type="button" role="menuitem" className="jumpa-menu-item" onClick={() => { openPanel("settings"); close(); }}>
                 <Settings2 size={20} /> Pengaturan
@@ -878,12 +893,26 @@ function ControlBar({
             <button type="button" className="jumpa-key" data-off={!isCameraEnabled} aria-pressed={isCameraEnabled} aria-label={isCameraEnabled ? "Matikan kamera" : "Nyalakan kamera"} onClick={toggleCamera} disabled={busy.has("camera") || stageBlocked}>
               {isCameraEnabled ? <Video size={22} /> : <VideoOff size={22} />}
             </button>
-            <span className="jumpa-ctl-label">{isCameraEnabled ? "Kamera" : prefs.audioOnly ? "Audio saja" : "Kamera mati"}</span>
+            <span className="jumpa-ctl-label">Kamera</span>
           </div>
         </div>
         {wide && <span className="jumpa-dock-sep" aria-hidden />}
         <div className="jumpa-dock-group">
-          {canScreen && (
+          <div className="jumpa-ctl">
+            <button
+              type="button"
+              className="jumpa-key"
+              data-tone="data"
+              data-on={prefs.quality === "hemat"}
+              aria-pressed={prefs.quality === "hemat"}
+              aria-label="Hemat data"
+              onClick={toggleDataSaver}
+            >
+              <Leaf size={22} aria-hidden />
+            </button>
+            <span className="jumpa-ctl-label">Hemat data</span>
+          </div>
+          {wide && canScreen && (
             <div className="jumpa-ctl">
               <button type="button" className="jumpa-key" data-on={screenOn} aria-pressed={screenOn} aria-label={screenOn ? "Hentikan berbagi layar" : "Bagikan layar"} onClick={toggleScreen} disabled={busy.has("screen")}>
                 <MonitorUp size={22} />

@@ -5,7 +5,7 @@
  * Ringkasan keputusan (lihat docs/JUMPA_PHASE3_PERFORMA_TIER.md):
  *  - Simulcast 2–3 lapis, Dynacast + adaptiveStream (server hanya meneruskan
  *    lapisan yang ditonton; tile tak terlihat dijeda).
- *  - HP: tangkap lebih kecil & fps lebih rendah; HP lemah 360p/20 fps.
+ *  - HP: 360p/20 fps secara otomatis; HP lemah 360p/15 fps.
  *  - Codec: H.264 di iPhone/iPad (encoder hardware Safari), VP8 di Android &
  *    desktop (paling kompatibel; Chrome Android tidak selalu punya encoder
  *    H.264 hardware — sama dengan urutan default Jitsi untuk mobile).
@@ -106,8 +106,8 @@ export function publishPolicy(quality: JumpaQuality, device: DeviceClass, capHei
   // Otomatis
   if (device.mobile) {
     return device.lowEnd
-      ? { capture: LAYERS.h360, layers: [LAYERS.h180], codec, audio: "speech", screen }
-      : { capture: capLayer(LAYERS.h540m, capHeight), layers: [LAYERS.h180], codec, audio: "speech", screen };
+      ? { capture: LAYERS.h360lite, layers: [LAYERS.h180lite], codec, audio: "speech", screen }
+      : { capture: LAYERS.h360, layers: [LAYERS.h180], codec, audio: "speech", screen };
   }
   return { capture: capLayer(device.lowEnd ? LAYERS.h360 : LAYERS.h540m, capHeight), layers: [LAYERS.h180], codec, audio: "speech", screen };
 }
@@ -120,10 +120,10 @@ export function receivePolicy(quality: JumpaQuality, device: DeviceClass, degrad
   const hemat = quality === "hemat" || degraded;
   if (device.mobile) {
     return {
-      pageSize: 4,
-      stripMax: hemat ? 3 : device.lowEnd ? 4 : 6,
+      pageSize: hemat ? 2 : 4,
+      stripMax: hemat ? 1 : device.lowEnd ? 4 : 6,
       remoteQuality: hemat ? "low" : device.lowEnd ? "medium" : null,
-      pixelDensity: hemat ? 1 : 1.5,
+      pixelDensity: hemat ? 1 : 1.25,
     };
   }
   return {

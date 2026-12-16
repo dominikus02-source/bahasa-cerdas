@@ -7,13 +7,14 @@
  *  - membatasi kualitas langganan video peserta lain (Hemat Data / koneksi
  *    lemah) dan berhenti berlangganan video kamera di mode audio saja;
  *  - memantau kualitas koneksi sendiri: Buruk ≥ 6 dtk di mode Otomatis →
- *    turunkan kualitas terima & jumlah video; pulih setelah Baik ≥ 20 dtk.
+ *    turunkan kualitas terima & jumlah video; pulih setelah Baik ≥ 30 dtk.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useConnectionQualityIndicator, useRoomContext } from "@livekit/components-react";
 import {
   AudioPresets,
   ConnectionQuality,
+  LocalVideoTrack,
   RoomEvent,
   Track,
   VideoPreset,
@@ -100,16 +101,51 @@ export function useMediaOptional(): MediaCtl | null {
 const REMOTE_Q = { low: VideoQuality.LOW, medium: VideoQuality.MEDIUM } as const;
 
 
+/**
+ * Perubahan default publikasi tidak mengubah batas pengirim WebRTC yang sudah
+ * berjalan. Ubah hanya bitrate dan fps kamera, tanpa mengaktifkan lapisan
+ * simulcast yang dijeda oleh Dynacast.
+ */
+async function applyLiveCameraLimits(sender: RTCRtpSender, pub: PublishPolicy) {
+  const params = sender.getParameters();
+  if (!params.encodings?.length) return;
+  const layers = [...pub.layers, pub.capture];
+  params.encodings.forEach((encoding, index) => {
+    const layerIndex = Math.max(0, layers.length - params.encodings.length + index);
+    const layer = layers[layerIndex];
+    // Firefox dapat memakai cap sentinel untuk layer simulcast yang dijeda.
+    if (encoding.active === false && (encoding.maxBitrate ?? Infinity) <= 10) return;
+    encoding.maxBitrate = layer.maxBitrate;
+    encoding.maxFramerate = layer.fps;
+  });
+  await sender.setParameters(params);
+}
+
 async function adjustCameraQuality(room: Room, prefs: JumpaMediaPrefs, pub: PublishPolicy) {
-  // Opsi ruang dipakai bersama LocalParticipant (objek yang sama).
   Object.assign(room.options.publishDefaults ?? {}, publishDefaults(pub));
-  Object.assign(room.options.videoCaptureDefaults ?? {}, captureOptions(pub, prefs));
+  const capture = captureOptions(pub, prefs);
+  Object.assign(room.options.videoCaptureDefaults ?? {}, capture);
   const lp = room.localParticipant;
-  const cam = lp.getTrackPublication(Track.Source.Camera);
-  // Keep the publication and its mute state: quality changes must never
-  // republish a camera that the participant has just switched off.
-  if (lp.isCameraEnabled && cam?.track && "restartTrack" in cam.track) {
-    await cam.track.restartTrack(captureOptions(pub, prefs));
+  const camera = lp.getTrackPublication(Track.Source.Camera)?.track;
+  if (!lp.isCameraEnabled || !(camera instanceof LocalVideoTrack)) return;
+  const { width, height } = camera.mediaStreamTrack.getSettings();
+  // Auto ↔ Hemat pada HP sama-sama 360p. Jangan membuka ulang kamera
+  // bila cukup menurunkan batas fps dan bitrate pada pengirim aktif.
+  if (width !== pub.capture.width || height !== pub.capture.height) {
+    await camera.restartTrack(capture);
+  }
+  const activeSender = () => lp.isCameraEnabled && lp.getTrackPublication(Track.Source.Camera)?.track === camera
+    ? camera.sender
+    : undefined;
+  const sender = activeSender();
+  if (!sender) return;
+  try {
+    await applyLiveCameraLimits(sender, pub);
+  } catch (error) {
+    // Negosiasi atau pembaruan Dynacast dapat membuat parameter sebelumnya
+    // kedaluwarsa; coba dengan snapshot baru hanya jika kamera masih sama.
+    if (!(error instanceof DOMException) || !["InvalidStateError", "InvalidModificationError"].includes(error.name) || activeSender() !== sender) throw error;
+    await applyLiveCameraLimits(sender, pub);
   }
 }
 
@@ -121,49 +157,41 @@ export function MediaProvider({ initial, device, tier, children }: { initial: Ju
   prefsRef.current = prefs;
   const { quality } = useConnectionQualityIndicator({ participant: room.localParticipant });
   const [degraded, setDegraded] = useState(false);
+  const cameraQualityQueue = useRef<Promise<void>>(Promise.resolve());
   const refreshSubscriptions = useRef<() => void>(() => undefined);
   const [visibleTracks] = useState(() => new VisibleTracks(() => refreshSubscriptions.current()));
   const observeVisibleTrack = useCallback((sid: string, element: HTMLElement) => observeTile(visibleTracks, sid, element), [visibleTracks]);
 
+  // Perubahan Poor ↔ Lost atau Good ↔ Excellent tidak mereset timer.
+  const weakSignal = quality === ConnectionQuality.Poor || quality === ConnectionQuality.Lost;
+  const stableSignal = quality === ConnectionQuality.Good || quality === ConnectionQuality.Excellent;
   // Koneksi lemah di mode Otomatis → turunkan kualitas terima sementara.
   useEffect(() => {
     if (prefs.quality !== "auto") {
       setDegraded(false);
       return;
     }
-    const poor = quality === ConnectionQuality.Poor || quality === ConnectionQuality.Lost;
-    const good = quality === ConnectionQuality.Good || quality === ConnectionQuality.Excellent;
-    if (poor && !degraded) {
+    if (weakSignal && !degraded) {
       const t = setTimeout(() => {
         setDegraded(true);
         toast("Koneksi lemah, kualitas video diturunkan.", "warn");
       }, 6000);
       return () => clearTimeout(t);
     }
-    if (good && degraded) {
+    if (stableSignal && degraded) {
       const t = setTimeout(() => {
         setDegraded(false);
         toast("Koneksi pulih, kualitas video normal.", "ok");
-      }, 20000);
+      }, 30000);
       return () => clearTimeout(t);
     }
-  }, [quality, degraded, prefs.quality, toast]);
+  }, [weakSignal, stableSignal, degraded, prefs.quality, toast]);
 
   const recv = useMemo(() => receivePolicy(prefs.quality, device, degraded), [prefs.quality, device, degraded]);
 
-  // Saat koneksi memburuk pada mode Otomatis, turunkan juga video KIRIM
-  // (bukan hanya video yang diterima). Pulihkan setelah indikator koneksi stabil.
-  const lastDegraded = useRef(degraded);
-  useEffect(() => {
-    if (lastDegraded.current === degraded) return;
-    lastDegraded.current = degraded;
-    if (prefs.quality !== "auto") return;
-    const effectiveQuality = degraded ? "hemat" : "auto";
-    const nextPolicy = publishPolicy(effectiveQuality, device, tier.maxCameraHeight, tier.maxScreenHeight);
-    void adjustCameraQuality(room, prefs, nextPolicy).catch(() => {
-      toast("Kualitas kamera belum dapat disesuaikan. Coba matikan kamera sebentar.", "warn");
-    });
-  }, [degraded, prefs, room, device, tier.maxCameraHeight, tier.maxScreenHeight, toast]);
+  // LiveKit menyesuaikan kiriman pada jaringan lemah. Jangan restart kamera
+  // otomatis ketika koneksi naik-turun: pergantian perangkat capture bisa
+  // memotong video yang sedang dikirim. Perubahan kualitas manual tetap berlaku.
 
   // Jangan menerima semua kamera lalu menyembunyikannya. Mulai tanpa
   // autoSubscribe; hanya tile yang terlihat berlangganan video. Suara tetap aktif.
@@ -176,26 +204,42 @@ export function MediaProvider({ initial, device, tier, children }: { initial: Ju
           const wanted = shouldReceiveTrack({ kind: pub.kind, source: pub.source, visible: visibleTracks.has(pub.trackSid), screenVisible, audioOnly: prefs.audioOnly, pageVisible });
           // isDesired juga mencakup permintaan yang masih dalam perjalanan.
           if (pub.isDesired !== wanted) pub.setSubscribed(wanted);
-          if (wanted && pub.kind === Track.Kind.Video) pub.setVideoQuality(recv.remoteQuality ? REMOTE_Q[recv.remoteQuality] : VideoQuality.HIGH);
+          // Hemat kamera saja. Adaptive Stream tetap menyesuaikan layar
+          // dengan ukuran panggung agar teks presentasi tidak dipaksa buram.
+          if (wanted && pub.kind === Track.Kind.Video && pub.source === Track.Source.Camera) {
+            pub.setVideoQuality(recv.remoteQuality ? REMOTE_Q[recv.remoteQuality] : VideoQuality.HIGH);
+          }
         }
       }
     };
-    refreshSubscriptions.current = run;
+    // Perpindahan halaman menyalakan/mematikan beberapa tile dalam satu
+    // giliran. Gabungkan notifikasi tersebut agar tidak memindai semua track
+    // dan mengirim perubahan langganan untuk setiap tile secara terpisah.
+    let queued: ReturnType<typeof setTimeout> | undefined;
+    const schedule = () => {
+      if (queued !== undefined) return;
+      queued = setTimeout(() => {
+        queued = undefined;
+        run();
+      }, 0);
+    };
+    refreshSubscriptions.current = schedule;
     run();
-    const onPublished = (_pub: RemoteTrackPublication) => run();
-    const onSubscribed = (_track: RemoteTrack, _pub: RemoteTrackPublication) => run();
+    const onPublished = (_pub: RemoteTrackPublication) => schedule();
+    const onSubscribed = (_track: RemoteTrack, _pub: RemoteTrackPublication) => schedule();
     room.on(RoomEvent.TrackPublished, onPublished);
     room.on(RoomEvent.TrackSubscribed, onSubscribed);
-    room.on(RoomEvent.Connected, run);
-    room.on(RoomEvent.Reconnected, run);
-    document.addEventListener("visibilitychange", run);
+    room.on(RoomEvent.Connected, schedule);
+    room.on(RoomEvent.Reconnected, schedule);
+    document.addEventListener("visibilitychange", schedule);
     return () => {
+      if (queued !== undefined) clearTimeout(queued);
       refreshSubscriptions.current = () => undefined;
       room.off(RoomEvent.TrackPublished, onPublished);
       room.off(RoomEvent.TrackSubscribed, onSubscribed);
-      room.off(RoomEvent.Connected, run);
-      room.off(RoomEvent.Reconnected, run);
-      document.removeEventListener("visibilitychange", run);
+      room.off(RoomEvent.Connected, schedule);
+      room.off(RoomEvent.Reconnected, schedule);
+      document.removeEventListener("visibilitychange", schedule);
     };
   }, [room, prefs.audioOnly, recv.remoteQuality, visibleTracks]);
 
@@ -225,11 +269,15 @@ export function MediaProvider({ initial, device, tier, children }: { initial: Ju
               toast("Mode audio saja aktif.", "ok");
             }
           }
-          if (patch.quality !== undefined && patch.quality !== prev.quality) {
-            await adjustCameraQuality(room, next, publishPolicy(next.quality, device, tier.maxCameraHeight, tier.maxScreenHeight));
+          if (patch.quality !== undefined) {
+            cameraQualityQueue.current = cameraQualityQueue.current.catch(() => undefined).then(() => {
+              const current = prefsRef.current;
+              return adjustCameraQuality(room, current, publishPolicy(current.quality, device, tier.maxCameraHeight, tier.maxScreenHeight));
+            });
+            await cameraQualityQueue.current;
           }
         } catch {
-          toast("Gagal menerapkan pengaturan. Coba lagi.", "warn");
+          toast(patch.quality ? "Kualitas kamera belum berubah. Coba pilih lagi." : "Gagal menerapkan pengaturan. Coba lagi.", "warn");
         }
       })();
     },
