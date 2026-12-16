@@ -40,6 +40,7 @@ export interface WebinarSpec {
   registrationOpensAt: Date;
   registrationClosesAt: Date;
   capacity: number | null;
+  cancelled?: boolean;
   speakers: { name: string; role: string }[];
   host: { name: string; role: string };
 }
@@ -55,6 +56,7 @@ const LITERASI: WebinarSpec = {
   registrationOpensAt: wib(2026, 12, 5, 0, 0),
   registrationClosesAt: wib(2026, 12, 16, 21, 0),
   capacity: null,
+  cancelled: true,
   speakers: [
     { name: "B. Widharyanto", role: "Akademisi Universitas Sanata Dharma" },
     { name: CEO_PUBLIC_NAME, role: CEO_ROLE_LABEL },

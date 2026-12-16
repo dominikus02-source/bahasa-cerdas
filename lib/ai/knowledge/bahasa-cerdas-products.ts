@@ -96,6 +96,7 @@ export function buildJumpaLines(): string[] {
 export function buildWebinarLines(now: Date = new Date()): string[] {
   const spec = getWebinarSpec(WEBINAR_SLUG);
   if (!spec || now.getTime() > spec.endsAt.getTime()) return [];
+  if (spec.cancelled) return [`- Webinar "${spec.title}" dibatalkan. Jangan mengajak daftar atau membayar.`];
   const mulai = tanggalWib(spec.startsAt);
   const selesai = tanggalWib(spec.endsAt);
   const tutup = tanggalWib(spec.registrationClosesAt);

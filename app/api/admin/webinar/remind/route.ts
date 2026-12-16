@@ -10,6 +10,7 @@ async function adminPOST(req: Request) {
   const slug = body && typeof body === "object" && typeof body.slug === "string" ? body.slug : WEBINAR_SLUG;
   const spec = getWebinarSpec(slug);
   if (!spec) return NextResponse.json({ error: "Webinar tidak ditemukan." }, { status: 404 });
+  if (spec.cancelled) return NextResponse.json({ error: "Webinar dibatalkan; pengiriman pengingat dan konfirmasi dinonaktifkan." }, { status: 409 });
   const event = await db.webinarEvent.findUnique({ where: { slug } });
   if (!event) return NextResponse.json({ error: "Acara belum ada." }, { status: 404 });
   if (kind === "reminder" && !event.eventLink) {

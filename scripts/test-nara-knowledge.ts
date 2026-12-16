@@ -83,7 +83,6 @@ for (const frasa of [
   "Main Bersama",
   "AKU SASTRAWAN",
   "Literasi Bernalar di Era AI",
-  "17 Desember 2026",
   "Informasi resmi yang saya miliki mengenai hal tersebut belum tersedia.",
 ]) {
   ok(`Fakta ada: ${frasa}`, semua.includes(frasa));
@@ -143,8 +142,15 @@ for (const [id, teks] of harga) {
   ok(`Harga ${id} = ${teks} sesuai lib/billing/plans.ts`, !!plan && formatRp(plan.price) === teks && produk.includes(teks));
 }
 const spec = getWebinarSpec(WEBINAR_SLUG);
-ok("Webinar mengikuti lib/webinar/catalog.ts", !!spec && produk.includes(spec.title) && produk.includes(`/webinar/${spec.slug}`));
-ok("Webinar: nama narasumber tanpa gelar", produk.includes("B. Widharyanto (") && !produk.includes("Dr. B."));
+ok("Webinar mengikuti judul di katalog", !!spec && produk.includes(spec.title));
+if (spec?.cancelled) {
+  const lines = buildWebinarLines(new Date("2026-12-16T00:00:00Z")).join("\n");
+  ok("Webinar batal: NARA menyebut pembatalan tanpa CTA atau harga",
+    lines.includes("dibatalkan") && !lines.includes(`/webinar/${spec.slug}`) && !lines.includes(formatRp(spec.feeAmount)));
+} else {
+  ok("Webinar aktif: URL dan tanggal tersedia", !!spec && produk.includes(`/webinar/${spec.slug}`) && produk.includes("17 Desember 2026"));
+  ok("Webinar aktif: nama narasumber tanpa gelar", produk.includes("B. Widharyanto (") && !produk.includes("Dr. B."));
+}
 ok("Webinar hilang setelah acara selesai", buildWebinarLines(SETELAH_ACARA).length === 0 &&
   !buildBahasaCerdasProductInstruction({ now: SETELAH_ACARA }).includes("Literasi Bernalar"));
 // JUMPA: angka di prompt harus sama dengan lib/jumpa/tiers.ts (keputusan CEO: kode yang benar).

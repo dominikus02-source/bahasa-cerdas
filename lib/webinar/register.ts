@@ -28,6 +28,7 @@ function confirmPath(slug: string, orderId: string) {
 export async function registerForWebinar(req: Request, slug: string): Promise<NextResponse> {
   const spec = getWebinarSpec(slug);
   if (!spec) return json(404, { error: "Webinar tidak ditemukan." });
+  if (spec.cancelled) return json(410, { error: "Webinar dibatalkan. Pendaftaran dan pembayaran baru ditutup." });
 
   const ipLimit = await rateLimitRoute(req, { maxRequests: 8, windowSeconds: 600, identifier: "webinar-daftar" });
   if (ipLimit) return ipLimit;
