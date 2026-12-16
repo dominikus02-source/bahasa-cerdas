@@ -6,7 +6,7 @@
  * menerapkan perubahan lewat onChange (switchActiveDevice, terbitkan ulang).
  */
 import { useEffect, useState } from "react";
-import { Camera, Headphones, Mic, Sparkles, AudioWaveform, Leaf, Gauge, MonitorPlay } from "lucide-react";
+import { Camera, Headphones, Mic, Sparkles, AudioWaveform, Leaf, Gauge, MonitorPlay, ChevronDown } from "lucide-react";
 import { type JumpaTierView } from "@/lib/jumpa/tiers";
 import { QUALITY_LABEL } from "./media-policy";
 import type { JumpaMediaPrefs, JumpaQuality } from "./media-prefs";
@@ -85,28 +85,16 @@ export interface SettingsPanelProps {
 }
 
 export default function SettingsPanel({ prefs, onChange, tier, refreshKey = 0, degraded = false }: SettingsPanelProps) {
+  const [advancedOpen, setAdvancedOpen] = useState(false);
   const [speakerOk, setSpeakerOk] = useState(false);
   useEffect(() => setSpeakerOk(supportsSpeakerSelect()), []);
   const setDevice = (kind: Kind, id: string) => onChange({ devices: { ...prefs.devices, [kind]: id } });
   const hdLabel = `${tier.maxCameraHeight}p`;
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-4 pb-5 pt-1">
-      <section aria-labelledby="jp-set-dev">
-        <h3 id="jp-set-dev" className="jumpa-section-label">Perangkat</h3>
-        <div className="grid gap-3">
-          <DeviceSelect kind="videoinput" label="Kamera" icon={<Camera size={15} />} value={prefs.devices.videoinput} onChange={(id) => setDevice("videoinput", id)} refreshKey={refreshKey} />
-          <DeviceSelect kind="audioinput" label="Mikrofon" icon={<Mic size={15} />} value={prefs.devices.audioinput} onChange={(id) => setDevice("audioinput", id)} refreshKey={refreshKey} />
-          {speakerOk ? (
-            <DeviceSelect kind="audiooutput" label="Pengeras suara" icon={<Headphones size={15} />} value={prefs.devices.audiooutput} onChange={(id) => setDevice("audiooutput", id)} refreshKey={refreshKey} />
-          ) : (
-            <p className="jumpa-field-note"><Headphones size={14} /> Pengeras suara: ikuti perangkat.</p>
-          )}
-        </div>
-      </section>
-
+    <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pb-5 pt-1">
       <section aria-labelledby="jp-set-q">
-        <h3 id="jp-set-q" className="jumpa-section-label">Kualitas video</h3>
+        <h3 id="jp-set-q" className="jumpa-section-label">Video</h3>
         <div className="jumpa-seg" role="radiogroup" aria-label="Kualitas video">
           {(["auto", "hemat", "hd"] as JumpaQuality[]).map((q) => (
             <button key={q} type="button" role="radio" aria-checked={prefs.quality === q} className="jumpa-seg-btn" onClick={() => onChange({ quality: q })}>
@@ -116,81 +104,95 @@ export default function SettingsPanel({ prefs, onChange, tier, refreshKey = 0, d
           ))}
         </div>
         <p className="jumpa-field-note mt-2">
-          {prefs.quality === "hd" ? `Maks ${hdLabel} · ${QUALITY_LABEL.hd.hint}` : QUALITY_LABEL[prefs.quality].hint}
+          {prefs.quality === "hemat" ? "Kurangi pemakaian data kamera." : prefs.quality === "hd" ? "Video lebih jernih saat jaringan stabil." : "Sesuaikan dengan koneksi."}
           {degraded && prefs.quality === "auto" ? " Koneksi sedang lemah, kualitas diturunkan sementara." : ""}
         </p>
       </section>
-
-      <section aria-labelledby="jp-set-a" className="grid gap-2">
-        <h3 id="jp-set-a" className="jumpa-section-label">Audio & data</h3>
-        <Switch
-          on={prefs.audioOnly}
-          onToggle={() => onChange({ audioOnly: !prefs.audioOnly })}
-          label="Mode audio saja"
-          hint="Tanpa video kamera; layar bersama tetap tampil."
-          icon={<AudioWaveform size={18} />}
-        />
-        <Switch
-          on={prefs.noiseSuppression}
-          onToggle={() => onChange({ noiseSuppression: !prefs.noiseSuppression })}
-          label="Peredam bising"
-          hint="Kurangi suara di sekitar."
-          icon={<Mic size={18} />}
-        />
-
-      </section>
-
-
-      <section aria-labelledby="jp-set-bg">
-        <h3 id="jp-set-bg" className="jumpa-section-label">Latar ruang</h3>
-        <Switch on={prefs.background === "blur"} onToggle={() => onChange({ background: prefs.background === "blur" ? "none" : "blur" })} label="Latar samar" hint="Samarkan latar kamera." icon={<Sparkles size={18} />} />
-        <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-          {JUMPA_BACKGROUNDS.map((bg) => (
-            <button
-              key={bg.id}
-              type="button"
-              onClick={() => onChange({ background: bg.id })}
-              className="jumpa-bg-option"
-              data-selected={prefs.background === bg.id}
-              aria-pressed={prefs.background === bg.id}
-            >
-              <span className="jumpa-bg-preview" aria-hidden>
-                {bg.thumb ? <img src={bg.thumb} alt="" loading="lazy" decoding="async" width={320} height={180} className="h-full w-full object-cover" /> : <span className="block h-full w-full bg-[var(--jp-surface-2)]" />}
-              </span>
-              <span className="jumpa-bg-label">{bg.label}</span>
-            </button>
-          ))}
-        </div>
-        {prefs.background === "custom" && (
-          <label className="jumpa-field mt-3 block">
-            <span className="jumpa-field-label">Unggah gambar sendiri</span>
-            <input
-              type="file"
-              accept="image/*"
-              className="jumpa-input w-full text-xs"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (!file) return;
-                const reader = new FileReader();
-                reader.onload = () => onChange({ customBackgroundUrl: reader.result as string });
-                reader.readAsDataURL(file);
-              }}
+      <Switch
+        on={prefs.audioOnly}
+        onToggle={() => onChange({ audioOnly: !prefs.audioOnly })}
+        label="Audio saja"
+        hint="Kamera mati, presentasi tetap tampil."
+        icon={<AudioWaveform size={18} />}
+      />
+      <details className="group rounded-2xl border border-[var(--jp-line)]" onToggle={(event) => setAdvancedOpen(event.currentTarget.open)}>
+        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 rounded-2xl px-3 text-sm font-semibold [&::-webkit-details-marker]:hidden">
+          Lanjutan
+          <ChevronDown size={18} aria-hidden className="shrink-0 group-open:rotate-180" />
+        </summary>
+        {advancedOpen && (
+          <div className="grid gap-4 border-t border-[var(--jp-line)] p-3">
+            <section aria-labelledby="jp-set-dev">
+              <h3 id="jp-set-dev" className="jumpa-section-label">Perangkat</h3>
+              <div className="grid gap-3">
+                <DeviceSelect kind="videoinput" label="Kamera" icon={<Camera size={15} />} value={prefs.devices.videoinput} onChange={(id) => setDevice("videoinput", id)} refreshKey={refreshKey} />
+                <DeviceSelect kind="audioinput" label="Mikrofon" icon={<Mic size={15} />} value={prefs.devices.audioinput} onChange={(id) => setDevice("audioinput", id)} refreshKey={refreshKey} />
+                {speakerOk ? (
+                  <DeviceSelect kind="audiooutput" label="Pengeras suara" icon={<Headphones size={15} />} value={prefs.devices.audiooutput} onChange={(id) => setDevice("audiooutput", id)} refreshKey={refreshKey} />
+                ) : (
+                  <p className="jumpa-field-note"><Headphones size={14} /> Pengeras suara: ikuti perangkat.</p>
+                )}
+              </div>
+            </section>
+            <Switch
+              on={prefs.noiseSuppression}
+              onToggle={() => onChange({ noiseSuppression: !prefs.noiseSuppression })}
+              label="Peredam bising"
+              hint="Kurangi suara di sekitar."
+              icon={<Mic size={18} />}
             />
-            {prefs.customBackgroundUrl && <img src={prefs.customBackgroundUrl} alt="Pratinjau" className="mt-2 h-16 w-full rounded object-cover" />}
-          </label>
-        )}
-      </section>
+            <section aria-labelledby="jp-set-bg">
+              <h3 id="jp-set-bg" className="jumpa-section-label">Latar ruang</h3>
+              <Switch on={prefs.background === "blur"} onToggle={() => onChange({ background: prefs.background === "blur" ? "none" : "blur" })} label="Latar samar" hint="Samarkan latar kamera." icon={<Sparkles size={18} />} />
+              <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                {JUMPA_BACKGROUNDS.map((bg) => (
+                  <button
+                    key={bg.id}
+                    type="button"
+                    onClick={() => onChange({ background: bg.id })}
+                    className="jumpa-bg-option"
+                    data-selected={prefs.background === bg.id}
+                    aria-pressed={prefs.background === bg.id}
+                  >
+                    <span className="jumpa-bg-preview" aria-hidden>
+                      {bg.thumb ? <img src={bg.thumb} alt="" loading="lazy" decoding="async" width={320} height={180} className="h-full w-full object-cover" /> : <span className="block h-full w-full bg-[var(--jp-surface-2)]" />}
+                    </span>
+                    <span className="jumpa-bg-label">{bg.label}</span>
+                  </button>
+                ))}
+              </div>
+              {prefs.background === "custom" && (
+                <label className="jumpa-field mt-3 block">
+                  <span className="jumpa-field-label">Unggah gambar sendiri</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="jumpa-input w-full text-xs"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      const reader = new FileReader();
+                      reader.onload = () => onChange({ customBackgroundUrl: reader.result as string });
+                      reader.readAsDataURL(file);
+                    }}
+                  />
+                  {prefs.customBackgroundUrl && <img src={prefs.customBackgroundUrl} alt="Pratinjau" className="mt-2 h-16 w-full rounded object-cover" />}
+                </label>
+              )}
+            </section>
 
-      <section aria-labelledby="jp-set-t">
-        <h3 id="jp-set-t" className="jumpa-section-label">Batas ruang</h3>
-        <div className="jumpa-plan-card">
-          <div className="flex items-center justify-between gap-2">
-            <TierBadge tier={tier} />
-            <span className="text-sm text-[var(--jp-text-2)]">{tierLimitsText(tier)} · {hdLabel}</span>
+            <section aria-labelledby="jp-set-t">
+              <h3 id="jp-set-t" className="jumpa-section-label">Batas ruang</h3>
+              <div className="jumpa-plan-card">
+                <div className="flex items-center justify-between gap-2">
+                  <TierBadge tier={tier} />
+                  <span className="text-sm text-[var(--jp-text-2)]">{tierLimitsText(tier)} · {hdLabel}</span>
+                </div>
+              </div>
+            </section>
           </div>
-
-        </div>
-      </section>
+        )}
+      </details>
     </div>
   );
 }
