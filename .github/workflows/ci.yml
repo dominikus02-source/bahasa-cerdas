@@ -358,3 +358,43 @@ jobs:
         run: |
           shellcheck -x ops/vps/lib-prev-image.sh ops/vps/deploy-web.sh scripts/ci/test-deploy-web-prev.sh
           bash scripts/ci/test-deploy-web-prev.sh
+
+  jumpa-isolated-rtc-lab:
+    if: github.ref == 'refs/heads/qa/jumpa-rtc-lab-20261216'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Verify media in a disposable local LiveKit room
+        env:
+          CHROME_BIN: /usr/bin/google-chrome
+          NO_PROXY: localhost,127.0.0.1
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+          curl -fsSL --retry 2 --max-time 90 https://github.com/livekit/livekit/releases/download/v1.13.10/livekit_1.13.10_linux_amd64.tar.gz -o "$tmp/livekit.tgz"
+          echo "c25a3e45fb922e9a93c6443d10c0ed041ba64342097e38632331736630283165  $tmp/livekit.tgz" | sha256sum -c -
+          tar -xzf "$tmp/livekit.tgz" -C "$tmp" livekit-server
+          cat > "$tmp/config.yml" <<'EOF'
+          port: 17880
+          log_level: warn
+          rtc:
+            tcp_port: 17881
+            udp_port: 17882
+            use_external_ip: false
+          EOF
+          "$tmp/livekit-server" --dev --bind 127.0.0.1 --config "$tmp/config.yml" >"$tmp/livekit.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; rm -rf "$tmp"' EXIT
+          for i in $(seq 1 30); do
+            kill -0 "$pid" || { echo "Isolated LiveKit did not start"; exit 1; }
+            if curl -fsS http://127.0.0.1:17880/ >/dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:17880/ >/dev/null
+          timeout 100 node scripts/e2e/test-jumpa-livekit-lab.cjs
