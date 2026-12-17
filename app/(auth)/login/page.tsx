@@ -10,24 +10,15 @@ import { useState, useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
-import { LogIn, Eye, EyeOff, ShieldCheck, GraduationCap, BookOpen, Smartphone } from "lucide-react";
+import { Eye, EyeOff, Smartphone } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { resumeLoginSession } from "@/lib/auth/resume-login-session";
 import { loginWithBrowserPassword } from "@/lib/auth/browser-password-login";
 import { isSafeNext, resolvePostAuthDestinationForUser } from "@/lib/auth/redirect";
-import { BRAND_ICON, BRAND_ICON_DARK, BRAND_TAGLINE } from "@/lib/brand";
-import BatikAccent from "@/components/decorations/BatikAccent";
+import { BRAND_ICON, BRAND_ICON_DARK } from "@/lib/brand";
+import styles from "./login.module.css";
 import { SwRegister } from "@/components/SwRegister";
 import { InstallGuide } from "@/components/InstallGuide";
-
-/**
- * LOGIN 3.0 — gerbang utama ekosistem BahasaCerdas (netral guru & murid).
- *
- * Dua kolom: brand hero (logo BC 2026 + headline + value cards) di kiri,
- * kartu login bersih di kanan. Light = pengalaman utama (putih → lavender
- * lembut); dark = variant lengkap. SELURUH logic auth (password, Google OAuth,
- * retry 429, role redirect, forgot-password) TIDAK diubah — hanya visual.
- */
 
 export default function LoginPage() {
   // /login adalah sumber tunggal UI dan logika autentikasi. /arena/login
@@ -210,95 +201,39 @@ export default function LoginPage() {
     setGoogleLoading(false);
   };
 
-  const valueCards = [
-    { icon: GraduationCap, tint: "bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-300", title: "Untuk Guru", copy: "Mengajar, membuat materi, kelola kelas, dan pantau perkembangan siswa." },
-    { icon: BookOpen, tint: "bg-teal-50 text-teal-700 dark:bg-teal-500/10 dark:text-teal-300", title: "Untuk Murid", copy: "Belajar, berlatih, selesaikan tantangan, dan raih prestasi." },
-    { icon: ShieldCheck, tint: "bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-300", title: "Aman & Terpercaya", copy: "Data Anda terlindungi dengan standar keamanan terbaik." },
-  ];
-
-  const ecosystem = [
-    { title: "NARA", copy: "Teman Berpikir, Berkata, dan Berkarya" },
-    { title: "Materi & Latihan", copy: "Ribuan materi dan latihan sesuai kebutuhan" },
-    { title: "Arena & Prestasi", copy: "Tantangan seru dan sistem poin yang memotivasi" },
-    { title: "Aman & Terpercaya", copy: "Sistem keamanan berstandar tinggi untuk data Anda" },
-  ];
-
   return (
-    <div className="relative min-h-screen overflow-hidden bg-gradient-to-br from-white via-indigo-50/60 to-violet-50 px-4 py-8 dark:from-slate-950 dark:via-[var(--bc-login-night-via)] dark:to-[var(--bc-login-night-to)]">
+    <div className="relative min-h-screen bg-[#f8faff] px-4 py-4 dark:bg-slate-950 sm:py-6">
       {isArenaEntry && <SwRegister />}
-      {/* Dekorasi edukatif ringan — tidak mengganggu form */}
-      <div aria-hidden className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-violet-200/40 blur-3xl dark:bg-violet-900/20" />
-      <div aria-hidden className="pointer-events-none absolute -bottom-32 -right-24 h-96 w-96 rounded-full bg-teal-100/50 blur-3xl dark:bg-teal-900/10" />
-      {/* Nuansa batik BahasaCerdas — subtle cultural accent, memudar ke kanan */}
-      <BatikAccent />
-
-            {/* Tautan kembali hanya di web umum; tautan keluar scope membuka browser eksternal di APK. */}
-      {!isArenaEntry && <div data-bc-login="back" className="relative mx-auto mb-6 flex w-full max-w-6xl">
-        <Link
-          href="/"
-          className="inline-flex h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white/70 px-4 text-sm font-semibold text-slate-600 transition-colors hover:border-violet-300 hover:bg-violet-50 hover:text-violet-700 dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-300 dark:hover:border-violet-700 dark:hover:bg-violet-500/10 dark:hover:text-violet-300"
-          aria-label="Kembali ke Beranda"
-        >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-            <polyline points="9 22 9 12 15 12 15 22" />
-          </svg>
-          Beranda
-        </Link>
-      </div>}
-
-<div data-bc-login="grid" className="relative mx-auto grid grid-cols-1 w-full max-w-6xl items-center gap-10 lg:grid-cols-2 lg:gap-14">
-        {/* ── BRAND HERO ── */}
-        <div data-bc-login="hero" className="order-2 lg:order-1">
-                    <Link href={isArenaEntry ? "/arena/login" : "/"} className="inline-flex items-center gap-4" aria-label="BahasaCerdas">
-            <Image src={BRAND_ICON_DARK} alt="Logo BahasaCerdas" width={72} height={72} className="h-16 w-16 object-contain dark:hidden md:h-20 md:w-20" />
-            <Image src={BRAND_ICON} alt="Logo BahasaCerdas" width={72} height={72} className="hidden h-16 w-16 object-contain dark:inline md:h-20 md:w-20" />
-            <span className="flex flex-col">
-              <span className="text-3xl font-black tracking-tight text-slate-900 dark:text-white md:text-4xl">BahasaCerdas</span>
-              <span className="text-sm font-medium text-slate-500 dark:text-slate-400">{BRAND_TAGLINE}</span>
-            </span>
+      {!isArenaEntry && (
+        <header data-bc-login="back" className="relative mx-auto mb-4 flex w-full max-w-5xl items-center justify-between gap-3 border-b border-slate-200 pb-2 dark:border-slate-800 sm:mb-6">
+          <Link href="/" aria-label="BahasaCerdas, kembali ke beranda" className="flex min-h-11 min-w-0 items-center">
+            <Image src="/brand/login/wordmark.webp" alt="BahasaCerdas" width={420} height={131} unoptimized className="h-auto w-32 rounded-md dark:bg-white sm:w-40" />
           </Link>
+          <Link href="/" className="inline-flex min-h-11 shrink-0 items-center text-sm font-semibold text-[#2043b9] hover:underline dark:text-indigo-300">
+            Beranda
+          </Link>
+        </header>
+      )}
 
-          <h1 className="mt-6 text-4xl font-black leading-tight tracking-tight text-slate-900 dark:text-white md:text-5xl">
-            Satu Pintu,
-            <br />
-            <span className="bg-gradient-to-r from-violet-600 to-teal-500 bg-clip-text text-transparent dark:from-violet-400 dark:to-teal-300">Seribu</span> Kemampuan
-            <br />
-            <span className="text-slate-900 dark:text-white">Berbahasa</span>
-          </h1>
-          <p className="mt-4 max-w-md text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-            Masuk dengan akun Anda — sistem kami mengenali peran Anda secara otomatis dan mengarahkan ke dasbor yang tepat.
-          </p>
-
-          <div className="mt-6 hidden space-y-2.5 lg:block">
-            {valueCards.map((v) => (
-              <div key={v.title} className="flex items-start gap-3 rounded-2xl border border-slate-200/70 bg-white/70 px-4 py-3 dark:border-slate-800 dark:bg-slate-900/50">
-                <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${v.tint}`}>
-                  <v.icon size={17} />
-                </span>
-                <div>
-                  <p className="text-sm font-bold text-slate-900 dark:text-slate-100">{v.title}</p>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">{v.copy}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
+      <div data-bc-login="grid" className="relative mx-auto grid w-full max-w-5xl grid-cols-1 items-center gap-8 lg:grid-cols-2 lg:gap-12">
         {/* ── LOGIN CARD ── */}
-        <div data-bc-login="card" className="order-1 lg:order-2">
-          <div data-bc-login="panel" className="mx-auto w-full max-w-md rounded-3xl border border-slate-200/80 bg-white p-6 shadow-xl shadow-slate-900/5 dark:border-slate-800 dark:bg-slate-900 md:p-8">
-            <div className="mb-6 text-center">
+        <div data-bc-login="card" className="min-w-0">
+          <div data-bc-login="panel" className="mx-auto w-full max-w-md rounded-3xl border border-slate-200/80 bg-white px-4 py-5 shadow-lg shadow-slate-900/5 dark:border-slate-800 dark:bg-slate-900 sm:p-7">
+            <div className="mb-4">
               {/* Merek ringkas: hanya tampil di aplikasi Android (html.bc-android-app). */}
               <div data-bc-login="brand" className="mb-3 hidden items-center justify-center gap-2.5">
                 <Image src={BRAND_ICON_DARK} alt="" width={48} height={48} className="h-12 w-12 object-contain dark:hidden" />
                 <Image src={BRAND_ICON} alt="" width={48} height={48} className="hidden h-12 w-12 object-contain dark:inline" />
                 <span className="text-lg font-extrabold tracking-tight text-bc-violet">BahasaCerdas</span>
               </div>
-              <h2 className="text-2xl font-extrabold text-slate-900 dark:text-white">Selamat datang kembali!</h2>
-              <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400">
-                Masuk ke BahasaCerdas untuk melanjutkan perjalanan belajar dan mengajar Anda.
-              </p>
+              <div className="flex min-w-0 flex-wrap items-center justify-between gap-1">
+                <h2 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">Selamat datang kembali!</h2>
+                {!isArenaEntry && (
+                  <div data-bc-login="extras" className="shrink-0 lg:hidden">
+                    <Image src="/brand/login/sapaan-halo.svg" alt="" width={64} height={26} unoptimized />
+                  </div>
+                )}
+              </div>
             </div>
 
             {recoveryMessage && <Alert tone="success" className="mb-4">{recoveryMessage}</Alert>}
@@ -315,7 +250,7 @@ export default function LoginPage() {
             <button
               onClick={handleGoogleLogin}
               disabled={googleLoading || loading}
-              className="flex w-full items-center justify-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-slate-600 dark:hover:bg-slate-800"
+              className="flex min-h-11 w-full items-center justify-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-slate-600 dark:hover:bg-slate-800"
             >
               {googleLoading ? (
                 <div className="h-5 w-5 animate-spin rounded-full border-2 border-slate-300 border-t-slate-600" />
@@ -327,7 +262,7 @@ export default function LoginPage() {
                   <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
                 </svg>
               )}
-              {googleLoading ? "Memproses..." : "Masuk dengan Google"}
+              {googleLoading ? "Memproses..." : "Lanjutkan dengan Google"}
             </button>
 
             <div className="relative my-5">
@@ -335,7 +270,7 @@ export default function LoginPage() {
                 <span className="w-full border-t border-slate-200 dark:border-slate-700" />
               </div>
               <div className="relative flex justify-center text-xs">
-                <span className="bg-white px-3 text-slate-500 dark:bg-slate-900 dark:text-slate-400">atau masuk dengan email</span>
+                <span className="bg-white px-3 text-slate-500 dark:bg-slate-900 dark:text-slate-400">atau dengan email</span>
               </div>
             </div>
 
@@ -436,24 +371,23 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={loading || googleLoading || cooldownSeconds > 0}
-                className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-violet-700 text-base font-bold text-white shadow-lg shadow-violet-600/25 transition-all hover:from-violet-700 hover:to-violet-800 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 dark:from-violet-500 dark:to-violet-600 dark:hover:from-violet-600 dark:hover:to-violet-700"
+                className="flex h-12 w-full items-center justify-center rounded-xl bg-[#2850d5] px-3 text-base font-bold text-white shadow-sm transition-colors hover:bg-[#2043b9] disabled:cursor-not-allowed disabled:opacity-60 dark:bg-indigo-600 dark:hover:bg-indigo-700"
               >
                 {loading ? (
                   <div className="h-5 w-5 animate-spin rounded-full border-2 border-white/30 border-t-white" />
                 ) : (
                   <>
-                    <LogIn className="h-5 w-5" />
-                    {cooldownSeconds > 0 ? `Coba lagi dalam ${Math.ceil(cooldownSeconds / 60)} menit` : "Masuk Sekarang"}
+                    {cooldownSeconds > 0 ? `Coba lagi dalam ${Math.ceil(cooldownSeconds / 60)} menit` : "Masuk"}
                   </>
                 )}
               </button>
             </form>
 
-            <div className="mt-6 border-t border-slate-100 pt-5 text-center dark:border-slate-800">
+            <div className="mt-3 border-t border-slate-100 pt-2 text-center dark:border-slate-800">
               <p className="text-sm text-slate-500 dark:text-slate-400">
                 Belum punya akun?{" "}
-                <Link href={registerWithNext} className="font-semibold text-violet-600 hover:text-violet-700 hover:underline dark:text-violet-400">
-                  Daftar sekarang
+                <Link href={registerWithNext} className="inline-flex min-h-11 items-center font-semibold text-[#2043b9] underline underline-offset-2 dark:text-indigo-300">
+                  Daftar
                 </Link>
               </p>
               <Link href={guestLearningHref(next, isMobileApp)} className={buttonClass({ variant: "quiet", size: "md", className: "mt-2" })}>
@@ -462,21 +396,17 @@ export default function LoginPage() {
             </div>
           </div>
 
-          {/* Mobile: value cards compact (desktop tampil di kiri) */}
-          <div data-bc-login="extras" className="mt-5 grid gap-2 lg:hidden">
-            {valueCards.map((v) => (
-              <div key={v.title} className="flex items-center gap-3 rounded-xl border border-slate-200/70 bg-white/70 px-3 py-2.5 dark:border-slate-800 dark:bg-slate-900/50">
-                <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${v.tint}`}>
-                  <v.icon size={17} />
-                </span>
-                <div>
-                  <p className="text-sm font-bold text-slate-900 dark:text-slate-100">{v.title}</p>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">{v.copy}</p>
-                </div>
-              </div>
-            ))}
-          </div>
         </div>
+
+        {!isArenaEntry && (
+          <aside data-bc-login="hero" aria-label="Ilustrasi Dunia AKSI" className="hidden overflow-hidden rounded-3xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900 lg:block">
+            <div role="img" aria-label="Remaja membaca selembar artikel" className={styles.readingArt} />
+            <div className="flex flex-wrap items-center justify-center gap-2 pb-2 text-center text-lg font-extrabold text-slate-900 dark:text-white">
+              <Image src="/brand/login/sapaan-halo.svg" alt="" width={115} height={46} unoptimized />
+              <span>Bahasa Membuka Dunia.</span>
+            </div>
+          </aside>
+        )}
       </div>
 
       {isArenaEntry && !isInstalled && (
