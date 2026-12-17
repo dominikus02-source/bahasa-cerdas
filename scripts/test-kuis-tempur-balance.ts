@@ -55,6 +55,10 @@ cek(solo.includes("lanjutkan"), "ada tombol lanjut yang mempertahankan progres")
 const arena = readFileSync(join(akar, "game-server/src/kuis-tempur-arena.ts"), "utf8")
 cek(!arena.includes("BOT_DAMAGE"), "server tidak lagi menembak bot pada jam tetap")
 cek(arena.includes("hukumSoal("), "server menghukum saat soal salah atau waktu habis")
+cek(
+  arena.includes('from "./kuis-tempur-balance.js"'),
+  "impor keseimbangan memakai akhiran .js agar Node ESM menemukannya"
+)
 
 console.log(gagal === 0 ? "\nSEMUA LULUS" : `\n${gagal} GAGAL`)
 process.exit(gagal === 0 ? 0 : 1)
