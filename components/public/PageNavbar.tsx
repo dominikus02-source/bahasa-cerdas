@@ -4,6 +4,8 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
+import { readLandingSession } from "@/lib/auth/landing-session";
+import { BRAND_ICON, BRAND_ICON_DARK } from "@/lib/brand";
 import { Menu, X, ShoppingCart, Package, ChevronDown } from "lucide-react";
 
 const navLinks = [
@@ -31,7 +33,7 @@ function isActivePath(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(href + "/");
 }
 
-export default function PageNavbar() {
+export default function PageNavbar({ landing = false }: { landing?: boolean }) {
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -44,8 +46,8 @@ export default function PageNavbar() {
   const showMarketplaceNav = isMarketplacePage(pathname);
 
   useEffect(() => {
-    fetch("/api/user/me")
-      .then((r) => (r.ok ? r.json() : null))
+    const session = landing ? readLandingSession() : fetch("/api/user/me").then((r) => (r.ok ? r.json() : null));
+    session
       .then((d) => {
         if (d?.id || d?.user?.id) {
           setUser({ fullName: d.fullName || d.user?.fullName || "User", role: d.role || d.user?.role || "MURID" });
@@ -53,7 +55,7 @@ export default function PageNavbar() {
       })
       .catch(() => {})
       .finally(() => setUserLoading(false));
-  }, []);
+  }, [landing]);
 
   useEffect(() => {
     if (!showMarketplaceNav) return;
@@ -124,7 +126,7 @@ export default function PageNavbar() {
     <header className="fixed top-0 left-0 right-0 z-50" onKeyDown={handleKeyDown}>
       <div
         className={`transition-all duration-500 ${
-          scrolled
+          landing ? "bg-bc-surface border-b border-bc-line" : scrolled
             ? "bg-bc-surface/95 border-b border-bc-line shadow-sm backdrop-blur-md"
             : "bg-bc-surface/80 border-b border-transparent backdrop-blur-md"
         }`}
@@ -133,7 +135,7 @@ export default function PageNavbar() {
         <Link href="/" className="group flex min-w-0 items-center gap-2 sm:gap-2.5">
           <div className="relative h-8 w-8 shrink-0 lg:h-9 lg:w-9">
             <Image
-              src="/brand/bc2026-icon-dark.png"
+              src={landing ? BRAND_ICON : BRAND_ICON_DARK}
               alt="Logo BahasaCerdas"
               fill
               sizes="36px"
@@ -141,7 +143,7 @@ export default function PageNavbar() {
               priority
             />
           </div>
-          <span className="hidden truncate font-bold text-base leading-tight text-bc-text sm:inline lg:text-lg">
+          <span className={`${landing ? "inline" : "hidden"} truncate font-bold text-sm leading-tight text-bc-text sm:inline lg:text-lg`}>
             Bahasa<span className="bg-clip-text text-transparent" style={{ backgroundImage: "var(--bc-grad-brand)" }}>Cerdas</span>
           </span>
         </Link>
@@ -245,7 +247,7 @@ export default function PageNavbar() {
                 href="/register"
                 className="relative px-5 py-2.5 text-sm font-semibold text-bc-on-brand bg-bc-brand rounded-xl transition-all duration-200 shadow-bc-glow hover:-translate-y-0.5 focus-ring whitespace-nowrap"
               >
-                Mulai Gratis
+                {landing ? "Daftar" : "Mulai Gratis"}
               </Link>
             </>
           )}
@@ -253,12 +255,17 @@ export default function PageNavbar() {
 
         {/* Mobile: Mulai Gratis + hamburger */}
         <div className="flex lg:hidden items-center gap-1.5 shrink-0">
+          {landing && !userLoading && !user && (
+            <Link href={`/login?next=${encodeURIComponent(pathname)}`} className="inline-flex min-h-11 items-center rounded-lg px-1.5 text-xs font-semibold text-bc-text focus-ring sm:px-3 sm:text-sm">
+              Masuk
+            </Link>
+          )}
           {!userLoading && !user && (
             <Link
               href="/register"
               className="inline-flex min-h-11 items-center justify-center rounded-xl bg-bc-brand px-3 py-2 text-xs font-semibold text-bc-on-brand shadow-bc-glow transition-all duration-200 focus-ring whitespace-nowrap sm:px-4 sm:text-sm"
             >
-              Mulai Gratis
+              {landing ? "Daftar" : "Mulai Gratis"}
             </Link>
           )}
           <button
@@ -353,7 +360,7 @@ export default function PageNavbar() {
                   </div>
                   <span className="truncate">{user.fullName}</span>
                 </Link>
-              ) : (
+              ) : !landing ? (
                 <Link
                   href={`/login?next=${encodeURIComponent(pathname)}`}
                   onClick={() => setMobileOpen(false)}
@@ -361,7 +368,7 @@ export default function PageNavbar() {
                 >
                   Masuk
                 </Link>
-              )}
+              ) : null}
             </div>
           </div>
         </div>

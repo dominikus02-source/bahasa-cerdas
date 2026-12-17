@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { readLandingSession } from "@/lib/auth/landing-session";
 import { dashboardForRole } from "@/lib/auth/redirect";
 
 /**
@@ -19,9 +20,7 @@ export default function AuthenticatedLandingRedirect() {
     let cancelled = false;
     (async () => {
       try {
-        const res = await fetch("/api/user/me", { cache: "no-store" });
-        if (!res.ok || cancelled) return;
-        const data = await res.json().catch(() => null);
+        const data = await readLandingSession();
         const role = data?.user?.role;
         if (typeof role === "string" && role && !cancelled) {
           window.location.href = dashboardForRole(role);

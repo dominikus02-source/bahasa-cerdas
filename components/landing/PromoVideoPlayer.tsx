@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Play } from "lucide-react";
 
-export default function PromoVideoPlayer({ videoId }: { videoId: string | null }) {
+export default function PromoVideoPlayer({ videoId, localPoster, title = "Video pengenalan BahasaCerdas" }: { videoId: string | null; localPoster?: string; title?: string }) {
   const [playing, setPlaying] = useState(false);
 
   return (
@@ -18,7 +18,7 @@ export default function PromoVideoPlayer({ videoId }: { videoId: string | null }
           // youtube-nocookie.com bukan bagian dari frame-src di middleware.ts
           // (CSP), jadi diblok browser. youtube.com sudah diizinkan di sana.
           src={`https://www.youtube.com/embed/${videoId}?autoplay=1`}
-          title="Video pengenalan BahasaCerdas"
+          title={title}
           className="absolute inset-0 w-full h-full"
           allow="autoplay; encrypted-media; picture-in-picture"
           allowFullScreen
@@ -28,10 +28,12 @@ export default function PromoVideoPlayer({ videoId }: { videoId: string | null }
           type="button"
           onClick={() => setPlaying(true)}
           className="group absolute inset-0 w-full h-full focus-ring"
-          aria-label="Putar video pengenalan BahasaCerdas"
+          aria-label={`Putar ${title.charAt(0).toLowerCase()}${title.slice(1)}`}
         >
           <img
-            src={`https://img.youtube.com/vi/${videoId}/maxresdefault.jpg`}
+            src={localPoster ?? `https://img.youtube.com/vi/${videoId}/maxresdefault.jpg`}
+            loading={localPoster ? "lazy" : undefined}
+            decoding="async"
             alt=""
             className="absolute inset-0 w-full h-full object-cover"
           />

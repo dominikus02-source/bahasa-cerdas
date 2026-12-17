@@ -34,11 +34,11 @@ export default async function GuestLearningPage({
         description="Coba latihan Bahasa Indonesia sekarang. Hasil latihan tamu tidak disimpan ke akun atau dikirim ke guru."
       />
 
-      <aside aria-label="Pengingat konfirmasi email">
+      {pending && <aside aria-label="Pengingat konfirmasi email">
         <Alert
           tone="info"
           icon={<Mail size={18} aria-hidden />}
-          title={pending ? "Konfirmasi email setelah belajar" : "Sudah daftar? Jangan lupa konfirmasi email"}
+          title="Konfirmasi email setelah belajar"
         >
           Buka tautan konfirmasi dari BahasaCerdas. Kalau belum terlihat, cek folder Spam.
           Setelah itu, masuk untuk membuka kelas, menyimpan nilai, dan memakai fitur akun.
@@ -46,7 +46,7 @@ export default async function GuestLearningPage({
         <Link className={buttonClass({ variant: "secondary", size: "md", className: "mt-3" })} href={loginHref}>
           Sudah konfirmasi? Masuk
         </Link>
-      </aside>
+      </aside>}
 
       <GuestPractice />
     </section>

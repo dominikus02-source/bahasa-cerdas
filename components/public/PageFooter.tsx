@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { Instagram, Youtube, Mail } from "lucide-react";
+import { BRAND_ICON } from "@/lib/brand";
 import { COMPANY } from "@/lib/company";
 
 const footerLinkClass =
@@ -48,17 +49,17 @@ const socialLinks = [
   { href: COMPANY.social.youtube, label: "YouTube", icon: Youtube, hoverColor: "hover:text-red-400" },
 ];
 
-export default function PageFooter() {
+export default function PageFooter({ compact = false }: { compact?: boolean }) {
   return (
     <footer id="site-footer" role="contentinfo" className="relative z-10 block w-full shrink-0 bg-[#111827] text-white/80" style={{ backgroundColor: "var(--bc-guru-header-night, #111827)" }}>
-      <div className="section-container py-16 lg:py-20">
+      <div className={compact ? "section-container max-w-6xl py-8 lg:py-10" : "section-container py-16 lg:py-20"}>
         {/* Satu baris horizontal — tidak pernah pecah jadi 2 kolom */}
-        <div className="grid grid-cols-1 lg:grid-cols-5 gap-10 lg:gap-12">
-          <div className="lg:col-span-2">
+        <div className={compact ? "grid grid-cols-2 gap-x-4 gap-y-5 lg:grid-cols-5 lg:gap-6" : "grid grid-cols-1 lg:grid-cols-5 gap-10 lg:gap-12"}>
+          <div className={compact ? "col-span-2 min-w-0" : "lg:col-span-2"}>
             <Link href="/" className="flex items-center gap-3 mb-4" aria-label="BahasaCerdas - Beranda">
               <div className="relative w-9 h-9 shrink-0">
                 <Image
-                  src="/brand/bc2026-icon-dark.png"
+                  src={compact ? BRAND_ICON : "/brand/bc2026-icon-dark.png"}
                   alt="BahasaCerdas"
                   fill
                   sizes="36px"
@@ -71,16 +72,16 @@ export default function PageFooter() {
               </div>
             </Link>
             <p className="text-sm text-white/70 leading-relaxed mb-5 max-w-sm">
-              Satu ekosistem untuk belajar, berlatih, bermain, berkarya, dan bertumbuh —
-              terbuka untuk masyarakat umum, murid, dan guru.
+              {compact ? "Belajar, bermain, dan berkarya dalam Bahasa Indonesia." : "Satu ekosistem untuk belajar, berlatih, bermain, berkarya, dan bertumbuh — terbuka untuk masyarakat umum, murid, dan guru."}
             </p>
-            <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+            <div data-footer-social className={compact ? "flex min-w-0 flex-nowrap items-center gap-1.5 sm:gap-2" : "flex flex-wrap items-center gap-2 sm:gap-3"}>
               <a
                 href={`mailto:${COMPANY.email}`}
-                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/10 border border-white/15 text-xs font-medium text-white/80 hover:text-white hover:border-white/50 transition-colors focus-ring"
+                className={`inline-flex min-w-0 items-center gap-2 rounded-xl bg-white/10 border border-white/15 text-xs font-medium text-white/80 hover:text-white hover:border-white/50 transition-colors focus-ring ${compact ? "min-h-11 px-2 whitespace-nowrap" : "px-3.5 py-2"}`}
+                title={COMPANY.email}
               >
-                <Mail className="w-3.5 h-3.5" />
-                {COMPANY.email}
+                <Mail className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span className={compact ? "truncate" : undefined}>{COMPANY.email}</span>
               </a>
               {socialLinks.map(({ href, label, icon: Icon, hoverColor }) => (
                 <a
@@ -89,7 +90,7 @@ export default function PageFooter() {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={label}
-                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/10 border border-white/15 text-white/80 ${hoverColor} transition-colors focus-ring`}
+                  className={`flex ${compact ? "h-11 w-11" : "h-9 w-9"} shrink-0 items-center justify-center rounded-xl bg-white/10 border border-white/15 text-white/80 ${hoverColor} transition-colors focus-ring`}
                 >
                   <Icon className="w-4 h-4" />
                 </a>
@@ -99,9 +100,9 @@ export default function PageFooter() {
 
           {footerLinks.map((group) => (
             <div key={group.title}>
-              <h4 className="font-semibold text-white text-sm mb-4 tracking-wide">{group.title}</h4>
+              <h4 className={`font-semibold text-white text-sm tracking-wide ${compact ? "mb-2" : "mb-4"}`}>{group.title}</h4>
               <nav aria-label={`Tautan ${group.title}`}>
-                <ul className="space-y-2.5">
+                <ul className={compact ? "space-y-1.5" : "space-y-2.5"}>
                   {group.links.map((link) => (
                     <li key={link.label}>
                       {"plain" in link && link.plain ? (

@@ -29,94 +29,52 @@ function test(name: string, fn: () => boolean) {
 
 console.log("\n═══ Landing inklusif 2026-11-11 ═══\n");
 
-const hero = read("components/landing/HeroSection.tsx");
-const peran = read("components/landing/PilihPeranmuSection.tsx");
+const home = read("components/landing/DuniaAksiHome.tsx");
+const assets = read("components/landing/dunia-aksi-home.module.css");
 const page = read("app/page.tsx");
 const nav = read("components/public/PageNavbar.tsx");
 const footer = read("components/public/PageFooter.tsx");
 const register = read("app/(auth)/register/page.tsx");
-const cta = read("components/landing/FinalCTA.tsx");
 const brand = read("lib/brand.ts");
 const SLOGAN = "Kini belajar Bahasa Indonesia lebih menyenangkan";
 
-const LINE1 = "Bahasa menghubungkan";
-const LINE2 = "gagasan, manusia, dan masa depan.";
-const SUB = "Satu tempat untuk belajar, berlatih, bermain, dan berkarya dalam Bahasa Indonesia, untuk siapa saja.";
-
-console.log("── Hero ──");
-test("1. headline dua baris, huruf persis, satu ukuran font", () =>
-  hero.includes(LINE1) &&
-  hero.includes(LINE2) &&
-  !hero.includes("Bahasa Menghubungkan") &&
-  !hero.includes("Gagasan, Manusia, dan Masa Depan.") &&
-  !hero.includes("dengan cara yang baru") &&
-  !hero.includes("text-[0.55em]") &&
-  !hero.includes("sm:text-[0.5em]"));
-test("1b. gradien hanya di baris kedua", () => {
-  const g = hero.indexOf("backgroundImage: \"var(--bc-grad-brand)\"");
-  const l1 = hero.indexOf(LINE1);
-  const l2 = hero.indexOf(LINE2);
-  return g > l1 && g < l2 && l1 >= 0 && l2 > l1;
+console.log("\n── Dunia AKSI ──");
+test("1. hero memiliki pesan produk langsung dan latihan tamu", () =>
+  page.includes("<DuniaAksiHeroSection />") &&
+  home.includes("Berawal dari <em>satu kata.") &&
+  home.includes("Ekosistem Pembelajaran Bahasa Indonesia") &&
+  home.includes('href="/belajar-dulu"') &&
+  home.includes('href="#ekosistem"'));
+test("2. font dan ilustrasi lokal, dua ukuran hero, ilustrasi lain lazy", () =>
+  assets.includes('/fonts/manrope/Manrope-Variable.woff2') && !assets.includes("https://") &&
+  home.includes("hero-tarikan-kata-480.webp") && home.includes("hero-tarikan-kata-960.webp") &&
+  home.includes('loading="lazy"'));
+test("3. Umum, Murid, Guru setara dan URL pendaftaran mempertahankan pilihan peran", () => {
+  const start = home.indexOf("const roles =");
+  const roles = home.slice(start, home.indexOf("] as const", start));
+  return page.includes("<DuniaAksiPilihPeranmuSection />") &&
+    roles.indexOf('name: "Umum"') < roles.indexOf('name: "Murid"') &&
+    roles.indexOf('name: "Murid"') < roles.indexOf('name: "Guru"') &&
+    ["umum", "murid", "guru"].every((role) => roles.includes(`/register?role=${role}`));
 });
-test("2. subheadline persis", () =>
-  hero.includes(SUB) && SUB.trim().split(/\s+/).length <= 20);
-test("3. CTA utama Mulai Gratis ke /register", () =>
-  hero.includes("Mulai Gratis") && hero.includes('href="/register"'));
-test("4. label 'Atau mulai sebagai:' plus chip Umum, Murid, Guru", () => {
-  const start = hero.indexOf("const ROLE_CHIPS");
-  const block = start >= 0 ? hero.slice(start, hero.indexOf("];", start)) : "";
-  const u = block.indexOf('label: "Umum"');
-  const m = block.indexOf('label: "Murid"');
-  const g = block.indexOf('label: "Guru"');
-  return hero.includes("Atau mulai sebagai:") &&
-    u >= 0 && m > u && g > m &&
-    block.includes("/register?role=umum") &&
-    block.includes("/register?role=murid") &&
-    block.includes("/register?role=guru") &&
-    !hero.includes("Saya Umum") &&
-    !hero.includes("Saya Murid") &&
-    !hero.includes("Saya Guru");
+test("4. tidak membawa klaim metrik akun menjadi aktivitas", () =>
+  !home.includes("aktif belajar") && !page.includes("getSocialProofSnapshot") && !home.includes("/api/public/social-proof"));
+test("5. semua tujuan utama masih mempunyai tautan langsung yang terlihat", () =>
+  ["/main-bersama", "/aku-sastrawan", "/jumpa", "/artikel", "/marketplace#toko-karya",
+    "#buku", "/arena", "/murid/karya", "/arena/simulasi", "/arena/jalur-cerdas",
+    "/guru/komunitas", "/ai-bc"].every((path) => home.includes(`"${path}"`)));
+test("6. data contoh publik nyata, tidak memunculkan materi draft", () => {
+  const data = read("lib/landing-home.ts");
+  return (data.match(/isPublished: true/g) ?? []).length === 3 &&
+    data.includes("getMgmpMedia") && data.includes("PROMO_VIDEO_KEY") &&
+    home.includes("article?.title ??") && home.includes("video?.title ??") &&
+    home.includes("work?.title ??");
 });
-test("5. empat angka kepercayaan dari social-proof (bukan angka statis) dengan caption persis", () =>
-  hero.includes('label: "Pengguna"') &&
-  hero.includes('note: "dari umum, murid, hingga guru"') &&
-  hero.includes('label: "Murid"') &&
-  hero.includes('note: "aktif belajar"') &&
-  hero.includes('label: "Guru"') &&
-  hero.includes('note: "mengajar dan membimbing"') &&
-  hero.includes('label: "Karya Siswa"') &&
-  hero.includes('note: "puisi, cerpen, pantun, dan lainnya"') &&
-  hero.includes("/api/public/social-proof") &&
-  hero.includes("formatSocialProofNumber") &&
-  !/\b(users|students|teachers|works):\s*\d{2,}/.test(hero));
-test("6. hero tidak memosisikan situs sebagai khusus guru", () =>
-  !/khusus guru/i.test(hero) && !hero.includes("Guru mengajar. Murid belajar."));
-test("6b. tidak ada lockup logo kedua atau slogan 'Kini belajar...' di hero", () =>
-  !hero.includes("BRAND_SLOGAN") &&
-  !hero.includes(SLOGAN) &&
-  !hero.includes("BRAND_ICON") &&
-  !hero.includes("BRAND_NAME") &&
-  !brand.includes("BRAND_SLOGAN") &&
-  hero.includes("Untuk umum, murid, dan guru"));
-
-console.log("\n── Pilih Peranmu ──");
-test("7. section Pilih Peranmu dirender di beranda", () =>
-  page.includes("PilihPeranmuSection") && peran.includes("Pilih Peranmu"));
-test("8. urutan jalur Umum, Murid, Guru", () => {
-  const u = peran.indexOf('key: "umum"');
-  const m = peran.indexOf('key: "murid"');
-  const g = peran.indexOf('key: "guru"');
-  return u >= 0 && m > u && g > m;
+test("7. pengunjung tamu bukan peserta onboarding pascadaftar", () => {
+  const guest = read("app/(auth)/belajar-dulu/page.tsx");
+  return guest.includes('query.cek_email === "1"') &&
+    guest.includes("{pending && <aside") && guest.includes("<GuestPractice />");
 });
-test("9. tiap jalur 3 manfaat + CTA ke rute yang ada", () =>
-  peran.includes("Mulai Jelajah") && peran.includes('href: "/register?role=umum"') &&
-  peran.includes("Masuk Arena") && peran.includes('href: "/arena"') &&
-  peran.includes("Masuk Dasbor Guru") && peran.includes('href: "/guru/beranda"') &&
-  (peran.match(/benefits: \[/g) || []).length === 3 &&
-  peran.includes("AKSARA") && peran.includes("NARA") && peran.includes("BIGT") &&
-  peran.includes("Jalur Cerdas") && peran.includes("MAIN BERSAMA") &&
-  peran.includes("MGMP digital"));
-
 console.log("\n── Navigasi & footer ──");
 test("10. nav sederhana: Produk, Buku, Toko Karya, dan menu Untuk Siapa", () => {
   const top = ["Produk", "Buku", "Toko Karya"];
@@ -201,21 +159,16 @@ console.log("\n── Metadata & CTA akhir ──");
 test("18. metadata SEO menyebut umum, murid, dan guru", () =>
   page.includes("masyarakat umum, murid, dan guru") &&
   !page.includes("untuk guru dan murid. Belajar, berlatih"));
-test("19. Final CTA berurutan Umum, Murid, Guru", () => {
-  const u = cta.indexOf("masyarakat umum");
-  const m = cta.indexOf("Untuk murid");
-  const g = cta.indexOf("Untuk guru");
-  return u >= 0 && m > u && g > m;
-});
+test("19. jalur konversi tidak mencampur latihan, katalog, dan kemitraan", () =>
+  home.includes("Coba latihan gratis") && home.includes("Lihat katalog buku") &&
+  home.includes("Hubungi tim kemitraan") && home.includes("mailto:${COMPANY.email}"));
 test("20. wording lama 'Untuk Mahasiswa, Umum & Investor' tidak muncul di UI landing/register/nav", () => {
   const files = [
     "app/page.tsx",
-    "components/landing/HeroSection.tsx",
-    "components/landing/PilihPeranmuSection.tsx",
+    "components/landing/DuniaAksiHome.tsx",
     "components/public/PageNavbar.tsx",
     "components/public/PageFooter.tsx",
     "app/(auth)/register/page.tsx",
-    "components/landing/FinalCTA.tsx",
   ];
   return files.every((f) => !read(f).includes("Untuk Mahasiswa, Umum & Investor"));
 });
@@ -362,22 +315,13 @@ test("28. copy publik tidak memuat akta, notaris, SK AHU, KBLI, usaha mikro, ata
 
 
 console.log("\n── QA landing modern & konsisten dasbor BC ──");
-const faqUi = read("components/landing/FAQSection.tsx");
-const roleUi = read("components/landing/PilihPeranmuSection.tsx");
 const company = read("lib/company.ts");
 const layoutUi = read("app/layout.tsx");
 const orgLd = read("lib/json-ld.ts");
 const ogImage = read("app/opengraph-image.tsx");
-test("FAQ: tombol native tidak double-toggle pada keyboard", () =>
-  faqUi.includes("aria-expanded={isOpen}") &&
-  faqUi.includes("onClick={() => toggleFAQ(i)}") &&
-  !faqUi.includes("onKeyDown="));
-test("Pilihan audiens: tiga kartu setara tanpa tab dan tombol sorotan palsu", () =>
-  roleUi.includes('className="scroll-mt-24 relative min-w-0 flex flex-col') &&
-  roleUi.includes("href={path.href}") &&
-  !roleUi.includes("aria-pressed=") &&
-  !roleUi.includes('role="tab"') &&
-  !roleUi.includes('role="tabpanel"'));
+test("FAQ: elemen native dan data terstruktur berasal dari daftar yang sama", () =>
+  home.includes("<summary>{q}</summary>") && home.includes("faqs.map") &&
+  page.includes("faqPageLd(homeFaqs)") && page.includes("faqs={homeFaqs}"));
 test("Data PT pada metadata dan JSON-LD berasal dari COMPANY", () =>
   company.includes("streetAddress") &&
   layoutUi.includes("COMPANY.legalName") &&
@@ -388,14 +332,9 @@ test("OG image tersedia tanpa fetch font atau gambar eksternal", () =>
   ogImage.includes("ImageResponse") &&
   ogImage.includes("1200") && ogImage.includes("630") &&
   !ogImage.includes("fetch("));
-test("Delapan ikon resmi BC tetap tampil di landing tanpa section duplikat", () =>
-  ["JumpaIcon", "NaraIcon", "AksaraIcon", "TokoKaryaIcon", "GimIcon", "JalurCerdasIcon", "BigtIcon", "KomunitasIcon"].every((n) => hero.includes(n)) &&
-  hero.includes('label: "JUMPA"') &&
-  hero.includes("<Icon size={26} />"));
-test("Produk dapat dinavigasi dari hero mobile", () =>
-  hero.includes('aria-label="Produk BahasaCerdas"') &&
-  hero.includes("overflow-x-auto") &&
-  !hero.includes("mt-6 hidden min-w-0"));
+test("Lima anchor lama tetap bisa dipakai, tanpa perlu membuka panel", () =>
+  ["produk", "ekosistem", "bigt", "artikel"].every((id) => home.includes(`id="${id}"`)) &&
+  home.includes('id={`untuk-${role.id}`}'));
 test("Profil sosial: footer dan metadata memakai konfigurasi yang sama", () =>
   company.includes("social:") &&
   footer.includes("COMPANY.social.instagram") &&
@@ -406,7 +345,7 @@ test("SEO: tidak mengiklankan /search yang belum memiliki halaman", () =>
   !layoutUi.includes('"SearchAction"') &&
   !orgLd.includes('"SearchAction"'));
 test("Landing ringkas: pesan perjalanan belajar tidak berulang", () =>
-  page.includes("<EcosystemSection />") &&
+  page.includes("<DuniaAksiEcosystemSection />") &&
   !page.includes("<LearningLoopSection />"));
 
 test("Footer publik punya latar navy yang terdefinisi secara global (bukan token scoped UMUM)", () =>
