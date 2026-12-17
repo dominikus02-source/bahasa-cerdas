@@ -135,14 +135,13 @@ export default function PageNavbar({ landing = false }: { landing?: boolean }) {
         <Link href="/" className="group flex min-w-0 items-center gap-2 sm:gap-2.5">
           <div className="relative h-8 w-8 shrink-0 lg:h-9 lg:w-9">
             <Image
-              src={BRAND_ICON_DARK}
+              src={landing ? BRAND_ICON : BRAND_ICON_DARK}
               alt="Logo BahasaCerdas"
               fill
               sizes="36px"
-              className={landing ? "object-contain dark:hidden" : "object-contain"}
+              className="object-contain"
               priority
             />
-            {landing && <Image src={BRAND_ICON} alt="" fill sizes="36px" className="hidden object-contain dark:block" />}
           </div>
           <span className={`${landing ? "inline" : "hidden"} truncate font-bold text-sm leading-tight text-bc-text sm:inline lg:text-lg`}>
             Bahasa<span className="bg-clip-text text-transparent" style={{ backgroundImage: "var(--bc-grad-brand)" }}>Cerdas</span>
