@@ -261,6 +261,28 @@ jobs:
           npx prisma generate
           npm run build
 
+      - name: Game server process starts
+        working-directory: game-server
+        run: |
+          set -euo pipefail
+          GAME_DB_REQUIRED=false PORT=3099 node dist/server.js > /tmp/game-start.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          ok=0
+          for _ in 1 2 3 4 5 6 7 8 9 10; do
+            if curl -fsS --max-time 2 http://127.0.0.1:3099/health | grep -q '"status":"ok"'; then
+              ok=1
+              break
+            fi
+            sleep 0.4
+          done
+          if [[ "$ok" -ne 1 ]]; then
+            echo "Game server did not open /health" >&2
+            cat /tmp/game-start.log >&2 || true
+            exit 1
+          fi
+          echo "Game server startup OK"
+
       - name: Verify VPS web container build
         run: |
           cat >/tmp/bc-web-ci.env <<'EOF'

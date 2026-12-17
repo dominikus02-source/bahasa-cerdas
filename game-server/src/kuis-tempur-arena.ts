@@ -8,7 +8,7 @@ import {
   pesanSalah,
   pesanWaktuHabis,
   tingkatDariKesalahan,
-} from "./kuis-tempur-balance";
+} from "./kuis-tempur-balance.js";
 const WORLD_W = 1400;
 const WORLD_H = 840;
 const MATCH_SECONDS = Math.max(1, Number(process.env.KUIS_TEMPUR_MATCH_SECONDS || 180));

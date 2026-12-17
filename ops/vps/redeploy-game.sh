@@ -34,11 +34,39 @@ fi
 cd ops/vps
 COMPOSE=(docker compose --env-file "$CONFIG_DIR/stack.env")
 
+if docker image inspect bahasacerdas/game:local >/dev/null 2>&1; then
+  docker tag bahasacerdas/game:local bahasacerdas/game:prev
+  echo "Tagged bahasacerdas/game:local as bahasacerdas/game:prev"
+else
+  echo "No bahasacerdas/game:local image to back up"
+fi
+
 echo "==> Building game image only (web, Caddy, and database stay as they are)"
 "${COMPOSE[@]}" --profile realtime build game
 
 echo "==> Recreating game container only"
 "${COMPOSE[@]}" --profile realtime up -d --no-deps --force-recreate game
+
+game_logs() {
+  local cid
+  cid="$("${COMPOSE[@]}" --profile realtime ps -aq game 2>/dev/null | head -n 1 || true)"
+  echo "==> docker logs --tail 100"
+  if [[ -n "$cid" ]]; then
+    docker logs --tail 100 "$cid" || true
+  else
+    docker logs --tail 100 bahasacerdas-prod-game-1 || true
+  fi
+}
+
+rollback_game() {
+  if docker image inspect bahasacerdas/game:prev >/dev/null 2>&1; then
+    echo "==> Rolling back to bahasacerdas/game:prev"
+    docker tag bahasacerdas/game:prev bahasacerdas/game:local
+    "${COMPOSE[@]}" --profile realtime up -d --no-deps --force-recreate game || true
+  else
+    echo "Rollback unavailable: bahasacerdas/game:prev does not exist" >&2
+  fi
+}
 
 for i in {1..30}; do
   if curl -fsS --max-time 5 http://127.0.0.1:3001/health \
@@ -49,7 +77,9 @@ for i in {1..30}; do
   fi
   if [[ "$i" -eq 30 ]]; then
     echo "Game health check failed" >&2
-    "${COMPOSE[@]}" --profile realtime ps game
+    "${COMPOSE[@]}" --profile realtime ps game || true
+    game_logs
+    rollback_game
     exit 1
   fi
   sleep 2
