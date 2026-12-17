@@ -6,7 +6,7 @@
 }
 
 @media (min-width: 1024px) {
-  html:not(.bc-android-app) .readingArt {
-    background: #fff url("/brand/login/aksara.webp") center / contain no-repeat;
+  .readingArt {
+    background: white url("/brand/login/aksara.webp") center / contain no-repeat;
   }
 }

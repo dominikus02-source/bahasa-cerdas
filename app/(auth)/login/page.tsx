@@ -202,14 +202,14 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="relative min-h-screen bg-[#f8faff] px-4 py-4 dark:bg-slate-950 sm:py-6">
+    <div className="relative min-h-screen bg-[var(--bc-login-canvas)] px-4 py-4 dark:bg-slate-950 sm:py-6">
       {isArenaEntry && <SwRegister />}
       {!isArenaEntry && (
         <header data-bc-login="back" className="relative mx-auto mb-4 flex w-full max-w-5xl items-center justify-between gap-3 border-b border-slate-200 pb-2 dark:border-slate-800 sm:mb-6">
           <Link href="/" aria-label="BahasaCerdas, kembali ke beranda" className="flex min-h-11 min-w-0 items-center">
             <Image src="/brand/login/wordmark.webp" alt="BahasaCerdas" width={420} height={131} unoptimized className="h-auto w-32 rounded-md dark:bg-white sm:w-40" />
           </Link>
-          <Link href="/" className="inline-flex min-h-11 shrink-0 items-center text-sm font-semibold text-[#2043b9] hover:underline dark:text-indigo-300">
+          <Link href="/" className="inline-flex min-h-11 shrink-0 items-center text-sm font-semibold text-[var(--bc-login-blue-hover)] hover:underline dark:text-indigo-300">
             Beranda
           </Link>
         </header>
@@ -371,7 +371,7 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={loading || googleLoading || cooldownSeconds > 0}
-                className="flex h-12 w-full items-center justify-center rounded-xl bg-[#2850d5] px-3 text-base font-bold text-white shadow-sm transition-colors hover:bg-[#2043b9] disabled:cursor-not-allowed disabled:opacity-60 dark:bg-indigo-600 dark:hover:bg-indigo-700"
+                className="flex h-12 w-full items-center justify-center rounded-xl bg-[var(--bc-login-blue)] px-3 text-base font-bold text-white shadow-sm transition-colors hover:bg-[var(--bc-login-blue-hover)] disabled:cursor-not-allowed disabled:opacity-60 dark:bg-indigo-600 dark:hover:bg-indigo-700"
               >
                 {loading ? (
                   <div className="h-5 w-5 animate-spin rounded-full border-2 border-white/30 border-t-white" />
@@ -386,7 +386,7 @@ export default function LoginPage() {
             <div className="mt-3 border-t border-slate-100 pt-2 text-center dark:border-slate-800">
               <p className="text-sm text-slate-500 dark:text-slate-400">
                 Belum punya akun?{" "}
-                <Link href={registerWithNext} className="inline-flex min-h-11 items-center font-semibold text-[#2043b9] underline underline-offset-2 dark:text-indigo-300">
+                <Link href={registerWithNext} className="inline-flex min-h-11 items-center font-semibold text-[var(--bc-login-blue-hover)] underline underline-offset-2 dark:text-indigo-300">
                   Daftar
                 </Link>
               </p>

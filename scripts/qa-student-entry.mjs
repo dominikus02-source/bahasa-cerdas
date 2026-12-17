@@ -116,7 +116,7 @@ try {
   assert.equal(await page.getByRole("link", { name: "Coba latihan tanpa akun" }).getAttribute("href"), "/belajar-dulu");
   assert.equal(await page.getByRole("link", { name: "Daftar", exact: true }).getAttribute("href"), "/register");
   await page.getByRole("button", { name: "Lanjutkan dengan Google", exact: true }).waitFor();
-  assert.equal(await page.locator('img[src="/brand/login/sapaan-halo.svg"]').isVisible(), true);
+  assert.equal(await page.locator('[data-bc-login="extras"] img[src="/brand/login/sapaan-halo.svg"]').isVisible(), true);
   assert.equal(await page.getByRole("complementary", { name: "Ilustrasi Dunia AKSI" }).isVisible(), false);
   await page.getByLabel("Email", { exact: true }).fill("nama-saja");
   await page.getByRole("button", { name: "Masuk", exact: true }).click();
