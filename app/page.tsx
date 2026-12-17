@@ -1,271 +1,60 @@
-import Link from "next/link";
 import type { Metadata } from "next";
-import { db } from "@/lib/db";
-import { faqPageLd } from "@/lib/json-ld";
-import { withQueryTimeout as queryWithTimeout } from "@/lib/db/with-query-timeout";
 import PageNavbar from "@/components/public/PageNavbar";
 import PageFooter from "@/components/public/PageFooter";
-import HeroSection from "@/components/landing/HeroSection";
-import PromoVideoSection from "@/components/landing/PromoVideoSection";
-import EcosystemSection from "@/components/landing/EcosystemSection";
-import PilihPeranmuSection from "@/components/landing/PilihPeranmuSection";
-import AIToolsSection from "@/components/landing/AIToolsSection";
-import KaryaPopulerSection from "@/components/landing/KaryaPopulerSection";
-import BigtSection from "@/components/landing/BigtSection";
-import KomunitasSection from "@/components/landing/KomunitasSection";
-import AboutBridge from "@/components/landing/AboutBridge";
-import { getMgmpMedia } from "@/lib/site-settings";
-import FAQSection from "@/components/landing/FAQSection";
-import { LANDING_FAQS } from "@/lib/landing-faqs";
-import FinalCTA from "@/components/landing/FinalCTA";
-import { getSocialProofSnapshot } from "@/lib/social-proof";
-// Jawaban Singkat (AnswerBlock) tidak lagi dirender di landing — jawaban
-// hanya tersedia lewat satu blok FAQ: FAQSection ("Pertanyaan yang Sering Diajukan").
-import JsonLd from "@/components/aeo/JsonLd";
-import SafeMediaImage from "@/components/shared/safe-media-image";
 import AuthenticatedLandingRedirect from "@/components/auth/AuthenticatedLandingRedirect";
+import JsonLd from "@/components/aeo/JsonLd";
+import {
+  BukuDanSekolah, DuniaAksiEcosystemSection, DuniaAksiHeroSection,
+  DuniaAksiPilihPeranmuSection, KenaliBahasaCerdas, PilihanUntukmu,
+} from "@/components/landing/DuniaAksiHome";
+import { getActiveAnnouncements } from "@/data/landing-announcements";
+import { LANDING_FAQS } from "@/lib/landing-faqs";
+import { getLandingHomeContent } from "@/lib/landing-home";
+import { faqPageLd } from "@/lib/json-ld";
+import s from "@/components/landing/dunia-aksi-home.module.css";
 
 export const revalidate = 300;
 
+const title = "BahasaCerdas — Ekosistem Pembelajaran Bahasa Indonesia";
+const description = "Buku, latihan, gim, dan ruang berkarya dalam Bahasa Indonesia untuk masyarakat umum, murid, dan guru. Coba latihan tanpa akun.";
+
 export const metadata: Metadata = {
-  title: "BahasaCerdas — Ekosistem Belajar Bahasa Indonesia",
-  description:
-    "BahasaCerdas terbuka untuk masyarakat umum, murid, dan guru. Belajar, mengajar, dan berkarya dalam Bahasa Indonesia, untuk siapa saja.",
+  title: { absolute: title },
+  description,
+  alternates: { canonical: "https://www.bahasacerdas.com/" },
   openGraph: {
-    title: "BahasaCerdas — Ekosistem Belajar Bahasa Indonesia",
-    description:
-      "Belajar, mengajar, dan berkarya dalam Bahasa Indonesia, untuk masyarakat umum, murid, dan guru.",
-    url: "https://www.bahasacerdas.com",
-    type: "website",
+    title, description, url: "https://www.bahasacerdas.com/", type: "website",
+    locale: "id_ID", siteName: "BahasaCerdas",
+    images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "BahasaCerdas" }],
   },
-  alternates: {
-    canonical: "https://www.bahasacerdas.com",
-  },
+  twitter: { card: "summary_large_image", title, description, images: ["/opengraph-image"] },
 };
 
-async function getLatestArtikel() {
-  try {
-    return await queryWithTimeout(
-      db.artikel.findMany({
-        where: { isPublished: true },
-        orderBy: { createdAt: "desc" },
-        take: 3,
-        select: {
-          id: true,
-          title: true,
-          slug: true,
-          excerpt: true,
-          coverImage: true,
-          tags: true,
-          createdAt: true,
-          author: { select: { fullName: true } },
-        },
-      })
-    );
-  } catch {
-    return [];
-  }
-}
-
-async function getLatestVideos() {
-  try {
-    const seedUser = await db.user.findUnique({ where: { email: "guru@demo.com" }, select: { id: true } })
-    const where: any = { isPublished: true }
-    if (seedUser) where.creatorId = { not: seedUser.id }
-    return await queryWithTimeout(
-      db.video.findMany({
-        where,
-        orderBy: { views: "desc" },
-        take: 3,
-        select: {
-          id: true,
-          title: true,
-          description: true,
-          thumbnailUrl: true,
-          duration: true,
-          category: true,
-          views: true,
-          isPremium: true,
-          grade: true,
-        },
-      })
-    );
-  } catch {
-    return [];
-  }
-}
+const homeFaqs = LANDING_FAQS.map((item, index) => index === 2
+  ? { ...item, a: "Ya, kamu bisa mulai gratis. Coba latihan tanpa akun, atau daftar untuk membuka fitur sesuai peran. Lihat halaman Harga untuk pilihan paket berbayar." }
+  : item);
 
 export default async function HomePage() {
-  const [artikel, videos, mgmpMedia, socialProof] = await Promise.all([
-    getLatestArtikel(),
-    getLatestVideos(),
-    getMgmpMedia(),
-    getSocialProofSnapshot(),
-  ]);
-
-  const faqs = LANDING_FAQS;
+  const data = await getLandingHomeContent();
+  const news = getActiveAnnouncements()[0] ?? null;
 
   return (
     <>
       <AuthenticatedLandingRedirect />
-      <JsonLd data={faqPageLd(faqs)} />
-
-      <nav aria-label="Lompat ke konten" className="sr-only focus:not-sr-only">
+      <JsonLd data={faqPageLd(homeFaqs)} />
+      <nav aria-label="Lompat ke konten" className="sr-only focus-within:not-sr-only">
         <a href="#main-content" className="skip-link">Langsung ke konten utama</a>
       </nav>
-
-      <PageNavbar />
-
-      <main id="main-content" className="min-h-screen">
-        {/* 1 · HERO — inklusif + angka kepercayaan riil */}
-        <HeroSection initial={socialProof} />
-
-        {/* 2 · VIDEO + KABAR — video kiri (55%), pengumuman kanan (45%) */}
-        <PromoVideoSection />
-
-        {/* 3 · PILIH PERANMU — tiga jalur setara: Umum, Murid, Guru */}
-        <PilihPeranmuSection />
-
-        {/* 4 · PRODUK / EKOSISTEM — satu bagian; #produk dan #ekosistem sama-sama mengarah ke sini */}
-        <div id="produk" className="scroll-mt-24">
-          <EcosystemSection />
-        </div>
-
-        {/* 8 · BIGT — dari belajar hingga mengukur kemampuan */}
-        <BigtSection />
-
-        {/* 9 · AI SUPPORT — AI membantu, guru memutuskan */}
-        <AIToolsSection />
-
-        {/* 10 · KARYA — belajar bersama, berkarya bersama */}
-        <KaryaPopulerSection />
-
-        {/* 11 · KOMUNITAS — tumbuh bersama, dengan foto kegiatan MGMP */}
-        <KomunitasSection mgmpMedia={mgmpMedia} />
-
-        {/* 12 · VIDEO & ARTIKEL — belajar tidak berhenti di dalam kelas */}
-        <section className="relative py-14 lg:py-20 bg-white" id="artikel" aria-labelledby="media-heading">
-          <div className="section-container">
-            <div className="text-center max-w-2xl mx-auto mb-10 lg:mb-12">
-              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-primary-light border border-primary/10 mb-5">
-                <span className="text-xs font-semibold text-primary">
-                  Video & Artikel
-                </span>
-              </div>
-              <h2 id="media-heading" className="heading-lg text-zinc-900 mb-4">
-                Belajar tidak berhenti{" "}
-                <span className="text-primary">di dalam kelas</span>
-              </h2>
-              <div className="flex flex-wrap justify-center gap-3">
-                <Link
-                  href="/video-belajar"
-                  className="text-sm font-semibold text-primary hover:text-primary-dark transition-colors focus-ring rounded"
-                >
-                  Lihat Video Pembelajaran &rarr;
-                </Link>
-                <Link
-                  href="/artikel"
-                  className="text-sm font-semibold text-zinc-500 hover:text-primary transition-colors focus-ring rounded"
-                >
-                  Lihat Semua AKSARA &rarr;
-                </Link>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-              {artikel.length > 0 ? (
-                artikel.slice(0, 3).map((a: any) => (
-                  <Link
-                    key={a.id}
-                    href={`/artikel/${a.slug}`}
-                    className="group rounded-2xl overflow-hidden border border-zinc-100 bg-zinc-50/50 card-hover focus-ring"
-                    aria-label={`Artikel: ${a.title}`}
-                  >
-                    <div className="p-5">
-                      {a.tags?.length > 0 && (
-                        <div className="flex flex-wrap gap-1.5 mb-3">
-                          {a.tags.slice(0, 2).map((t: string) => (
-                            <span
-                              key={t}
-                              className="text-[10px] px-2.5 py-1 rounded-full bg-primary-light text-primary font-medium"
-                            >
-                              {t}
-                            </span>
-                          ))}
-                        </div>
-                      )}
-                      <h4 className="font-bold text-zinc-900 group-hover:text-primary transition-colors line-clamp-2 mb-2">
-                        {a.title}
-                      </h4>
-                      <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-3">
-                        {a.author?.fullName} &middot;{" "}
-                        {new Date(a.createdAt).toLocaleDateString("id-ID", {
-                          day: "numeric",
-                          month: "long",
-                          year: "numeric",
-                        })}
-                      </p>
-                    </div>
-                  </Link>
-                ))
-              ) : (
-                <div className="col-span-full text-center py-8 bg-zinc-50 rounded-2xl border border-dashed border-zinc-200">
-                  <p className="text-zinc-400">
-                    Artikel belajar akan segera tersedia.
-                  </p>
-                </div>
-              )}
-
-              {videos.length > 0 && (
-                <Link
-                  href="/video-belajar"
-                  className="group rounded-2xl overflow-hidden border border-zinc-100 bg-zinc-900 card-hover focus-ring"
-                  aria-label={`Video pilihan: ${videos[0].title}`}
-                >
-                  <div className="relative">
-                    <div className="aspect-video relative">
-                      <SafeMediaImage
-                        src={videos[0].thumbnailUrl}
-                        alt=""
-                        fallbackType="video"
-                        containerClassName="w-full h-full"
-                        className="opacity-80 group-hover:opacity-100 transition-opacity duration-500"
-                      />
-                    </div>
-                    {videos[0].duration && (
-                      <span className="absolute bottom-3 right-3 px-2 py-0.5 rounded-md bg-black/60 text-white text-[10px] font-medium">
-                        {videos[0].duration}
-                      </span>
-                    )}
-                  </div>
-                  <div className="p-5">
-                    <p className="text-[11px] text-amber-400 font-semibold uppercase tracking-wider mb-1.5">
-                      Video Pembelajaran
-                    </p>
-                    <h4 className="font-semibold text-white text-sm leading-snug line-clamp-1">
-                      {videos[0].title}
-                    </h4>
-                    <p className="text-xs text-zinc-400 mt-1.5">
-                      {videos[0].views?.toLocaleString() || 0} ditonton &middot; Klik untuk menonton
-                    </p>
-                  </div>
-                </Link>
-              )}
-            </div>
-          </div>
-        </section>
-
-{/* 13 · FAQ — SATU blok tanya jawab (jawaban singkat tidak lagi dirender terpisah) */}
-        <FAQSection />
-
-        {/* 14 · TENTANG — bridge ke narasi produk */}
-        <AboutBridge />
-
-        {/* 15 · FINAL CTA — bahasa Indonesia sedang bertumbuh */}
-        <FinalCTA />
+      <PageNavbar landing />
+      <main id="main-content" className={s.home} tabIndex={-1}>
+        <DuniaAksiHeroSection />
+        <DuniaAksiPilihPeranmuSection />
+        <DuniaAksiEcosystemSection />
+        <BukuDanSekolah />
+        <PilihanUntukmu data={data} />
+        <KenaliBahasaCerdas data={data} faqs={homeFaqs} news={news} />
       </main>
-
-      <PageFooter />
+      <PageFooter compact />
     </>
   );
 }

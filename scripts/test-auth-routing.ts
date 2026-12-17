@@ -113,7 +113,8 @@ assert(
 );
 const landingRedirect = src("../components/auth/AuthenticatedLandingRedirect.tsx");
 assert(
-  landingRedirect.includes("dashboardForRole") && landingRedirect.includes("/api/user/me"),
+  landingRedirect.includes("dashboardForRole") && landingRedirect.includes("readLandingSession") &&
+    src("../lib/auth/landing-session.ts").includes('fetch("/api/user/me"'),
   "9e. Landing redirect is read-only role lookup → dashboard"
 );
 

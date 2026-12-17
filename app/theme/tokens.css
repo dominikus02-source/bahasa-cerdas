@@ -19,6 +19,14 @@
   --bc-login-canvas: #f8faff;
   --bc-login-blue: #2850d5;
   --bc-login-blue-hover: #2043b9;
+  --bc-aksi-hero-radius: 28px;
+  --bc-aksi-radius: 24px;
+  --bc-aksi-accent: #2850d5;
+  --bc-aksi-cta: #2850d5;
+  --bc-aksi-cta-hover: #2043b9;
+  --bc-aksi-cta-text: #ffffff;
+  --bc-aksi-band: #f5f7ff;
+  --bc-aksi-partner: #f5f0ff;
   --clr-bg: #f4f5f7;
   --clr-surface: #ffffff;
   --clr-surface-2: #f8f9fb;
@@ -48,6 +56,9 @@
 }
 
 .dark {
+  --bc-aksi-accent: #a9bbff;
+  --bc-aksi-band: #1c2135;
+  --bc-aksi-partner: #241c35;
   --clr-bg: #0f1117;
   --clr-surface: #171a22;
   --clr-surface-2: #1d212b;
