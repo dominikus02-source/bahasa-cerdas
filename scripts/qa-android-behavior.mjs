@@ -217,7 +217,7 @@ for (const theme of ["light", "dark"]) {
     const vis = await page.locator(sel).evaluate((el) => { const r = el.getBoundingClientRect(); return r.top >= 0 && r.bottom <= window.innerHeight; });
     check(`keyboard ${theme}: ${sel} terlihat saat fokus`, vis);
   }
-  const submit = page.getByRole("button", { name: /Masuk Sekarang/ });
+  const submit = page.getByRole("button", { name: "Masuk", exact: true });
   await submit.scrollIntoViewIfNeeded();
   const sb = await submit.boundingBox();
   check(`keyboard ${theme}: tombol Masuk terjangkau dengan gulir`, !!sb && sb.y >= 0 && sb.y + sb.height <= 400);

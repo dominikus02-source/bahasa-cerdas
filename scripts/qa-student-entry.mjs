@@ -114,8 +114,12 @@ try {
 
   await page.goto(new URL("/login", origin).href, { waitUntil: "domcontentloaded" });
   assert.equal(await page.getByRole("link", { name: "Coba latihan tanpa akun" }).getAttribute("href"), "/belajar-dulu");
+  assert.equal(await page.getByRole("link", { name: "Daftar", exact: true }).getAttribute("href"), "/register");
+  await page.getByRole("button", { name: "Lanjutkan dengan Google", exact: true }).waitFor();
+  assert.equal(await page.locator('[data-bc-login="extras"] img[src="/brand/login/sapaan-halo.svg"]').isVisible(), true);
+  assert.equal(await page.getByRole("complementary", { name: "Ilustrasi Dunia AKSI" }).isVisible(), false);
   await page.getByLabel("Email", { exact: true }).fill("nama-saja");
-  await page.getByRole("button", { name: "Masuk Sekarang" }).click();
+  await page.getByRole("button", { name: "Masuk", exact: true }).click();
   await page.getByRole("alert").getByText(/bukan nama pengguna/).waitFor();
   await page.getByLabel("Email", { exact: true }).fill(fakeEmail);
   await page.getByRole("button", { name: "Lupa kata sandi?" }).click();
@@ -123,6 +127,26 @@ try {
   assert.equal(recoveryCalls, 1);
   await checkWidth();
   await page.screenshot({ path: out + "/masuk.png" });
+  const android = await browser.newContext({ viewport: { width: 320, height: 740 },
+    isMobile: true, hasTouch: true, serviceWorkers: "block", reducedMotion: "reduce" });
+  try {
+    const arena = await android.newPage();
+    await arena.route("**/api/user/me?fresh=1", (route) => route.fulfill({ json: { success: true, user: null } }));
+    await arena.goto(new URL("/arena/login?bc_app=1", origin).href);
+    await arena.waitForFunction(() => document.querySelector('a[href="/arena/register?bc_app=1"]'));
+    assert.equal(await arena.getByRole("link", { name: "Daftar", exact: true }).getAttribute("href"), "/arena/register?bc_app=1");
+    assert.equal(await arena.getByRole("button", { name: "Masuk", exact: true }).isVisible(), true);
+    assert.equal(await arena.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
+  } finally {
+    await android.close();
+  }
+
+  const next = "/jumpa?room=UJI-JUMPA&invite=UjiCaseSensitive";
+  const registerPath = "/register?next=" + encodeURIComponent(next);
+  await page.goto(new URL("/login?next=" + encodeURIComponent(next), origin).href);
+  await page.waitForFunction((expected) => [...document.querySelectorAll("a")].some(a => a.getAttribute("href") === expected), registerPath);
+  assert.equal(await page.getByRole("link", { name: "Daftar", exact: true }).getAttribute("href"), registerPath);
+
   console.log("PASS: rendered 360 px signup, guest practice without session/writes, email correction, Google intent, login validation and recovery.");
 } finally {
   await browser.close();

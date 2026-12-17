@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 60" width="150" height="60">
+<style>
+@media(prefers-reduced-motion:no-preference){
+  .ink{stroke-dasharray:1;animation:tulis .48s cubic-bezier(.35,.15,.45,1) 1 both}
+  .akhir{animation-delay:.18s}.garis{animation-duration:.26s;animation-delay:.57s}
+  .pensil{transform-origin:130px 22px;animation:angkat .29s ease-out .65s 1 both}
+  @keyframes tulis{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+  @keyframes angkat{from{transform:translate(-5px,4px) rotate(-10deg)}to{transform:none}}
+}
+</style>
+<path d="M12 21C19 11 47 9 79 12c20 2 44-4 54 7 9 9-3 26-18 31-18 7-38 3-58 3-23 0-48 3-50-9-1-7 1-16 5-23Z" fill="#eef1ff"/>
+<g fill="none" stroke="#10193c" stroke-linecap="round" stroke-linejoin="round" stroke-width="5">
+<path class="ink" pathLength="1" d="M21 43 29 19M25 33c6-9 13-8 12-2l-2 8c-.4 3 3 3 7 0m16-9c-3-6-10-4-14 3-4 9 3 13 11 4m4-9-3 11c0 4 4 4 8-1"/>
+<path class="ink akhir" pathLength="1" d="M65 39c9-9 19-29 12-28-6 0-14 24-12 29 1 4 7 3 12-2m15-12c-6-3-14 5-14 12 0 7 8 8 14 2 6-6 7-13 3-14-4-1-6 5-2 7 4 2 8 0 10-2m8-13-5 13m-3 9h.1"/>
+<path class="ink garis" pathLength="1" d="M31 51c23-6 51-7 77-6" stroke="#633de1" stroke-width="3"/>
+</g>
+<g class="pensil" stroke="#10193c" stroke-width="1.4" stroke-linejoin="round">
+<path d="m120 30 3-9 13-13 5 5-13 13Z" fill="#633de1"/>
+<path d="m120 30 3-9 5 5Z" fill="#fff"/><path d="m120 30 1-4 3 2Z" fill="#10193c"/>
+<path d="m132 12 5 5" fill="none" stroke="#d8ccff"/>
+</g>
+</svg>

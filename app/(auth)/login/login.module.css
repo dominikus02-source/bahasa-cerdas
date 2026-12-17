@@ -1,0 +1,12 @@
+.readingArt {
+  width: min(100%, 22.5rem);
+  aspect-ratio: 1;
+  margin-inline: auto;
+  border-radius: 1rem;
+}
+
+@media (min-width: 1024px) {
+  .readingArt {
+    background: white url("/brand/login/aksara.webp") center / contain no-repeat;
+  }
+}

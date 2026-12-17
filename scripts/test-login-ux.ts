@@ -46,20 +46,24 @@ test("2. logo BC 2026 dari registry (bukan hardcode lama)", () =>
   page.includes('from "@/lib/brand"') &&
   page.includes("BRAND_ICON_DARK") &&
   !page.includes("BC-logo.png"));
-test("3. tagline resmi dipakai", () => page.includes("BRAND_TAGLINE"));
-test("4. headline hero 'Satu Pintu, Seribu Kemampuan Berbahasa'", () =>
-  page.includes("Satu Pintu") && page.includes("Seribu") && page.includes("Berbahasa"));
-test("5. copy supporting netral (role auto-detect)", () =>
-  page.includes("mengenali peran Anda secara otomatis"));
-test("6. value card Guru ada", () =>
-  page.includes("Untuk Guru") && page.includes("Mengajar, membuat materi"));
-test("7. value card Murid ada", () =>
-  page.includes("Untuk Murid") && page.includes("Belajar, berlatih"));
-test("8. value card Aman & Terpercaya ada", () =>
-  page.includes("Aman & Terpercaya") && page.includes("standar keamanan"));
-test("9. ecosystem strip (4 item)", () =>
-  page.includes('title: "NARA"') && page.includes("Materi & Latihan") &&
-  page.includes("Arena & Prestasi") && page.includes("Sistem keamanan berstandar tinggi"));
+test("3. sapaan dan ilustrasi lokal", () =>
+  page.includes("Bahasa Membuka Dunia.") && page.includes("Remaja membaca selembar artikel"));
+test("4. judul login fokus pada tugas", () => page.includes("Selamat datang kembali!"));
+test("5. label tindakan tidak berulang", () =>
+  page.includes("Lanjutkan dengan Google") && page.includes("atau dengan email") &&
+  !page.includes("Masuk Sekarang") && !page.includes("Masuk ke BahasaCerdas untuk"));
+test("6. gerak sapaan dekoratif dan menghormati preferensi", () => {
+  const art = read("public/brand/login/sapaan-halo.svg");
+  return page.includes('src="/brand/login/sapaan-halo.svg" alt=""') &&
+    art.includes("prefers-reduced-motion:no-preference") && !art.includes("infinite");
+});
+test("7. media desktop tidak diunduh pada viewport ponsel", () =>
+  read("app/(auth)/login/login.module.css").includes("@media (min-width: 1024px)") &&
+  !page.includes('src="/brand/login/aksara.webp"'));
+test("8. tidak ada klaim keamanan atau promosi berulang", () =>
+  !page.includes("standar keamanan terbaik") && !page.includes("valueCards"));
+test("9. tautan latihan tanpa akun memakai resolver yang ada", () =>
+  page.includes("href={guestLearningHref(next, isMobileApp)}"));
 
 console.log("\n── Form & CTA ──");
 test("10. kolom masuk menerima email, bukan username", () =>
@@ -69,12 +73,12 @@ test("11. password field ada (label + show/hide)", () =>
 test("12. tidak menjanjikan pengaturan sesi yang tidak diterapkan", () => !page.includes("Ingat saya"));
 test("13. forgot-password ada (route existing dipertahankan)", () =>
   page.includes("Lupa kata sandi?") && page.includes("/api/auth/forgot-password"));
-test("14. CTA utama 'Masuk Sekarang'", () => page.includes("Masuk Sekarang"));
+test("14. CTA utama ringkas", () => page.includes(' : "Masuk"'));
 test("15. OAuth Google preserved (provider existing)", () =>
   page.includes("signInWithOAuth") && page.includes('provider: "google"'));
 test("16. register route preserved for web and Arena scope", () =>
   page.includes('const registerHref = isArenaEntry ? "/arena/register" : "/register"') &&
-  page.includes("href={registerWithNext}") && page.includes(": registerHref;") && page.includes("Daftar sekarang"));
+  page.includes("href={registerWithNext}") && page.includes(": registerHref;") && page.includes("Belum punya akun?") && /\bDaftar\s+<\/Link>/.test(page));
 
 console.log("\n── Preservasi logic auth ──");
 test("17. password login memakai Supabase browser client (IP pengguna, bukan egress Vercel)", () =>
@@ -93,9 +97,9 @@ console.log("\n── Visual & aksesibilitas ──");
 test("21. light mode surface putih + dark variant lengkap", () =>
   page.includes("bg-white") && page.includes("dark:bg-slate-900") && page.includes("dark:text-white"));
 test("22. tidak ada horizontal overflow class (max-w narrow tidak overflow)", () =>
-  !page.includes("min-w-[1200px]") && page.includes("max-w-6xl"));
+  !page.includes("min-w-[1200px]") && page.includes("max-w-5xl"));
 test("23. layout dua kolom desktop + single column mobile", () =>
-  page.includes("lg:grid-cols-2") && page.includes("order-1 lg:order-2"));
+  page.includes("lg:grid-cols-2") && page.includes('data-bc-login="hero"') && page.includes("lg:block"));
 test("24. aksesibilitas: label terhubung (htmlFor/id), aria tombol password", () =>
   page.includes('htmlFor="email"') && page.includes('htmlFor="password"') &&
   page.includes('aria-label={showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}'));
@@ -103,16 +107,14 @@ test("25. tombol ≥44px (h-12) + focus visible", () =>
   page.includes("h-12 w-full") && page.includes('variant="bc"'));
 test("26. tidak ada referensi logo lama (BC-logo/red brand)", () =>
   !page.includes("BC-logo.png") && !page.includes("from-red-600"));
-test("27. background dekoratif ringan tanpa maskot/manusia", () =>
-  page.includes("blur-3xl") && !page.includes("avatar"));
-test("28. SATU brand block di hero (ICON BC + teks BahasaCerdas + tagline)", () => {
-  const brandStart = page.indexOf('aria-label="BahasaCerdas"');
-  const brandHeader = page.slice(brandStart, brandStart + 900);
-  return brandHeader.includes("BRAND_ICON_DARK") && brandHeader.includes("BRAND_ICON") &&
-    brandHeader.includes(">BahasaCerdas<") && brandHeader.includes("BRAND_TAGLINE");
-});
-test("29. nuansa batik subtle ada (BatikAccent, aria-hidden, opacity rendah)", () =>
-  page.includes("BatikAccent") && read("components/decorations/BatikAccent.tsx").includes("aria-hidden=\"true\""));
+test("27. wordmark lokal dan ringan", () =>
+  page.includes('src="/brand/login/wordmark.webp"') &&
+  read("public/brand/login/wordmark.webp").length < 13000);
+test("28. hook merek dan panel APK dipertahankan", () =>
+  page.includes('data-bc-login="brand"') && page.includes('data-bc-login="back"') &&
+  page.includes('data-bc-login="panel"'));
+test("29. dekorasi tidak membuat form kedua", () =>
+  page.split("<form ").length === 2 && page.includes("<aside"));
 
 console.log("\n── Satu sumber login + kompatibilitas aplikasi ──");
 test("30. page mengenali konteks /arena/login tanpa komponen UI terpisah", () =>
