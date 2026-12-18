@@ -3,6 +3,7 @@ import Image from "next/image";
 import { Instagram, Youtube, Mail } from "lucide-react";
 import { BRAND_ICON } from "@/lib/brand";
 import { COMPANY } from "@/lib/company";
+import { BIGT_WEB_URL, BOOK_CATALOG_URL, NEW_TAB_LINK_PROPS } from "@/lib/public-links";
 
 const footerLinkClass =
   "text-sm text-white/70 hover:text-white transition-colors duration-200 focus-ring rounded";
@@ -18,7 +19,7 @@ const footerLinks = [
       { href: "/arena", label: "Arena" },
       { href: "/arena/jalur-cerdas", label: "Jalur Cerdas" },
       { href: "/#bigt", label: "BIGT" },
-      { href: "https://publikasi.bahasacerdas.com/", label: "Buku" },
+      { href: BOOK_CATALOG_URL, label: "Buku" },
       { href: "/marketplace#toko-karya", label: "Toko Karya" },
     ],
   },
@@ -105,7 +106,11 @@ export default function PageFooter({ compact = false }: { compact?: boolean }) {
                 <ul className={compact ? "space-y-1.5" : "space-y-2.5"}>
                   {group.links.map((link) => (
                     <li key={link.label}>
-                      {"plain" in link && link.plain ? (
+                      {compact && link.href === "/#bigt" ? (
+                        <a href={BIGT_WEB_URL} className={footerLinkClass}>{link.label}</a>
+                      ) : compact && link.href === BOOK_CATALOG_URL ? (
+                        <a href={BOOK_CATALOG_URL} className={footerLinkClass} {...NEW_TAB_LINK_PROPS}>{link.label}</a>
+                      ) : "plain" in link && link.plain ? (
                         <a href={link.href} className={footerLinkClass}>
                           {link.label}
                         </a>
