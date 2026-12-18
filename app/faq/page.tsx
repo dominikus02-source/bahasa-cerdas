@@ -18,10 +18,10 @@ export const metadata: Metadata = {
   },
 };
 
-const faqs = [
+const faqs: { q: string; a: string; policyHref?: string }[] = [
   {
     q: "Apa itu BahasaCerdas?",
-    a: "BahasaCerdas adalah platform edukasi Bahasa Indonesia yang menyediakan AI generator Rencana Pembelajaran, bank soal HOTS, kuis multiplayer, toko karya guru, dan komunitas MGMP dalam satu platform. Dibangun khusus untuk guru Bahasa Indonesia di SMP, SMA, SMK, dan MA.",
+    a: "BahasaCerdas adalah ekosistem pembelajaran Bahasa Indonesia untuk belajar, bermain, dan berkarya. Di sini kamu bisa membaca artikel AKSARA, berlatih lewat gim, dan menemukan buku serta materi pendamping.",
   },
   {
     q: "Apakah BahasaCerdas gratis?",
@@ -41,7 +41,7 @@ const faqs = [
   },
   {
     q: "Siapa saja yang bisa menggunakan BahasaCerdas?",
-    a: "BahasaCerdas dirancang untuk guru Bahasa Indonesia di semua jenjang (SMP, SMA, SMK, MA) dan siswa yang ingin belajar Bahasa Indonesia dengan cara interaktif. Guru mendapat akses ke alat AI dan manajemen kelas. Siswa bisa mengerjakan tugas dan mengikuti kuis.",
+    a: "BahasaCerdas terbuka untuk murid kelas 1–12, guru, dan pengguna umum. Murid bisa berlatih dan bermain gim. Guru bisa mengelola kelas dan menyiapkan latihan. Pengguna umum bisa membaca AKSARA dan mencari ide menulis.",
   },
   {
     q: "Apa itu Toko Karya Guru?",
@@ -65,7 +65,8 @@ const faqs = [
   },
   {
     q: "Apakah data saya aman?",
-    a: "Ya. BahasaCerdas menggunakan enkripsi SSL 256-bit dan server yang aman. Data pribadi dan karya Anda dilindungi dan tidak akan dibagikan ke pihak ketiga tanpa izin. Pembayaran diproses oleh Midtrans dengan standar PCI DSS.",
+    a: "BahasaCerdas menggunakan HTTPS untuk melindungi data saat dikirim dan membatasi akses ke data. Kebijakan Privasi menjelaskan cara data dikelola, termasuk penggunaan penyedia layanan dan pengungkapan yang diwajibkan oleh hukum.",
+    policyHref: "/kebijakan-privasi",
   },
   {
     q: "Apa perbedaan Guru Pro dengan akun gratis?",
@@ -113,6 +114,14 @@ export default function FAQPage() {
                   <p className="text-sm text-zinc-500 leading-relaxed">
                     {faq.a}
                   </p>
+                  {faq.policyHref && (
+                    <a
+                      href={faq.policyHref}
+                      className="mt-2 inline-flex min-h-11 items-center rounded-bc-xs text-sm font-semibold text-bc-accent-strong underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-bc-focus"
+                    >
+                      Baca Kebijakan Privasi
+                    </a>
+                  )}
                 </div>
               </details>
             ))}
