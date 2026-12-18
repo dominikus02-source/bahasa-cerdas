@@ -54,7 +54,9 @@ export default async function HomePage() {
         <PilihanUntukmu data={data} />
         <KenaliBahasaCerdas data={data} faqs={homeFaqs} news={news} />
       </main>
-      <PageFooter compact className={s.footer} />
+      <div className={s.footer}>
+        <PageFooter compact />
+      </div>
     </>
   );
 }
