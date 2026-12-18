@@ -11,6 +11,7 @@ import { isJalurAnswerCorrect, scoreJalurAnswers } from "@/lib/jalur-cerdas/scor
 import { terapkanPraBaca } from "@/lib/jalur-cerdas/prabaca-terapkan"
 import { trackAchievement } from "@/lib/gamification/achievement-engine"
 import { calculateGameReward } from "@/lib/game/tts/economy"
+import { skorSetelahUlang } from "@/lib/jalur-cerdas/ulang-latihan"
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ unitId: string }> }) {
   try {
@@ -73,7 +74,45 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ un
     })
 
     if (existing?.completed) {
-      return NextResponse.json({ progress: existing, isComplete: true, earnedXp: 0, message: "Already completed" })
+      let buktiSah = false
+      if (score > existing.score && answeredQuestionIds.length === storedQuestions.length) {
+        const evidenceRows = await db.learningEvidence.findMany({
+          where: {
+            userId: user.id,
+            source: "JALUR_CERDAS",
+            activityId: unitId,
+            questionId: { in: answeredQuestionIds },
+          },
+          select: { questionId: true, selectedAnswer: true, isCorrect: true },
+        })
+        const evidenceByQuestion = new Map(evidenceRows.map((row) => [row.questionId, row]))
+        buktiSah = answeredQuestionIds.every((questionId) => {
+          const row = evidenceByQuestion.get(questionId)
+          const answer = answers[questionId]
+          const question = questionById.get(questionId)
+          return Boolean(
+            row &&
+            question &&
+            row.selectedAnswer === String(answer) &&
+            row.isCorrect === isJalurAnswerCorrect(question.jawaban, answer)
+          )
+        })
+      }
+      const hasil = skorSetelahUlang(existing.score, score, buktiSah)
+      const progress = hasil.score === existing.score
+        ? existing
+        : await db.userUnitProgress.update({
+            where: { userId_unitId: { userId: user.id, unitId } },
+            data: { score: hasil.score, completed: true },
+          })
+      return NextResponse.json({
+        progress,
+        isComplete: true,
+        earnedXp: hasil.earnedXp,
+        ulang: true,
+        skorLatihan: hasil.skorLatihan,
+        skorTerbaik: hasil.skorTerbaik,
+      })
     }
 
     const isComplete = score >= 70

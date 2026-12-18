@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import { ArrowLeft, Sparkles, Turtle, Volume2 } from "lucide-react"
 import { PraBacaGambar } from "@/components/jalur/PraBacaGambar"
 import { urlAudioL1 } from "@/lib/jalur-cerdas/prabaca-konten"
+import { saluranPraBaca } from "@/lib/jalur-cerdas/saluran-suara"
 
 interface Opsi {
   id: string
@@ -29,6 +30,17 @@ interface SoalKlien {
 }
 
 const ANGKA_UCAP = ["", "satu", "dua", "tiga"]
+const JEDA_KLIP = 500
+const JEDA_SOAL = 400
+
+function kataDariGambar(gambar?: string) {
+  if (!gambar) return null
+  const nama = gambar.startsWith("/")
+    ? gambar.split("/").pop()?.replace(/\.webp$/, "") ?? ""
+    : gambar
+  if (!nama || nama.includes("-")) return null
+  return nama
+}
 
 export function PraBacaPelajaran({
   unitId,
@@ -36,15 +48,17 @@ export function PraBacaPelajaran({
   soal,
   sudahSelesai = false,
   langsung = false,
+  ulang = false,
 }: {
   unitId: string
   judul: string
   soal: SoalKlien[]
   sudahSelesai?: boolean
   langsung?: boolean
+  ulang?: boolean
 }) {
   const router = useRouter()
-  const audio = useRef<HTMLAudioElement | null>(null)
+  const pelanRef = useRef(false)
   const [mulai, setMulai] = useState(langsung)
   const [indeks, setIndeks] = useState(0)
   const [pelan, setPelan] = useState(false)
@@ -61,39 +75,30 @@ export function PraBacaPelajaran({
 
   const item = soal[indeks]
 
+  function laju() {
+    return pelanRef.current ? 0.75 : 1
+  }
+
+  function putar(url: string, teks: string) {
+    if (!saluranPraBaca.bolehKetuk()) return
+    void saluranPraBaca.putar({ url, teks }, laju())
+  }
+
+  useEffect(() => {
+    return () => saluranPraBaca.hentikan()
+  }, [])
+
   useEffect(() => {
     if (!mulai || !item || selesai) return
-    putar(item.audioUrl, item.ucap)
+    saluranPraBaca.tunda(JEDA_SOAL, { url: item.audioUrl, teks: item.ucap }, laju())
     setSalah(0)
     setKunci(null)
     setTerketuk(0)
     setUrutan([])
     setRayakan(false)
-    // putar stabil lewat ref
+    // laju dibaca dari ref
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mulai, indeks, selesai])
-
-  function laju(lambat: boolean) {
-    if (audio.current) audio.current.playbackRate = lambat ? 0.75 : 1
-  }
-
-  function bicara(teks: string) {
-    if (typeof window === "undefined" || !window.speechSynthesis) return
-    window.speechSynthesis.cancel()
-    const u = new SpeechSynthesisUtterance(teks)
-    u.lang = "id-ID"
-    u.rate = pelan ? 0.75 : 1
-    window.speechSynthesis.speak(u)
-  }
-
-  function putar(url: string, teks: string) {
-    const el = audio.current ?? new Audio()
-    audio.current = el
-    el.onerror = () => bicara(teks)
-    el.src = url
-    el.playbackRate = pelan ? 0.75 : 1
-    void el.play().catch(() => bicara(teks))
-  }
 
   async function kirim(soalId: string, nilai: string) {
     const res = await fetch(`/api/jalur-cerdas/${unitId}/submit`, {
@@ -107,23 +112,34 @@ export function PraBacaPelajaran({
 
   async function benar(soalId: string, nilai: string) {
     setRayakan(true)
-    putar(urlAudioL1("hebat"), "Hebat!")
     const berikutnya = { ...jawaban, [soalId]: nilai }
     setJawaban(berikutnya)
-    window.setTimeout(() => {
-      if (indeks + 1 >= soal.length) {
-        void simpan(berikutnya)
-      } else {
-        setIndeks((n) => n + 1)
-      }
-    }, 900)
+    const lanjut = await saluranPraBaca.putarJeda(
+      { url: urlAudioL1("hebat"), teks: "Hebat!" },
+      JEDA_KLIP,
+      laju(),
+    )
+    if (!lanjut) return
+    if (indeks + 1 >= soal.length) {
+      void simpan(berikutnya)
+    } else {
+      setIndeks((n) => n + 1)
+    }
   }
 
   function gagal(hasil: { correctAnswer?: string } | null) {
     setGoyang(true)
     window.setTimeout(() => setGoyang(false), 450)
-    putar(urlAudioL1("coba"), "Coba lagi, dengarkan ya.")
-    window.setTimeout(() => item && putar(item.audioUrl, item.ucap), 1100)
+    if (item) {
+      void saluranPraBaca.urut(
+        [
+          { url: urlAudioL1("coba"), teks: "Coba lagi, dengarkan ya." },
+          { url: item.audioUrl, teks: item.ucap },
+        ],
+        JEDA_KLIP,
+        laju(),
+      )
+    }
     const berikutnya = salah + 1
     setSalah(berikutnya)
     if (berikutnya >= 2 && hasil?.correctAnswer) setKunci(String(hasil.correctAnswer))
@@ -131,7 +147,8 @@ export function PraBacaPelajaran({
 
   async function pilih(opsi: Opsi) {
     if (!item || mengirim || rayakan) return
-    putar(opsi.audioUrl, opsi.ucap)
+    if (!saluranPraBaca.bolehKetuk()) return
+    void saluranPraBaca.putar({ url: opsi.audioUrl, teks: opsi.ucap }, laju())
     setMengirim(true)
     const hasil = await kirim(item.id, opsi.id)
     setMengirim(false)
@@ -164,12 +181,20 @@ export function PraBacaPelajaran({
   }
 
   async function ketukSuku(ubin: Opsi) {
-    if (!item || item.tipe !== "susun-suku" || rayakan) return
-    putar(ubin.audioUrl, ubin.ucap)
+    if (!item || item.tipe !== "susun-suku" || rayakan || mengirim) return
+    if (!saluranPraBaca.bolehKetuk()) return
     const berikutnya = [...urutan, ubin.id]
     setUrutan(berikutnya)
     const perlu = item.jumlahKetuk ?? 2
-    if (berikutnya.length < perlu) return
+    if (berikutnya.length < perlu) {
+      void saluranPraBaca.putar({ url: ubin.audioUrl, teks: ubin.ucap }, laju())
+      return
+    }
+    const kata = kataDariGambar(item.gambarHasil)
+    const klip = [{ url: ubin.audioUrl, teks: ubin.ucap }]
+    if (kata) klip.push({ url: urlAudioL1(kata), teks: kata })
+    const utuh = await saluranPraBaca.urut(klip, JEDA_KLIP, laju())
+    if (!utuh) return
     const nilai = berikutnya.join("+")
     setMengirim(true)
     const hasil = await kirim(item.id, nilai)
@@ -183,9 +208,22 @@ export function PraBacaPelajaran({
     gagal(hasil)
   }
 
+  function ulangiLatihan() {
+    saluranPraBaca.hentikan()
+    setSelesai(false)
+    setMulai(true)
+    setIndeks(0)
+    setJawaban({})
+    setSalah(0)
+    setKunci(null)
+    setUrutan([])
+    setTerketuk(0)
+    setRayakan(false)
+  }
+
   async function simpan(semua: Record<string, string>) {
     setSelesai(true)
-    putar(urlAudioL1("selesai"), "Kamu hebat. Yuk lanjut.")
+    void saluranPraBaca.putar({ url: urlAudioL1("selesai"), teks: "Kamu hebat. Yuk lanjut." }, laju())
     try {
       const res = await fetch(`/api/jalur-cerdas/${unitId}/progress`, {
         method: "PATCH",
@@ -212,13 +250,19 @@ export function PraBacaPelajaran({
         <button
           type="button"
           onClick={() => {
-            setMulai(true)
-            putar(urlAudioL1("mulai"), "Ayo mulai. Dengarkan, lalu ketuk.")
+            void (async () => {
+              const lanjut = await saluranPraBaca.putarJeda(
+                { url: urlAudioL1("mulai"), teks: "Ayo mulai. Dengarkan, lalu ketuk." },
+                JEDA_SOAL,
+                laju(),
+              )
+              if (lanjut) setMulai(true)
+            })()
           }}
           className="flex min-h-24 w-full items-center justify-center gap-3 rounded-bc-hero bg-bc-surface px-6 text-bc-h3 font-black text-bc-text shadow-bc-2"
         >
           <Volume2 className="h-10 w-10" />
-          Mulai
+          {ulang || sudahSelesai ? "Ulangi latihan" : "Mulai"}
         </button>
       </Layar>
     )
@@ -230,11 +274,18 @@ export function PraBacaPelajaran({
         <Sparkles className="h-16 w-16" />
         <img src="/junior/karakter/zelby_celebrate.webp" alt="" className="h-28 w-28 object-contain" />
         <p className="text-center text-bc-h2 font-black">Hebat!</p>
+        <button
+          type="button"
+          onClick={ulangiLatihan}
+          className="min-h-[84px] w-full rounded-bc-hero bg-bc-surface text-bc-h3 font-black text-bc-text"
+        >
+          Ulangi latihan
+        </button>
         {lanjut ? (
           <button
             type="button"
             onClick={() => router.push(`/arena/jalur-cerdas/${lanjut}`)}
-            className="min-h-[84px] w-full rounded-bc-hero bg-bc-surface text-bc-h3 font-black text-bc-text"
+            className="min-h-[72px] w-full rounded-bc-hero bg-bc-surface/80 text-bc-h3 font-black text-bc-text"
           >
             Lanjut
           </button>
@@ -242,7 +293,7 @@ export function PraBacaPelajaran({
           <button
             type="button"
             onClick={() => router.push("/arena/jalur-cerdas")}
-            className="min-h-[84px] w-full rounded-bc-hero bg-bc-surface text-bc-h3 font-black text-bc-text"
+            className="min-h-[72px] w-full rounded-bc-hero bg-bc-surface/80 text-bc-h3 font-black text-bc-text"
           >
             Selesai
           </button>
@@ -268,7 +319,8 @@ export function PraBacaPelajaran({
           aria-label="Pelan"
           onClick={() => {
             setPelan((v) => {
-              laju(!v)
+              pelanRef.current = !v
+              void saluranPraBaca.putar({ url: item.audioUrl, teks: item.ucap }, !v ? 0.75 : 1)
               return !v
             })
           }}
@@ -339,11 +391,12 @@ export function PraBacaPelajaran({
           <div className={`grid w-full gap-3 ${opsi.length > 2 ? "grid-cols-2" : "grid-cols-1"}`}>
             {opsi.map((o) => (
               <Kartu key={o.id} onClick={() => void pilih(o)} onSuara={() => putar(o.audioUrl, o.ucap)} sorot={rayakan && o.id === item.id}>
-                {o.gambar ? (
-                  <PraBacaGambar nama={o.gambar} className="h-20 w-20" />
-                ) : (
-                  <span className="text-bc-hero font-black text-bc-text">{o.huruf || o.angka}</span>
-                )}
+                <span className="flex flex-col items-center gap-1">
+                  {o.gambar ? <PraBacaGambar nama={o.gambar} className="h-16 w-16" /> : null}
+                  {(o.huruf || o.angka) && (
+                    <span className="text-bc-h2 font-black text-bc-text">{o.huruf || o.angka}</span>
+                  )}
+                </span>
               </Kartu>
             ))}
           </div>
