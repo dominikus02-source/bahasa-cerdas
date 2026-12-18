@@ -4,6 +4,8 @@ import { redirect } from "next/navigation"
 import Link from "next/link"
 import { ArrowLeft, CheckCircle2, Lock, Zap, Trophy, BookOpen, ArrowRight, Sparkles, Coins, ListChecks } from "lucide-react"
 import { UnitIcon } from "@/components/arena/UnitIcon"
+import { idPrasyaratUnit, unitTerbuka } from "@/lib/jalur-cerdas/kunci-unit"
+import { judulTampilanL1, unitPraBaca } from "@/lib/jalur-cerdas/prabaca-konten"
 
 export default async function UnitDetailPage({ params }: { params: Promise<{ unitId: string }> }) {
   const user = await getUser()
@@ -21,7 +23,8 @@ export default async function UnitDetailPage({ params }: { params: Promise<{ uni
   let konten: any = null
   try { konten = unit.content ? JSON.parse(unit.content) : null } catch {}
 
-  const questionCount = konten?.questions?.length ?? 0
+  const pra = unit.level?.level === 1 ? unitPraBaca(unit.title) : null
+  const questionCount = pra?.soal.length ?? konten?.questions?.length ?? 0
 
   let isCompleted = false
   let userProgress = null
@@ -32,24 +35,21 @@ export default async function UnitDetailPage({ params }: { params: Promise<{ uni
     isCompleted = userProgress?.completed ?? false
   } catch {}
 
-  const prevUnits = await db.learningUnit.findMany({
-    where: {
-      levelId: unit.levelId,
-      order: { lt: unit.order },
-      isActive: true,
-    },
-    orderBy: { order: "desc" },
-    take: 1,
-    select: { id: true },
-  })
-
-  let isUnlocked = unit.order === 1
-  if (!isUnlocked && prevUnits.length > 0) {
-    const prevProgress = await db.userUnitProgress.findUnique({
-      where: { userId_unitId: { userId: user.id, unitId: prevUnits[0].id } },
-    })
-    isUnlocked = prevProgress?.completed ?? false
-  }
+  const prasyaratId = unit.level
+    ? await idPrasyaratUnit({
+        levelId: unit.levelId,
+        order: unit.order,
+        level: { level: unit.level.level },
+      })
+    : null
+  const prasyarat = prasyaratId
+    ? await db.userUnitProgress.findUnique({
+        where: { userId_unitId: { userId: user.id, unitId: prasyaratId } },
+        select: { completed: true },
+      })
+    : null
+  const isUnlocked = unitTerbuka(prasyaratId, prasyarat?.completed ?? false)
+  const judul = judulTampilanL1(unit.title) ?? unit.title
 
   let nextUnit = null
   if (isCompleted) {
@@ -94,7 +94,7 @@ export default async function UnitDetailPage({ params }: { params: Promise<{ uni
         </div>
         <div>
           {unit.level && <p className="text-xs text-violet-600 dark:text-violet-400 font-semibold">{unit.level.title}</p>}
-          <h1 className="text-xl font-bold text-gray-900 dark:text-slate-100">{unit.title}</h1>
+          <h1 className="text-xl font-bold text-gray-900 dark:text-slate-100">{judul}</h1>
           {unit.subtitle && <p className="text-sm text-gray-500 dark:text-slate-400">{unit.subtitle}</p>}
         </div>
       </div>

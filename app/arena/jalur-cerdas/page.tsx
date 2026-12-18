@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { JalurPeta } from "@/components/arena/JalurPeta";
 import { ArrowRight, BookOpenCheck, CheckCircle2, Crown, Sparkles, Target, Trophy, Zap } from "lucide-react";
 import { UnitIcon } from "@/components/arena/UnitIcon";
+import { judulTampilanL1, unitPraBaca } from "@/lib/jalur-cerdas/prabaca-konten";
 
 export const dynamic = "force-dynamic";
 
@@ -41,12 +42,15 @@ export default async function JalurCerdasPage() {
 
   for (const level of levels) {
     for (const unit of level.units) {
-      let count = 0;
-      try {
-        const content = unit.content ? JSON.parse(unit.content) : null;
-        count = Array.isArray(content?.questions) ? content.questions.length : 0;
-      } catch {
-        count = 0;
+      const pra = level.level === 1 ? unitPraBaca(unit.title) : null;
+      let count = pra?.soal.length ?? 0;
+      if (!pra) {
+        try {
+          const content = unit.content ? JSON.parse(unit.content) : null;
+          count = Array.isArray(content?.questions) ? content.questions.length : 0;
+        } catch {
+          count = 0;
+        }
       }
       questionCounts.set(unit.id, count);
       totalQuestions += count;
@@ -155,7 +159,7 @@ export default async function JalurCerdasPage() {
                   Langkah berikutnya
                 </p>
                 <h2 className="mt-1 truncate text-base font-extrabold text-slate-900 dark:text-white">
-                  {activeUnit.title}
+                  {judulTampilanL1(activeUnit.title) ?? activeUnit.title}
                 </h2>
                 <p className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">
                   {activeUnit.subtitle || "Lanjutkan latihanmu."}
@@ -235,7 +239,10 @@ export default async function JalurCerdasPage() {
 
                 <div className="px-3 py-5 sm:px-5 sm:py-6">
                   <JalurPeta
-                    units={level.units}
+                    units={level.units.map((unit) => ({
+                      ...unit,
+                      title: level.level === 1 ? (judulTampilanL1(unit.title) ?? unit.title) : unit.title,
+                    }))}
                     completedIds={new Set(completedMap.keys())}
                     questionCounts={questionCounts}
                     sedangDipelajari={hasProgress}

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import { CheckCircle2, XCircle, ArrowLeft, Zap, Trophy, ArrowRight, Loader2, Sparkles, BookOpen, Lightbulb, Star, Coins } from "lucide-react"
 import { UnitIcon } from "@/components/arena/UnitIcon"
 import { PendampingBelajar } from "@/components/arena/PendampingBelajar"
+import { PraBacaPelajaran } from "@/components/jalur/PraBacaPelajaran"
 
 interface Lesson {
   title: string
@@ -174,6 +175,17 @@ export default function LessonPage({ params }: { params: Promise<{ unitId: strin
           Kembali
         </button>
       </div>
+    )
+  }
+
+  if (unit.level?.level === 1) {
+    return (
+      <PraBacaPelajaran
+        unitId={unitId}
+        judul={unit.title}
+        soal={questions as unknown as Parameters<typeof PraBacaPelajaran>[0]["soal"]}
+        sudahSelesai={phase === "complete"}
+      />
     )
   }
 
