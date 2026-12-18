@@ -1,8 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useRef, useState } from "react";
 import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
+import { Button, buttonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 
 const QUESTIONS = [
@@ -83,7 +84,12 @@ export default function GuestPractice() {
       ) : (
         <>
           <p role="status" className="text-bc-text">Kamu menjawab benar {correct} dari {QUESTIONS.length} soal.</p>
-          <Button type="button" variant="primary" onClick={() => moveTo(0, true)}>Coba lagi</Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button type="button" variant="primary" onClick={() => moveTo(0, true)}>Coba lagi</Button>
+            <Link href="/" prefetch={false} className={buttonClass({ variant: "secondary" })}>
+              Kembali ke beranda
+            </Link>
+          </div>
         </>
       )}
     </Card>
