@@ -3,6 +3,7 @@ import { db } from "@/lib/db"
 import { getUser } from "@/lib/supabase/server"
 import { trackQuestProgress } from "@/lib/coins"
 import { isJalurAnswerCorrect } from "@/lib/jalur-cerdas/scoring"
+import { terapkanPraBaca } from "@/lib/jalur-cerdas/prabaca-terapkan"
 import { upsertLearningEvidence, LEARNING_EVIDENCE_VERSION } from "@/lib/learning-loop/evidence"
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ unitId: string }> }) {
@@ -19,23 +20,22 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ uni
 
     const unit = await db.learningUnit.findUnique({
       where: { id: unitId },
-      select: { content: true },
+      select: { content: true, title: true, level: { select: { level: true } } },
     })
 
-    if (!unit?.content) {
+    if (!unit) {
       return NextResponse.json({ error: "Unit not found or no content" }, { status: 404 })
     }
 
-    let konten: any
-    try { konten = JSON.parse(unit.content) } catch {
-      return NextResponse.json({ error: "Invalid content" }, { status: 500 })
-    }
+    const konten = terapkanPraBaca(unit.level.level, unit.title, unit.content)
 
     if (!konten.questions || !Array.isArray(konten.questions)) {
       return NextResponse.json({ error: "No questions in unit" }, { status: 404 })
     }
 
-    const question = konten.questions.find((q: any) => q.id === questionId)
+    const question = konten.questions.find((q) => q.id === questionId) as
+      | { id: string; jawaban: string | number; tipe?: string; penjelasan?: string | null }
+      | undefined
     if (!question) {
       return NextResponse.json({ error: "Question not found" }, { status: 404 })
     }
@@ -67,7 +67,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ uni
       correct,
       correctAnswer: question.jawaban,
       correctIndex,
-      explanation: question.penjelasan || null,
+      explanation: "penjelasan" in question && question.penjelasan ? String(question.penjelasan) : null,
     })
   } catch (error) {
     console.error("Submit error:", error)

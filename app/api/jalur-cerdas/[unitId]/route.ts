@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server"
 import { db } from "@/lib/db"
 import { getUser } from "@/lib/supabase/server"
+import { idPrasyaratUnit } from "@/lib/jalur-cerdas/kunci-unit"
+import { judulTampilanL1 } from "@/lib/jalur-cerdas/prabaca-konten"
+import { terapkanPraBaca } from "@/lib/jalur-cerdas/prabaca-terapkan"
 
 export async function GET(req: Request, { params }: { params: Promise<{ unitId: string }> }) {
   const user = await getUser()
@@ -18,26 +21,11 @@ export async function GET(req: Request, { params }: { params: Promise<{ unitId: 
 
   // Unlock is enforced server-side. The UI may hide locked units, but the API
   // must not allow a client to jump directly to arbitrary Jalur Cerdas content.
-  const [previousInLevel, previousLevel] = await Promise.all([
-    db.learningUnit.findFirst({
-      where: { levelId: unit.levelId, order: { lt: unit.order }, isActive: true },
-      orderBy: { order: "desc" },
-      select: { id: true },
-    }),
-    db.learningLevel.findFirst({
-      where: { type: "JALUR", level: { lt: unit.level.level } },
-      orderBy: { level: "desc" },
-      select: { id: true },
-    }),
-  ])
-
-  const prerequisiteUnitId = previousInLevel?.id ?? (previousLevel
-    ? (await db.learningUnit.findFirst({
-        where: { levelId: previousLevel.id, isActive: true },
-        orderBy: { order: "desc" },
-        select: { id: true },
-      }))?.id
-    : null)
+  const prerequisiteUnitId = await idPrasyaratUnit({
+    levelId: unit.levelId,
+    order: unit.order,
+    level: { level: unit.level.level },
+  })
 
   if (prerequisiteUnitId) {
     const prerequisite = await db.userUnitProgress.findUnique({
@@ -49,8 +37,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ unitId: 
     }
   }
 
-  let konten: any = null
-  try { konten = unit.content ? JSON.parse(unit.content) : null } catch {}
+  const konten = terapkanPraBaca(unit.level.level, unit.title, unit.content)
 
   let progress = null
   try {
@@ -73,7 +60,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ unitId: 
   return NextResponse.json({
     unit: {
       id: unit.id,
-      title: unit.title,
+      title: judulTampilanL1(unit.title) ?? unit.title,
       subtitle: unit.subtitle,
       description: unit.description,
       emoji: unit.emoji,

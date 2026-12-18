@@ -52,12 +52,12 @@ const CURRICULUM: LevelDef[] = [
     xpReward: 100,
     coinReward: 20,
     units: [
-      { title: "Mengenal Bunyi dan Huruf", description: "Belajar bunyi bahasa dan bentuk huruf", emoji: "👂", topik: "fonetik", xpReward: 50, coinReward: 10 },
-      { title: "Huruf Vokal dan Konsonan", description: "Membedakan huruf vokal (a,i,u,e,o) dan konsonan", emoji: "🅰️", topik: "fonetik", xpReward: 50, coinReward: 10 },
-      { title: "Suku Kata Sederhana", description: "Gabungan huruf menjadi suku kata", emoji: "🧩", topik: "fonetik", xpReward: 50, coinReward: 10 },
-      { title: "Membaca Kata Pendek", description: "Latihan membaca kata 2-3 suku kata", emoji: "📖", topik: "membaca", xpReward: 50, coinReward: 10 },
-      { title: "Mendengar dan Memilih Kata", description: "Latihan mendengar lalu memilih kata yang tepat", emoji: "🎧", topik: "menyimak", xpReward: 50, coinReward: 10 },
-      { title: "Latihan Cepat Level 1", description: "Review semua materi Level 1 dalam soal cepat", emoji: "⚡", topik: "review", xpReward: 100, coinReward: 20 },
+      { title: "Mengenal Huruf Vokal dan Bunyi", description: "Dengar bunyi huruf, lalu ketuk hurufnya", emoji: "👂", topik: "fonetik", xpReward: 50, coinReward: 10 },
+      { title: "Mengenal Huruf Konsonan dan Pasangan", description: "Huruf kecil, huruf besar, dan bunyi awal", emoji: "🅰️", topik: "fonetik", xpReward: 50, coinReward: 10 },
+      { title: "Mengenal Angka 0 sampai 20", description: "Ketuk benda, lalu pilih angkanya", emoji: "🔢", topik: "angka", xpReward: 50, coinReward: 10 },
+      { title: "Suku Kata dan Kata Pendek", description: "Gabungkan dua suku kata menjadi kata", emoji: "🧩", topik: "membaca", xpReward: 50, coinReward: 10 },
+      { title: "Mendengar dan Memilih Kata", description: "Dengar kata, lalu ketuk gambarnya", emoji: "🎧", topik: "menyimak", xpReward: 50, coinReward: 10 },
+      { title: "Mengenal Frasa Sederhana", description: "Dengar frasa pendek, lalu ketuk gambarnya", emoji: "🖼️", topik: "frasa", xpReward: 100, coinReward: 20 },
     ],
   },
   {

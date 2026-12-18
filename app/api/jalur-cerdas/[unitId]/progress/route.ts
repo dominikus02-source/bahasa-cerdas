@@ -8,6 +8,7 @@ import { detectUnitSkill } from "@/lib/learning-loop/skills"
 import { generateRecommendations } from "@/lib/learning-loop/recommend"
 import { refreshNextAction } from "@/lib/learning-loop/next-action"
 import { isJalurAnswerCorrect, scoreJalurAnswers } from "@/lib/jalur-cerdas/scoring"
+import { terapkanPraBaca } from "@/lib/jalur-cerdas/prabaca-terapkan"
 import { trackAchievement } from "@/lib/gamification/achievement-engine"
 import { calculateGameReward } from "@/lib/game/tts/economy"
 
@@ -49,18 +50,13 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ un
     }
     const answers = body.answers
 
-    let storedQuestions: { id: string; jawaban: string | number }[] = []
-    try {
-      const parsed = JSON.parse(unit.content || "{}")
-      if (Array.isArray(parsed?.questions)) {
-        storedQuestions = parsed.questions.filter(
-          (question: unknown): question is { id: string; jawaban: string | number } =>
-            isRecord(question) &&
-            typeof question.id === "string" &&
-            (typeof question.jawaban === "string" || typeof question.jawaban === "number")
-        )
-      }
-    } catch {}
+    const parsed = terapkanPraBaca(unit.level.level, unit.title, unit.content)
+    const storedQuestions = (Array.isArray(parsed.questions) ? parsed.questions : []).filter(
+      (question): question is { id: string; jawaban: string | number } =>
+        isRecord(question) &&
+        typeof question.id === "string" &&
+        (typeof question.jawaban === "string" || typeof question.jawaban === "number")
+    )
 
     if (storedQuestions.length === 0) {
       return NextResponse.json({ error: "Unit tidak memiliki soal yang valid" }, { status: 404 })
