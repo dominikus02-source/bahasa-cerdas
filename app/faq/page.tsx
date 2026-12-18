@@ -1,1 +1,134 @@
-aW1wb3J0IHR5cGUgeyBNZXRhZGF0YSB9IGZyb20gIm5leHQiOwppbXBvcnQgUGFnZU5hdmJhciBmcm9tICJAL2NvbXBvbmVudHMvcHVibGljL1BhZ2VOYXZiYXIiOwppbXBvcnQgUGFnZUZvb3RlciBmcm9tICJAL2NvbXBvbmVudHMvcHVibGljL1BhZ2VGb290ZXIiOwppbXBvcnQgSnNvbkxkIGZyb20gIkAvY29tcG9uZW50cy9hZW8vSnNvbkxkIjsKaW1wb3J0IHsgZmFxUGFnZUxkIH0gZnJvbSAiQC9saWIvanNvbi1sZCI7CgpleHBvcnQgY29uc3QgbWV0YWRhdGE6IE1ldGFkYXRhID0gewogIHRpdGxlOiAiUGVydGFueWFhbiB5YW5nIFNlcmluZyBEaWFqdWthbiAoRkFRKSDigJQgQmFoYXNhQ2VyZGFzIiwKICBkZXNjcmlwdGlvbjoKICAgICJUZW11a2FuIGphd2FiYW4gYXRhcyBwZXJ0YW55YWFuIHVtdW0gdGVudGFuZyBCYWhhc2FDZXJkYXM6IGNhcmEgZGFmdGFyLCBoYXJnYSBHdXJ1IFBybywgZml0dXIgQUksIHRva28ga2FyeWEsIGtvbXVuaXRhcyBNR01QLCBkYW4gYmFueWFrIGxhZ2kuIiwKICBhbHRlcm5hdGVzOiB7CiAgICBjYW5vbmljYWw6ICJodHRwczovL3d3dy5iYWhhc2FjZXJkYXMuY29tL2ZhcSIsCiAgfSwKICBvcGVuR3JhcGg6IHsKICAgIHRpdGxlOiAiRkFRIHwgQmFoYXNhQ2VyZGFzIiwKICAgIGRlc2NyaXB0aW9uOiAiSmF3YWJhbiBhdGFzIHBlcnRhbnlhYW4gdW11bSB0ZW50YW5nIEJhaGFzYUNlcmRhcy4iLAogICAgdXJsOiAiaHR0cHM6Ly93d3cuYmFoYXNhY2VyZGFzLmNvbS9mYXEiLAogIH0sCn07Cgpjb25zdCBmYXFzOiB7IHE6IHN0cmluZzsgYTogc3RyaW5nOyBwb2xpY3lIcmVmPzogc3RyaW5nIH1bXSA9IFsKICB7CiAgICBxOiAiQXBhIGl0dSBCYWhhc2FDZXJkYXM/IiwKICAgIGE6ICJCYWhhc2FDZXJkYXMgYWRhbGFoIGVrb3Npc3RlbSBwZW1iZWxhamFyYW4gQmFoYXNhIEluZG9uZXNpYSB1bnR1ayBiZWxhamFyLCBiZXJtYWluLCBkYW4gYmVya2FyeWEuIERpIHNpbmkga2FtdSBiaXNhIG1lbWJhY2EgYXJ0aWtlbCBBS1NBUkEsIGJlcmxhdGloIGxld2F0IGdpbSwgZGFuIG1lbmVtdWthbiBidWt1IHNlcnRhIG1hdGVyaSBwZW5kYW1waW5nLiIsCiAgfSwKICB7CiAgICBxOiAiQXBha2FoIEJhaGFzYUNlcmRhcyBncmF0aXM/IiwKICAgIGE6ICJZYSwgQmFoYXNhQ2VyZGFzIGdyYXRpcyB1bnR1ayBtZW11bGFpLiBHdXJ1IGRhcGF0IG1lbmRhZnRhciBkYW4gbGFuZ3N1bmcgbWVuZ2d1bmFrYW4gZml0dXIgZGFzYXIgdGFucGEgYmlheWEuIFBha2V0IEd1cnUgUHJvIHRlcnNlZGlhIHVudHVrIGFrc2VzIHBlbnVoIGtlIHNlbXVhIGZpdHVyIEFJIGRhbiBwcmVtaXVtLCBkZW5nYW4gdWppIGNvYmEgMzAgaGFyaS4iLAogIH0sCiAgewogICAgcTogIkJlcmFwYSBoYXJnYSBHdXJ1IFBybz8iLAogICAgYTogIlBha2V0IEd1cnUgUHJvIHRlcnNlZGlhIG11bGFpIGRhcmkgUnAgNDkuMDAwIHBlciBidWxhbi4gUGVtYmF5YXJhbiBkaWxha3VrYW4gc2F0dSBrYWxpICh0aWRhayBiZXJsYW5nZ2FuYW4gb3RvbWF0aXMpLiBTZXRlbGFoIG1hc2EgYWt0aWYgaGFiaXMsIHBlbmdndW5hIGRhcGF0IG1lbXBlcnBhbmphbmcgc2VjYXJhIG1hbnVhbC4iLAogIH0sCiAgewogICAgcTogIkFwYSBpdHUgTkFSQSBkYW4gYWxhdCBBSSBhcGEgc2FqYSB5YW5nIHRlcnNlZGlhPyIsCiAgICBhOiAiTkFSQSBhZGFsYWggQUkgQmFoYXNhQ2VyZGFzIOKAlCBOYXJhc3VtYmVyIEFuZGFsYW4sIFJla2FuIEFuZGEuIERpIGJhd2FoIHBheXVuZyBBbGF0IE5BUkEgdGVyc2VkaWEgZW5hbSBhbGF0OiBHZW5lcmF0b3IgUmVuY2FuYSBQZW1iZWxhamFyYW4gKGJ1YXQgUmVuY2FuYSBQZW1iZWxhamFyYW4gS3VyaWt1bHVtIE5hc2lvbmFsIGRhbGFtIDMwIGRldGlrKSwgR2VuZXJhdG9yIFNvYWwgSE9UUyAoc29hbCBsZXZlbCBrb2duaXRpZiBDNC1DNiksIEtvcmVrc2kgRVlEIE90b21hdGlzLCBBbmFsaXNpcyBUZWtzIEtlYmFoYXNhYW4sIEZlZWRiYWNrIEthcmFuZ2FuIE90b21hdGlzLCBkYW4gY2hhdCBOQVJBIHVudHVrIG1lbWJhbnR1IHBlcnNpYXBhbiBtZW5nYWphci4iLAogIH0sCiAgewogICAgcTogIkJhZ2FpbWFuYSBjYXJhIEdlbmVyYXRvciBSZW5jYW5hIFBlbWJlbGFqYXJhbiBOQVJBIGJla2VyamE/IiwKICAgIGE6ICJDdWt1cCBtYXN1a2thbiB0b3BpayBwZW1iZWxhamFyYW4sIGtlbGFzLCBkYW4gZHVyYXNpLiBOQVJBIGFrYW4gbWVuZ2hhc2lsa2FuIFJlbmNhbmEgUGVtYmVsYWphcmFuIGxlbmdrYXAgZGVuZ2FuIHR1anVhbiBwZW1iZWxhamFyYW4sIGtlZ2lhdGFuIGludGksIGFzZXNtZW4sIGRhbiBsYW1waXJhbiDigJQgc2VtdWFueWEgc2VzdWFpIEt1cmlrdWx1bSBOYXNpb25hbCB0ZXJiYXJ1LiBQcm9zZXMgaGFueWEgbWVtYnV0dWhrYW4gd2FrdHUgc2VraXRhciAzMCBkZXRpay4iLAogIH0sCiAgewogICAgcTogIlNpYXBhIHNhamEgeWFuZyBiaXNhIG1lbmdndW5ha2FuIEJhaGFzYUNlcmRhcz8iLAogICAgYTogIkJhaGFzYUNlcmRhcyB0ZXJidWthIHVudHVrIG11cmlkIGtlbGFzIDHigJMxMiwgZ3VydSwgZGFuIHBlbmdndW5hIHVtdW0uIE11cmlkIGJpc2EgYmVybGF0aWggZGFuIGJlcm1haW4gZ2ltLiBHdXJ1IGJpc2EgbWVuZ2Vsb2xhIGtlbGFzIGRhbiBtZW55aWFwa2FuIGxhdGloYW4uIFBlbmdndW5hIHVtdW0gYmlzYSBtZW1iYWNhIEFLU0FSQSBkYW4gbWVuY2FyaSBpZGUgbWVudWxpcy4iLAogIH0sCiAgewogICAgcTogIkFwYSBpdHUgVG9rbyBLYXJ5YSBHdXJ1PyIsCiAgICBhOiAiVG9rbyBLYXJ5YSBhZGFsYWggbWFya2V0cGxhY2UgdW50dWsgZ3VydSBtZW5qdWFsIGRhbiBtZW1iZWxpIHBlcmFuZ2thdCBhamFyIHNlcGVydGkgUmVuY2FuYSBQZW1iZWxhamFyYW4sIFBQVCwgc29hbCwgdmlkZW8gcGVtYmVsYWphcmFuLCBkYW4gYWRtaW5pc3RyYXNpIGd1cnUuIFBlbmp1YWwgbWVuZGFwYXRrYW4gODAlIGRhcmkgc2V0aWFwIHBlbmp1YWxhbiwgZGFuIHNpc2FueWEgMjAlIHVudHVrIHBlbmdlbWJhbmdhbiBwbGF0Zm9ybS4iLAogIH0sCiAgewogICAgcTogIkJhZ2FpbWFuYSBjYXJhIGJlcmdhYnVuZyBkZW5nYW4ga29tdW5pdGFzIE1HTVA/IiwKICAgIGE6ICJTZXRlbGFoIG1lbmRhZnRhciwgZ3VydSBiaXNhIGxhbmdzdW5nIG1lbmdha3NlcyBmb3J1bSBkaXNrdXNpLCBncnVwIE1HTVAsIHdlYmluYXIsIGRhbiBtZW50b3JpbmcuIEtvbXVuaXRhcyBha3RpZiBzZXRpYXAgaGFyaSBkZW5nYW4gZGlza3VzaSBzZXB1dGFyIG1ldG9kZSBtZW5nYWphciwga3VyaWt1bHVtLCBkYW4gcGVuZ2VtYmFuZ2FuIGthcmlyLiIsCiAgfSwKICB7CiAgICBxOiAiQXBhIHNhamEgamVuaXMga3VpcyB5YW5nIHRlcnNlZGlhPyIsCiAgICBhOiAiQmFoYXNhQ2VyZGFzIG1lbWlsaWtpIGJlYmVyYXBhIGplbmlzIGt1aXM6IEt1aXMgVGVtcHVyIChtdWx0aXBsYXllciByZWFsLXRpbWUpLCBUZWJhayBLYXRhLCBTdXN1biBLYXRhLCBLYXRhc3RyYSAocGVybWFpbmFuIGthdGEpLCBkYW4gQWR1IENlcGF0IChtYXRjaG1ha2luZykuIFNlbXVhIGt1aXMgZGlyYW5jYW5nIHVudHVrIG1lbWJ1YXQgcGVtYmVsYWphcmFuIEJhaGFzYSBJbmRvbmVzaWEgbGViaWggaW50ZXJha3RpZi4iLAogIH0sCiAgewogICAgcTogIkFwYWthaCBzaXN3YSBiaXNhIG1lbmdndW5ha2FuIEJhaGFzYUNlcmRhcz8iLAogICAgYTogIllhLiBTaXN3YSBiaXNhIGJlcmdhYnVuZyBtZWxhbHVpIGtvZGUga2VsYXMgeWFuZyBkaWJlcmlrYW4gZ3VydS4gTWVyZWthIGJpc2EgbWVuZ2VyamFrYW4gdHVnYXMsIG1lbmdpa3V0aSBrdWlzIG11bHRpcGxheWVyLCBtZW51bGlzIGthcnlhIChwdWlzaSwgY2VycGVuLCBhcnRpa2VsKSwgZGFuIG1lbGloYXQgcHJvZ3JlcyBiZWxhamFyLiIsCiAgfSwKICB7CiAgICBxOiAiQmFnYWltYW5hIGNhcmEgbWVuZGFmdGFyIHNlYmFnYWkgZ3VydT8iLAogICAgYTogIkt1bmp1bmdpIGJhaGFzYWNlcmRhcy5jb20sIGtsaWsgXHUyMDFDRGFmdGFyIHNlYmFnYWkgR3VydVx1MjAxRCwgaXNpIGRhdGEgZGlyaSAobmFtYSwgZW1haWwsIHNla29sYWgpLCBkYW4gdmVyaWZpa2FzaSBlbWFpbC4gU2V0ZWxhaCBpdHUsIEFuZGEgbGFuZ3N1bmcgYmlzYSBtZW5nZ3VuYWthbiBwbGF0Zm9ybS4iLAogIH0sCiAgewogICAgcTogIkFwYWthaCBkYXRhIHNheWEgYW1hbj8iLAogICAgYTogIkJhaGFzYUNlcmRhcyBtZW5nZ3VuYWthbiBIVFRQUyB1bnR1ayBtZWxpbmR1bmdpIGRhdGEgc2FhdCBkaWtpcmltIGRhbiBtZW1iYXRhc2kgYWtzZXMga2UgZGF0YS4gS2ViaWpha2FuIFByaXZhc2kgbWVuamVsYXNrYW4gY2FyYSBkYXRhIGRpa2Vsb2xhLCB0ZXJtYXN1ayBwZW5nZ3VuYWFuIHBlbnllZGlhIGxheWFuYW4gZGFuIHBlbmd1bmdrYXBhbiB5YW5nIGRpd2FqaWJrYW4gb2xlaCBodWt1bS4iLAogICAgcG9saWN5SHJlZjogIi9rZWJpamFrYW4tcHJpdmFzaSIsCiAgfSwKICB7CiAgICBxOiAiQXBhIHBlcmJlZGFhbiBHdXJ1IFBybyBkZW5nYW4gYWt1biBncmF0aXM/IiwKICAgIGE6ICJBa3VuIGdyYXRpcyBiaXNhIG1lbmdha3NlcyBmaXR1ciBkYXNhciBzZXBlcnRpIG1hdGVyaSBwZW1iZWxhamFyYW4sIGt1aXMsIHRva28ga2FyeWEsIGRhbiBrb211bml0YXMuIEd1cnUgUHJvIG1lbmRhcGF0a2FuIGFrc2VzIHBlbnVoIGtlIHNlbXVhIGFsYXQgQUkgKFJlbmNhbmEgUGVtYmVsYWphcmFuIGdlbmVyYXRvciwgc29hbCBIT1RTLCBrb3Jla3NpIEVZRCksIGt1b3RhIGxlYmloIGJlc2FyLCBkYW4gZml0dXIgcHJlbWl1bSBsYWlubnlhLiIsCiAgfSwKICB7CiAgICBxOiAiQmFnYWltYW5hIGNhcmEgbWVuZ2h1YnVuZ2kgdGltIEJhaGFzYUNlcmRhcz8iLAogICAgYTogIkFuZGEgYmlzYSBtZW5naHVidW5naSB0aW0gbWVsYWx1aSBlbWFpbCBkaSBoYWxvQGJhaGFzYWNlcmRhcy5jb20gYXRhdSBtZWxhbHVpIGhhbGFtYW4gYmFudHVhbiBkaSBkYWxhbSBwbGF0Zm9ybSBzZXRlbGFoIGxvZ2luLiIsCiAgfSwKXTsKCmV4cG9ydCBkZWZhdWx0IGZ1bmN0aW9uIEZBUVBhZ2UoKSB7CiAgcmV0dXJuICgKICAgIDw+CiAgICAgIDxKc29uTGQgZGF0YT17ZmFxUGFnZUxkKGZhcXMpfSAvPgogICAgICA8bWFpbiBjbGFzc05hbWU9Im1pbi1oLXNjcmVlbiI+CiAgICAgICAgPFBhZ2VOYXZiYXIgLz4KICAgICAgICA8ZGl2IGNsYXNzTmFtZT0ic2VjdGlvbi1jb250YWluZXIgcHktMTYgbGc6cHktMjAgbWF4LXctM3hsIG14LWF1dG8iPgogICAgICAgICAgPGRpdiBjbGFzc05hbWU9InRleHQtY2VudGVyIG1iLTEyIj4KICAgICAgICAgICAgPGgxIGNsYXNzTmFtZT0idGV4dC0zeGwgbGc6dGV4dC00eGwgZm9udC1ib2xkIHRleHQtemluYy05MDAgZGFyazp0ZXh0LXppbmMtMTAwIG1iLTQiPgogICAgICAgICAgICAgIFBlcnRhbnlhYW4geWFuZyBTZXJpbmcgRGlhanVrYW4KICAgICAgICAgICAgPC9oMT4KICAgICAgICAgICAgPHAgY2xhc3NOYW1lPSJ0ZXh0LWxnIHRleHQtemluYy01MDAgZGFyazp0ZXh0LXppbmMtNDAwIj4KICAgICAgICAgICAgICBUZW11a2FuIGphd2FiYW4gdW50dWsgcGVydGFueWFhbiBzZXB1dGFyIEJhaGFzYUNlcmRhcy4KICAgICAgICAgICAgPC9wPgogICAgICAgICAgPC9kaXY+CgogICAgICAgICAgPGRpdiBjbGFzc05hbWU9InNwYWNlLXktNCI+CiAgICAgICAgICAgIHtmYXFzLm1hcCgoZmFxLCBpKSA9PiAoCiAgICAgICAgICAgICAgPGRldGFpbHMKICAgICAgICAgICAgICAgIGtleT17aX0KICAgICAgICAgICAgICAgIGNsYXNzTmFtZT0iZ3JvdXAgcm91bmRlZC0yeGwgYm9yZGVyIGJvcmRlci16aW5jLTEwMCBiZy16aW5jLTUwLzUwIGhvdmVyOmJvcmRlci16aW5jLTIwMCB0cmFuc2l0aW9uLWNvbG9ycyBvdmVyZmxvdy1oaWRkZW4iCiAgICAgICAgICAgICAgPgogICAgICAgICAgICAgICAgPHN1bW1hcnkgY2xhc3NOYW1lPSJmbGV4IGl0ZW1zLWNlbnRlciBqdXN0aWZ5LWJldHdlZW4gcC01IGxnOnAtNiBjdXJzb3ItcG9pbnRlciB0ZXh0LXNtIGxnOnRleHQtYmFzZSBmb250LXNlbWlib2xkIHRleHQtemluYy05MDAgbGlzdC1ub25lIFsmOjotd2Via2l0LWRldGFpbHMtbWFya2VyXTpoaWRkZW4iPgogICAgICAgICAgICAgICAgICB7ZmFxLnF9CiAgICAgICAgICAgICAgICAgIDxzcGFuIGNsYXNzTmFtZT0ibWwtNCB3LTggaC04IHJvdW5kZWQteGwgYmctemluYy0xMDAgZmxleCBpdGVtcy1jZW50ZXIganVzdGlmeS1jZW50ZXIgc2hyaW5rLTAgZ3JvdXAtb3BlbjpiZy1wcmltYXJ5IGdyb3VwLW9wZW46dGV4dC13aGl0ZSB0cmFuc2l0aW9uLWFsbCBkdXJhdGlvbi0zMDAgZ3JvdXAtb3Blbjpyb3RhdGUtNDUiPgogICAgICAgICAgICAgICAgICAgIDxzdmcgd2lkdGg9IjE2IiBoZWlnaHQ9IjE2IiB2aWV3Qm94PSIwIDAgMjQgMjQiIGZpbGw9Im5vbmUiIHN0cm9rZT0iY3VycmVudENvbG9yIiBzdHJva2VXaWR0aD0iMi41IiBzdHJva2VMaW5lY2FwPSJyb3VuZCI+CiAgICAgICAgICAgICAgICAgICAgICA8bGluZSB4MT0iMTIiIHkxPSI1IiB4Mj0iMTIiIHkyPSIxOSIgLz4KICAgICAgICAgICAgICAgICAgICAgIDxsaW5lIHgxPSI1IiB5MT0iMTIiIHgyPSIxOSIgeTI9IjEyIiAvPgogICAgICAgICAgICAgICAgICAgIDwvc3ZnPgogICAgICAgICAgICAgICAgICA8L3NwYW4+CiAgICAgICAgICAgICAgICA8L3N1bW1hcnk+CiAgICAgICAgICAgICAgICA8ZGl2IGNsYXNzTmFtZT0icHgtNSBsZzpweC02IHBiLTUgbGc6cGItNiI+CiAgICAgICAgICAgICAgICAgIDxkaXYgY2xhc3NOYW1lPSJ3LTggaC0wLjUgYmctcHJpbWFyeS8zMCByb3VuZGVkLWZ1bGwgbWItNCIgLz4KICAgICAgICAgICAgICAgICAgPHAgY2xhc3NOYW1lPSJ0ZXh0LXNtIHRleHQtemluYy01MDAgbGVhZGluZy1yZWxheGVkIj4KICAgICAgICAgICAgICAgICAgICB7ZmFxLmF9CiAgICAgICAgICAgICAgICAgIDwvcD4KICAgICAgICAgICAgICAgICAge2ZhcS5wb2xpY3lIcmVmICYmICgKICAgICAgICAgICAgICAgICAgICA8YQogICAgICAgICAgICAgICAgICAgICAgaHJlZj17ZmFxLnBvbGljeUhyZWZ9CiAgICAgICAgICAgICAgICAgICAgICBjbGFzc05hbWU9Im10LTIgaW5saW5lLWZsZXggbWluLWgtMTEgaXRlbXMtY2VudGVyIHJvdW5kZWQtYmMteHMgdGV4dC1zbSBmb250LXNlbWlib2xkIHRleHQtYmMtYWNjZW50LXN0cm9uZyB1bmRlcmxpbmUgdW5kZXJsaW5lLW9mZnNldC00IGZvY3VzLXZpc2libGU6b3V0bGluZS0yIGZvY3VzLXZpc2libGU6b3V0bGluZS1iYy1mb2N1cyIKICAgICAgICAgICAgICAgICAgICA+CiAgICAgICAgICAgICAgICAgICAgICBCYWNhIEtlYmlqYWthbiBQcml2YXNpCiAgICAgICAgICAgICAgICAgICAgPC9hPgogICAgICAgICAgICAgICAgICApfQogICAgICAgICAgICAgICAgPC9kaXY+CiAgICAgICAgICAgICAgPC9kZXRhaWxzPgogICAgICAgICAgICApKX0KICAgICAgICAgIDwvZGl2PgogICAgICAgIDwvZGl2PgogICAgICAgIDxQYWdlRm9vdGVyIC8+CiAgICAgIDwvbWFpbj4KICAgIDwvPgogICk7Cn0K
+import type { Metadata } from "next";
+import PageNavbar from "@/components/public/PageNavbar";
+import PageFooter from "@/components/public/PageFooter";
+import JsonLd from "@/components/aeo/JsonLd";
+import { faqPageLd } from "@/lib/json-ld";
+
+export const metadata: Metadata = {
+  title: "Pertanyaan yang Sering Diajukan (FAQ) — BahasaCerdas",
+  description:
+    "Temukan jawaban atas pertanyaan umum tentang BahasaCerdas: cara daftar, harga Guru Pro, fitur AI, toko karya, komunitas MGMP, dan banyak lagi.",
+  alternates: {
+    canonical: "https://www.bahasacerdas.com/faq",
+  },
+  openGraph: {
+    title: "FAQ | BahasaCerdas",
+    description: "Jawaban atas pertanyaan umum tentang BahasaCerdas.",
+    url: "https://www.bahasacerdas.com/faq",
+  },
+};
+
+const faqs: { q: string; a: string; policyHref?: string }[] = [
+  {
+    q: "Apa itu BahasaCerdas?",
+    a: "BahasaCerdas adalah ekosistem pembelajaran Bahasa Indonesia untuk belajar, bermain, dan berkarya. Di sini kamu bisa membaca artikel AKSARA, berlatih lewat gim, dan menemukan buku serta materi pendamping.",
+  },
+  {
+    q: "Apakah BahasaCerdas gratis?",
+    a: "Ya, BahasaCerdas gratis untuk memulai. Guru dapat mendaftar dan langsung menggunakan fitur dasar tanpa biaya. Paket Guru Pro tersedia untuk akses penuh ke semua fitur AI dan premium, dengan uji coba 30 hari.",
+  },
+  {
+    q: "Berapa harga Guru Pro?",
+    a: "Paket Guru Pro tersedia mulai dari Rp 49.000 per bulan. Pembayaran dilakukan satu kali (tidak berlangganan otomatis). Setelah masa aktif habis, pengguna dapat memperpanjang secara manual.",
+  },
+  {
+    q: "Apa itu NARA dan alat AI apa saja yang tersedia?",
+    a: "NARA adalah AI BahasaCerdas — Narasumber Andalan, Rekan Anda. Di bawah payung Alat NARA tersedia enam alat: Generator Rencana Pembelajaran (buat Rencana Pembelajaran Kurikulum Nasional dalam 30 detik), Generator Soal HOTS (soal level kognitif C4-C6), Koreksi EYD Otomatis, Analisis Teks Kebahasaan, Feedback Karangan Otomatis, dan chat NARA untuk membantu persiapan mengajar.",
+  },
+  {
+    q: "Bagaimana cara Generator Rencana Pembelajaran NARA bekerja?",
+    a: "Cukup masukkan topik pembelajaran, kelas, dan durasi. NARA akan menghasilkan Rencana Pembelajaran lengkap dengan tujuan pembelajaran, kegiatan inti, asesmen, dan lampiran — semuanya sesuai Kurikulum Nasional terbaru. Proses hanya membutuhkan waktu sekitar 30 detik.",
+  },
+  {
+    q: "Siapa saja yang bisa menggunakan BahasaCerdas?",
+    a: "BahasaCerdas terbuka untuk murid kelas 1–12, guru, dan pengguna umum. Murid bisa berlatih dan bermain gim. Guru bisa mengelola kelas dan menyiapkan latihan. Pengguna umum bisa membaca AKSARA dan mencari ide menulis.",
+  },
+  {
+    q: "Apa itu Toko Karya Guru?",
+    a: "Toko Karya adalah marketplace untuk guru menjual dan membeli perangkat ajar seperti Rencana Pembelajaran, PPT, soal, video pembelajaran, dan administrasi guru. Penjual mendapatkan 80% dari setiap penjualan, dan sisanya 20% untuk pengembangan platform.",
+  },
+  {
+    q: "Bagaimana cara bergabung dengan komunitas MGMP?",
+    a: "Setelah mendaftar, guru bisa langsung mengakses forum diskusi, grup MGMP, webinar, dan mentoring. Komunitas aktif setiap hari dengan diskusi seputar metode mengajar, kurikulum, dan pengembangan karir.",
+  },
+  {
+    q: "Apa saja jenis kuis yang tersedia?",
+    a: "BahasaCerdas memiliki beberapa jenis kuis: Kuis Tempur (multiplayer real-time), Tebak Kata, Susun Kata, Katastra (permainan kata), dan Adu Cepat (matchmaking). Semua kuis dirancang untuk membuat pembelajaran Bahasa Indonesia lebih interaktif.",
+  },
+  {
+    q: "Apakah siswa bisa menggunakan BahasaCerdas?",
+    a: "Ya. Siswa bisa bergabung melalui kode kelas yang diberikan guru. Mereka bisa mengerjakan tugas, mengikuti kuis multiplayer, menulis karya (puisi, cerpen, artikel), dan melihat progres belajar.",
+  },
+  {
+    q: "Bagaimana cara mendaftar sebagai guru?",
+    a: "Kunjungi bahasacerdas.com, klik \u201CDaftar sebagai Guru\u201D, isi data diri (nama, email, sekolah), dan verifikasi email. Setelah itu, Anda langsung bisa menggunakan platform.",
+  },
+  {
+    q: "Apakah data saya aman?",
+    a: "BahasaCerdas menggunakan HTTPS untuk melindungi data saat dikirim dan membatasi akses ke data. Kebijakan Privasi menjelaskan cara data dikelola, termasuk penggunaan penyedia layanan dan pengungkapan yang diwajibkan oleh hukum.",
+    policyHref: "/kebijakan-privasi",
+  },
+  {
+    q: "Apa perbedaan Guru Pro dengan akun gratis?",
+    a: "Akun gratis bisa mengakses fitur dasar seperti materi pembelajaran, kuis, toko karya, dan komunitas. Guru Pro mendapatkan akses penuh ke semua alat AI (Rencana Pembelajaran generator, soal HOTS, koreksi EYD), kuota lebih besar, dan fitur premium lainnya.",
+  },
+  {
+    q: "Bagaimana cara menghubungi tim BahasaCerdas?",
+    a: "Anda bisa menghubungi tim melalui email di halo@bahasacerdas.com atau melalui halaman bantuan di dalam platform setelah login.",
+  },
+];
+
+export default function FAQPage() {
+  return (
+    <>
+      <JsonLd data={faqPageLd(faqs)} />
+      <main className="min-h-screen">
+        <PageNavbar />
+        <div className="section-container py-16 lg:py-20 max-w-3xl mx-auto">
+          <div className="text-center mb-12">
+            <h1 className="text-3xl lg:text-4xl font-bold text-zinc-900 dark:text-zinc-100 mb-4">
+              Pertanyaan yang Sering Diajukan
+            </h1>
+            <p className="text-lg text-zinc-500 dark:text-zinc-400">
+              Temukan jawaban untuk pertanyaan seputar BahasaCerdas.
+            </p>
+          </div>
+
+          <div className="space-y-4">
+            {faqs.map((faq, i) => (
+              <details
+                key={i}
+                className="group rounded-2xl border border-zinc-100 bg-zinc-50/50 hover:border-zinc-200 transition-colors overflow-hidden"
+              >
+                <summary className="flex items-center justify-between p-5 lg:p-6 cursor-pointer text-sm lg:text-base font-semibold text-zinc-900 list-none [&::-webkit-details-marker]:hidden">
+                  {faq.q}
+                  <span className="ml-4 w-8 h-8 rounded-xl bg-zinc-100 flex items-center justify-center shrink-0 group-open:bg-primary group-open:text-white transition-all duration-300 group-open:rotate-45">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+                      <line x1="12" y1="5" x2="12" y2="19" />
+                      <line x1="5" y1="12" x2="19" y2="12" />
+                    </svg>
+                  </span>
+                </summary>
+                <div className="px-5 lg:px-6 pb-5 lg:pb-6">
+                  <div className="w-8 h-0.5 bg-primary/30 rounded-full mb-4" />
+                  <p className="text-sm text-zinc-500 leading-relaxed">
+                    {faq.a}
+                  </p>
+                  {faq.policyHref && (
+                    <a
+                      href={faq.policyHref}
+                      className="mt-2 inline-flex min-h-11 items-center rounded-bc-xs text-sm font-semibold text-bc-accent-strong underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-bc-focus"
+                    >
+                      Baca Kebijakan Privasi
+                    </a>
+                  )}
+                </div>
+              </details>
+            ))}
+          </div>
+        </div>
+        <PageFooter />
+      </main>
+    </>
+  );
+}
