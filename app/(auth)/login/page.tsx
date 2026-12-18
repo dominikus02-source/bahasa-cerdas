@@ -202,23 +202,32 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="relative min-h-screen bg-[var(--bc-login-canvas)] px-4 py-4 dark:bg-slate-950 sm:py-6">
+    <div className={`relative min-h-screen bg-[var(--bc-login-canvas)] px-4 py-4 dark:bg-slate-950 sm:py-6 ${isArenaEntry ? "" : styles.web}`}>
       {isArenaEntry && <SwRegister />}
       {!isArenaEntry && (
         <header data-bc-login="back" className="relative mx-auto mb-4 flex w-full max-w-5xl items-center justify-between gap-3 border-b border-slate-200 pb-2 dark:border-slate-800 sm:mb-6">
           <Link href="/" aria-label="BahasaCerdas, kembali ke beranda" className="flex min-h-11 min-w-0 items-center">
             <Image src="/brand/login/wordmark.webp" alt="BahasaCerdas" width={420} height={131} unoptimized className="h-auto w-32 rounded-md dark:bg-white sm:w-40" />
           </Link>
-          <Link href="/" className="inline-flex min-h-11 shrink-0 items-center text-sm font-semibold text-[var(--bc-login-blue-hover)] hover:underline dark:text-indigo-300">
+          <Link href="/" className="inline-flex min-h-11 shrink-0 items-center text-sm font-semibold text-[var(--bc-login-blue-hover)] hover:bg-bc-violet-soft rounded-bc-sm px-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bc-focus dark:text-indigo-300">
             Beranda
           </Link>
         </header>
       )}
 
-      <div data-bc-login="grid" className="relative mx-auto grid w-full max-w-5xl grid-cols-1 items-center gap-8 lg:grid-cols-2 lg:gap-12">
+      <div data-bc-login="grid" className={`relative mx-auto grid w-full grid-cols-1 ${isArenaEntry ? "max-w-md" : styles.webGrid}`}>
+        {!isArenaEntry && (
+          <aside data-bc-login="hero" aria-label="Pintu Kata" className={styles.hero}>
+            <p className={styles.eyebrow}>Ekosistem Pembelajaran Bahasa Indonesia</p>
+            <p className={styles.headline}>
+              Satu pintu, seribu kemampuan <strong>berbahasa.</strong>
+            </p>
+            <div aria-hidden="true" data-bc-login-art className={styles.art} />
+          </aside>
+        )}
         {/* ── LOGIN CARD ── */}
         <div data-bc-login="card" className="min-w-0">
-          <div data-bc-login="panel" className="mx-auto w-full max-w-md rounded-3xl border border-slate-200/80 bg-white px-4 py-5 shadow-lg shadow-slate-900/5 dark:border-slate-800 dark:bg-slate-900 sm:p-7">
+          <div data-bc-login="panel" className={`mx-auto w-full max-w-md rounded-3xl border border-slate-200/80 bg-white px-4 py-5 shadow-lg shadow-slate-900/5 dark:border-slate-800 dark:bg-slate-900 sm:p-7 ${isArenaEntry ? "" : styles.panel}`}>
             <div className="mb-4">
               {/* Merek ringkas: hanya tampil di aplikasi Android (html.bc-android-app). */}
               <div data-bc-login="brand" className="mb-3 hidden items-center justify-center gap-2.5">
@@ -226,14 +235,14 @@ export default function LoginPage() {
                 <Image src={BRAND_ICON} alt="" width={48} height={48} className="hidden h-12 w-12 object-contain dark:inline" />
                 <span className="text-lg font-extrabold tracking-tight text-bc-violet">BahasaCerdas</span>
               </div>
-              <div className="flex min-w-0 flex-wrap items-center justify-between gap-1">
-                <h2 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">Selamat datang kembali!</h2>
-                {!isArenaEntry && (
-                  <div data-bc-login="extras" className="shrink-0 lg:hidden">
-                    <Image src="/brand/login/sapaan-halo.svg" alt="" width={64} height={26} unoptimized />
-                  </div>
-                )}
-              </div>
+              <h2 className={`text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white ${isArenaEntry ? "" : styles.title}`}>
+                {isArenaEntry ? "Selamat datang kembali!" : "Selamat datang!"}
+              </h2>
+              {!isArenaEntry && (
+                <p data-bc-login="extras" className="mt-2 text-sm text-bc-text-2">
+                  Lanjutkan belajar, mengajar, atau berkarya.
+                </p>
+              )}
             </div>
 
             {recoveryMessage && <Alert tone="success" className="mb-4">{recoveryMessage}</Alert>}
@@ -371,7 +380,7 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={loading || googleLoading || cooldownSeconds > 0}
-                className="flex h-12 w-full items-center justify-center rounded-xl bg-[var(--bc-login-blue)] px-3 text-base font-bold text-white shadow-sm transition-colors hover:bg-[var(--bc-login-blue-hover)] disabled:cursor-not-allowed disabled:opacity-60 dark:bg-indigo-600 dark:hover:bg-indigo-700"
+                className={`flex h-12 w-full items-center justify-center rounded-xl px-3 text-base font-bold text-white shadow-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bc-focus disabled:cursor-not-allowed disabled:opacity-60 ${isArenaEntry ? "bg-[var(--bc-login-blue)] hover:bg-[var(--bc-login-blue-hover)] dark:bg-indigo-600 dark:hover:bg-indigo-700" : styles.submit}`}
               >
                 {loading ? (
                   <div className="h-5 w-5 animate-spin rounded-full border-2 border-white/30 border-t-white" />
@@ -398,15 +407,6 @@ export default function LoginPage() {
 
         </div>
 
-        {!isArenaEntry && (
-          <aside data-bc-login="hero" aria-label="Ilustrasi Dunia AKSI" className="hidden overflow-hidden rounded-3xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900 lg:block">
-            <div role="img" aria-label="Remaja membaca selembar artikel" className={styles.readingArt} />
-            <div className="flex flex-wrap items-center justify-center gap-2 pb-2 text-center text-lg font-extrabold text-slate-900 dark:text-white">
-              <Image src="/brand/login/sapaan-halo.svg" alt="" width={115} height={46} unoptimized />
-              <span>Bahasa Membuka Dunia.</span>
-            </div>
-          </aside>
-        )}
       </div>
 
       {isArenaEntry && !isInstalled && (

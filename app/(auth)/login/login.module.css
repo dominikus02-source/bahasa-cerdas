@@ -1,12 +1,86 @@
-.readingArt {
-  width: min(100%, 22.5rem);
-  aspect-ratio: 1;
-  margin-inline: auto;
-  border-radius: 1rem;
+@font-face {
+  font-family: "Manrope Aksi";
+  src: url("/fonts/manrope/Manrope-Variable.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
 }
 
-@media (min-width: 1024px) {
-  .readingArt {
-    background: white url("/brand/login/aksara.webp") center / contain no-repeat;
+.web {
+  font-family: "Manrope Aksi", var(--bc-font-sans);
+}
+
+.webGrid {
+  max-width: 68rem;
+  gap: var(--bc-space-4);
+  align-items: stretch;
+}
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 4.25rem;
+  align-items: center;
+  gap: var(--bc-space-2);
+  padding: var(--bc-space-3);
+  border-radius: var(--bc-r-tile);
+  color: var(--bc-login-pintu-ink);
+  background: var(--bc-login-pintu-panel);
+}
+
+.eyebrow { display: none; }
+
+.headline {
+  font-size: clamp(1.04rem, 4.45vw, 1.25rem);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.26;
+}
+
+.headline strong { color: var(--bc-login-pintu-violet); font-weight: inherit; }
+:global(.dark) .headline strong, :global(.dark) .eyebrow { color: var(--clr-violet); }
+
+.art {
+  aspect-ratio: 3 / 2;
+  border-radius: var(--bc-r-sm);
+  background: var(--bc-login-pintu-paper) url("/brand/login/pintu-kata-192.webp") center / contain no-repeat;
+}
+
+.panel {
+  height: 100%;
+  max-width: none;
+}
+
+.title { font-size: clamp(1.55rem, 5vw, 2rem); }
+
+.submit { background: var(--bc-login-pintu-violet); }
+.submit:hover:not(:disabled) { background: var(--bc-login-pintu-violet-hover); }
+
+@media (min-width: 768px) {
+  .webGrid {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    gap: clamp(1rem, 3vw, 2.25rem);
+  }
+  .hero {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    gap: var(--bc-space-4);
+    border-radius: var(--bc-r-hero);
+    padding: clamp(1.25rem, 3.2vw, 2.25rem);
+  }
+  .eyebrow {
+    display: block;
+    color: var(--bc-login-pintu-violet);
+    font-size: .75rem;
+    font-weight: 800;
+    letter-spacing: .035em;
+    text-transform: uppercase;
+  }
+  .headline { font-size: clamp(2rem, 4.2vw, 3rem); }
+  .headline strong { display: block; }
+  .art {
+    border-radius: var(--bc-r-tile);
+    background-image: url("/brand/login/pintu-kata-832.webp");
   }
 }
