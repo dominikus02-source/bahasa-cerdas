@@ -4,13 +4,13 @@ import { buttonClass } from "@/components/ui/button";
 import LandingIntroVideo from "@/components/landing/LandingIntroVideo";
 import PromoVideoPlayer from "@/components/landing/PromoVideoPlayer";
 import { COMPANY } from "@/lib/company";
+import { BIGT_WEB_URL, BOOK_CATALOG_URL, NEW_TAB_LINK_PROPS } from "@/lib/public-links";
 import { extractYouTubeId } from "@/lib/site-settings";
 import type { LandingHomeContent } from "@/lib/landing-home";
 import type { LandingFaq } from "@/lib/landing-faqs";
 import s from "./dunia-aksi-home.module.css";
 
 const art = "/brand/dunia-aksi";
-const catalog = "https://publikasi.bahasacerdas.com/";
 const nextHref = (href: string) => href.startsWith("/") ? href : undefined;
 
 const roles = [
@@ -21,7 +21,7 @@ const roles = [
 
 const worlds = [
   { title: "Bermain", picture: "arena", links: [{ label: "GIM", href: "/arena" }, { label: "MAIN BERSAMA", href: "/main-bersama" }] },
-  { title: "Belajar", picture: "aksara", links: [{ label: "AKSARA", href: "/artikel" }, { label: "BUKU", href: "#buku" }, { label: "Jalur Cerdas", href: "/arena/jalur-cerdas" }] },
+  { title: "Belajar", picture: "aksara", links: [{ label: "AKSARA", href: "/artikel" }, { label: "BUKU", href: BOOK_CATALOG_URL }, { label: "Jalur Cerdas", href: "/arena/jalur-cerdas" }] },
   { title: "Berkarya", picture: "karya", links: [{ label: "AKU SASTRAWAN", href: "/aku-sastrawan" }, { label: "KARYA", href: "/murid/karya" }, { label: "TOKO KARYA", href: "/marketplace#toko-karya" }] },
   { title: "Terhubung", picture: "jumpa", links: [{ label: "JUMPA", href: "/jumpa" }, { label: "NARA", href: "/ai-bc" }, { label: "MGMP", href: "/guru/komunitas" }] },
 ] as const;
@@ -62,7 +62,7 @@ function Art({ file, size = 64 }: { file: string; size?: number }) {
 function TextLink({ href, children }: { href: string; children: React.ReactNode }) {
   const content = <>{children}<ArrowRight size={16} aria-hidden="true" /></>;
   return nextHref(href) ? <Link href={href} prefetch={false} className={s.textLink}>{content}</Link> :
-    <a href={href} className={s.textLink}>{content}</a>;
+    <a href={href} className={s.textLink} {...(href === BOOK_CATALOG_URL ? NEW_TAB_LINK_PROPS : {})}>{content}</a>;
 }
 
 export function DuniaAksiPilihPeranmuSection() {
@@ -110,12 +110,12 @@ export function DuniaAksiEcosystemSection() {
         <div className={s.assessment} id="bigt">
           <div>
             <p className={s.eyebrow}>BIGT</p>
-            <h3>Ukur kemampuanmu, tahu langkah berikutnya.</h3>
-            <p>Simulasi UKBI dan TKA untuk berlatih membaca, memahami, dan menalar.</p>
+            <h3>Kenali kemampuan berbahasa Indonesiamu.</h3>
+            <p>Temukan kekuatanmu dan lihat aspek berbahasa yang masih bisa kamu latih.</p>
           </div>
-          <Link href="/arena/simulasi" prefetch={false} className={buttonClass({ variant: "secondary" })}>
-            Coba simulasi <ArrowRight size={17} aria-hidden="true" />
-          </Link>
+          <a href={BIGT_WEB_URL} className={buttonClass({ variant: "secondary" })}>
+            Kunjungi BIGT <ArrowRight size={17} aria-hidden="true" />
+          </a>
         </div>
       </div>
     </section>
@@ -131,7 +131,7 @@ export function BukuDanSekolah() {
           <p className={s.eyebrow}>Buku BCI · SD, SMP, SMA</p>
           <h2>Buku cetak, belajar juga di layar.</h2>
           <p>Dari contoh teks dan latihan terbimbing sampai menulis mandiri. Pilih buku dan lihat materi pendamping yang tersedia di katalog.</p>
-          <TextLink href={catalog}>Lihat katalog buku</TextLink>
+          <TextLink href={BOOK_CATALOG_URL}>Lihat katalog buku</TextLink>
         </div>
       </article>
       <article id="kemitraan" className={s.offer}>

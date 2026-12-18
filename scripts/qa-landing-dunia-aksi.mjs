@@ -8,9 +8,11 @@ assert.equal(origin.protocol, "http:");
 const out = process.env.QA_OUT || "qa-output/landing-dunia-aksi";
 mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined });
-const targets = ["/arena", "/main-bersama", "/artikel", "#buku", "/aku-sastrawan", "/murid/karya",
-  "/marketplace#toko-karya", "/jumpa", "/arena/simulasi", "/arena/jalur-cerdas", "/ai-bc", "/guru/komunitas"];
-const anchors = ["produk", "ekosistem", "bigt", "artikel", "untuk-umum", "untuk-murid", "untuk-guru"];
+const catalog = "https://publikasi.bahasacerdas.com/";
+const bigt = "https://www.bahasacerdas.site/";
+const targets = ["/arena", "/main-bersama", "/artikel", catalog, "/aku-sastrawan", "/murid/karya",
+  "/marketplace#toko-karya", "/jumpa", bigt, "/arena/jalur-cerdas", "/ai-bc", "/guru/komunitas"];
+const anchors = ["produk", "ekosistem", "bigt", "buku", "artikel", "untuk-umum", "untuk-murid", "untuk-guru"];
 const heading = { name: "Berawal dari satu kata." };
 const cases = [[320, 704], [360, 780], [430, 860], [768, 1024], [844, 390], [1440, 900]];
 const posts = [];
@@ -23,7 +25,7 @@ async function linkStyle(locator) {
 }
 
 async function checkDesktopFeedback(page) {
-  const book = page.locator('main a[href="#buku"]');
+  const book = page.locator('main a[href="#ekosistem"]');
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await book.scrollIntoViewIfNeeded();
   const idle = await linkStyle(book);
@@ -31,10 +33,10 @@ async function checkDesktopFeedback(page) {
   assert.equal((await linkStyle(book)).decoration, "none");
   assert.notEqual((await linkStyle(book)).background, idle.background, "Hover uses color, not underline");
   await page.mouse.down();
-  await page.waitForFunction(() => getComputedStyle(document.querySelector('main a[href="#buku"]')).transform !== "none");
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('main a[href="#ekosistem"]')).transform !== "none");
   assert.equal((await linkStyle(book)).decoration, "none");
   await page.mouse.up();
-  await page.waitForURL(new URL("/#buku", origin).href);
+  await page.waitForURL(new URL("/#ekosistem", origin).href);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await book.hover();
   await page.mouse.down();
@@ -51,7 +53,11 @@ async function checkDesktopFeedback(page) {
 
 async function makeContext(options) {
   const context = await browser.newContext({ serviceWorkers: "block", ...options });
-  await context.route((url) => url.origin !== origin.origin, (route) => route.abort());
+  await context.route((url) => url.origin !== origin.origin, (route) =>
+    route.request().url() === catalog
+      ? route.fulfill({ status: 200, contentType: "text/html", body: "<h1>Katalog buku QA</h1>" })
+      : route.abort());
+
   return context;
 }
 
@@ -99,7 +105,15 @@ try {
     assert.deepEqual(foreignBeforePlay, []);
     assert.equal(await page.locator("iframe").count(), 0);
     assert.ok(await page.getByRole("link", { name: "Hubungi tim kemitraan" }).getAttribute("href").then((href) => href.startsWith("mailto:halo@bahasacerdas.com?")));
-    assert.ok(await page.getByRole("link", { name: "Lihat katalog buku" }).getAttribute("href").then((href) => href === "https://publikasi.bahasacerdas.com/"));
+    assert.equal(await page.getByRole("link", { name: "Lihat katalog buku" }).getAttribute("href"), catalog);
+    assert.equal(await page.getByRole("link", { name: "Kunjungi BIGT" }).getAttribute("href"), bigt);
+    assert.equal(await page.locator('#site-footer a[href="' + bigt + '"]').count(), 1);
+    assert.doesNotMatch(await page.locator("#bigt").innerText(), /UKBI|TKA|simulasi/i);
+    const catalogs = page.locator('a[href="' + catalog + '"]');
+    for (const link of await catalogs.all()) {
+      assert.equal(await link.getAttribute("target"), "_blank");
+      assert.match(await link.getAttribute("rel"), /\bnoopener\b/);
+    }
     if (width === 360 || width === 430 || width === 1440) {
       await page.evaluate(() => scrollTo(0, 0));
       await page.screenshot({ path: out + `/beranda-${width}.png`, fullPage: true });
@@ -116,20 +130,44 @@ try {
       await menuLink.tap();
       await page.waitForURL(new URL("/#produk", origin).href);
       await dialog.waitFor({ state: "hidden" });
-      const book = main.locator('a[href="#buku"]');
-      await book.tap();
-      await page.waitForURL(new URL("/#buku", origin).href);
-      assert.equal((await linkStyle(book)).decoration, "none", "Tap must not leave a sticky underline");
-      const footerLink = page.locator('#site-footer a[href="/#bigt"]');
+      const feature = main.locator('a[href="#ekosistem"]');
+      await feature.tap();
+      await page.waitForURL(new URL("/#ekosistem", origin).href);
+      assert.equal((await linkStyle(feature)).decoration, "none", "Tap must not leave a sticky underline");
+      const footerLink = page.locator('#site-footer a[href="/#untuk-umum"]');
       await footerLink.tap();
-      await page.waitForURL(new URL("/#bigt", origin).href);
+      await page.waitForURL(new URL("/#untuk-umum", origin).href);
       assert.equal((await linkStyle(footerLink)).decoration, "none");
-      console.log("PASS: real touch input through the mobile menu, feature link and footer");
+      await open.tap();
+      await dialog.getByRole("link", { name: "Buku", exact: true }).waitFor();
+      const homepage = page.url();
+      const [popup] = await Promise.all([
+        page.waitForEvent("popup"),
+        dialog.getByRole("link", { name: "Buku", exact: true }).tap(),
+      ]);
+      await popup.waitForURL(catalog);
+      await popup.getByRole("heading", { name: "Katalog buku QA" }).waitFor();
+      assert.equal(page.url(), homepage, "The book catalog must leave the original tab open");
+      await popup.close();
+      console.log("PASS: mobile menu, same-tab feature links, and book catalog in a new tab");
       await page.getByRole("link", { name: "Coba latihan gratis" }).tap();
       await page.getByRole("heading", { name: "Belajar dulu" }).waitFor();
       assert.equal(await page.getByRole("complementary", { name: "Pengingat konfirmasi email" }).count(), 0);
       await page.getByRole("button", { name: "Setiap pagi, Lia membaca buku.", exact: true }).click();
       await page.getByText("Benar!", { exact: true }).waitFor();
+      const back = page.getByRole("link", { name: "Kembali ke beranda", exact: true });
+      assert.equal(await back.count(), 0, "Return is shown on the result, not during the exercise");
+      await page.getByRole("button", { name: "Soal berikutnya", exact: true }).tap();
+      await page.getByRole("button", { name: "Teliti", exact: true }).tap();
+      await page.getByRole("button", { name: "Soal berikutnya", exact: true }).tap();
+      await page.getByRole("button", { name: "Rani meminjam dua buku.", exact: true }).tap();
+      await page.getByRole("button", { name: "Lihat hasil latihan", exact: true }).tap();
+      await page.getByText("Kamu menjawab benar 2 dari 3 soal.", { exact: true }).waitFor();
+      assert.equal(await back.getAttribute("href"), "/");
+      assert.equal(await page.getByRole("button", { name: "Coba lagi", exact: true }).isVisible(), true);
+      await back.tap();
+      await page.waitForURL(origin.href);
+      await page.getByRole("heading", heading).waitFor();
     }
     await context.close();
     console.log(`PASS: ${width}×${height}, anchors, destinations, footer, keyboard, one session request`);

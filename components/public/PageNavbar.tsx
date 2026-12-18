@@ -6,11 +6,12 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { readLandingSession } from "@/lib/auth/landing-session";
 import { BRAND_ICON, BRAND_ICON_DARK } from "@/lib/brand";
+import { BOOK_CATALOG_URL, NEW_TAB_LINK_PROPS } from "@/lib/public-links";
 import { Menu, X, ShoppingCart, Package, ChevronDown } from "lucide-react";
 
 const navLinks = [
   { href: "/#produk", label: "Produk" },
-  { href: "https://publikasi.bahasacerdas.com/", label: "Buku" },
+  { href: BOOK_CATALOG_URL, label: "Buku" },
   { href: "/marketplace#toko-karya", label: "Toko Karya" },
   { href: "/premium", label: "Harga" },
 ];
@@ -155,6 +156,7 @@ export default function PageNavbar({ landing = false, className }: { landing?: b
               key={link.href}
               href={link.href}
               className={linkClass(isActivePath(pathname, link.href))}
+              {...(landing && link.href === BOOK_CATALOG_URL ? NEW_TAB_LINK_PROPS : {})}
             >
               {link.label}
             </Link>
@@ -302,6 +304,7 @@ export default function PageNavbar({ landing = false, className }: { landing?: b
                   key={link.href}
                   href={link.href}
                   onClick={() => setMobileOpen(false)}
+                  {...(landing && link.href === BOOK_CATALOG_URL ? NEW_TAB_LINK_PROPS : {})}
                   className={`block px-4 py-3.5 text-base font-medium rounded-xl transition-all focus-ring ${
                     isActivePath(pathname, link.href)
                       ? "text-bc-accent bg-bc-accent-soft"
