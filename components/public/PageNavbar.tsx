@@ -33,7 +33,7 @@ function isActivePath(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(href + "/");
 }
 
-export default function PageNavbar({ landing = false }: { landing?: boolean }) {
+export default function PageNavbar({ landing = false, className }: { landing?: boolean; className?: string }) {
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -123,7 +123,7 @@ export default function PageNavbar({ landing = false }: { landing?: boolean }) {
     }`;
 
   return (
-    <header className="fixed top-0 left-0 right-0 z-50" onKeyDown={handleKeyDown}>
+    <header className={`fixed top-0 left-0 right-0 z-50 ${className ?? ""}`} onKeyDown={handleKeyDown}>
       <div
         className={`transition-all duration-500 ${
           landing ? "bg-bc-surface border-b border-bc-line" : scrolled

@@ -19,7 +19,89 @@
 .home h2 { font-size: clamp(1.55rem, 4vw, 2.55rem); line-height: 1.16; font-weight: 800; letter-spacing: -.045em; }
 .home h3 { font-weight: 800; line-height: 1.28; }
 .home :is(p, h3, a) { overflow-wrap: anywhere; }
-.home a:focus-visible, .home summary:focus-visible { outline: 2px solid var(--clr-info); outline-offset: 3px; }
+/* Feedback hanya pada beranda: layar sentuh tidak bergantung pada hover. */
+:is(.home, .navigation, .footer) {
+  --aksi-hover: var(--clr-info-soft);
+  --aksi-pressed: var(--clr-info-soft);
+  --aksi-feedback-text: var(--bc-aksi-accent);
+  --aksi-focus: var(--clr-info);
+}
+
+.footer {
+  --aksi-hover: var(--bc-login-night-to);
+  --aksi-pressed: var(--bc-login-night-to);
+  --aksi-feedback-text: var(--bc-aksi-cta-text);
+  --aksi-focus: var(--bc-aksi-cta-text);
+}
+
+@supports (background-color: color-mix(in srgb, currentColor 16%, transparent)) {
+  :is(.home, .navigation, .footer) {
+    --aksi-pressed: color-mix(in srgb, var(--bc-aksi-accent) 16%, var(--clr-surface));
+  }
+  .footer {
+    --aksi-hover: color-mix(in srgb, var(--bc-aksi-cta-text) 12%, var(--bc-guru-header-night));
+    --aksi-pressed: color-mix(in srgb, var(--bc-aksi-cta-text) 20%, var(--bc-guru-header-night));
+  }
+}
+
+:is(.home, .navigation, .footer) a[href] { text-decoration: none; }
+:is(.home, .navigation, .footer) a[href]:focus-visible,
+.home summary:focus-visible, .navigation button:focus-visible {
+  outline: 2px solid var(--aksi-focus);
+  outline-offset: 3px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :is(.home, .navigation, .footer) a[href]:hover,
+  .home summary:hover,
+  .navigation button:hover:not(:disabled) {
+    background-color: var(--aksi-hover);
+    color: var(--aksi-feedback-text);
+  }
+  .home .sample:hover { border-color: var(--bc-aksi-accent); }
+  .navigation a[href="/register"]:hover { background: var(--aksi-hover); }
+}
+
+:is(.home, .navigation, .footer) a[href]:active,
+.home summary:active,
+.navigation button:active:not(:disabled) {
+  background-color: var(--aksi-pressed, var(--clr-info-soft));
+  color: var(--aksi-feedback-text);
+}
+
+.home .primary,
+.navigation a[href="/register"] {
+  --aksi-hover: var(--bc-aksi-cta-hover);
+  --aksi-pressed: var(--bc-aksi-cta-hover);
+  --aksi-feedback-text: var(--bc-aksi-cta-text);
+}
+.navigation a[href="/register"]:active { background: var(--aksi-pressed); }
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(.home, .navigation, .footer) a[href],
+  .navigation button:not(:disabled) {
+    transition: transform .18s cubic-bezier(.22, 1.35, .37, 1);
+  }
+  :is(.home, .navigation, .footer) a[href]:active,
+  .navigation button:active:not(:disabled) {
+    transform: scale(.985);
+    transition-duration: .09s;
+  }
+  .textLink svg { transition: transform .16s ease-out; }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .textLink:hover svg { transform: translateX(3px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.home, .navigation, .footer) a[href],
+  .navigation button:not(:disabled),
+  .navigation button svg { transition: none; }
+  :is(.home, .navigation, .footer) a[href]:is(:hover, :active),
+  .navigation button:is(:hover, :active):not(:disabled) { transform: none; }
+  .navigation [id="mobile-menu"] { animation: none; }
+}
 
 .wrap { width: min(100% - 2.5rem, 71rem); margin-inline: auto; }
 .hero {
@@ -63,7 +145,6 @@
   background: var(--bc-aksi-cta);
   color: var(--bc-aksi-cta-text);
 }
-.actions .primary:hover { background: var(--bc-aksi-cta-hover); }
 .section { padding-block: clamp(2.1rem, 5vw, 4.05rem); }
 .audience { padding-top: clamp(1.4rem, 3.4vw, 2.8rem); }
 .band { background: var(--bc-aksi-band); border-block: 1px solid var(--clr-line); }
@@ -89,13 +170,14 @@
   align-items: center;
   gap: .36rem;
   min-height: 44px;
+  border-radius: .6rem;
+  padding-inline: .35rem;
   font-weight: 800;
   color: var(--bc-aksi-accent);
   line-height: 1.38;
   font-size: .9rem;
 }
 .textLink svg, .sample svg { flex: none; }
-.textLink:hover, .sample:hover h3 { text-decoration: underline; text-underline-offset: .22em; }
 .worldGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .worldTitle { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
 .world ul { padding: 0; margin: .22rem 0 0; list-style: none; }
@@ -112,7 +194,6 @@
 .offer .tileArt { width: clamp(3rem, 10vw, 5.1rem); height: auto; }
 .sample { justify-content: space-between; align-items: center; }
 .sample > svg { color: var(--bc-aksi-accent); }
-.sample:hover { border-color: var(--bc-aksi-accent); }
 .know { gap: 2rem; }
 .communityPhoto { margin: .55rem 0 .9rem; }
 .communityPhoto img { object-fit: cover; width: min(100%, 26.25rem); height: auto; aspect-ratio: 16 / 9; border-radius: var(--bc-aksi-radius); }
@@ -143,10 +224,5 @@
   .actions a { width: 100%; }
   .worldTitle .tileArt { width: 48px; height: 48px; }
 }
-@media (prefers-reduced-motion: no-preference) {
-  .textLink svg { transition: transform .16s ease-out; }
-  .textLink:hover svg { transform: translateX(3px); }
-}
-
 @media (min-width: 640px) { .home { padding-top: 4.5rem; } }
 @media (min-width: 1024px) { .home { padding-top: 5rem; } }
