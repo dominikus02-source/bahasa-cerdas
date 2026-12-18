@@ -46,20 +46,26 @@ test("2. logo BC 2026 dari registry (bukan hardcode lama)", () =>
   page.includes('from "@/lib/brand"') &&
   page.includes("BRAND_ICON_DARK") &&
   !page.includes("BC-logo.png"));
-test("3. sapaan dan ilustrasi lokal", () =>
-  page.includes("Bahasa Membuka Dunia.") && page.includes("Remaja membaca selembar artikel"));
-test("4. judul login fokus pada tugas", () => page.includes("Selamat datang kembali!"));
+test("3. judul khas dan ilustrasi baru khusus login", () =>
+  page.includes("Satu pintu, seribu kemampuan") && page.includes('aria-label="Pintu Kata"'));
+test("4. judul login fokus pada tugas dan sapaan Arena tetap", () =>
+  page.includes("Selamat datang!") && page.includes("Selamat datang kembali!"));
 test("5. label tindakan tidak berulang", () =>
   page.includes("Lanjutkan dengan Google") && page.includes("atau dengan email") &&
   !page.includes("Masuk Sekarang") && !page.includes("Masuk ke BahasaCerdas untuk"));
-test("6. gerak sapaan dekoratif dan menghormati preferensi", () => {
-  const art = read("public/brand/login/sapaan-halo.svg");
-  return page.includes('src="/brand/login/sapaan-halo.svg" alt=""') &&
-    art.includes("prefers-reduced-motion:no-preference") && !art.includes("infinite");
+test("6. ilustrasi dekoratif tanpa gerak atau aset landing", () =>
+  page.includes('aria-hidden="true" data-bc-login-art') &&
+  !page.includes("sapaan-halo.svg") &&
+  !read("app/(auth)/login/login.module.css").includes("animation"));
+test("7. aset lokal terpisah dan ringan untuk HP dan desktop", () => {
+  const css = read("app/(auth)/login/login.module.css");
+  const mobile = "public/brand/login/pintu-kata-192.webp";
+  const desktop = "public/brand/login/pintu-kata-832.webp";
+  return css.includes("@media (min-width: 768px)") &&
+    css.indexOf(mobile.slice(6)) < css.indexOf("@media") &&
+    css.indexOf(desktop.slice(6)) > css.indexOf("@media") &&
+    read(mobile).length < 12000 && read(desktop).length < 60000;
 });
-test("7. media desktop tidak diunduh pada viewport ponsel", () =>
-  read("app/(auth)/login/login.module.css").includes("@media (min-width: 1024px)") &&
-  !page.includes('src="/brand/login/aksara.webp"'));
 test("8. tidak ada klaim keamanan atau promosi berulang", () =>
   !page.includes("standar keamanan terbaik") && !page.includes("valueCards"));
 test("9. tautan latihan tanpa akun memakai resolver yang ada", () =>
@@ -97,9 +103,9 @@ console.log("\n── Visual & aksesibilitas ──");
 test("21. light mode surface putih + dark variant lengkap", () =>
   page.includes("bg-white") && page.includes("dark:bg-slate-900") && page.includes("dark:text-white"));
 test("22. tidak ada horizontal overflow class (max-w narrow tidak overflow)", () =>
-  !page.includes("min-w-[1200px]") && page.includes("max-w-5xl"));
+  !page.includes("min-w-[1200px]") && page.includes("styles.webGrid"));
 test("23. layout dua kolom desktop + single column mobile", () =>
-  page.includes("lg:grid-cols-2") && page.includes('data-bc-login="hero"') && page.includes("lg:block"));
+  page.includes('data-bc-login="hero"') && read("app/(auth)/login/login.module.css").includes("grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr)"));
 test("24. aksesibilitas: label terhubung (htmlFor/id), aria tombol password", () =>
   page.includes('htmlFor="email"') && page.includes('htmlFor="password"') &&
   page.includes('aria-label={showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}'));

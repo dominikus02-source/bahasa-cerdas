@@ -19,6 +19,11 @@
   --bc-login-canvas: #f8faff;
   --bc-login-blue: #2850d5;
   --bc-login-blue-hover: #2043b9;
+  --bc-login-pintu-panel: #eee9ff;
+  --bc-login-pintu-ink: #151e44;
+  --bc-login-pintu-violet: #5234ce;
+  --bc-login-pintu-violet-hover: #4123af;
+  --bc-login-pintu-paper: #ffffff;
   --bc-aksi-hero-radius: 28px;
   --bc-aksi-radius: 24px;
   --bc-aksi-accent: #2850d5;
@@ -56,6 +61,8 @@
 }
 
 .dark {
+  --bc-login-pintu-panel: #241d49;
+  --bc-login-pintu-ink: #f2efff;
   --bc-aksi-accent: #a9bbff;
   --bc-aksi-band: #1c2135;
   --bc-aksi-partner: #241c35;
