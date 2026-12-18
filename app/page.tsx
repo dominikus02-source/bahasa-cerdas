@@ -45,7 +45,7 @@ export default async function HomePage() {
       <nav aria-label="Lompat ke konten" className="sr-only focus-within:not-sr-only">
         <a href="#main-content" className="skip-link">Langsung ke konten utama</a>
       </nav>
-      <PageNavbar landing />
+      <PageNavbar landing className={s.navigation} />
       <main id="main-content" className={s.home} tabIndex={-1}>
         <DuniaAksiHeroSection />
         <DuniaAksiPilihPeranmuSection />
@@ -54,7 +54,7 @@ export default async function HomePage() {
         <PilihanUntukmu data={data} />
         <KenaliBahasaCerdas data={data} faqs={homeFaqs} news={news} />
       </main>
-      <PageFooter compact />
+      <PageFooter compact className={s.footer} />
     </>
   );
 }

@@ -15,6 +15,40 @@ const heading = { name: "Berawal dari satu kata." };
 const cases = [[320, 704], [360, 780], [430, 860], [768, 1024], [844, 390], [1440, 900]];
 const posts = [];
 
+async function linkStyle(locator) {
+  return locator.evaluate((link) => {
+    const css = getComputedStyle(link);
+    return { decoration: css.textDecorationLine, background: css.backgroundColor, transform: css.transform, outline: css.outlineStyle };
+  });
+}
+
+async function checkDesktopFeedback(page) {
+  const book = page.locator('main a[href="#buku"]');
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await book.scrollIntoViewIfNeeded();
+  const idle = await linkStyle(book);
+  await book.hover();
+  assert.equal((await linkStyle(book)).decoration, "none");
+  assert.notEqual((await linkStyle(book)).background, idle.background, "Hover uses color, not underline");
+  await page.mouse.down();
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('main a[href="#buku"]')).transform !== "none");
+  assert.equal((await linkStyle(book)).decoration, "none");
+  await page.mouse.up();
+  await page.waitForURL(new URL("/#buku", origin).href);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await book.hover();
+  await page.mouse.down();
+  assert.equal((await linkStyle(book)).transform, "none", "Reduced motion keeps the pressed link still");
+  assert.notEqual((await linkStyle(book)).background, idle.background, "Reduced motion retains color feedback");
+  await page.mouse.up();
+  await page.keyboard.press("Tab");
+  await book.focus();
+  assert.equal(await book.evaluate((link) => link.matches(":focus-visible")), true);
+  assert.equal((await linkStyle(book)).outline, "solid", "Keyboard focus is still visible");
+  assert.equal((await linkStyle(book)).decoration, "none");
+  console.log("PASS: desktop hover/press without underline, reduced motion, keyboard focus");
+}
+
 async function makeContext(options) {
   const context = await browser.newContext({ serviceWorkers: "block", ...options });
   await context.route((url) => url.origin !== origin.origin, (route) => route.abort());
@@ -66,19 +100,32 @@ try {
     assert.equal(await page.locator("iframe").count(), 0);
     assert.ok(await page.getByRole("link", { name: "Hubungi tim kemitraan" }).getAttribute("href").then((href) => href.startsWith("mailto:halo@bahasacerdas.com?")));
     assert.ok(await page.getByRole("link", { name: "Lihat katalog buku" }).getAttribute("href").then((href) => href === "https://publikasi.bahasacerdas.com/"));
-    if (width === 360 || width === 1440) {
+    if (width === 360 || width === 430 || width === 1440) {
       await page.evaluate(() => scrollTo(0, 0));
       await page.screenshot({ path: out + `/beranda-${width}.png`, fullPage: true });
     }
+    if (width === 1440) await checkDesktopFeedback(page);
     if (width === 360) {
       const open = page.getByRole("button", { name: /buka menu|menu navigasi/i });
       await page.getByRole("link", { name: "Masuk", exact: true }).filter({ visible: true }).first().waitFor();
-      if (await open.isVisible()) {
-        await open.click();
-        await page.getByRole("dialog", { name: "Menu navigasi" }).waitFor();
-        await page.getByRole("button", { name: "Tutup menu navigasi" }).click();
-      }
-      await page.getByRole("link", { name: "Coba latihan gratis" }).click();
+      await open.tap();
+      const dialog = page.getByRole("dialog", { name: "Menu navigasi" });
+      const menuLink = dialog.getByRole("link", { name: "Produk", exact: true });
+      await menuLink.waitFor();
+      assert.equal((await linkStyle(menuLink)).decoration, "none");
+      await menuLink.tap();
+      await page.waitForURL(new URL("/#produk", origin).href);
+      await dialog.waitFor({ state: "hidden" });
+      const book = main.locator('a[href="#buku"]');
+      await book.tap();
+      await page.waitForURL(new URL("/#buku", origin).href);
+      assert.equal((await linkStyle(book)).decoration, "none", "Tap must not leave a sticky underline");
+      const footerLink = page.locator('#site-footer a[href="/#bigt"]');
+      await footerLink.tap();
+      await page.waitForURL(new URL("/#bigt", origin).href);
+      assert.equal((await linkStyle(footerLink)).decoration, "none");
+      console.log("PASS: real touch input through the mobile menu, feature link and footer");
+      await page.getByRole("link", { name: "Coba latihan gratis" }).tap();
       await page.getByRole("heading", { name: "Belajar dulu" }).waitFor();
       assert.equal(await page.getByRole("complementary", { name: "Pengingat konfirmasi email" }).count(), 0);
       await page.getByRole("button", { name: "Setiap pagi, Lia membaca buku.", exact: true }).click();

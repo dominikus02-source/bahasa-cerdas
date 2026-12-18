@@ -49,9 +49,9 @@ const socialLinks = [
   { href: COMPANY.social.youtube, label: "YouTube", icon: Youtube, hoverColor: "hover:text-red-400" },
 ];
 
-export default function PageFooter({ compact = false }: { compact?: boolean }) {
+export default function PageFooter({ compact = false, className }: { compact?: boolean; className?: string }) {
   return (
-    <footer id="site-footer" role="contentinfo" className="relative z-10 block w-full shrink-0 bg-[#111827] text-white/80" style={{ backgroundColor: "var(--bc-guru-header-night, #111827)" }}>
+    <footer id="site-footer" role="contentinfo" className={`relative z-10 block w-full shrink-0 bg-[#111827] text-white/80 ${className ?? ""}`} style={{ backgroundColor: "var(--bc-guru-header-night, #111827)" }}>
       <div className={compact ? "section-container max-w-6xl py-8 lg:py-10" : "section-container py-16 lg:py-20"}>
         {/* Satu baris horizontal — tidak pernah pecah jadi 2 kolom */}
         <div className={compact ? "grid grid-cols-2 gap-x-4 gap-y-5 lg:grid-cols-5 lg:gap-6" : "grid grid-cols-1 lg:grid-cols-5 gap-10 lg:gap-12"}>
