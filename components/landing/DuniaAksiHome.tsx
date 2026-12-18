@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowDown, ArrowRight, ChevronRight } from "lucide-react";
 import { buttonClass } from "@/components/ui/button";
+import LandingIntroVideo from "@/components/landing/LandingIntroVideo";
 import PromoVideoPlayer from "@/components/landing/PromoVideoPlayer";
 import { COMPANY } from "@/lib/company";
 import { extractYouTubeId } from "@/lib/site-settings";
@@ -202,10 +203,12 @@ export function KenaliBahasaCerdas({ data, faqs, news }: {
           <summary>Video kegiatan MGMP</summary>
           <PromoVideoPlayer videoId={mgmpId} title="Video kegiatan MGMP" localPoster={`${art}/kemitraan.webp`} />
         </details>}
-        {promoId && <details className={s.disclosure}>
-          <summary>Video pengenalan BahasaCerdas</summary>
-          <PromoVideoPlayer videoId={promoId} localPoster={`${art}/hero-tarikan-kata-480.webp`} />
-        </details>}
+        <LandingIntroVideo className={s.disclosure}>
+          {promoId && <details className={`mt-2 ${s.disclosure}`}>
+            <summary>Video lainnya</summary>
+            <PromoVideoPlayer videoId={promoId} title="Video BahasaCerdas lainnya" localPoster={`${art}/hero-tarikan-kata-480.webp`} />
+          </details>}
+        </LandingIntroVideo>
         {news && <aside className={s.news} aria-label="Kabar terbaru">
           <p className={s.eyebrow}>Kabar terbaru</p>
           <strong>{news.title}</strong>
