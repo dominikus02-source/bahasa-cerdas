@@ -22,16 +22,26 @@
 /* Feedback hanya pada beranda: layar sentuh tidak bergantung pada hover. */
 :is(.home, .navigation, .footer) {
   --aksi-hover: var(--clr-info-soft);
-  --aksi-pressed: color-mix(in srgb, var(--bc-aksi-accent) 16%, var(--clr-surface));
+  --aksi-pressed: var(--clr-info-soft);
   --aksi-feedback-text: var(--bc-aksi-accent);
   --aksi-focus: var(--clr-info);
 }
 
 .footer {
-  --aksi-hover: color-mix(in srgb, var(--bc-aksi-cta-text) 12%, var(--bc-guru-header-night));
-  --aksi-pressed: color-mix(in srgb, var(--bc-aksi-cta-text) 20%, var(--bc-guru-header-night));
+  --aksi-hover: var(--bc-login-night-to);
+  --aksi-pressed: var(--bc-login-night-to);
   --aksi-feedback-text: var(--bc-aksi-cta-text);
   --aksi-focus: var(--bc-aksi-cta-text);
+}
+
+@supports (background-color: color-mix(in srgb, currentColor 16%, transparent)) {
+  :is(.home, .navigation, .footer) {
+    --aksi-pressed: color-mix(in srgb, var(--bc-aksi-accent) 16%, var(--clr-surface));
+  }
+  .footer {
+    --aksi-hover: color-mix(in srgb, var(--bc-aksi-cta-text) 12%, var(--bc-guru-header-night));
+    --aksi-pressed: color-mix(in srgb, var(--bc-aksi-cta-text) 20%, var(--bc-guru-header-night));
+  }
 }
 
 :is(.home, .navigation, .footer) a[href] { text-decoration: none; }
@@ -49,6 +59,7 @@
     color: var(--aksi-feedback-text);
   }
   .home .sample:hover { border-color: var(--bc-aksi-accent); }
+  .navigation a[href="/register"]:hover { background: var(--aksi-hover); }
 }
 
 :is(.home, .navigation, .footer) a[href]:active,
