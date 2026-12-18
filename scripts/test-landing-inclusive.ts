@@ -6,6 +6,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseRegisterRoleParam } from "../lib/auth/register-role-param";
+import { BIGT_WEB_URL, BOOK_CATALOG_URL } from "../lib/public-links";
 
 const ROOT = join(__dirname, "..");
 const read = (p: string) => readFileSync(join(ROOT, p), "utf8");
@@ -61,8 +62,13 @@ test("4. tidak membawa klaim metrik akun menjadi aktivitas", () =>
   !home.includes("aktif belajar") && !page.includes("getSocialProofSnapshot") && !home.includes("/api/public/social-proof"));
 test("5. semua tujuan utama masih mempunyai tautan langsung yang terlihat", () =>
   ["/main-bersama", "/aku-sastrawan", "/jumpa", "/artikel", "/marketplace#toko-karya",
-    "#buku", "/arena", "/murid/karya", "/arena/simulasi", "/arena/jalur-cerdas",
-    "/guru/komunitas", "/ai-bc"].every((path) => home.includes(`"${path}"`)));
+    "/arena", "/murid/karya", "/arena/jalur-cerdas", "/guru/komunitas", "/ai-bc"]
+    .every((path) => home.includes(`"${path}"`)) &&
+  home.includes('id="buku"') &&
+  home.includes('label: "BUKU", href: BOOK_CATALOG_URL') &&
+  home.includes('href={BIGT_WEB_URL}') &&
+  BIGT_WEB_URL === "https://www.bahasacerdas.site/" &&
+  !home.includes("/arena/simulasi"));
 test("6. data contoh publik nyata, tidak memunculkan materi draft", () => {
   const data = read("lib/landing-home.ts");
   return (data.match(/isPublished: true/g) ?? []).length === 3 &&
@@ -114,9 +120,11 @@ test("10c. Toko Karya tetap lokal; menu Buku dan tautan Publikasi lama menuju si
   const marketplaceClient = read("app/marketplace/MarketplaceClient.tsx");
   return [nav, footer].every((menu) =>
     !menu.includes("/marketplace#publikasi") &&
-    menu.includes('href: "https://publikasi.bahasacerdas.com/", label: "Buku"') &&
+    menu.includes('href: BOOK_CATALOG_URL, label: "Buku"') &&
+    menu.includes("NEW_TAB_LINK_PROPS") &&
     menu.includes('href: "/marketplace#toko-karya", label: "Toko Karya"')
   ) &&
+    BOOK_CATALOG_URL === "https://publikasi.bahasacerdas.com/" &&
     !marketplace.includes("PublisherPublications") &&
     marketplace.includes('id="toko-karya"') &&
     marketplaceLayout.includes('title: "Toko Karya"') &&
