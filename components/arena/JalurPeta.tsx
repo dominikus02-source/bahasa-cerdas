@@ -151,6 +151,12 @@ export function JalurPeta({
                   </span>
                 ) : null}
 
+                {selesai && !jauh ? (
+                  <span className="mt-0.5 text-[10px] font-bold text-emerald-600 dark:text-emerald-300">
+                    Ulangi latihan
+                  </span>
+                ) : null}
+
                 {dipelajari && (
                   <span className="mt-0.5 text-[10px] font-bold text-violet-500 dark:text-violet-400">Sedang dipelajari</span>
                 )}

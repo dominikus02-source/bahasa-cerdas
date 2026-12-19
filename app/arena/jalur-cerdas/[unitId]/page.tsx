@@ -135,7 +135,7 @@ export default async function UnitDetailPage({ params }: { params: Promise<{ uni
           {isCompleted ? (
             <>
               <Sparkles className="w-5 h-5" />
-              Coba lagi
+              Ulangi latihan
             </>
           ) : (
             <>

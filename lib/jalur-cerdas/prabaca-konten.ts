@@ -201,7 +201,7 @@ export const UNIT_PRABACA: UnitPraBaca[] = [
         { id: "ki", ucap: "Suku kata ki." },
         { id: "la", ucap: "Suku kata la." },
       ]),
-      suku("l1u4q7", "Susun sapi.", "sa+pi", "sapi", [
+      suku("l1u4q7", "Susun sapi.", "sa+pi", "/junior/soal/hewan/sapi.webp", [
         { id: "sa", ucap: "Suku kata sa." },
         { id: "pi", ucap: "Suku kata pi." },
         { id: "bo", ucap: "Suku kata bo." },
@@ -364,8 +364,35 @@ export function soalUntukKlien(soal: SoalPraBaca[]) {
   })
 }
 
+const GAMBAR_HURUF: Record<string, string> = {
+  a: "apel",
+  i: "ikan",
+  u: "ular",
+  o: "orang",
+  e: "/junior/soal/hewan/bebek.webp",
+  m: "/junior/soal/buah/mangga.webp",
+  s: "/junior/soal/hewan/sapi.webp",
+  b: "bola",
+  B: "bola",
+  p: "/junior/soal/buah/pir.webp",
+  k: "/junior/soal/hewan/kucing.webp",
+  r: "/junior/soal/hewan/rubah.webp",
+  t: "topi",
+  l: "/junior/soal/buah/lemon.webp",
+  n: "/junior/soal/buah/nangka.webp",
+  d: "/junior/soal/buah/delima.webp",
+}
+
+export function gambarHuruf(huruf: string | undefined): string | null {
+  if (!huruf) return null
+  return GAMBAR_HURUF[huruf] ?? null
+}
+
 function opsiKlien(opsi: OpsiPraBaca) {
-  return { ...opsi, audioUrl: urlAudioL1(idAudioDariUcap(opsi.ucap)) }
+  let gambar = opsi.gambar || gambarHuruf(opsi.huruf) || gambarHuruf(opsi.id) || undefined
+  const angka = opsi.angka || (/^\d+$/.test(opsi.huruf || "") ? opsi.huruf : undefined)
+  if (!gambar && angka) gambar = angka === "0" ? "kosong" : `jumlah-${angka}`
+  return { ...opsi, gambar, audioUrl: urlAudioL1(idAudioDariUcap(opsi.ucap)) }
 }
 
 export function soalDenganKunci(soal: SoalPraBaca[]) {

@@ -70,6 +70,7 @@ export default function LessonPage({ params }: { params: Promise<{ unitId: strin
   const [submitting, setSubmitting] = useState(false)
   const [earnedXp, setEarnedXp] = useState(0)
   const [nextUnitId, setNextUnitId] = useState<string | null>(null)
+  const [pernahSelesai, setPernahSelesai] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const isDasar = lesson?.levelBand === "dasar"
@@ -87,8 +88,7 @@ export default function LessonPage({ params }: { params: Promise<{ unitId: strin
         setQuestions(data.questions || [])
 
         if (data.progress?.completed) {
-          setPhase("complete")
-          setCorrectCount(data.questions?.length || 0)
+          setPernahSelesai(true)
         }
       } catch (e: any) {
         setError(e.message || "Gagal memuat")
@@ -184,7 +184,8 @@ export default function LessonPage({ params }: { params: Promise<{ unitId: strin
         unitId={unitId}
         judul={unit.title}
         soal={questions as unknown as Parameters<typeof PraBacaPelajaran>[0]["soal"]}
-        sudahSelesai={phase === "complete"}
+        sudahSelesai={false}
+        ulang={pernahSelesai}
       />
     )
   }
@@ -230,7 +231,7 @@ export default function LessonPage({ params }: { params: Promise<{ unitId: strin
             onClick={() => setPhase("lesson")}
  className={`bg-gradient-to-r from-cyan-300 to-violet-400 text-[#071126] font-black ${isDasar ? "text-xl px-10 py-5" : "text-lg px-9 py-4"} rounded-2xl shadow-[0_18px_40px_-18px_rgba(34,211,238,.65)] hover:brightness-105 transition-all active:scale-[0.98]`}
           >
-            {lesson ? "Mulai Belajar" : "Mulai latihan"}
+            {pernahSelesai ? "Ulangi latihan" : lesson ? "Mulai Belajar" : "Mulai latihan"}
           </button>
         </div>
       </div>
@@ -389,11 +390,12 @@ export default function LessonPage({ params }: { params: Promise<{ unitId: strin
                 setResult(null)
                 setCorrectCount(0)
                 setEarnedXp(0)
+                setSubmittedAnswers({})
                 setPhase("question")
               }}
  className="bg-white dark:bg-slate-800/90 text-violet-700 dark:text-violet-300 font-bold px-5 py-3 rounded-xl hover:scale-105 transition-transform"
             >
-              Ulangi
+              Ulangi latihan
             </button>
           </div>
         </div>
