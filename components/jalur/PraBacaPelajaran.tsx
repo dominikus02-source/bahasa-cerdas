@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react"
 import { useRouter } from "next/navigation"
 import { ArrowLeft, Sparkles, Turtle, Volume2 } from "lucide-react"
 import { PraBacaGambar } from "@/components/jalur/PraBacaGambar"
-import { urlAudioL1 } from "@/lib/jalur-cerdas/prabaca-konten"
+import { gambarUntukOpsi, urlAudioL1 } from "@/lib/jalur-cerdas/prabaca-konten"
 import { saluranPraBaca } from "@/lib/jalur-cerdas/saluran-suara"
 
 interface Opsi {
@@ -349,7 +349,8 @@ export function PraBacaPelajaran({
         {item.tipe === "hitung" && (
           <div className="grid w-full grid-cols-3 gap-3">
             {item.jumlah === 0 ? (
-              <button type="button" onClick={() => void ketukBenda()} className="col-span-3 flex min-h-[96px] items-center justify-center rounded-bc-card bg-bc-surface text-bc-hero font-black text-bc-text">
+              <button type="button" onClick={() => void ketukBenda()} className="col-span-3 flex min-h-[120px] flex-col items-center justify-center gap-1 rounded-bc-card bg-bc-surface text-bc-hero font-black text-bc-text">
+                <PraBacaGambar nama="kosong" className="h-20 w-20" />
                 0
               </button>
             ) : (
@@ -358,9 +359,9 @@ export function PraBacaPelajaran({
                   key={i}
                   type="button"
                   onClick={() => void ketukBenda()}
-                  className={`flex min-h-[84px] items-center justify-center rounded-bc-card bg-bc-surface ${i < terketuk ? "ring-4 ring-bc-accent" : ""}`}
+                  className={`flex min-h-[96px] items-center justify-center rounded-bc-card bg-bc-surface ${i < terketuk ? "ring-4 ring-bc-accent" : ""}`}
                 >
-                  <PraBacaGambar nama={item.benda || "bintang"} className="h-14 w-14" />
+                  <PraBacaGambar nama={item.benda || "bintang"} className="h-20 w-20" />
                 </button>
               ))
             )}
@@ -369,7 +370,7 @@ export function PraBacaPelajaran({
 
         {item.tipe === "susun-suku" && (
           <div className="flex w-full flex-col items-center gap-4">
-            <PraBacaGambar nama={item.gambarHasil || "bola"} className="h-24 w-24" />
+            <PraBacaGambar nama={item.gambarHasil || "bola"} className="h-32 w-32" />
             <div className="flex min-h-[84px] w-full items-center justify-center gap-2 rounded-bc-card bg-bc-surface-2">
               {urutan.map((id) => (
                 <span key={id} className="text-bc-h2 font-black text-bc-text">
@@ -392,7 +393,7 @@ export function PraBacaPelajaran({
             {opsi.map((o) => (
               <Kartu key={o.id} onClick={() => void pilih(o)} onSuara={() => putar(o.audioUrl, o.ucap)} sorot={rayakan && o.id === item.id}>
                 <span className="flex flex-col items-center gap-1">
-                  {o.gambar ? <PraBacaGambar nama={o.gambar} className="h-16 w-16" /> : null}
+                  {gambarUntukOpsi(o) ? <PraBacaGambar nama={gambarUntukOpsi(o) || "bintang"} className="h-24 w-24" /> : null}
                   {(o.huruf || o.angka) && (
                     <span className="text-bc-h2 font-black text-bc-text">{o.huruf || o.angka}</span>
                   )}
@@ -435,8 +436,8 @@ function Kartu({
   sorot?: boolean
 }) {
   return (
-    <div className={`relative flex min-h-[96px] items-center justify-center rounded-bc-card bg-bc-surface shadow-bc-1 ${sorot ? "ring-4 ring-bc-accent" : ""}`}>
-      <button type="button" onClick={onClick} className="flex min-h-[96px] w-full items-center justify-center p-3">
+    <div className={`relative flex min-h-[132px] items-center justify-center rounded-bc-card bg-bc-surface shadow-bc-1 ${sorot ? "ring-4 ring-bc-accent" : ""}`}>
+      <button type="button" onClick={onClick} className="flex min-h-[132px] w-full items-center justify-center p-3">
         {children}
       </button>
       <button

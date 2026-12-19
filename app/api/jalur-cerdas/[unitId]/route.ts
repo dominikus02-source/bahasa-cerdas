@@ -2,7 +2,7 @@ import { NextResponse } from "next/server"
 import { db } from "@/lib/db"
 import { getUser } from "@/lib/supabase/server"
 import { idPrasyaratUnit } from "@/lib/jalur-cerdas/kunci-unit"
-import { judulTampilanL1 } from "@/lib/jalur-cerdas/prabaca-konten"
+import { judulTampilanL1, soalUntukKlien, unitPraBaca } from "@/lib/jalur-cerdas/prabaca-konten"
 import { terapkanPraBaca } from "@/lib/jalur-cerdas/prabaca-terapkan"
 
 export async function GET(req: Request, { params }: { params: Promise<{ unitId: string }> }) {
@@ -48,7 +48,11 @@ export async function GET(req: Request, { params }: { params: Promise<{ unitId: 
   } catch {}
 
   let sanitizedQuestions: any[] = []
-  if (konten?.questions && Array.isArray(konten.questions)) {
+  const paketL1 = unit.level.level === 1 ? unitPraBaca(unit.title) : null
+  if (paketL1) {
+    // Jalur yang sama dengan tampilan: gambar dan audio ikut, kunci tidak.
+    sanitizedQuestions = soalUntukKlien(paketL1.soal)
+  } else if (konten?.questions && Array.isArray(konten.questions)) {
     sanitizedQuestions = konten.questions.map((q: any) => {
       const { jawaban, ...rest } = q
       return rest

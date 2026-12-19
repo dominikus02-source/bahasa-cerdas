@@ -13,6 +13,7 @@ import {
   urlAudioL1,
 } from "../lib/jalur-cerdas/prabaca-konten"
 import { terapkanPraBaca } from "../lib/jalur-cerdas/prabaca-terapkan"
+import { soalDenganKunci } from "../lib/jalur-cerdas/prabaca-konten"
 import { buatSaluranSuara } from "../lib/jalur-cerdas/saluran-suara"
 import { skorSetelahUlang } from "../lib/jalur-cerdas/ulang-latihan"
 
@@ -76,6 +77,53 @@ const gambarSrc = fs.readFileSync(path.join(akar, "components/jalur/PraBacaGamba
 cek(gambarSrc.includes("function Bola") && gambarSrc.includes("function Buku"), "bola dan buku punya gambar sendiri")
 cek(gambarSrc.split("function Bola")[1]?.includes("ellipse"), "bola bukan lingkaran polos")
 cek(gambarSrc.split("function Buku")[1]?.includes("fill-bc-warning"), "buku punya detail pita")
+
+const ruteGet = fs.readFileSync(path.join(akar, "app/api/jalur-cerdas/[unitId]/route.ts"), "utf8")
+cek(ruteGet.includes("soalUntukKlien(paketL1.soal)"), "GET Level 1 mengirim soal bergambar")
+cek(pelajaran.includes("gambarUntukOpsi"), "layar memakai gambar opsi")
+cek(fs.existsSync(path.join(akar, "public/junior/karakter/hazel_reading.webp")), "gambar ibu membaca ada")
+
+let jumlahSoal = 0
+for (const unit of UNIT_PRABACA) {
+  const dariKunci = soalDenganKunci(unit.soal)
+  const muatanApi = soalUntukKlien(unit.soal)
+  cek(dariKunci.length === unit.soal.length, `${unit.judul}: kunci dan soal sama banyak`)
+  cek(JSON.stringify(muatanApi).includes("jawaban") === false, `${unit.judul}: muatan API tanpa kunci`)
+  for (let i = 0; i < unit.soal.length; i++) {
+    jumlahSoal++
+    const soal = muatanApi[i]
+    const kunci = dariKunci[i]
+    cek(Boolean(kunci?.jawaban), `${soal.id} server tetap punya kunci`)
+    cek(!("jawaban" in soal), `${soal.id} klien tanpa kunci`)
+    if (soal.tipe === "hitung") {
+      cek(Boolean(soal.benda), `${soal.id} benda terhitung`)
+      continue
+    }
+    if (soal.tipe === "susun-suku") {
+      cek(Boolean(soal.gambarHasil), `${soal.id} gambar kata`)
+      const hasil = soal.gambarHasil || ""
+      if (hasil.startsWith("/")) {
+        cek(fs.existsSync(path.join(akar, "public", hasil)), `${soal.id} berkas gambar`)
+      } else {
+        cek(gambarSrc.includes(`"${hasil}"`), `${soal.id} gambar ${hasil}`)
+      }
+      continue
+    }
+    for (const opsi of soal.opsi ?? []) {
+      cek(Boolean(opsi.gambar), `${soal.id} ${opsi.id} punya gambar`)
+      cek(Boolean(opsi.audioUrl), `${soal.id} ${opsi.id} punya audio`)
+      const nama = opsi.gambar || ""
+      if (nama.startsWith("/")) {
+        cek(fs.existsSync(path.join(akar, "public", nama)), `${soal.id} berkas ${nama}`)
+      } else if (nama.startsWith("jumlah-")) {
+        cek(gambarSrc.includes("function Deret"), `${soal.id} deretan benda`)
+      } else if (nama) {
+        cek(gambarSrc.includes(`"${nama}"`) || gambarSrc.includes(`nama === "${nama}"`), `${soal.id} gambar ${nama}`)
+      }
+    }
+  }
+}
+cek(jumlahSoal === 42, "42 soal Level 1 diperiksa lewat muatan API")
 
 for (const unit of UNIT_PRABACA) {
   for (const soal of soalUntukKlien(unit.soal)) {
