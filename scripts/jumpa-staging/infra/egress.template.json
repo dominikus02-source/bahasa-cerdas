@@ -1,0 +1,9 @@
+{
+  "api_key": "__API_KEY__",
+  "api_secret": "__API_SECRET__",
+  "ws_url": "__LIVEKIT_WS_URL__",
+  "insecure": false,
+  "redis": {"address": "redis:6379", "password": "__REDIS_PASSWORD__", "db": 0},
+  "logging": {"level": "info"},
+  "enable_chrome_sandbox": false
+}

@@ -1,0 +1,7 @@
+Evidence: /tmp/tmp.JPiL947pig
+NOT_RUN: local SFU could not start; no participant load launched.
+2026-12-05T17:13:58.433+0700	INFO	livekit	hwstats/cpu_linux.go:77	failed reading cgroup specific cpu stats, falling back to system wide implementation
+2026-12-05T17:13:58.433+0700	INFO	livekit	hwstats/memory_linux.go:77	failed reading cgroup specific memory stats, falling back to system wide implementation
+2026-12-05T17:13:58.434+0700	INFO	livekit	routing/interfaces.go:181	using single-node routing
+2026-12-05T17:13:58.436+0700	INFO	livekit	rtcconfig/webrtc_config.go:112	using explicit node IP for NAT1To1Ips	{"ip": {"V4":"127.0.0.1","V6":""}, "advertiseInternalIP": false}
+failed to get create network: route ip+net: netlinkrib: operation not permitted

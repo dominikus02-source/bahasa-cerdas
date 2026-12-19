@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "run_id": "REPLACE_WITH_SAME_RUN_ID_AS_METRICS",
+  "scope": "staging",
+  "target": 50,
+  "status": "NOT_RUN",
+  "reviewer": "",
+  "reviewed_at": null,
+  "device": {
+    "metadata_path": "",
+    "physical_device_confirmed": false,
+    "model": "",
+    "android_release": "",
+    "app_version": "",
+    "network": "",
+    "webview_version": ""
+  },
+  "participant_identity": "",
+  "screen_identity": "",
+  "remote_observer_identity": "",
+  "checks": {
+    "permission_prompt_and_start": {"status": "NOT_RUN", "evidence": []},
+    "remote_observer_receives_moving_presentation": {"status": "NOT_RUN", "evidence": []},
+    "portrait_landscape_rotation": {"status": "NOT_RUN", "evidence": []},
+    "background_foreground_return": {"status": "NOT_RUN", "evidence": []},
+    "network_interruption_and_media_recovery": {"status": "NOT_RUN", "evidence": []},
+    "permission_denial_and_retry": {"status": "NOT_RUN", "evidence": []},
+    "stop_sharing_removes_remote_track": {"status": "NOT_RUN", "evidence": []},
+    "presentation_at_full_human_capacity": {"status": "NOT_RUN", "evidence": []},
+    "host_reentry_and_screen_identity_do_not_consume_human_seat": {"status": "NOT_RUN", "evidence": []}
+  },
+  "notes": "Template only. Local captures, emulator runs, and SDK events alone cannot become an Android PASS. Use relative nonempty evidence files from this exact run."
+}

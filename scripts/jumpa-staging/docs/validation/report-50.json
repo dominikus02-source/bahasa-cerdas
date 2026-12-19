@@ -1,0 +1,145 @@
+{
+  "schema_version": 1,
+  "evaluator_version": "0.3.0",
+  "run_id": "not-run-50",
+  "target": 50,
+  "scope": "staging",
+  "scenario": "baseline-and-sdk-full-reconnect",
+  "start_ms": null,
+  "end_ms": null,
+  "environment_id": "jumpa-staging",
+  "status": "NOT_RUN",
+  "checks": {
+    "metadata": {
+      "status": "NOT_RUN",
+      "reasons": [
+        "start_ms has not been observed",
+        "end_ms has not been observed",
+        "manifest.steady_start_ms has not been observed",
+        "manifest.steady_end_ms has not been observed"
+      ]
+    },
+    "loss_pct": {
+      "status": "NOT_RUN",
+      "limit": 1,
+      "comparison": "<=",
+      "aggregation": "p95_nearest_rank",
+      "reasons": [
+        "Expected identities/hosts and steady window are required"
+      ]
+    },
+    "jitter_ms": {
+      "status": "NOT_RUN",
+      "limit": 30,
+      "comparison": "<=",
+      "aggregation": "p95_nearest_rank",
+      "reasons": [
+        "Expected identities/hosts and steady window are required"
+      ]
+    },
+    "rtt_ms": {
+      "status": "NOT_RUN",
+      "limit": 150,
+      "comparison": "<=",
+      "aggregation": "p95_nearest_rank",
+      "reasons": [
+        "Expected identities/hosts and steady window are required"
+      ]
+    },
+    "cpu_pct": {
+      "status": "NOT_RUN",
+      "limit": 70,
+      "comparison": "<=",
+      "aggregation": "p95_nearest_rank",
+      "reasons": [
+        "Expected identities/hosts and steady window are required"
+      ]
+    },
+    "ram_pct": {
+      "status": "NOT_RUN",
+      "limit": 80,
+      "comparison": "<=",
+      "aggregation": "max",
+      "reasons": [
+        "Expected identities/hosts and steady window are required"
+      ]
+    },
+    "tx_pct": {
+      "status": "NOT_RUN",
+      "limit": 60,
+      "comparison": "<=",
+      "aggregation": "p95_nearest_rank",
+      "reasons": [
+        "Expected identities/hosts and steady window are required"
+      ]
+    },
+    "join": {
+      "status": "NOT_RUN",
+      "limit": 99,
+      "comparison": ">=",
+      "reasons": [
+        "No join attempts"
+      ]
+    },
+    "reconnect": {
+      "status": "NOT_RUN",
+      "limit": 99,
+      "comparison": ">=",
+      "reasons": [
+        "No reconnect attempts"
+      ]
+    },
+    "isolation": {
+      "status": "NOT_RUN",
+      "reasons": [
+        "isolation has not been verified"
+      ]
+    },
+    "admission": {
+      "status": "NOT_RUN",
+      "reasons": [
+        "admission has not been verified"
+      ]
+    },
+    "recording": {
+      "status": "NOT_RUN",
+      "reasons": [
+        "recording has not been verified"
+      ]
+    },
+    "android": {
+      "status": "NOT_RUN",
+      "reasons": [
+        "android has not been verified"
+      ]
+    },
+    "sustained_roster": {
+      "status": "NOT_RUN",
+      "reasons": [
+        "sustained_roster has not been verified"
+      ]
+    },
+    "network_reconnect": {
+      "status": "NOT_RUN",
+      "reasons": [
+        "network_reconnect has not been verified"
+      ]
+    },
+    "progression": {
+      "status": "PASS",
+      "reasons": [
+        "Initial 50-participant stage needs no preceding capacity report"
+      ]
+    }
+  },
+  "evidence_inventory": {},
+  "limitations": [
+    "Evidence files and reviewer assertions are not cryptographic proof of execution.",
+    "LOCAL_ONLY, fixture data, and incomplete runs cannot certify staging.",
+    "Only the named scenario and environment are covered by this report."
+  ],
+  "source": {
+    "evidence_file": "plan-50.json",
+    "sha256": "e41de2c1d5dff7da35589450ded768c6c73f307122b43b5ae2c634239ec8ef38"
+  }
+}

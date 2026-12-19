@@ -1,0 +1,47 @@
+{
+  "name": "__PROJECT__",
+  "services": {
+    "redis": {
+      "image": "__REDIS_IMAGE__",
+      "user": "__CONTAINER_USER__",
+      "entrypoint": ["redis-server", "/etc/jumpa-qa/redis.conf"],
+      "volumes": ["./runtime/redis.conf:/etc/jumpa-qa/redis.conf:ro", "redis-data:/data"],
+      "networks": ["control"],
+      "restart": "no"
+    },
+    "livekit": {
+      "image": "livekit/livekit-server:v1.13.10",
+      "user": "__CONTAINER_USER__",
+      "command": ["--config", "/etc/jumpa-qa/livekit.yaml", "--node-ip", "__NODE_IP__"],
+      "volumes": ["./runtime/livekit.yaml:/etc/jumpa-qa/livekit.yaml:ro", "__TURN_TLS_MOUNT__"],
+      "ports": [
+        {"target": 7880, "published": "17880", "host_ip": "127.0.0.1", "protocol": "tcp"},
+        {"target": 7881, "published": "7881", "host_ip": "__BIND_IP__", "protocol": "tcp"},
+        {"target": 7882, "published": "7882", "host_ip": "__BIND_IP__", "protocol": "udp"},
+        {"target": "__TURN_TLS_PORT__", "published": "__TURN_TLS_PORT_TEXT__", "host_ip": "__TURN_BIND_IP__", "protocol": "tcp"},
+        {"target": 3478, "published": "3478", "host_ip": "__TURN_BIND_IP__", "protocol": "udp"},
+        "__TURN_RELAY_MAPPING__"
+      ],
+      "cap_add": ["NET_BIND_SERVICE"],
+      "depends_on": ["redis"],
+      "networks": ["control", "media"],
+      "restart": "no"
+    },
+    "egress": {
+      "image": "__EGRESS_IMAGE__",
+      "user": "__CONTAINER_USER__",
+      "environment": {"EGRESS_CONFIG_FILE": "/etc/jumpa-qa/egress.yaml", "HOME": "/tmp"},
+      "volumes": ["./runtime/egress.yaml:/etc/jumpa-qa/egress.yaml:ro", "egress-output:/out"],
+      "tmpfs": ["/tmp:mode=1777"],
+      "shm_size": "1gb",
+      "depends_on": ["redis", "livekit"],
+      "networks": ["control", "media"],
+      "restart": "no"
+    }
+  },
+  "networks": {"control": {"internal": true}, "media": {"driver": "bridge"}},
+  "volumes": {
+    "redis-data": {"driver": "local", "driver_opts": {"type": "none", "o": "bind", "device": "__REDIS_DATA__"}},
+    "egress-output": {"driver": "local", "driver_opts": {"type": "none", "o": "bind", "device": "__EGRESS_OUTPUT__"}}
+  }
+}

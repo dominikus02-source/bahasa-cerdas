@@ -1,0 +1,27 @@
+name: JUMPA staging QA package (offline checks)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  local-checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify package without external services
+        working-directory: scripts/jumpa-staging
+        run: bash run_local_checks.sh artifacts/ci-local
+      - name: Retain reports and test logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jumpa-local-checks-${{ github.sha }}
+          path: scripts/jumpa-staging/artifacts/ci-local
+          retention-days: 14

@@ -1,0 +1,8 @@
+runtime/
+rendered/
+recordings/
+state/
+*.pem
+*.key
+*.env
+!app-staging.env.example
