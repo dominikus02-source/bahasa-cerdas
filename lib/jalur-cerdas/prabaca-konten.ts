@@ -352,15 +352,9 @@ export function klipLevel1(): { id: string; ucap: string }[] {
 }
 
 export function soalUntukKlien(soal: SoalPraBaca[]) {
-  return soal.map((item) => {
+  return soalDenganKunci(soal).map((item) => {
     const { jawaban: _jawaban, ...aman } = item
-    return {
-      ...aman,
-      audioUrl: urlAudioL1(idAudioDariUcap(item.ucap)),
-      opsi: item.opsi?.map(opsiKlien),
-      suku: item.suku?.map(opsiKlien),
-      jumlahKetuk: item.tipe === "susun-suku" ? item.jawaban.split("+").length : undefined,
-    }
+    return aman
   })
 }
 
@@ -388,19 +382,29 @@ export function gambarHuruf(huruf: string | undefined): string | null {
   return GAMBAR_HURUF[huruf] ?? null
 }
 
-function opsiKlien(opsi: OpsiPraBaca) {
-  let gambar = opsi.gambar || gambarHuruf(opsi.huruf) || gambarHuruf(opsi.id) || undefined
+export function gambarUntukOpsi(opsi: { id?: string; huruf?: string; angka?: string; gambar?: string }) {
+  if (opsi.gambar) return opsi.gambar
+  const dariHuruf = gambarHuruf(opsi.huruf) || gambarHuruf(opsi.id)
+  if (dariHuruf) return dariHuruf
   const angka = opsi.angka || (/^\d+$/.test(opsi.huruf || "") ? opsi.huruf : undefined)
-  if (!gambar && angka) gambar = angka === "0" ? "kosong" : `jumlah-${angka}`
-  return { ...opsi, gambar, audioUrl: urlAudioL1(idAudioDariUcap(opsi.ucap)) }
+  if (!angka) return undefined
+  return angka === "0" ? "kosong" : `jumlah-${angka}`
 }
 
+function opsiKlien(opsi: OpsiPraBaca) {
+  return { ...opsi, gambar: gambarUntukOpsi(opsi), audioUrl: urlAudioL1(idAudioDariUcap(opsi.ucap)) }
+}
+
+/** Soal Level 1 lengkap dengan kunci, gambar, dan audio. Dipakai server. */
 export function soalDenganKunci(soal: SoalPraBaca[]) {
   return soal.map((item) => ({
     ...item,
     tipe: item.tipe,
     jawaban: item.jawaban,
     audioUrl: urlAudioL1(idAudioDariUcap(item.ucap)),
+    opsi: item.opsi?.map(opsiKlien),
+    suku: item.suku?.map(opsiKlien),
+    jumlahKetuk: item.tipe === "susun-suku" ? item.jawaban.split("+").length : undefined,
     penjelasan: null,
   }))
 }
