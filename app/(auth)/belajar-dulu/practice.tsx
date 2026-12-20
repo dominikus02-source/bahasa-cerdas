@@ -85,7 +85,13 @@ export default function GuestPractice() {
         <>
           <p role="status" className="text-bc-text">Kamu menjawab benar {correct} dari {QUESTIONS.length} soal.</p>
           <div className="flex flex-wrap items-center gap-2">
-            <Button type="button" variant="primary" onClick={() => moveTo(0, true)}>Coba lagi</Button>
+            <Link href="/register?utm_source=belajar_dulu&utm_medium=hasil&utm_campaign=latihan_gratis" prefetch={false} className={buttonClass({ variant: "primary" })}>
+              Daftar gratis
+            </Link>
+            <Link href="/login" prefetch={false} className={buttonClass({ variant: "secondary" })}>
+              Masuk
+            </Link>
+            <Button type="button" variant="secondary" onClick={() => moveTo(0, true)}>Coba lagi</Button>
             <Link href="/" prefetch={false} className={buttonClass({ variant: "secondary" })}>
               Kembali ke beranda
             </Link>
