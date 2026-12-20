@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  Home, Sparkles, Store, Gamepad2, Users, BookOpen, ClipboardCheck,
+  Home, Search, Sparkles, Store, Gamepad2, Users, BookOpen, ClipboardCheck,
   Bot, User, CalendarDays, ChevronDown, Menu, X, LogOut, Wallet, Gem,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -261,6 +261,15 @@ function NavLinks({
 }
 
 /** Daftar nav lengkap — dipakai sidebar desktop & drawer mobile. */
+const keywords: Record<string, string> = {
+  "/guru/kelasku": "kelas tugas nilai siswa murid anggota penilaian",
+  "/guru/media-pembelajaran": "video artikel aksara",
+  "/guru/evaluasi-simulasi": "hasil jawaban dokumen latihan",
+  "/guru/olimpiade": "olimpiade jadwal",
+  "/guru/game": "arena permainan",
+  "/guru/feed-karya": "tulisan karya",
+};
+
 export function GuruNavList({
   isFounder,
   onNavigate,
@@ -272,9 +281,55 @@ export function GuruNavList({
   sembunyikanPremium?: boolean;
 }) {
   const pathname = usePathname();
+  const [search, setSearch] = useState({ path: pathname, value: "" });
+  const query = search.path === pathname ? search.value : "";
+  const words = query.trim().toLowerCase().split(/\s+/);
+  const groups = GURU_NAV.filter((g) => (!g.founderOnly || isFounder) && !(sembunyikanPremium && g.id === "premium"));
+  const matches = groups.flatMap(group => {
+    const links: NavLink[] = group.links ?? (group.href ? [{ label: group.label, href: group.href }] : []);
+    return links.filter(link => {
+      const text = [group.label, link.label, keywords[link.href]].join(" ").toLowerCase();
+      return words.every(word => text.includes(word));
+    }).map(link => ({ link, group }));
+  });
   return (
-    <nav className="py-4 px-3 flex-1 overflow-y-auto">
-      {GURU_NAV.filter((g) => (!g.founderOnly || isFounder) && !(sembunyikanPremium && g.id === "premium")).map((group) => (
+    <nav aria-label="Menu guru" className="py-4 px-3 flex-1 overflow-y-auto">
+      <div className="shell-label mb-3">
+        <label className="flex min-h-11 items-center gap-2 rounded-xl border border-bc-line bg-bc-surface px-3 focus-within:ring-2 focus-within:ring-bc-violet">
+          <Search size={18} className="shrink-0 text-bc-text-2" aria-hidden />
+          <input type="search" aria-label="Cari menu guru" placeholder="Cari menu" value={query}
+            className="min-w-0 w-full min-h-11 bg-transparent text-base text-bc-text placeholder:text-bc-text-2"
+            onChange={event => setSearch({ path: pathname, value: event.target.value })}
+            onKeyDown={event => {
+              if (event.key === "Escape" && query) {
+                event.stopPropagation();
+                setSearch({ path: pathname, value: "" });
+              }
+            }} />
+        </label>
+      </div>
+      {query.trim() ? (
+        <>
+          <p role="status" className="shell-label px-2 pb-2 text-sm text-bc-text-2">
+            {matches.length ? matches.length + " menu ditemukan" : "Menu tidak ditemukan. Coba kata lain."}
+          </p>
+          {matches.map(({ link, group }) => {
+            const active = isActive(pathname, link.href, link.activeOn);
+            return (
+              <Link key={link.href} href={link.href} aria-label={link.label} title={link.label}
+                aria-current={active ? "page" : undefined}
+                onClick={() => { setSearch({ path: pathname, value: "" }); onNavigate?.(); }}
+                className={`${NAV_LINK_BASE} ${active ? GURU_LINK_ACTIVE : NAV_LINK_INACTIVE}`}>
+                <group.icon aria-hidden className={NAV_ICON_CLASS} strokeWidth={NAV_ICON_STROKE} />
+                <span className="shell-label min-w-0">
+                  <span className="block font-medium">{link.label}</span>
+                  {group.links && <span className="block text-xs text-bc-text-2">{group.label}</span>}
+                </span>
+              </Link>
+            );
+          })}
+        </>
+      ) : groups.map((group) => (
         <NavLinks key={group.id} group={group} pathname={pathname} onNavigate={onNavigate} />
       ))}
     </nav>
