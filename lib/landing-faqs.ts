@@ -19,7 +19,7 @@ export const LANDING_FAQS: LandingFaq[] = [
   },
   {
     q: "Apakah BahasaCerdas gratis?",
-    a: "Ya, gratis untuk memulai. Guru mendapat uji coba Guru Pro selama 30 hari tanpa komitmen, dan uji coba itu tidak otomatis berlanjut ke paket berbayar. Setelah itu tersedia paket Guru Pro mulai Rp 49.000/bulan.",
+    a: "Ya. Coba tiga soal tanpa akun atau daftar gratis sebagai murid, guru, atau pengguna umum. Buka menu Harga untuk membandingkan manfaat dan biaya bulanan atau tahunan sebelum masuk.",
   },
   {
     q: "Apa yang bisa dilakukan murid?",

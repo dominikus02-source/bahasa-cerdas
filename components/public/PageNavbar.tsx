@@ -13,7 +13,7 @@ const navLinks = [
   { href: "/#produk", label: "Produk" },
   { href: BOOK_CATALOG_URL, label: "Buku" },
   { href: "/marketplace#toko-karya", label: "Toko Karya" },
-  { href: "/premium", label: "Harga" },
+  { href: "/faq#harga", label: "Harga" },
 ];
 
 const audienceLinks = [
