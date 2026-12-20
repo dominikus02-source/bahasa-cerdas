@@ -22,15 +22,18 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       where: { slug, isPublished: true },
       select: { title: true, excerpt: true, coverImage: true, tags: true, coverImageCredit: true },
     });
-    if (!artikel) return { title: "Artikel Tidak Ditemukan" };
+    if (!artikel) return { title: "Artikel Tidak Ditemukan", robots: { index: false } };
+    const url = `/artikel/${encodeURIComponent(slug)}`;
     return {
       title: artikel.title,
       description: artikel.excerpt || `Baca artikel ${artikel.title} di BahasaCerdas.`,
+      alternates: { canonical: url },
       keywords: [...(artikel.tags || []), "Bahasa Indonesia", "pendidikan", "artikel"],
       openGraph: {
         title: artikel.title,
         description: artikel.excerpt || undefined,
         type: "article",
+        url,
         images: artikel.coverImage ? [{ url: artikel.coverImage, width: 1200, height: 630 }] : undefined,
       },
       twitter: {
