@@ -43,7 +43,6 @@ export const metadata: Metadata = {
     siteName: SITE_NAME,
     title: OG_TITLE,
     description: OG_DESC,
-    url: SITE_URL,
     countryName: "Indonesia",
     images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "BahasaCerdas — Platform Edukasi Bahasa Indonesia" }],
   },
@@ -65,7 +64,6 @@ export const metadata: Metadata = {
     apple: { url: "/apple-touch-icon.png", sizes: "180x180" },
   },
   manifest: "/manifest.json",
-  alternates: { canonical: SITE_URL },
 };
 
 const jsonLdOrganization = {
