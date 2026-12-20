@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { PenLine, FileText, Heart, Eye, Star, Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { FileText, Heart, Eye, Star, Loader2 } from "lucide-react";
 
 interface MyKarya {
   id: string;
@@ -22,14 +23,21 @@ export default function KaryaSayaCard() {
   const [karya, setKarya] = useState<MyKarya[] | null>(null);
   const [error, setError] = useState(false);
 
-  useEffect(() => {
-    fetch("/api/siswa/user/karya")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => setKarya(d?.karya ?? []))
-      .catch(() => setError(true));
-  }, []);
+  const [attempt, setAttempt] = useState(0);
+  const [expanded, setExpanded] = useState(false);
 
-  if (error) return null;
+  useEffect(() => {
+    let current = true;
+    fetch("/api/siswa/user/karya")
+      .then(async response => {
+        if (!response.ok) throw new Error();
+        const data = await response.json();
+        if (!Array.isArray(data?.karya)) throw new Error();
+        if (current) setKarya(data.karya);
+      })
+      .catch(() => { if (current) setError(true); });
+    return () => { current = false; };
+  }, [attempt]);
 
   const total = karya?.length ?? 0;
   const likes = karya?.reduce((a, k) => a + (k.likesCount || 0), 0) ?? 0;
@@ -42,19 +50,29 @@ export default function KaryaSayaCard() {
       className="scroll-mt-24 rounded-2xl border border-bc-line bg-bc-surface p-5 md:p-6"
     >
       <div className="flex flex-wrap items-center gap-4">
-        <div className="flex-1 min-w-[220px]">
+        <div className="flex-1 min-w-0">
           <h2 className="flex items-center gap-2 text-base font-extrabold text-bc-text">
             <FileText size={17} className="text-violet-500 dark:text-violet-300" />
             Karya Saya
           </h2>
-          {karya === null ? (
+          {error ? (
+            <div className="mt-2 flex flex-wrap items-center gap-3">
+              <p role="alert" className="text-sm text-bc-text-2">Daftar karya belum bisa dimuat.</p>
+              <Button type="button" variant="secondary" onClick={() => {
+                setError(false);
+                setAttempt(n => n + 1);
+              }}>Coba lagi</Button>
+            </div>
+          ) : karya === null ? (
             <p className="mt-1.5 flex items-center gap-1.5 text-xs text-bc-text-3">
               <Loader2 size={12} className="animate-spin" /> Memuat karya...
             </p>
+          ) : total === 0 ? (
+            <p className="mt-2 text-sm text-bc-text-2">Belum ada tulisan. Pilih “Buat Karya” untuk mulai menulis.</p>
           ) : (
             <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-bc-text-3">
               <span className="inline-flex items-center gap-1 font-semibold text-bc-text-2">
-                <FileText size={12} /> {total} karya
+                <FileText size={12} /> {total} karya terbaru
               </span>
               <span className="inline-flex items-center gap-1">
                 <Heart size={12} className="text-rose-400" /> {likes} suka
@@ -70,21 +88,28 @@ export default function KaryaSayaCard() {
             </div>
           )}
         </div>
-        <div className="flex items-center gap-2.5">
-          <a
-            href="#jelajahi-karya"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-bc-line px-4 py-2.5 text-sm font-bold text-bc-text-2 transition-all hover:bg-bc-surface-2"
-          >
-            Lihat Karya Saya
-          </a>
-          <Link
-            href="/murid/karya/tulis"
-            className="inline-flex items-center gap-1.5 rounded-xl bg-violet-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition-all hover:bg-violet-700"
-          >
-            <PenLine size={14} /> Buat Karya
-          </Link>
-        </div>
       </div>
+      {karya && total > 0 && (
+        <>
+          <ul id="daftar-karya-saya" className="mt-4 divide-y divide-bc-line border-t border-bc-line">
+            {karya.slice(0, expanded ? total : 3).map(item => (
+              <li key={item.id}>
+                <Link href={`/murid/karya/${item.id}`} prefetch={false}
+                  className="flex min-h-12 items-center gap-3 py-3 text-sm hover:underline">
+                  <span className="min-w-0 flex-1 font-semibold text-bc-text [overflow-wrap:anywhere]">{item.title || "Tanpa judul"}</span>
+                  <span className="shrink-0 text-xs text-bc-text-2">{item.viewsCount ?? 0} dilihat</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          {total > 3 && (
+            <Button type="button" variant="secondary" aria-controls="daftar-karya-saya"
+              aria-expanded={expanded} onClick={() => setExpanded(value => !value)}>
+              {expanded ? "Tampilkan lebih sedikit" : "Lihat " + (total - 3) + " karya lainnya"}
+            </Button>
+          )}
+        </>
+      )}
     </section>
   );
 }
