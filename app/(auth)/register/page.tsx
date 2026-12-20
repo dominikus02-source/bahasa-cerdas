@@ -94,9 +94,9 @@ const ROLE_CONFIG: Record<Role, {
 
 const ROLE_CARDS = [
   // Urutan audiens: Umum, Murid, Guru. UMUM hanya tampil bila ENABLE_ROLE_UMUM aktif.
-  { key: "UMUM" as const, icon: Compass, label: "Umum", sub: "NARA, AKSARA, BIGT & Toko Karya" },
-  { key: "MURID" as const, icon: BookOpen, label: "Murid", sub: "Belajar, Kuis, UKBI" },
-  { key: "GURU" as const, icon: GraduationCap, label: "Guru", sub: "AI Rencana Pembelajaran, Bank Soal, Kuis Game" },
+  { key: "UMUM" as const, icon: Compass, label: "Umum", sub: "Baca artikel dan temukan ide menulis" },
+  { key: "MURID" as const, icon: BookOpen, label: "Murid", sub: "Ikuti kelas, kerjakan kuis, dan pantau progres" },
+  { key: "GURU" as const, icon: GraduationCap, label: "Guru", sub: "Buat latihan dan pantau nilai kelas" },
 ];
 
 function RoleIcon({ role, className }: { role: Role; className?: string }) {
@@ -479,7 +479,7 @@ export default function RegisterPage() {
                 <div className="mb-2 text-center">
                   <h2 className="text-2xl font-extrabold text-slate-900 dark:text-white">Mulai Perjalanan Anda</h2>
                   <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400">
-                    Buat akun BahasaCerdas untuk mulai belajar atau mengajar.
+                    {step === 1 ? "Pendaftaran gratis. Pilih peran sesuai kebutuhanmu." : "Buat akun BahasaCerdas untuk mulai belajar atau mengajar."}
                   </p>
                 </div>
 
@@ -549,6 +549,13 @@ export default function RegisterPage() {
                       <ArrowRight className="h-5 w-5" />
                     </button>
                   </div>
+                )}
+
+                {step === 1 && (
+                  <p className="mt-4 text-center text-sm text-bc-text">
+                    Ingin mencoba dulu?{" "}
+                    <Link href="/belajar-dulu" prefetch={false} className="font-semibold text-bc-accent-strong underline">Jawab 3 soal tanpa akun</Link>
+                  </p>
                 )}
 
                 {/* Step 2: Formulir */}

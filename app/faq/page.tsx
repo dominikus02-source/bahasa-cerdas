@@ -1,4 +1,8 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { Card } from "@/components/ui/card";
+import { buttonClass } from "@/components/ui/button";
+import { AUDIENS, AUDIENS_LABEL, buatPenawaran, formatRupiah } from "@/lib/premium/penawaran";
 import PageNavbar from "@/components/public/PageNavbar";
 import PageFooter from "@/components/public/PageFooter";
 import JsonLd from "@/components/aeo/JsonLd";
@@ -18,6 +22,57 @@ export const metadata: Metadata = {
   },
 };
 
+const offers = buatPenawaran();
+const guru = offers.guru.kartu.find(k => k.kind === "premium")?.harga;
+
+function HargaPerPeran() {
+  return (
+    <section id="harga" aria-labelledby="judul-harga" className="mb-10 scroll-mt-24 space-y-4">
+      <h2 id="judul-harga" className="text-2xl font-bold text-bc-text">Gratis atau Premium?</h2>
+      <p className="text-bc-text">
+        Mulai gratis tanpa memilih paket. Bandingkan manfaat sesuai peranmu.
+        Harga tahunan di bawah adalah total untuk satu tahun.
+      </p>
+      {AUDIENS.map(role => {
+        const free = offers[role].kartu.find(k => k.kind === "gratis");
+        const paid = offers[role].kartu.find(k => k.kind === "premium");
+        const price = paid?.harga;
+        if (!free || !paid || !price) return null;
+        return (
+          <Card key={role} variant="surface" pad className="space-y-3">
+            <h3 className="text-xl font-bold text-bc-text">{AUDIENS_LABEL[role]}</h3>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <p className="font-semibold text-bc-text">Gratis</p>
+                <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-bc-text">
+                  {free.manfaat.slice(0, 3).map(item => <li key={item}>{item}</li>)}
+                </ul>
+              </div>
+              <div>
+                <p className="font-semibold text-bc-accent-strong">{paid.nama}</p>
+                <p className="mt-1 text-sm font-semibold text-bc-text">
+                  {formatRupiah(price.bulanan)}/bulan atau {formatRupiah(price.tahunan)}/tahun
+                </p>
+                <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-bc-text">
+                  {paid.manfaat.slice(0, 3).map(item => <li key={item}>{item}</li>)}
+                </ul>
+              </div>
+            </div>
+            <Link href={`/register?role=${role}&utm_source=faq&utm_medium=harga`} prefetch={false}
+              className={buttonClass({ variant: "secondary" })}>
+              Daftar gratis sebagai {AUDIENS_LABEL[role].toLowerCase()}
+            </Link>
+          </Card>
+        );
+      })}
+      <div className="flex flex-wrap gap-3">
+        <Link href="/belajar-dulu" prefetch={false} className={buttonClass({ variant: "primary" })}>Coba 3 soal gratis</Link>
+        <Link href="/premium" prefetch={false} className={buttonClass({ variant: "secondary" })}>Lihat paket akun saya</Link>
+      </div>
+    </section>
+  );
+}
+
 const faqs: { q: string; a: string; policyHref?: string }[] = [
   {
     q: "Apa itu BahasaCerdas?",
@@ -25,11 +80,11 @@ const faqs: { q: string; a: string; policyHref?: string }[] = [
   },
   {
     q: "Apakah BahasaCerdas gratis?",
-    a: "Ya, BahasaCerdas gratis untuk memulai. Guru dapat mendaftar dan langsung menggunakan fitur dasar tanpa biaya. Paket Guru Pro tersedia untuk akses penuh ke semua fitur AI dan premium, dengan uji coba 30 hari.",
+    a: "Ya. Kamu bisa mencoba tiga soal tanpa akun. Pendaftaran gratis untuk murid, guru, dan umum. Pilih Premium hanya jika kamu memerlukan manfaat tambahan.",
   },
   {
     q: "Berapa harga Guru Pro?",
-    a: "Paket Guru Pro tersedia mulai dari Rp 49.000 per bulan. Pembayaran dilakukan satu kali (tidak berlangganan otomatis). Setelah masa aktif habis, pengguna dapat memperpanjang secara manual.",
+    a: guru ? `Guru Pro tersedia dengan harga ${formatRupiah(guru.bulanan)} per bulan atau ${formatRupiah(guru.tahunan)} per tahun. Periksa periode dan total di halaman pembayaran sebelum membeli.` : "Lihat harga terbaru di halaman Premium akun guru.",
   },
   {
     q: "Apa itu NARA dan alat AI apa saja yang tersedia?",
@@ -49,7 +104,7 @@ const faqs: { q: string; a: string; policyHref?: string }[] = [
   },
   {
     q: "Bagaimana cara bergabung dengan komunitas MGMP?",
-    a: "Setelah mendaftar, guru bisa langsung mengakses forum diskusi, grup MGMP, webinar, dan mentoring. Komunitas aktif setiap hari dengan diskusi seputar metode mengajar, kurikulum, dan pengembangan karir.",
+    a: "Masuk dengan akun guru dan buka komunitas MGMP untuk berbagi materi atau mendiskusikan kegiatan kelas.",
   },
   {
     q: "Apa saja jenis kuis yang tersedia?",
@@ -94,6 +149,7 @@ export default function FAQPage() {
             </p>
           </div>
 
+          <HargaPerPeran />
           <div className="space-y-4">
             {faqs.map((faq, i) => (
               <details

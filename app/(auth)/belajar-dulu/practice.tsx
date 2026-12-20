@@ -30,14 +30,16 @@ const QUESTIONS = [
 export default function GuestPractice() {
   const [index, setIndex] = useState(0);
   const [choice, setChoice] = useState<number | null>(null);
-  const [correct, setCorrect] = useState(0);
+  const [answers, setAnswers] = useState<number[]>([]);
+  const correct = answers.filter((answer, i) => QUESTIONS[i]?.answer === answer).length;
+  const review = QUESTIONS.filter((item, i) => answers[i] !== item.answer);
   const heading = useRef<HTMLHeadingElement>(null);
   const question = QUESTIONS[index];
 
   const moveTo = (next: number, retry = false) => {
     setIndex(next);
     setChoice(null);
-    if (retry) setCorrect(0);
+    if (retry) setAnswers([]);
     heading.current?.focus();
   };
 
@@ -63,7 +65,7 @@ export default function GuestPractice() {
                 onClick={() => {
                   if (choice !== null) return;
                   setChoice(i);
-                  setCorrect((count) => count + Number(i === question.answer));
+                  setAnswers(previous => [...previous.slice(0, index), i]);
                 }}
               >
                 {item}
@@ -84,6 +86,24 @@ export default function GuestPractice() {
       ) : (
         <>
           <p role="status" className="text-bc-text">Kamu menjawab benar {correct} dari {QUESTIONS.length} soal.</p>
+          {review.length > 0 ? (
+            <section className="space-y-3 text-bc-text" aria-label="Pembahasan">
+              <h3 className="font-semibold">Yuk, periksa lagi</h3>
+              {review.map(item => (
+                <div key={item.prompt} className="border-l-2 border-bc-line pl-3 text-sm">
+                  <p>{item.prompt}</p>
+                  <p className="font-semibold">{item.choices[item.answer]}</p>
+                  <p>{item.reason}</p>
+                </div>
+              ))}
+            </section>
+          ) : (
+            <p className="text-bc-text">Semua benar! Coba jelaskan mengapa “di kelas” dipisah, sedangkan “dibaca” disambung.</p>
+          )}
+          <Link href="/artikel/tantangan-7-hari-bahasa-indonesia?utm_source=latihan&utm_medium=hasil"
+            prefetch={false} className="inline-block font-semibold text-bc-accent-strong underline">
+            Ikuti Tantangan 7 Hari dan cek pembahasannya
+          </Link>
           <div className="flex flex-wrap items-center gap-2">
             <Link href="/register?utm_source=belajar_dulu&utm_medium=hasil&utm_campaign=latihan_gratis" prefetch={false} className={buttonClass({ variant: "primary" })}>
               Daftar gratis
