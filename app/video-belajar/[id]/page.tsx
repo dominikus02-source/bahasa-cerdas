@@ -10,9 +10,9 @@ import ShareButton from "@/components/shared/ShareButton";
 import SafeMediaImage from "@/components/shared/safe-media-image";
 
 const CATEGORIES: Record<string, string> = {
-  PEMBELAJARAN: "Pembelajaran", GRAMMATIKA: "Grammatika", SASTRA: "Sastra",
+  PEMBELAJARAN: "Pembelajaran", GRAMMATIKA: "Tata bahasa", SASTRA: "Sastra",
   WRITING: "Menulis", SPEAKING: "Berbicara", READING: "Membaca",
-  MEDIA: "Media", UKBI_PREP: "UKBI Prep",
+  MEDIA: "Media", UKBI_PREP: "Persiapan UKBI",
 };
 
 function formatDuration(seconds: number) {
@@ -87,7 +87,7 @@ export default function VideoDetailPage() {
             {/* Video Player */}
             {canAccess ? (
               <div className="relative bg-black rounded-2xl overflow-hidden shadow-lg shadow-black/10 mb-4">
-                <div className="aspect-video relative">
+                <div className={video.tags?.includes("Shorts") ? "aspect-[9/16] mx-auto max-h-[72dvh] max-w-full relative" : "aspect-video relative"}>
                   {showVideo ? (
                     isUpload ? (
                       <video
@@ -100,6 +100,7 @@ export default function VideoDetailPage() {
                       />
                     ) : (
                       <iframe
+                        title={video.title}
                         src={video.videoUrl}
                         className="w-full h-full"
                         allow="autoplay; fullscreen"
@@ -108,6 +109,7 @@ export default function VideoDetailPage() {
                     )
                   ) : (
                     <button
+                      aria-label={`Putar ${video.title}`}
                       onClick={() => setShowVideo(true)}
                       className="absolute inset-0 w-full h-full flex items-center justify-center bg-black group"
                     >

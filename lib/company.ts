@@ -14,6 +14,6 @@ export const COMPANY = {
   // Existing links already published in the footer. Confirm ownership before adding other profiles.
   social: {
     instagram: "https://instagram.com/bahasa_cerdas",
-    youtube: "https://www.youtube.com/@bahasacerdasdotcom",
+    youtube: "https://www.youtube.com/@BahasaCerdas",
   },
 } as const;
