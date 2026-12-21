@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { BRAND_ICON, BRAND_ICON_DARK } from "@/lib/brand";
+import { BRAND_ICON } from "@/lib/brand";
 
 /**
  * Merek bersama navbar atas semua dasbor (Umum, Guru, Murid): ikon + nama + tagline.
@@ -14,18 +14,11 @@ export function BrandMark({ href, className = "" }: { href: string; className?: 
       aria-label="Beranda dasbor BahasaCerdas"
     >
       <Image
-        src={BRAND_ICON_DARK}
-        alt=""
-        width={40}
-        height={40}
-        className="h-10 w-10 shrink-0 object-contain dark:hidden"
-      />
-      <Image
         src={BRAND_ICON}
         alt=""
         width={40}
         height={40}
-        className="hidden h-10 w-10 shrink-0 object-contain dark:inline"
+        className="h-10 w-10 shrink-0 object-contain"
       />
       <span className="min-w-0">
         <span className="block truncate text-[17px] font-extrabold leading-tight tracking-tight text-bc-text">

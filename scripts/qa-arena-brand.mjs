@@ -28,6 +28,7 @@ for (const w of [320,360,454,768]) for (const theme of ["light","dark"]) for (co
     bell:!!h.querySelector('[aria-label*="otifikasi"]'),theme:!!h.querySelector('[aria-label*="tema"], [aria-label*="Tema"]'),back:!!h.querySelector('a[aria-label*="Kembali"],button[aria-label*="Kembali"]')};
  });
  const tag=`Arena ${w}px ${theme} font${font} app${app}`;
+ check(tag+" BC light", decodeURIComponent(r.logo ?? "").includes("/brand/bc2026-icon.png"), r.logo);
  check(tag+" one canonical logo/name/tagline",r.logos===1&&r.text.includes("BahasaCerdas")&&r.text.includes("Dunia Bahasa Indonesia")&&r.href==="/murid/beranda"&&!r.back,JSON.stringify(r));
  check(tag+" bell/theme retained, ≥44px, no overlap/overflow",r.bell&&r.theme&&!r.small&&!r.overlaps&&!r.outside&&r.overflow<=1);
  if(app===1&&(w===320||w===454)) await page.screenshot({path:`${out}/arena-${w}-${theme}-f${font}.png`});
