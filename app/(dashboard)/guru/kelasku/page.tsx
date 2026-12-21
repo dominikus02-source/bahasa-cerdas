@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, BookOpen, CheckCircle2, ClipboardCopy, FileText, GraduationCap, Megaphone, Plus, QrCode, Search, Trash2, Users, UserMinus, X, Pin, Pencil, RotateCw, Loader2, MessageCircle } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import "@/components/kelas/classroom.css";
 import { humanDeadline } from "@/lib/classroom/deadline";
 import { ClassPicker, type PickerClass } from "@/components/kelas/ClassPicker";
@@ -133,6 +134,7 @@ export default function KelasKuPage() {
       const res = await fetch("/api/group");
       if (!res.ok) throw new Error();
       const data = await res.json();
+      setError("");
       setGroups((data.groups ?? []).map((g: Record<string, unknown>) => ({
         id: String(g.id),
         name: String(g.name),
@@ -176,10 +178,24 @@ export default function KelasKuPage() {
     }
   }, []);
 
-  const openGroup = (g: Group) => {
+  const lastTrigger = useRef<string | null>(null);
+  const backButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (backButton.current) {
+      backButton.current?.focus();
+    } else if (lastTrigger.current) {
+      const trigger = Array.from(document.querySelectorAll<HTMLButtonElement>(".bc-classroom button[data-return]"))
+        .find(button => button.getAttribute("data-return") === lastTrigger.current);
+      trigger?.focus();
+      lastTrigger.current = null;
+    }
+  }, [activeGroup?.id]);
+
+  const openGroup = (g: Group, destination: TabId = "aktivitas") => {
+    lastTrigger.current = `${g.id}-${destination}`;
     setDetailLoading(true);
     setActiveGroup(g);
-    setTab("aktivitas");
+    setTab(destination);
     setSuccess(null);
     setTaskQuery("");
     setTaskFilter("all");
@@ -320,7 +336,7 @@ export default function KelasKuPage() {
   const filteredGroups = useMemo(() => {
     const q = search.trim().toLowerCase();
     return q ? groups.filter(g => q.split(/\s+/).every(word =>
-      [g.name, "Kelas " + g.grade, g.description].join(" ").toLowerCase().includes(word)
+      [g.name, "Kelas " + g.grade, g.description, g.accessCode].join(" ").toLowerCase().includes(word)
     )) : groups;
   }, [groups, search]);
 
@@ -361,12 +377,14 @@ export default function KelasKuPage() {
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div className="min-w-0">
               <h1 className="text-2xl font-bold text-[var(--clr-text)]">Kelasku</h1>
-              <p className="text-sm text-[var(--clr-text-2)] mt-0.5">Pilih kelas untuk membagikan materi, memeriksa tugas, atau melihat nilai.</p>
+              <p role="status" className="text-sm text-[var(--clr-text-2)] mt-1">
+                {loading || error ? null : search.trim() ? `${filteredGroups.length} dari ${groups.length} kelas` : `${groups.length} kelas`}
+              </p>
             </div>
             <div className="grid grid-cols-2 gap-2 lg:flex lg:items-center">
-              <div className="relative col-span-2 min-w-0 lg:w-56 lg:flex-none">
+              <div className="relative col-span-2 min-w-0 lg:w-60 lg:flex-none">
                 <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--clr-text-3)]" />
-                <input value={search} onChange={(e) => setSearch(e.target.value)} type="search" placeholder="Nama atau tingkat kelas" className="bc-input !pl-10 text-sm" aria-label="Cari kelas" />
+                <input value={search} onChange={(e) => setSearch(e.target.value)} type="search" placeholder="Nama, tingkat, atau kode" className="bc-input !pl-10 text-sm" aria-label="Cari kelas" />
               </div>
               <button type="button" onClick={() => setShowCreate(true)} className="bc-btn-secondary min-h-11 text-sm shrink-0 justify-center">
                 <Plus size={18} /> Buat Kelas
@@ -377,8 +395,6 @@ export default function KelasKuPage() {
             </div>
           </div>
 
-          {/* P8B — Bagikan akses kelas (kontekstual, tampil bila ada kelas) */}
-          {groups.length > 0 && <ClassShareCard variant="kelasku" />}
 
           {loading ? (
             <p className="text-sm text-[var(--clr-text-3)] text-center py-10">Memuat kelas...</p>
@@ -391,7 +407,15 @@ export default function KelasKuPage() {
                 <RotateCw size={16} /> Coba Lagi
               </button>
             </div>
-          ) : filteredGroups.length === 0 ? (
+          ) : groups.length > 0 && filteredGroups.length === 0 ? (
+            <div className="bc-card bc-empty">
+              <h2 className="text-lg font-bold text-[var(--clr-text)]">Kelas tidak ditemukan</h2>
+              <p className="mt-1 text-sm text-[var(--clr-text-2)]">Coba nama, tingkat, atau kode kelas lain.</p>
+              <Button type="button" variant="secondary" className="mt-4" onClick={() => setSearch("")}>
+                Tampilkan semua kelas
+              </Button>
+            </div>
+          ) : groups.length === 0 ? (
             <div className="bc-card bc-empty">
               <div className="w-16 h-16 rounded-2xl bg-[var(--clr-accent-soft)] text-[var(--clr-accent-strong)] flex items-center justify-center mx-auto mb-4">
                 <GraduationCap size={30} />
@@ -406,51 +430,49 @@ export default function KelasKuPage() {
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2 xl:grid-cols-3">
+            <div className="grid gap-4 grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))]">
               {filteredGroups.map((g) => (
-                <div key={g.id} className={`bc-card overflow-hidden transition-colors bc-class-tint-${stableClassTint(g.id)}`}>
-                  {/* Header tinted — identitas visual kelas (deterministik) */}
-                  <div className="bc-class-header px-4 sm:px-5 pt-4 pb-3 flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-bold uppercase tracking-wide px-2.5 py-1 rounded-full" style={{ color: "var(--class-accent)", background: "var(--class-soft)" }}>
-                      Kelas {g.grade}
+                <div key={g.id} className={`bc-card min-w-0 flex flex-col overflow-hidden bc-class-tint-${stableClassTint(g.id)}`}>
+                  <button type="button" data-return={`${g.id}-aktivitas`} onClick={() => openGroup(g)} aria-label={`Buka kelas ${g.name}`}
+                    className="bc-class-header group flex-1 w-full p-4 text-left focus-visible:outline-offset-[-3px]">
+                    <span className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-[var(--clr-text-2)]">
+                      <span>Kelas {g.grade}</span>
+                      <span className="inline-flex items-center gap-1"><Users size={14} /> {g.memberCount} siswa</span>
                     </span>
-                    <span className="text-[var(--clr-text-3)] opacity-0 group-hover:opacity-100 transition-opacity">
-                      <ArrowLeft size={16} className="rotate-180" />
+                    <span className="mt-3 flex items-center justify-between gap-2 text-lg font-bold text-[var(--clr-text)]">
+                      <span className="min-w-0 [overflow-wrap:anywhere]">{g.name}</span>
+                      <ArrowLeft size={18} className="shrink-0 rotate-180 motion-safe:transition-transform group-hover:translate-x-0.5" />
                     </span>
+                  </button>
+                  <div className="grid grid-cols-3 gap-1 p-2" role="group" aria-label={`Pintasan ${g.name}`}>
+                    {([["materi", "Materi", BookOpen], ["tugas", "Tugas", FileText], ["nilai", "Nilai", GraduationCap]] as const).map(([id, label, Icon]) => (
+                      <Button key={id} type="button" variant="quiet" data-return={`${g.id}-${id}`} onClick={() => openGroup(g, id)}
+                        aria-label={`${label} kelas ${g.name}`} className="!min-w-0 !h-auto !flex-col !gap-1 !px-1 !py-2 !text-xs">
+                        <Icon size={17} aria-hidden="true" />{label}
+                      </Button>
+                    ))}
                   </div>
-                  <div className="px-4 sm:px-5 py-4 space-y-3">
-                    <button type="button" onClick={() => openGroup(g)} className="w-full text-left group" aria-label={`Buka kelas ${g.name}`}>
-                      <h3 className="text-lg font-bold text-[var(--clr-text)] truncate">{g.name}</h3>
-                      <p className="flex items-center gap-1.5 text-sm text-[var(--clr-text-2)] mt-1">
-                        <Users size={14} /> {g.memberCount} siswa
-                      </p>
-                    </button>
-
-                    {/* STEP 6.9B — KODE KELAS prominent */}
-                    <div className="flex items-center gap-3 rounded-xl border border-[var(--clr-border)] px-3 py-2.5" style={{ background: "var(--clr-surface-2)" }}>
+                  <div className="border-t border-[var(--clr-border)] px-4 py-3">
+                    <div className="flex items-center gap-1">
                       <div className="flex-1 min-w-0">
                         <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--clr-text-3)]">Kode Kelas</p>
-                        <p className="bc-class-code break-all">{g.accessCode}</p>
+                        <p className="bc-class-code break-all !text-base">{g.accessCode}</p>
                       </div>
                       <button
                         type="button"
                         onClick={(e) => { e.stopPropagation(); handleCopy(g.accessCode); }}
-                        className="bc-chip min-h-10 px-3 text-xs shrink-0"
+                        className="grid min-h-11 min-w-11 place-items-center rounded-xl hover:bg-[var(--clr-surface-2)]"
                         aria-label={`Salin kode kelas ${g.name}`}
                       >
-                        {copied === g.accessCode ? <CheckCircle2 size={14} className="text-[var(--clr-success)]" /> : <ClipboardCopy size={14} />}
-                        {copied === g.accessCode ? "Tersalin" : "Salin"}
+                        {copied === g.accessCode ? <CheckCircle2 size={17} /> : <ClipboardCopy size={17} />}
                       </button>
-                    </div>
-
-                    <div className="flex items-center gap-2 pt-0.5">
                       <button
                         type="button"
                         onClick={(e) => { e.stopPropagation(); setCodeGroup(g); }}
-                        className="bc-btn-secondary min-h-10 text-xs"
+                        className="grid min-h-11 min-w-11 place-items-center rounded-xl hover:bg-[var(--clr-surface-2)]"
                         aria-label={`Lihat kode kelas ${g.name}`}
                       >
-                        <QrCode size={15} /> Lihat Kode
+                        <QrCode size={18} />
                       </button>
                       <button
                         type="button"
@@ -466,6 +488,7 @@ export default function KelasKuPage() {
               ))}
             </div>
           )}
+          {groups.length > 0 && !search.trim() && <ClassShareCard variant="kelasku" />}
         </div>
 
         {toast && <Toast msg={toast} onClose={() => setToast(null)} />}
@@ -526,19 +549,19 @@ export default function KelasKuPage() {
   return (
     <div className="bc-classroom p-0 sm:p-4 md:p-6 lg:p-8">
       <div className="max-w-4xl mx-auto space-y-5">
-        <button type="button" onClick={closeGroup} className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--clr-text-2)] hover:text-[var(--clr-accent-strong)]">
+        <button type="button" ref={backButton} onClick={closeGroup} className="min-h-11 inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--clr-text-2)] hover:text-[var(--clr-accent-strong)]">
           <ArrowLeft size={16} /> Kelasku
         </button>
 
         {/* STEP 6.11 — hero: satu primary action, identitas kelas via stableClassTint */}
         <div className={`bc-card p-4 sm:p-5 md:p-6 bc-class-tint-${stableClassTint(activeGroup.id)}`}>
-          <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
+          <div className="flex flex-col xl:flex-row xl:items-start justify-between gap-4">
             <div className="min-w-0">
               <span className="text-[11px] font-bold uppercase tracking-wide px-2.5 py-1 rounded-full" style={{ color: "var(--class-accent)", background: "var(--class-soft)" }}>
                 Kelas {activeGroup.grade}
               </span>
-              <h1 className="text-2xl md:text-[28px] font-bold text-[var(--clr-text)] mt-2 truncate">{activeGroup.name}</h1>
-              <p className="flex items-center gap-1.5 text-sm text-[var(--clr-text-2)] mt-1">
+              <h1 className="text-2xl md:text-[28px] font-bold text-[var(--clr-text)] mt-2 [overflow-wrap:anywhere]">{activeGroup.name}</h1>
+              <p className="flex flex-wrap items-center gap-1.5 text-sm text-[var(--clr-text-2)] mt-1">
                 <Users size={14} /> {detail?.stats?.totalMurid ?? activeGroup.memberCount} siswa
                 {detail && (detail.stats?.tugasAktif ?? 0) > 0 && (
                   <span className="ml-2 inline-flex items-center gap-1 text-[var(--clr-warning)] font-semibold">
@@ -552,7 +575,7 @@ export default function KelasKuPage() {
               <div className="flex w-full items-center gap-1 bg-[var(--clr-surface-2)] border border-[var(--clr-border)] rounded-xl px-3 py-2 sm:w-auto sm:gap-2">
                 <div className="min-w-0">
                   <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--clr-text-3)]">Kode Kelas</p>
-                  <code className="bc-class-code truncate">{activeGroup.accessCode}</code>
+                  <code className="bc-class-code break-all !text-lg">{activeGroup.accessCode}</code>
                 </div>
                 <button type="button" onClick={() => handleCopy(activeGroup.accessCode)} aria-label="Salin kode kelas" className="grid min-h-10 min-w-10 place-items-center rounded-lg text-[var(--clr-text-3)] hover:bg-[var(--clr-surface)] hover:text-[var(--clr-accent-strong)]">
                   {copied === activeGroup.accessCode ? <CheckCircle2 size={16} className="text-[var(--clr-success)]" /> : <ClipboardCopy size={16} />}
@@ -570,9 +593,9 @@ export default function KelasKuPage() {
             </div>
           </div>
 
-          <div className="-mx-1 flex gap-2 mt-5 overflow-x-auto px-1 pb-2 overscroll-x-contain snap-x snap-mandatory">
+          <div role="group" aria-label="Menu kelas" className="mt-4 flex flex-wrap gap-1.5">
             {([["aktivitas", "Aktivitas", null], ["materi", "Materi", BookOpen], ["tugas", "Tugas", FileText], ["nilai", "Nilai", GraduationCap], ["orang", "Orang", Users]] as [TabId, string, typeof BookOpen | null][]).map(([id, label, Icon]) => (
-              <button key={id} type="button" onClick={() => setTab(id)} className={`bc-chip ${tab === id ? "bc-chip-active" : ""} min-h-11 shrink-0 snap-start flex items-center gap-1.5 px-3`} aria-pressed={tab === id}>
+              <button key={id} type="button" onClick={() => setTab(id)} className={`bc-chip ${tab === id ? "bc-chip-active" : ""} !min-h-11 flex flex-auto justify-center items-center gap-1.5 !px-2`} aria-pressed={tab === id}>
                 {Icon && <Icon size={15} />}
                 {label}
               </button>
@@ -581,9 +604,9 @@ export default function KelasKuPage() {
         </div>
 
         {/* JUMPA — Mulai/Jadwalkan, ruang berlangsung, jadwal, kehadiran (tersembunyi bila NEXT_PUBLIC_JUMPA_ENABLED mati) */}
-        <KelasJumpaPanel groupId={activeGroup.id} role="GURU" />
+        {tab === "aktivitas" && <KelasJumpaPanel groupId={activeGroup.id} role="GURU" />}
 
-        {detail && <TodayView detail={detail} lastClassIds={lastClassIds} groupId={activeGroup.id} onKirimLagi={(ids) => openComposer(ids)} onReview={setReviewPenugasan} />}
+        {tab === "aktivitas" && detail && <TodayView detail={detail} lastClassIds={lastClassIds} groupId={activeGroup.id} onKirimLagi={(ids) => openComposer(ids)} onReview={setReviewPenugasan} />}
 
         {detailLoading && !detail ? (
           <p className="text-sm text-[var(--clr-text-3)] text-center py-10">Memuat kelas...</p>
@@ -646,8 +669,8 @@ export default function KelasKuPage() {
                 <div key={m.id} className="bc-card p-4 flex items-center gap-3">
                   <span className="w-10 h-10 rounded-xl bg-[var(--clr-accent-soft)] text-[var(--clr-accent-strong)] flex items-center justify-center shrink-0"><BookOpen size={18} /></span>
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-bold text-[var(--clr-text)] truncate">{m.materi.title}</p>
-                    {m.materi.description && <p className="text-xs text-[var(--clr-text-3)] truncate">{m.materi.description}</p>}
+                    <p className="text-sm font-bold text-[var(--clr-text)] [overflow-wrap:anywhere]">{m.materi.title}</p>
+                    {m.materi.description && <p className="text-xs text-[var(--clr-text-3)] whitespace-pre-line [overflow-wrap:anywhere]">{m.materi.description}</p>}
                   </div>
                   <span className="text-xs text-[var(--clr-text-3)] shrink-0">{new Date(m.createdAt).toLocaleDateString("id-ID", { day: "numeric", month: "short" })}</span>
                 </div>
@@ -770,19 +793,19 @@ export default function KelasKuPage() {
                 {penilaianStats.rataKategoris && Object.keys(penilaianStats.rataKategoris).length > 0 ? (
                   <div className="space-y-2">
                     {Object.entries(penilaianStats.rataKategoris).map(([nama, skor]: [string, any]) => (
-                      <div key={nama} className="flex items-center justify-between text-xs">
+                      <div key={nama} className="flex items-center gap-3 justify-between [overflow-wrap:anywhere] text-xs">
                         <span className="text-[var(--clr-text-2)]">{nama}</span>
                         <span className={`font-semibold ${skor >= 80 ? "text-[var(--clr-accent)]" : skor >= 60 ? "text-[var(--clr-warning)]" : "text-[var(--clr-danger)]"}`}>
                           {skor}
                         </span>
                       </div>
                     ))}
-                    {penilaianStats.belumDinilai > 0 && (
-                      <p className="text-[11px] text-[var(--clr-danger)] font-medium pt-1">{penilaianStats.belumDinilai} nilai belum diisi</p>
-                    )}
                   </div>
                 ) : (
                   <p className="text-xs text-[var(--clr-text-3)]">Belum ada kategori penilaian. Atur di halaman Penilaian.</p>
+                )}
+                {penilaianStats.belumDinilai > 0 && (
+                  <p className="mt-3 text-sm font-medium text-[var(--clr-text)]">{penilaianStats.belumDinilai} nilai belum diisi</p>
                 )}
               </div>
             )}
