@@ -46,6 +46,11 @@ export async function checkHomes(browser, base, out, views) {
             const src = decodeURIComponent(await logo.getAttribute("src") ?? "");
             assert.ok(src.includes("/brand/bc2026-icon.png"), name + " logo BC light");
           }
+          if (width === 1440 && role === "guru") {
+            const panel = await page.locator(".bc-guru-shell > .shell-aside").boundingBox();
+            const main = await page.locator(".bc-guru-shell > .shell-main").boundingBox();
+            assert.ok(panel && main && panel.width === 224 && main.x === panel.width, name + " posisi panel");
+          }
           const links = await page.locator(".bc-home-links a").evaluateAll(nodes =>
             nodes.map(a => ({ path: a.getAttribute("href"), height: a.offsetHeight })));
           assert.deepEqual(links.map(l => l.path), role === "guru"

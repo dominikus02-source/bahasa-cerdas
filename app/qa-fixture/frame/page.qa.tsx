@@ -10,7 +10,7 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { ArenaHeader } from "@/components/arena/ArenaHeader";
 import { GuruHeader } from "@/components/shell/GuruHeader";
-import { GuruMobileNav } from "@/components/dashboard/GuruNav";
+import { GuruMobileNav, GuruNavList } from "@/components/dashboard/GuruNav";
 import { ShellLayout } from "@/components/shell/ShellLayout";
 import { MuridShellFrame } from "@/components/shell/MuridShellFrame";
 import { FOUNDER_DASHBOARD_EMAILS } from "@/lib/auth/founder-access";
@@ -92,7 +92,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   }
   if (view === "arena") {
     return <>{controls}<QaPathname pathname={path ?? "/arena"}><ShellLayout
-      header={<ArenaHeader fullName="QA Murid Palsu" avatar={null} homeHref="/murid/beranda" />}
+      header={<ArenaHeader showPremium={!app} fullName="QA Murid Palsu" avatar={null} homeHref="/murid/beranda" />}
       mainClassName="p-3"><QaContent label="Arena (header asli)" /></ShellLayout></QaPathname></>;
   }
   // Halaman klien asli dalam shell asli; API dimock oleh skrip audit (tanpa sesi).
@@ -105,6 +105,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       const user = { fullName: "QA Guru Palsu", avatar: null, email: "qa-guru@example.invalid", isFounder: false, isPremium: false, badgeKind: null, level: 12 };
       return (<>{controls}<QaPathname pathname={pathname}><ShellLayout
         rootClassName="bc-guru-shell ui-app-bg"
+        sidebar={route === "/guru/beranda" ? <GuruNavList isFounder={false} /> : undefined}
         header={<GuruHeader user={user} rank={rank} />}
         mainClassName="bc-guru flex-1 px-3.5 sm:px-6 lg:px-8 py-3.5 sm:py-6 lg:py-8 pb-24 md:pb-8 mx-auto max-w-[1440px] w-full"
         bottomNav={<GuruMobileNav role="GURU" isFounder={false} />}

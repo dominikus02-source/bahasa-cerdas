@@ -24,6 +24,11 @@
   }
 }
 @media (max-width: 767px) {
+  /* Tetap sisakan ruang untuk tab tetap saat sm:py-6 aktif di lanskap. */
+  .bc-guru-shell > .shell-main > main.bc-guru,
+  .bc-murid-dashboard > .shell-main > main {
+    padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
+  }
   header.bc-nav-header {
     min-height: 56px;
     height: auto;
