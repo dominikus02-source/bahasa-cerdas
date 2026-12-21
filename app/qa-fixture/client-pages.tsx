@@ -42,6 +42,7 @@ export const QA_CLIENT_PAGES: Record<string, ComponentType<any>> = {
   "/guru/bank-soal-ukbi": dynamic(() => import("@/app/(dashboard)/guru/bank-soal-ukbi/page"), { ssr: false }),
   "/guru/bank-soal/[id]": dynamic(() => import("@/app/(dashboard)/guru/bank-soal/[id]/page"), { ssr: false }),
   "/guru/bank-soal": dynamic(() => import("@/app/(dashboard)/guru/bank-soal/page"), { ssr: false }),
+  "/guru/beranda": dynamic(() => import("@/components/guru/GuruBerandaClient"), { ssr: false }),
   "/guru/berlangganan": dynamic(() => import("@/app/(dashboard)/guru/berlangganan/page"), { ssr: false }),
   "/guru/buat-tka": dynamic(() => import("@/app/(dashboard)/guru/buat-tka/page"), { ssr: false }),
   "/guru/data-siswa": dynamic(() => import("@/app/(dashboard)/guru/data-siswa/page"), { ssr: false }),
