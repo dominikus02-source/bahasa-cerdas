@@ -12,7 +12,7 @@ export default function ArenaGameHub({ games }: Props) {
       <div className="mb-5 flex items-end justify-between gap-4">
         <div>
           <p className="text-bc-eyebrow uppercase text-bc-accent-strong">Main</p>
-          <h2 id="arena-games-heading" className="mt-1 text-lg font-black tracking-tight text-bc-text">
+          <h2 id="arena-games-heading" tabIndex={-1} className="scroll-mt-24 mt-1 text-lg font-black tracking-tight text-bc-text">
             Pilih permainanmu
           </h2>
         </div>

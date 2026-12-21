@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
 import { Calendar, ArrowRight, User, BookOpen, Search, X } from "lucide-react";
 import PageNavbar from "@/components/public/PageNavbar";
@@ -32,9 +32,13 @@ export default function ArtikelPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [submittedQuery, setSubmittedQuery] = useState("");
 
+  const requestId = useRef(0);
+  const [failed, setFailed] = useState(false);
   const LIMIT = 12;
 
   const fetchArticles = useCallback(async (p: number, q: string) => {
+    const current = ++requestId.current;
+    setFailed(false);
     setLoading(true);
     try {
       const params = new URLSearchParams({ page: String(p), limit: String(LIMIT) });
@@ -42,13 +46,17 @@ export default function ArtikelPage() {
 
       const res = await fetch(`/api/artikel?${params}`);
       const json = await res.json();
-      setArticles(json.items || []);
+      if (current !== requestId.current) return;
+      if (!res.ok || !Array.isArray(json.items)) throw new Error();
+      setArticles(json.items);
       setTotalPages(json.totalPages || 1);
       setTotal(json.total || 0);
     } catch {
+      if (current !== requestId.current) return;
+      setFailed(true);
       setArticles([]);
     } finally {
-      setLoading(false);
+      if (current === requestId.current) setLoading(false);
     }
   }, []);
 
@@ -58,7 +66,7 @@ export default function ArtikelPage() {
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    setSubmittedQuery(searchQuery);
+    setSubmittedQuery(searchQuery.trim());
     setPage(1);
   };
 
@@ -71,47 +79,44 @@ export default function ArtikelPage() {
   return (
     <div className="min-h-screen bg-bc-surface-2">
       <PageNavbar />
-      <div className="max-w-5xl mx-auto px-4 py-16">
-        <div className="text-center mb-10">
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 bg-red-100 dark:bg-red-500/15 rounded-full text-red-700 dark:text-red-300 text-sm font-medium mb-4">
-            <BookOpen size={14} /> AKSARA — Ruang Baca
+      <div className="max-w-5xl mx-auto px-4 py-10">
+        <header className="mb-7 flex items-center justify-between gap-4">
+          <div className="min-w-0">
+            <h1 className="text-3xl font-extrabold tracking-tight text-bc-text sm:text-4xl">AKSARA</h1>
+            <p className="mt-2 max-w-xl text-base text-bc-text-2">Baca cerita, esai, dan gagasan untuk mengajar bahasa Indonesia.</p>
           </div>
-          <h1 className="text-4xl font-extrabold text-bc-text">AKSARA</h1>
-          <p className="mt-2 text-bc-text-3 text-lg max-w-2xl mx-auto">
-            Ruang baca dan karya untuk menjelajahi bacaan dan tulisan — baca gagasan, panduan, dan catatan founder tentang literasi, pembelajaran, komunitas guru, dan masa depan Bahasa Indonesia.
-          </p>
-        </div>
-
-        {/* Search by author */}
-        <div className="max-w-xl mx-auto mb-10">
-          <label className="block text-sm font-medium text-bc-text-2 mb-2">
-            Cari berdasarkan penulis
+          <img src="/brand/dunia-aksi/aksara.webp" width={110} height={110} alt="" className="hidden sm:block" />
+        </header>
+        <div className="mb-8">
+          <label htmlFor="aksara-query" className="mb-2 block text-sm font-semibold text-bc-text">
+            Cari berdasarkan penulis, judul, atau isi ringkasan
           </label>
-          <form onSubmit={handleSearch} className="flex gap-2">
+          <form onSubmit={handleSearch} role="search" className="flex flex-col gap-2 sm:flex-row">
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-bc-text-3" size={18} />
               <input
+                id="aksara-query" type="search"
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
-                placeholder="Ketik nama penulis, misalnya Alexander atau Dominikus"
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-bc-line text-sm focus:border-red-400 focus:outline-none focus:ring-2 focus:ring-red-100 bg-bc-surface"
+                placeholder="Ketik nama penulis atau topik"
+                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-bc-line text-sm focus:border-bc-info focus:ring-2 focus:ring-bc-info bg-bc-surface"
               />
             </div>
             <button
               type="submit"
-              className="px-5 py-2.5 bg-red-600 text-white rounded-xl text-sm font-semibold hover:bg-red-700 transition-colors"
+              className="ui-btn ui-btn--primary min-h-11"
             >
               Cari Artikel
             </button>
           </form>
           {submittedQuery && (
-            <div className="flex items-center gap-2 mt-3">
+            <div className="flex flex-wrap items-center gap-2 mt-3 [overflow-wrap:anywhere]">
               <span className="text-sm text-bc-text-3">
-                Menampilkan hasil untuk: <strong>{submittedQuery}</strong>
+                Hasil pencarian <strong>{submittedQuery}</strong>
               </span>
               <button
                 onClick={handleReset}
-                className="text-xs text-red-600 dark:text-red-400 font-semibold hover:underline flex items-center gap-1"
+                className="text-xs text-bc-info font-semibold hover:underline flex items-center gap-1"
               >
                 <X size={14} /> Tampilkan Semua
               </button>
@@ -122,12 +127,17 @@ export default function ArtikelPage() {
         {/* Articles */}
         {loading ? (
           <div className="flex justify-center py-20">
-            <div className="animate-spin w-8 h-8 border-2 border-red-500 border-t-transparent rounded-full" />
+            <div className="animate-spin w-8 h-8 border-2 border-bc-info border-t-transparent rounded-full" />
+          </div>
+        ) : failed ? (
+          <div role="alert" className="py-10 text-center text-bc-text">
+            <p>Artikel belum bisa dimuat. Periksa koneksi lalu coba lagi.</p>
+            <button type="button" className="ui-btn ui-btn--secondary mt-3" onClick={() => fetchArticles(page, submittedQuery)}>Coba lagi</button>
           </div>
         ) : articles.length === 0 ? (
           <div className="text-center py-20 text-bc-text-3">
             <BookOpen size={48} className="mx-auto mb-3 text-slate-200" />
-            <p>Belum ada artikel dari penulis tersebut.</p>
+            <p>{submittedQuery ? "Tidak ada artikel yang cocok. Coba kata lain." : "Belum ada artikel."}</p>
           </div>
         ) : (
           <>
@@ -139,7 +149,7 @@ export default function ArtikelPage() {
                 const authorRoleStr = a.authorRole || "";
                 return (
                   <Link key={a.id} href={`/artikel/${a.slug}`} className="block">
-                    <article className={`bg-bc-surface rounded-2xl shadow-sm border border-bc-line hover:shadow-xl hover:border-red-200 transition-all ${idx === 0 ? "md:grid md:grid-cols-2" : ""}`}>
+                    <article className={`bg-bc-surface rounded-2xl shadow-sm border border-bc-line hover:shadow-xl hover:border-bc-info transition-all ${idx === 0 ? "md:grid md:grid-cols-2" : ""}`}>
                       {thumbnail ? (
                         <div className={`${idx === 0 ? "aspect-video md:aspect-auto md:h-full md:min-h-[280px]" : "aspect-video"} bg-bc-surface-2 overflow-hidden`}>
                           <SafeMediaImage
@@ -163,12 +173,12 @@ export default function ArtikelPage() {
                       <div className="p-7 flex flex-col justify-center">
                         <div className="flex flex-wrap items-center gap-2 text-xs text-bc-text-3 mb-3">
                           {a.tags?.slice(0, 2).map(t => (
-                            <span key={t} className="px-2 py-0.5 bg-red-50 text-red-700 dark:bg-red-500/15 dark:text-red-300 rounded-full font-medium">{t}</span>
+                            <span key={t} className="px-2 py-0.5 bg-bc-tint text-bc-info rounded-full font-medium">{t}</span>
                           ))}
                           <span className="flex items-center gap-1"><Calendar size={12} /> {new Date(a.publishedAt ?? a.createdAt).toLocaleDateString("id")}</span>
                           <span className="flex items-center gap-1">{a.readCount} dibaca</span>
                         </div>
-                        <h2 className={`font-bold text-bc-text hover:text-red-600 transition-colors ${idx === 0 ? "text-2xl" : "text-lg"} line-clamp-2`}>
+                        <h2 className={`font-bold text-bc-text hover:text-bc-info transition-colors ${idx === 0 ? "text-2xl" : "text-lg"} line-clamp-2`}>
                           {a.title}
                         </h2>
                         {a.excerpt && <p className="text-sm text-bc-text-3 mt-2 line-clamp-2">{a.excerpt}</p>}
@@ -179,7 +189,7 @@ export default function ArtikelPage() {
                           {authorRoleStr && (
                             <span className="text-xs text-bc-text-3">{authorRoleStr}</span>
                           )}
-                          <span className="ml-auto shrink-0 whitespace-nowrap text-red-600 dark:text-red-400 font-semibold text-xs flex items-center gap-1">
+                          <span className="ml-auto shrink-0 whitespace-nowrap text-bc-info font-semibold text-xs flex items-center gap-1">
                             Baca Artikel <ArrowRight size={12} />
                           </span>
                         </div>
@@ -199,7 +209,7 @@ export default function ArtikelPage() {
                   className={`px-4 py-2 rounded-xl text-sm font-medium transition-all ${
                     page === 1
                       ? "bg-bc-surface-2 text-bc-text-3 cursor-not-allowed"
-                      : "bg-bc-surface border border-bc-line text-bc-text-2 hover:border-red-300"
+                      : "bg-bc-surface border border-bc-line text-bc-text-2 hover:border-bc-info"
                   }`}
                 >
                   Sebelumnya
@@ -210,8 +220,8 @@ export default function ArtikelPage() {
                     onClick={() => setPage(p)}
                     className={`w-10 h-10 rounded-xl text-sm font-medium transition-all ${
                       page === p
-                        ? "bg-red-600 text-white"
-                        : "bg-bc-surface border border-bc-line text-bc-text-2 hover:border-red-300"
+                        ? "bg-[var(--bc-aksi-cta)] text-[var(--bc-aksi-cta-text)]"
+                        : "bg-bc-surface border border-bc-line text-bc-text-2 hover:border-bc-info"
                     }`}
                   >
                     {p}
@@ -223,7 +233,7 @@ export default function ArtikelPage() {
                   className={`px-4 py-2 rounded-xl text-sm font-medium transition-all ${
                     page === totalPages
                       ? "bg-bc-surface-2 text-bc-text-3 cursor-not-allowed"
-                      : "bg-bc-surface border border-bc-line text-bc-text-2 hover:border-red-300"
+                      : "bg-bc-surface border border-bc-line text-bc-text-2 hover:border-bc-info"
                   }`}
                 >
                   Berikutnya

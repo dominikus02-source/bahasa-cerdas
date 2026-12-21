@@ -41,6 +41,9 @@ export default function KelasKuPage() {
   const [activeGroup, setActiveGroup] = useState<Group | null>(null);
   const [detail, setDetail] = useState<DetailData | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
+  const [taskQuery, setTaskQuery] = useState("");
+  const [taskFilter, setTaskFilter] = useState("all");
+  const detailRequest = useRef(0);
   const [tab, setTab] = useState<TabId>("aktivitas");
 
   const [showCreate, setShowCreate] = useState(false);
@@ -155,31 +158,35 @@ export default function KelasKuPage() {
     deepLinked.current = true;
     const want = new URLSearchParams(window.location.search).get("kelas");
     const g = want ? groups.find((x) => x.id === want) : null;
-    if (g) { setActiveGroup(g); setTab("aktivitas"); }
+    if (g) { setDetailLoading(true); setActiveGroup(g); setTab("aktivitas"); }
   }, [groups]);
 
   const loadDetail = useCallback(async (groupId: string) => {
+    const request = ++detailRequest.current;
     setDetailLoading(true);
     try {
       const res = await fetch(`/api/guru/kelasku/${groupId}`);
       if (!res.ok) throw new Error();
       const data = await res.json();
-      setDetail(data);
+      if (request === detailRequest.current) setDetail(data);
     } catch {
-      setToast("Detail kelas tidak bisa dimuat. Coba lagi.");
+      if (request === detailRequest.current) setToast("Detail kelas tidak bisa dimuat. Coba lagi.");
     } finally {
-      setDetailLoading(false);
+      if (request === detailRequest.current) setDetailLoading(false);
     }
   }, []);
 
   const openGroup = (g: Group) => {
+    setDetailLoading(true);
     setActiveGroup(g);
     setTab("aktivitas");
     setSuccess(null);
-    loadDetail(g.id);
+    setTaskQuery("");
+    setTaskFilter("all");
   };
 
   const closeGroup = () => {
+    detailRequest.current++;
     setActiveGroup(null);
     setDetail(null);
     if (pollRef.current) { clearInterval(pollRef.current); pollRef.current = null; }
@@ -194,13 +201,16 @@ export default function KelasKuPage() {
 
   useEffect(() => {
     if (!activeGroup) { setPenilaianStats(null); return; }
+    let current = true;
+    setPenilaianStats(null);
     fetch("/api/guru/nilai/stats")
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         const match = d?.stats?.find((s: any) => s.id === activeGroup.id);
-        setPenilaianStats(match || null);
+        if (current) setPenilaianStats(match || null);
       })
       .catch(() => {});
+    return () => { current = false; };
   }, [activeGroup]);
 
   const handleCreate = async (e: React.FormEvent) => {
@@ -309,8 +319,23 @@ export default function KelasKuPage() {
 
   const filteredGroups = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return q ? groups.filter((g) => g.name.toLowerCase().includes(q)) : groups;
+    return q ? groups.filter(g => q.split(/\s+/).every(word =>
+      [g.name, "Kelas " + g.grade, g.description].join(" ").toLowerCase().includes(word)
+    )) : groups;
   }, [groups, search]);
+
+  const matchesTask = (title: string, status?: { belum: number; sedang: number; sudah: number }) => {
+    const matchesTitle = taskQuery.trim().toLowerCase().split(/\s+/).every(word => title.toLowerCase().includes(word));
+    if (!matchesTitle) return false;
+    if (taskFilter === "waiting") return Boolean(status && status.belum + status.sedang > 0);
+    if (taskFilter === "received") return Boolean(status && status.sudah > 0);
+    return true;
+  };
+  const quizzes = (detail?.tugasQuiz ?? []).filter(t =>
+    matchesTask(t.quiz.title, detail?.ringkasanQuiz?.find(r => r.id === t.id)));
+  const assignments = (detail?.tugasPenugasan ?? []).filter(t =>
+    matchesTask(t.judul, detail?.ringkasanPenugasan?.find(r => r.id === t.id)));
+  const taskCount = quizzes.length + assignments.length;
 
   const pickerClasses: PickerClass[] = useMemo(() => groups.map((g) => ({ id: g.id, name: g.name, memberCount: g.memberCount })), [groups]);
 
@@ -336,12 +361,12 @@ export default function KelasKuPage() {
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div className="min-w-0">
               <h1 className="text-2xl font-bold text-[var(--clr-text)]">Kelasku</h1>
-              <p className="text-sm text-[var(--clr-text-2)] mt-0.5">Bagikan materi, tugas, latihan, dan pengumuman ke kelasmu.</p>
+              <p className="text-sm text-[var(--clr-text-2)] mt-0.5">Pilih kelas untuk membagikan materi, memeriksa tugas, atau melihat nilai.</p>
             </div>
             <div className="grid grid-cols-2 gap-2 lg:flex lg:items-center">
               <div className="relative col-span-2 min-w-0 lg:w-56 lg:flex-none">
                 <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--clr-text-3)]" />
-                <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Cari kelas..." className="bc-input !pl-10 text-sm" aria-label="Cari kelas" />
+                <input value={search} onChange={(e) => setSearch(e.target.value)} type="search" placeholder="Nama atau tingkat kelas" className="bc-input !pl-10 text-sm" aria-label="Cari kelas" />
               </div>
               <button type="button" onClick={() => setShowCreate(true)} className="bc-btn-secondary min-h-11 text-sm shrink-0 justify-center">
                 <Plus size={18} /> Buat Kelas
@@ -562,6 +587,11 @@ export default function KelasKuPage() {
 
         {detailLoading && !detail ? (
           <p className="text-sm text-[var(--clr-text-3)] text-center py-10">Memuat kelas...</p>
+        ) : !detail ? (
+          <div role="alert" className="bc-card p-5 text-sm text-bc-text">
+            Data kelas belum tersedia.
+            <button type="button" className="bc-btn-secondary mt-3 min-h-11" onClick={() => loadDetail(activeGroup.id)}>Coba lagi</button>
+          </div>
         ) : tab === "aktivitas" && detail ? (
           <div className="space-y-3">
             {/* STEP 6.11 — pembuatan pengumuman lewat satu pintu: + Tambahkan → Pengumuman
@@ -636,25 +666,45 @@ export default function KelasKuPage() {
               </div>
             ) : (
               <>
-                {(detail.tugasQuiz ?? []).map((t) => {
+                <div className="bc-card grid gap-3 p-4 lg:grid-cols-2">
+                  <label className="min-w-0 text-sm font-semibold text-bc-text">
+                    Cari tugas
+                    <input type="search" className="bc-input mt-1 min-h-11 w-full" placeholder="Judul tugas atau kuis"
+                      value={taskQuery} onChange={event => setTaskQuery(event.target.value)} />
+                  </label>
+                  <label className="min-w-0 text-sm font-semibold text-bc-text">
+                    Pengumpulan
+                    <select className="bc-input mt-1 min-h-11 w-full" value={taskFilter} onChange={event => setTaskFilter(event.target.value)}>
+                      <option value="all">Semua tugas</option>
+                      <option value="waiting">Belum semua mengumpulkan</option>
+                      <option value="received">Ada yang mengumpulkan</option>
+                    </select>
+                  </label>
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-sm lg:col-span-2">
+                    <span role="status">{taskCount ? taskCount + " tugas dan kuis" : "Tidak ada tugas yang cocok."}</span>
+                    {(taskQuery || taskFilter !== "all") && <button type="button" className="bc-btn-secondary min-h-11"
+                      onClick={() => { setTaskQuery(""); setTaskFilter("all"); }}>Hapus filter</button>}
+                  </div>
+                </div>
+                {quizzes.map((t) => {
                   const r = (detail.ringkasanQuiz ?? []).find((x) => x.id === t.id);
                   return (
-                  <div key={t.id} className="bc-card p-4 flex items-center gap-3">
+                  <div key={t.id} className="bc-card p-4 flex flex-wrap items-center gap-2 sm:gap-3">
                     <span className="w-10 h-10 rounded-xl bg-[var(--clr-violet-soft)] text-[var(--clr-violet)] flex items-center justify-center shrink-0"><FileText size={18} /></span>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-bold text-[var(--clr-text)] truncate">{t.quiz.title}</p>
+                    <div className="min-w-0 basis-[calc(100%-4rem)] grow lg:basis-56">
+                      <p className="text-sm font-bold text-[var(--clr-text)] [overflow-wrap:anywhere]">{t.quiz.title}</p>
                       <p className="text-xs text-[var(--clr-text-3)]">
                         {t.dueDate ? `Tenggat ${new Date(t.dueDate).toLocaleDateString("id-ID", { day: "numeric", month: "short" })} · ` : ""}
                         {t._count.submissions} dikumpulkan
                       </p>
                       {r && <RingkasanChips r={r} />}
                     </div>
-                    <a href={`/guru/kuis/${t.quiz.id}/results?from=kelasku&groupId=${activeGroup.id}`} className="bc-btn-secondary text-xs shrink-0">Lihat Pengumpulan</a>
+                    <a href={`/guru/kuis/${t.quiz.id}/results?from=kelasku&groupId=${activeGroup.id}`} className="bc-btn-secondary min-h-11 text-xs">Lihat Pengumpulan</a>
                     <ShareTaskButton taskType="QUIZ" quizId={t.quiz.id} groupId={activeGroup.id} />
                     <button
                       type="button"
                       onClick={() => setDeleteTask({ kind: "latihan", id: t.quiz.id, label: t.quiz.title })}
-                      className="text-[var(--clr-text-3)] hover:text-[var(--clr-danger)] p-2 shrink-0"
+                      className="text-[var(--clr-text-3)] hover:text-[var(--clr-danger)] min-h-11 min-w-11 p-2 shrink-0"
                       aria-label={`Hapus latihan ${t.quiz.title}`}
                     >
                       <Trash2 size={16} />
@@ -662,13 +712,13 @@ export default function KelasKuPage() {
                   </div>
                   );
                 })}
-                {(detail.tugasPenugasan ?? []).map((p) => {
+                {assignments.map((p) => {
                   const r = (detail.ringkasanPenugasan ?? []).find((x) => x.id === p.id);
                   return (
-                  <div key={p.id} className="bc-card p-4 flex items-center gap-3">
+                  <div key={p.id} className="bc-card p-4 flex flex-wrap items-center gap-2 sm:gap-3">
                     <span className="w-10 h-10 rounded-xl bg-[var(--clr-violet-soft)] text-[var(--clr-violet)] flex items-center justify-center shrink-0"><BookOpen size={18} /></span>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-bold text-[var(--clr-text)] truncate">{p.judul}</p>
+                    <div className="min-w-0 basis-[calc(100%-4rem)] grow lg:basis-56">
+                      <p className="text-sm font-bold text-[var(--clr-text)] [overflow-wrap:anywhere]">{p.judul}</p>
                       <p className="text-xs text-[var(--clr-text-3)]">
                         {p.jenis === "KUIS" ? "Latihan · " : "Tugas · "}
                         {p.tenggat ? `tenggat ${new Date(p.tenggat).toLocaleDateString("id-ID", { day: "numeric", month: "short" })} · ` : ""}
@@ -676,12 +726,12 @@ export default function KelasKuPage() {
                       </p>
                       {r && <RingkasanChips r={r} />}
                     </div>
-                    <button type="button" onClick={() => setReviewPenugasan(p)} className="bc-btn-secondary text-xs shrink-0">Lihat Pengumpulan</button>
+                    <button type="button" onClick={() => setReviewPenugasan(p)} className="bc-btn-secondary min-h-11 text-xs">Lihat Pengumpulan</button>
                     <ShareTaskButton taskType="PENUGASAN" penugasanId={p.id} groupId={activeGroup.id} />
                     <button
                       type="button"
                       onClick={() => setDeleteTask({ kind: "penugasan", id: p.id, label: p.judul })}
-                      className="text-[var(--clr-text-3)] hover:text-[var(--clr-danger)] p-2 shrink-0"
+                      className="text-[var(--clr-text-3)] hover:text-[var(--clr-danger)] min-h-11 min-w-11 p-2 shrink-0"
                       aria-label={`Hapus tugas ${p.judul}`}
                     >
                       <Trash2 size={16} />
@@ -706,14 +756,14 @@ export default function KelasKuPage() {
                 )}
               </div>
               <div className="bc-card p-5">
-                <p className="text-xs font-semibold uppercase tracking-wide text-[var(--clr-text-3)]">Progres Belajar</p>
-                <p className="text-3xl font-bold text-[var(--clr-text)] mt-1">{detail.stats?.progressMurid ?? 0}%</p>
+                <p className="text-xs font-semibold uppercase tracking-wide text-[var(--clr-text-3)]">Nilai tercatat</p>
+                <p className="text-3xl font-bold text-[var(--clr-text)] mt-1">{penilaianStats?.totalNilai ?? "—"}</p>
               </div>
             </div>
 
             {penilaianStats && (
               <div className="bc-card p-5">
-                <div className="flex items-center justify-between mb-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                   <h4 className="text-sm font-bold text-[var(--clr-text)]">Ringkasan Penilaian</h4>
                   <a href="/guru/penilaian" className="bc-btn-secondary min-h-10 text-xs py-2 px-3">Buka Penilaian →</a>
                 </div>
@@ -728,7 +778,7 @@ export default function KelasKuPage() {
                       </div>
                     ))}
                     {penilaianStats.belumDinilai > 0 && (
-                      <p className="text-[11px] text-[var(--clr-danger)] font-medium pt-1">{penilaianStats.belumDinilai} nilai belum dinilai</p>
+                      <p className="text-[11px] text-[var(--clr-danger)] font-medium pt-1">{penilaianStats.belumDinilai} nilai belum diisi</p>
                     )}
                   </div>
                 ) : (

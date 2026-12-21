@@ -33,3 +33,15 @@ Keputusan di tabel mencakup arah pengembangan. Uji setiap alur sebelum menandain
 Uji pada 320, 360, 430, 768 dan 1440 px, tema terang dan gelap, keyboard, serta teks 130%. Periksa urutan fokus, nama panjang, judul tugas panjang, data kosong dan jaringan lambat. Pastikan tujuan tetap berfungsi dengan dan tanpa akses pendiri.
 
 Catat jumlah ketukan, waktu sampai pengguna berhasil dan salah pilih sebelum dan sesudah perubahan. Target awal dari beranda adalah satu ketukan ke daftar kelas guru, bank soal, dan daftar tugas murid. Bandingkan waktu pada tugas yang sama dengan pengguna yang setara sebelum menyebut desain lebih mudah.
+
+## Audit alur lanjutan, 21 Desember 2026
+
+Peninjauan menggunakan akun pendiri untuk dua tampilan peran. Pembandingan memakai dokumentasi publik. Cakupan berikut menyangkut navigasi dan penggunaan layar, tanpa perubahan pada mesin penilaian atau media rapat.
+
+| Alur | Temuan dan pilihan desain | Pemeriksaan |
+| --- | --- | --- |
+| Kelasku | [Classroom](https://support.google.com/edu/classroom/answer/16643267?hl=en) dan [Khan Academy](https://support.khanacademy.org/hc/en-us/articles/360031122951-How-do-I-use-the-Assignments-report) membedakan status pekerjaan. Sediakan penyaring yang bisa dipadukan dengan judul. Tugas dengan sebagian jawaban dapat muncul di kedua filter. Jumlah nilai dan rata-rata memakai satuan berbeda. | Cari judul, ganti status, hapus filter, pindah kelas. Periksa judul panjang dan tombol pengumpulan pada layar sempit. |
+| NARA guru | [Khanmigo](https://support.khanacademy.org/hc/en-us/articles/14799047733645-What-teacher-tools-are-available-on-Khanmigo) dan [Gemini untuk guru](https://edu.google.com/resources/ai-for-k-12-educators/) membantu persiapan kelas. Berikan contoh dengan topik, tingkat kelas, dan hasil yang diharapkan. Pemilihan hanya mengisi draf. | Pilih contoh dan edit. Pastikan tidak ada pengiriman sampai pengguna memutuskan mengirim. |
+| AKSARA dan Karya | Pencarian berdasarkan jenis bahan di Ruangguru dan pengelompokan tulisan di [Medium](https://help.medium.com/hc/en-us/articles/214993247-Create-and-manage-lists) mendukung penemuan bacaan. Bedakan hasil publik dan koleksi pribadi. Cari tulisan sendiri dalam kumpulan terbaru yang sudah dimuat. | Uji judul, penulis, kata tanpa hasil dan pemulihan. Jangan kirim kueri pribadi ke pencarian publik. |
+| Arena | [Kahoot](https://support.kahoot.com/hc/en-us/articles/360039890713-Kahoot-join-How-to-join-a-Kahoot-game) dan [Wayground](https://help.wayground.com/support/solutions/articles/158000404920-create-and-share-a-join-code) memakai kode sesi. Bedakan masuk dengan PIN dari memilih gim mandiri. | Uji tautan ke pilihan permainan, papan juara, dan jalur PIN. |
+| JUMPA | [Google Meet](https://support.google.com/meet/answer/9303069?hl=en) dan [Zoom](https://support.zoom.com/hc/id/article?id=zm_kb&sysparm_article=KB0062765) memisahkan persiapan dan masuk. Validasi format langsung pada kolom undangan. Status format tidak menyatakan ruang tersedia. | Coba kode pendek, kode lengkap dan tautan. Uji tanpa membuat atau memasuki ruang aktif. |

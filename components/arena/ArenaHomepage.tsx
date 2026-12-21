@@ -16,7 +16,7 @@ const arenaShortcuts = [
   {
     href: "/main-bersama/join",
     title: "Main Bersama",
-    description: "Gabung ruang dan seru-seruan bareng teman.",
+    description: "Masukkan PIN dari guru atau teman untuk bermain bersama.",
     action: "Gabung permainan",
     icon: Gamepad2,
     color: "from-violet-600 to-fuchsia-700 text-white border-violet-400/40 shadow-violet-500/20 focus-visible:ring-violet-500",
@@ -108,7 +108,11 @@ export default function ArenaHomepage(props: ArenaHomepageProps) {
         gameHref={featured.href}
         gameName={featured.title}
       />
-      <section aria-label="Akses Arena" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <nav aria-label="Pintasan Arena" className="flex flex-wrap gap-2">
+        <a href="#arena-games-heading" className="ui-btn ui-btn--secondary min-h-11">Pilih gim</a>
+        <a href="#arena-rankings" className="ui-btn ui-btn--secondary min-h-11">Papan juara</a>
+      </nav>
+      <section aria-label="Akses Arena" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {arenaShortcuts.map(({ href, title, description, action, icon: Icon, color, iconColor, actionColor, external }) => {
           const ShortcutLink = external ? "a" : Link;
           const ActionIcon = external ? ExternalLink : ArrowRight;
@@ -118,7 +122,7 @@ export default function ArenaHomepage(props: ArenaHomepageProps) {
               href={href}
               target={external ? "_blank" : undefined}
               rel={external ? "noopener noreferrer" : undefined}
-              className={`group relative flex h-full flex-col overflow-hidden rounded-3xl border p-5 shadow-lg transition-shadow hover:shadow-xl focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-950 motion-safe:transition-[transform,box-shadow] motion-safe:hover:-translate-y-1 motion-safe:active:scale-[0.98] ${external ? "" : "bg-gradient-to-br"} ${color}`}
+              className={`group relative flex h-full flex-col overflow-hidden rounded-2xl border p-4 shadow-sm transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-950 motion-safe:transition-[transform,box-shadow] motion-safe:hover:-translate-y-1 motion-safe:active:scale-[0.98] ${external ? "" : "bg-gradient-to-br"} ${color}`}
             >
               <span aria-hidden="true" className="pointer-events-none absolute -right-8 -top-8 h-32 w-32 rounded-full bg-white/10" />
               <span className="relative flex items-center gap-4 sm:flex-col sm:items-start sm:gap-3">
@@ -130,7 +134,7 @@ export default function ArenaHomepage(props: ArenaHomepageProps) {
                   <span className="mt-1 block text-sm font-medium leading-relaxed">{description}</span>
                 </span>
               </span>
-              <span className={`relative mt-5 flex items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-sm font-extrabold ${actionColor}`}>
+              <span className={`relative mt-3 flex min-h-11 items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-sm font-extrabold ${actionColor}`}>
                 {action}
                 {external && <span className="sr-only"> (terbuka di tab baru)</span>}
                 <ActionIcon size={18} aria-hidden="true" className="shrink-0 motion-safe:transition-transform motion-safe:group-hover:translate-x-1" />
@@ -141,7 +145,7 @@ export default function ArenaHomepage(props: ArenaHomepageProps) {
       </section>
       <ArenaGameHub games={liveGames} />
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(340px,0.75fr)]">
-        <ArenaLeaderboard />
+        <div id="arena-rankings" tabIndex={-1} className="min-w-0 scroll-mt-24"><ArenaLeaderboard /></div>
         <div className="space-y-5">
           <ArenaRankProgress level={level} rank={rank} />
           <ArenaDailyTargets quests={props.quests} streak={props.streak} />

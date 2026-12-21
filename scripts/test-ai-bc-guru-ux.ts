@@ -166,7 +166,7 @@ test("C2. persona murid TIDAK dipakai di workspace guru", () =>
   !ws.includes("STUDENT_PERSONA") && !ws.includes("Teman Belajarmu"));
 test("C3. tepat 3 saran prompt guru didefinisikan", () => {
   const block = ws.match(/export const GURU_AI_BC_SUGGESTED_PROMPTS[\s\S]*?\];/)?.[0] ?? "";
-  return block.includes('"Bantu saya menyusun rencana pembelajaran Bahasa Indonesia."') &&
+  return block.includes('"Bantu saya menyusun rencana pembelajaran Bahasa Indonesia untuk kelas VII') && block.includes("40 menit") &&
     (block.match(/^  "/gm) || []).length === 3;
 });
 test("C4. saran prompt guru-spesifik (materi/asesmen/aktivitas)", () =>
@@ -179,7 +179,7 @@ test("C6. 'Rencana Pembelajaran' dipakai di saran prompt", () =>
   ws.includes("rencana pembelajaran"));
 test("C7. welcome state: headline + line guru", () =>
   ws.includes("Halo! Saya Nara, rekan Anda di BahasaCerdas.") &&
-  ws.includes("Mau bertanya, mencari ide, atau menyiapkan sesuatu hari ini? Mari kita kerjakan bersama!"));
+  ws.includes("Apa yang ingin Anda siapkan untuk kelas hari ini?") && ws.includes("setInput(prompt)") && !ws.slice(ws.indexOf("const handleSuggested"), ws.indexOf("const handleRetry")).includes("void send("));
 test("C8. quick action guru: sub tanpa 'RPP' (Rencana pembelajaran)", () =>
   types.includes("sub: \"Rencana pembelajaran & modul ajar\"") && !types.includes("sub: \"RPP"));
 test("C9. knowledge engine tetap tersambung (persona + system prompt utuh)", () =>

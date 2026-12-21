@@ -33,9 +33,9 @@ import type { BcClientMessage, BcHint } from "./ai-bc-types";
 // Saran awal guru (prompt discovery, BUKAN navigasi) — bahasa produk:
 // "rencana pembelajaran" sebagai copy default.
 export const GURU_AI_BC_SUGGESTED_PROMPTS: string[] = [
-  "Bantu saya menyusun rencana pembelajaran Bahasa Indonesia.",
-  "Bantu saya membuat asesmen untuk materi ini.",
-  "Bantu saya membuat aktivitas untuk melatih literasi siswa.",
+  "Bantu saya menyusun rencana pembelajaran Bahasa Indonesia untuk kelas VII tentang teks deskripsi. Waktunya 40 menit dan bahan yang tersedia hanya benda di kelas.",
+  "Bantu saya membuat asesmen tentang gagasan utama untuk kelas VII. Sertakan kunci jawaban dan alasan tiap jawaban.",
+  "Bantu saya membuat aktivitas untuk melatih literasi siswa kelas VIII dengan membandingkan dua judul berita dalam 15 menit.",
 ];
 
 const AI_LABEL = "NARA";
@@ -44,7 +44,7 @@ const ERROR_COPY =
   "Maaf, Nara belum bisa menjawab sekarang. Silakan kirim ulang pesan Anda.";
 const WELCOME_HEADLINE = "Halo! Saya Nara, rekan Anda di BahasaCerdas.";
 const WELCOME_LINE =
-  "Mau bertanya, mencari ide, atau menyiapkan sesuatu hari ini? Mari kita kerjakan bersama!";
+  "Apa yang ingin Anda siapkan untuk kelas hari ini?";
 const PLACEHOLDER = "Tulis pesan untuk Nara…";
 const SCROLL_NEAR_BOTTOM_PX = 140;
 const COMPOSER_MAX_HEIGHT_PX = 128;
@@ -171,18 +171,16 @@ export default function AiBcGuruWorkspace({
   };
 
   const handleSuggested = (prompt: string) => {
-    const text = prompt.trim();
-    if (!text || streaming) return;
-    lastUserTextRef.current = text;
-    const next: BcClientMessage[] =
-      messages.length === 0
-        ? [
-            { role: "assistant", content: greeting },
-            { role: "user", content: text },
-          ]
-        : [...messages, { role: "user", content: text }];
-    setMessages(next);
-    void send(text, next);
+    if (streaming || input.trim()) return;
+    setInput(prompt);
+    inputRef.current?.focus();
+    requestAnimationFrame(() => {
+      const el = inputRef.current;
+      if (!el) return;
+      el.style.height = "auto";
+      el.style.height = Math.min(el.scrollHeight, COMPOSER_MAX_HEIGHT_PX) + "px";
+      el.setSelectionRange(el.value.length, el.value.length);
+    });
   };
 
   const handleRetry = () => {
@@ -278,6 +276,8 @@ export default function AiBcGuruWorkspace({
           onScroll={handleScroll}
           className={`ai-bc-guru-welcome min-h-0 flex-1 overflow-y-auto ${styles.welcome}`}
         >
+          <div className="flex min-h-full flex-col items-center justify-center py-3">
+          <div className="w-full">
           <AiBcWelcome
             role="teacher"
             personaTitle={personaTitle}
@@ -287,6 +287,19 @@ export default function AiBcGuruWorkspace({
             hints={hints}
             onPick={handleSuggested}
           />
+          </div>
+          {!input.trim() && (
+            <div className="mx-auto w-full max-w-[680px] px-4 pb-4 text-center">
+              <p className="mb-3 text-sm text-muted-foreground">Pilih contoh, lalu sesuaikan kelas dan topiknya sebelum mengirim.</p>
+              <div className="flex flex-wrap justify-center gap-2">
+                {["Rencana pembelajaran", "Asesmen", "Aktivitas literasi"].map((label, index) => (
+                  <button key={label} type="button" className="min-h-11 rounded-full border border-bc-line bg-bc-surface px-4 py-2 text-sm font-semibold text-bc-text hover:bg-bc-tint focus-visible:ring-2 focus-visible:ring-bc-info"
+                    onClick={() => handleSuggested(GURU_AI_BC_SUGGESTED_PROMPTS[index])}>{label}</button>
+                ))}
+              </div>
+            </div>
+          )}
+          </div>
         </div>
       ) : (
         <div
