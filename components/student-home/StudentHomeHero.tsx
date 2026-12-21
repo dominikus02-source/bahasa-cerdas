@@ -7,7 +7,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { ArrowRight, Coins, Flame, Loader2, ShoppingBag, Sparkles, Zap } from "lucide-react";
+import { ArrowRight, Coins, Flame, Loader2, ShoppingBag, Zap } from "lucide-react";
 import { RankChip } from "@/components/gamification/RankChip";
 import UserAvatar from "@/components/arena/UserAvatar";
 import { VerifiedBadge } from "@/components/arena/UserName";
@@ -224,14 +224,14 @@ export function StudentHomeHero() {
   return (
     <section
       aria-label="Beranda pribadi — sapaan dan aksi belajarmu"
-      className="bc-home-intro relative overflow-hidden rounded-bc-hero border border-bc-line bg-bc-surface"
+      className="bc-home-intro bc-home-student relative overflow-hidden rounded-bc-hero border border-bc-line bg-bc-surface"
     >
-      <div aria-hidden="true" className="absolute inset-y-4 right-5 hidden w-[35%] lg:block">
+      <div aria-hidden="true" className="absolute top-4 bottom-28 right-5 hidden w-[35%] lg:block">
         <Image src={HERO_ART} alt="" fill priority sizes="(min-width: 1024px) 32vw, 1px" className="object-contain" />
       </div>
       <div className="relative flex min-w-0 flex-col gap-4 p-5 sm:p-6 lg:pr-[calc(35%+2rem)] xl:pl-8">
         {/* Identity — bagian dari hero, bukan blok terpisah */}
-        <div className="flex items-start gap-3 sm:gap-4">
+        <div className="flex items-center gap-3 sm:gap-4">
           <div className="relative shrink-0">
             <UserAvatar
               size={52}
@@ -244,7 +244,7 @@ export function StudentHomeHero() {
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 flex-wrap">
               <p
-                className="text-lg sm:text-xl font-bold tracking-tight text-bc-text break-words"
+                className="text-lg sm:text-xl font-bold tracking-tight text-bc-text [overflow-wrap:anywhere]"
                 style={nameColorStyle(me?.equippedNameColor, false)}
               >
                 {name}
@@ -260,15 +260,8 @@ export function StudentHomeHero() {
             </div>
             <p className="text-xs text-bc-text-2 break-words mt-0.5">{sub}</p>
           </div>
-          <Image src="/brand/dunia-aksi/jalur-cerdas.webp" alt="" width={64} height={64}
-            className="hidden h-16 w-16 shrink-0 min-[360px]:block sm:hidden" />
-          <Link
-            href="/murid/profile"
-            className="hidden sm:inline-flex min-h-11 items-center gap-1 shrink-0 text-xs font-semibold text-bc-violet hover:underline underline-offset-2 transition-colors"
-            aria-label="Lihat profil lengkap"
-          >
-            <Sparkles size={12} />
-            Lihat Profil →
+          <Link href="/murid/profile" className="bc-home-profile" aria-label="Lihat profil lengkap">
+            Profil <ArrowRight aria-hidden size={14} />
           </Link>
         </div>
 
@@ -286,6 +279,8 @@ export function StudentHomeHero() {
               <p className="mb-2 text-sm font-semibold text-[var(--bc-aksi-accent)]">
                 {hero.eyebrow.charAt(0) + hero.eyebrow.slice(1).toLowerCase()}
               </p>
+              <Image src="/brand/dunia-aksi/jalur-cerdas.webp" alt="" width={72} height={72}
+                className="float-right ml-2 hidden min-[360px]:block lg:hidden" />
               <h1 className="text-[26px] sm:text-3xl md:text-[32px] leading-tight font-semibold tracking-tight text-bc-text">
                 {hero.headline}
               </h1>
@@ -293,7 +288,7 @@ export function StudentHomeHero() {
                 {hero.supporting}
               </p>
 
-              <div className="mt-4 flex items-center gap-3 flex-wrap">
+              <div className="clear-both mt-4 flex items-center gap-3 flex-wrap">
                 {hero.action.kind === "link" ? (
                   <Link href={hero.action.href} className={ctaBtnClass} aria-label={hero.ctaLabel}>
                     {hero.ctaLabel}
@@ -318,47 +313,27 @@ export function StudentHomeHero() {
               </div>
               {startError && <p className="mt-3 text-xs font-semibold text-bc-danger">{startError}</p>}
 
-              {/* Mobile: Lihat Profil sebagai aksi sekunder kecil */}
-              <Link
-                href="/murid/profile"
-                className="sm:hidden inline-flex min-h-11 items-center gap-1 mt-1 text-xs font-semibold text-bc-violet hover:underline underline-offset-2 transition-colors"
-                aria-label="Lihat profil lengkap"
-              >
-                <Sparkles size={12} />
-                Lihat Profil →
-              </Link>
             </>
           )}
         </div>
 
-        {/* Stats — compact pill row, bukan dashboard */}
-        <div className="flex flex-wrap items-center gap-2 pt-1">
-          <span
-            className="inline-flex items-center gap-1.5 rounded-full border border-bc-line bg-bc-surface-2 px-3 py-1.5"
-            title="Rentetan harian"
-          >
-            <Flame size={14} className="text-bc-warning" />
-            <span className="text-sm font-bold text-bc-text">{profile.streak}</span>
-            <span className="text-xs text-bc-text-2">hari</span>
-          </span>
-          <Link
-            href="/murid/toko-koin"
-            className="group inline-flex items-center gap-1.5 rounded-full border border-bc-line bg-bc-surface-2 px-3 py-1.5 transition-colors hover:border-bc-warning"
-            title="Toko Koin"
-          >
-            <Coins size={14} className="text-bc-warning" />
-            <span className="text-sm font-bold text-bc-text">{profile.coin.toLocaleString("id-ID")}</span>
-            <ShoppingBag size={12} className="text-bc-text-3 opacity-0 group-hover:opacity-100 transition-opacity" />
-          </Link>
-          <span
-            className="inline-flex items-center gap-1.5 rounded-full border border-bc-line bg-bc-surface-2 px-3 py-1.5"
-            title="XP minggu ini"
-          >
-            <Zap size={14} className="text-bc-violet" />
-            <span className="text-sm font-bold text-bc-text">{profile.weeklyXp.toLocaleString("id-ID")}</span>
-            <span className="text-xs text-bc-text-2">XP minggu ini</span>
-          </span>
-        </div>
+      </div>
+      <div className="bc-home-stats">
+        <span>
+          <Flame aria-hidden size={17} />
+          <strong>{profile.streak} hari</strong>
+          <span>Beruntun</span>
+        </span>
+        <Link href="/murid/toko-koin">
+          <Coins aria-hidden size={17} />
+          <strong>{profile.coin.toLocaleString("id-ID")} koin</strong>
+          <span>Toko koin <ShoppingBag aria-hidden size={12} /></span>
+        </Link>
+        <span>
+          <Zap aria-hidden size={17} />
+          <strong>{profile.weeklyXp.toLocaleString("id-ID")} XP</strong>
+          <span>Minggu ini</span>
+        </span>
       </div>
     </section>
   );

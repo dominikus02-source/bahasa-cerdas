@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import "@/app/arena/player-theme.css";
 import { HomeDataProvider } from "@/components/student-home/home-data";
+import { HomeShortcuts } from "@/components/shell/HomeShortcuts";
 import { StudentHomeHero } from "@/components/student-home/StudentHomeHero";
 import { MentorHomeCard } from "@/components/student-home/MentorHomeCard";
 import { DailyMissionCard } from "@/components/student-home/DailyMissionCard";
@@ -17,7 +18,7 @@ import { StudentDailyInspiration } from "@/components/student-home/StudentDailyI
 import JumpaLaunchBanner from "@/components/jumpa/JumpaLaunchBanner";
 import JumpaBerandaCard from "@/components/jumpa/JumpaBerandaCard";
 
-// Beranda ringkas: hero (satu aksi utama) → belajar hari ini → teman belajar
+// Beranda ringkas: hero (satu aksi utama) → pintasan → belajar hari ini → teman belajar
 // (NARA + Mentor) → kelas dan tugas → ujian → inspirasi → karya.
 export default function HomeFeedPage() {
   useEffect(() => {
@@ -39,7 +40,7 @@ export default function HomeFeedPage() {
 
   return (
     <div className="px-theme-app min-h-screen relative overflow-hidden">
-      <main className="mx-auto max-w-[1180px] px-4 sm:px-6 py-5 sm:py-7 space-y-6 sm:space-y-8">
+      <main className="mx-auto max-w-[1180px] px-4 sm:px-6 py-5 sm:py-7 space-y-4 sm:space-y-6">
         <HomeDataProvider>
           <HomeContent />
         </HomeDataProvider>
@@ -54,6 +55,7 @@ function HomeContent() {
       {/* JUMPA: "Gabung JUMPA" di paling atas saat kelas berlangsung; kartu tetap + banner di bawah hero. Tersembunyi bila flag mati. */}
       <JumpaBerandaCard role="MURID" show="live" />
       <StudentHomeHero />
+      <HomeShortcuts audience="murid" />
       <JumpaBerandaCard role="MURID" show="idle" />
 
       {/* Belajar hari ini: jalur utama + tantangan di kiri, misi harian di kanan. */}

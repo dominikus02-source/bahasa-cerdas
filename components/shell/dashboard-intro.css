@@ -37,3 +37,155 @@
   outline: 2px solid var(--clr-info);
   outline-offset: 3px;
 }
+
+/* Tata letak mengikuti ruang yang tersisa di samping navigasi. */
+.bc-home-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+@media (min-width: 80rem) {
+  .bc-home-workspace {
+    grid-template-columns: minmax(0, 1fr) minmax(20rem, 31%);
+    grid-template-rows: 1fr auto;
+    gap: 1.25rem;
+  }
+  .bc-home-workspace > section:last-child {
+    grid-area: 1 / 2 / 3 / 3;
+  }
+}
+.bc-home-intro.bc-home-teacher,
+.bc-home-intro.bc-home-student {
+  background: radial-gradient(ellipse at 95% 30%, var(--bc-home-tint), transparent 68%),
+    linear-gradient(110deg, var(--clr-surface) 15%, var(--bc-aksi-band));
+  box-shadow: var(--bc-shadow-1);
+}
+.bc-home-teacher { --bc-home-tint: color-mix(in srgb, var(--bc-aksi-accent) 12%, transparent); }
+.bc-home-student { --bc-home-tint: var(--bc-aksi-partner); }
+.bc-home-profile {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  min-height: 44px;
+  color: var(--bc-aksi-accent);
+  font-weight: 750;
+  font-size: .875rem;
+}
+.bc-home-profile:hover, .bc-home-stats a:hover span { text-decoration: underline; }
+.bc-home-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  background: var(--clr-surface);
+  border-top: 1px solid var(--clr-line);
+  padding: .875rem 0;
+}
+.bc-home-stats > * {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  text-align: center;
+  padding-inline: .25rem;
+  gap: .2rem;
+  min-height: 44px;
+  font-size: .75rem;
+  color: var(--clr-text-2);
+}
+.bc-home-stats > * + * { border-inline-start: 1px solid var(--clr-line); }
+.bc-home-stats svg { display: inline; vertical-align: middle; color: var(--bc-aksi-accent); }
+.bc-home-stats strong {
+  font-size: clamp(.875rem, 1.5vw, 1.125rem);
+  font-weight: 800;
+  color: var(--clr-text);
+  font-variant-numeric: tabular-nums;
+}
+.bc-home-progress {
+  display: block;
+  width: 100%;
+  height: .375rem;
+  accent-color: var(--bc-aksi-accent);
+  border-radius: var(--bc-r-pill);
+  overflow: hidden;
+  margin-bottom: 1rem;
+}
+.bc-home-links {
+  container-type: inline-size;
+  font-family: "Manrope Aksi", system-ui, sans-serif;
+  min-width: 0;
+}
+.bc-home-links ul {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .625rem;
+  padding: 0;
+  margin: 0;
+}
+.bc-home-links a.ui-card {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: .5rem;
+  padding: .875rem;
+  border-radius: var(--bc-r-ctl);
+  font-size: .875rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.bc-home-links strong { font-weight: 800; }
+.bc-home-symbol {
+  display: grid;
+  width: 2.375rem;
+  height: 2.375rem;
+  flex: none;
+  place-items: center;
+  border-radius: var(--bc-r-sm);
+  color: var(--bc-aksi-accent);
+  background: var(--bc-aksi-band);
+}
+.bc-home-links li:nth-child(2n) .bc-home-symbol {
+  color: var(--clr-aud-strong);
+  background: var(--bc-aksi-partner);
+}
+.bc-home-arrow {
+  position: absolute;
+  top: .875rem;
+  right: .875rem;
+  color: var(--clr-text-2);
+}
+.bc-home-detail {
+  display: block;
+  margin-top: .2rem;
+  color: var(--clr-text-2);
+  font-size: .8125rem;
+}
+@container (max-width: 25rem) {
+  .bc-home-detail { display: none; }
+}
+@container (min-width: 36rem) {
+  .bc-home-links ul { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@container (min-width: 60rem) {
+  .bc-home-links a.ui-card { flex-direction: row; align-items: center; gap: .75rem; padding: 1rem; }
+  .bc-home-arrow { position: static; flex: none; margin-left: auto; }
+}
+.bc-home-links a.ui-card:is(:hover, :focus-visible) {
+  border-color: var(--bc-aksi-accent);
+  box-shadow: var(--bc-shadow-2);
+}
+.bc-home-links a:focus-visible {
+  outline: 2px solid var(--bc-aksi-accent);
+  outline-offset: 2px;
+}
+.bc-home-links a.ui-card:active { background: var(--bc-aksi-band); }
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .bc-home-links a.ui-card, .bc-home-arrow { transition: transform .18s ease; }
+  .bc-home-links a.ui-card:hover { transform: translateY(-2px); }
+  .bc-home-links a:hover .bc-home-arrow { transform: translate(2px,-2px); }
+}
+@media (max-width: 30rem) {
+  .bc-home-intro .ui-btn:is(.bc-home-main-action,.bc-home-alt-action) {
+    flex: 1 1 auto;
+    padding-inline: .875rem;
+  }
+}
