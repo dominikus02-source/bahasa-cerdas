@@ -31,6 +31,12 @@ export async function checkHomes(browser, base, out, views) {
           await page.setViewportSize({ width, height: 920 });
           const name = "beranda-" + role + "-" + theme + "-" + width;
           await page.screenshot({ path: out + "/" + name + ".png", animations: "disabled" });
+          if (width < 768) {
+            const logo = page.locator('header a[aria-label="Beranda dasbor BahasaCerdas"]:visible img');
+            assert.equal(await logo.count(), 1, name + " satu logo BC");
+            const src = decodeURIComponent(await logo.getAttribute("src") ?? "");
+            assert.ok(src.includes("/brand/bc2026-icon.png"), name + " logo BC light");
+          }
           const links = await page.locator(".bc-home-links a").evaluateAll(nodes =>
             nodes.map(a => ({ path: a.getAttribute("href"), height: a.offsetHeight })));
           assert.deepEqual(links.map(l => l.path), role === "guru"
