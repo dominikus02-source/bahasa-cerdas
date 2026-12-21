@@ -22,12 +22,13 @@ for (const w of [320,360,454,768]) for (const theme of ["light","dark"]) for (co
    const imgs=[...b.querySelectorAll("img")].filter(vis);
    const rects=controls.map(e=>e.getBoundingClientRect());
    const overlaps=rects.some((r,i)=>rects.some((s,j)=>i<j&&Math.min(r.right,s.right)-Math.max(r.left,s.left)>1&&Math.min(r.bottom,s.bottom)-Math.max(r.top,s.top)>1));
-   return {text:b.textContent,href:b.getAttribute("href"),logos:imgs.length,logo:imgs[0]?.getAttribute("src"),
+   return {premium:!!h.querySelector('a[href="/murid/premium"]'),text:b.textContent,href:b.getAttribute("href"),logos:imgs.length,logo:imgs[0]?.getAttribute("src"),
     overflow:document.documentElement.scrollWidth-document.documentElement.clientWidth,
     outside:rects.some(r=>r.left<0||r.right>innerWidth+1),small:rects.some(r=>r.height<44),overlaps,
     bell:!!h.querySelector('[aria-label*="otifikasi"]'),theme:!!h.querySelector('[aria-label*="tema"], [aria-label*="Tema"]'),back:!!h.querySelector('a[aria-label*="Kembali"],button[aria-label*="Kembali"]')};
  });
  const tag=`Arena ${w}px ${theme} font${font} app${app}`;
+ check(tag+" Premium web murid",r.premium === (app === 0));
  check(tag+" BC light", decodeURIComponent(r.logo ?? "").includes("/brand/bc2026-icon.png"), r.logo);
  check(tag+" one canonical logo/name/tagline",r.logos===1&&r.text.includes("BahasaCerdas")&&r.text.includes("Dunia Bahasa Indonesia")&&r.href==="/murid/beranda"&&!r.back,JSON.stringify(r));
  check(tag+" bell/theme retained, ≥44px, no overlap/overflow",r.bell&&r.theme&&!r.small&&!r.overlaps&&!r.outside&&r.overflow<=1);

@@ -129,7 +129,7 @@ export default async function ArenaLayout({ children }: { children: React.ReactN
         <>
           <SwRegister />
           {/* Brand + bell + theme, shared with /murid header branding. No history-back arrow. */}
-          <ArenaHeader avatar={user.avatar} fullName={user.fullName} homeHref={umum ? UMUM_HOME : "/murid/beranda"} />
+          <ArenaHeader showPremium={!umum && !apk} avatar={user.avatar} fullName={user.fullName} homeHref={umum ? UMUM_HOME : "/murid/beranda"} />
         </>
       }
       mainClassName="mx-auto px-0 w-full py-0"

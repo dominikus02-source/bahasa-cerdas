@@ -4,13 +4,13 @@ import { BRAND_ICON } from "@/lib/brand";
 
 /**
  * Merek bersama navbar atas semua dasbor (Umum, Guru, Murid): ikon + nama + tagline.
- * Tautan menuju beranda dasbor yang sedang aktif. Teks memotong (truncate) di layar sempit.
+ * Tautan menuju beranda dasbor yang sedang aktif. Nama tetap utuh saat ruang menyempit.
  */
 export function BrandMark({ href, className = "" }: { href: string; className?: string }) {
   return (
     <Link
       href={href}
-      className={`flex min-h-11 min-w-0 items-center gap-2.5 rounded-bc-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-bc-focus ${className}`}
+      className={`bc-nav-brand flex min-h-11 min-w-0 items-center gap-2.5 rounded-bc-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-bc-focus ${className}`}
       aria-label="Beranda dasbor BahasaCerdas"
     >
       <Image
@@ -20,11 +20,11 @@ export function BrandMark({ href, className = "" }: { href: string; className?: 
         height={40}
         className="h-10 w-10 shrink-0 object-contain"
       />
-      <span className="min-w-0">
-        <span className="block truncate text-[17px] font-extrabold leading-tight tracking-tight text-bc-text">
-          BahasaCerdas
+      <span className="bc-nav-copy min-w-0">
+        <span className="bc-nav-name block text-[17px] font-extrabold leading-tight tracking-tight text-bc-text">
+          Bahasa<wbr />Cerdas
         </span>
-        <span className="block truncate text-xs text-bc-text-3">
+        <span className="bc-nav-tag block text-xs text-bc-text-3">
           Dunia Bahasa Indonesia
         </span>
       </span>

@@ -1,0 +1,100 @@
+/* Ruang merek mengikuti lebar yang tersisa setelah kontrol tiap peran. */
+.bc-nav-header .bc-nav-brand {
+  width: 100%;
+  max-width: 15rem;
+  gap: 8px;
+}
+.bc-nav-header .bc-nav-copy {
+  flex: 1;
+  container-type: inline-size;
+}
+.bc-nav-header .bc-nav-name {
+  font-size: clamp(.875rem, 13cqi, 1.0625rem);
+  line-height: 1.15;
+  letter-spacing: -.035em;
+}
+@container (max-width: 154px) {
+  .bc-nav-header .bc-nav-tag {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+@media (max-width: 767px) {
+  /* Tetap sisakan ruang untuk tab tetap saat sm:py-6 aktif di lanskap. */
+  .bc-guru-shell > .shell-main > main.bc-guru,
+  .bc-murid-dashboard > .shell-main > main {
+    padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
+  }
+  header.bc-nav-header {
+    min-height: 56px;
+    height: auto;
+    gap: 4px;
+    padding: 6px clamp(6px, 2vw, 14px);
+  }
+  .bc-nav-header .bc-nav-tools {
+    flex: none;
+    gap: clamp(0px, 4vw - 14px, 6px);
+  }
+  .bc-nav-header .bc-nav-brand img { width: 36px; height: 36px; }
+  .bc-nav-header .bc-nav-tag { font-size: 12px; }
+  .bc-nav-tools > :is(a, button, details),
+  .bc-nav-tools > div > button[aria-label*="otifikasi"],
+  .bc-nav-tools > details > summary {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+  .bc-nav-tools > details > summary > span { display: none; }
+  .bc-nav-tools > details > summary > svg:first-of-type { display: block; width: 20px; height: 20px; }
+  .bc-primary-tabs a > span:first-child { max-width: 100%; }
+  .bc-primary-tabs :is(a,button) {
+    min-width: 0;
+    min-height: 56px;
+    font-size: 11px;
+    line-height: 1.25;
+    letter-spacing: -.015em;
+    color: var(--clr-text-2);
+    touch-action: manipulation;
+  }
+  .bc-primary-tabs :is([aria-current="page"],[aria-expanded="true"]) {
+    color: var(--clr-aud-strong);
+    font-weight: 800;
+  }
+  .bc-primary-tabs :is(a,button):focus-visible {
+    outline: 2px solid var(--bc-aksi-accent);
+    outline-offset: -3px;
+  }
+}
+@media (max-width: 374px) {
+  /* Beranda dan Literasi perlu ruang ekstra pada skala teks 130%. */
+  .bc-primary-tabs > .grid {
+    grid-template-columns: 1.24fr 1.14fr .82fr .88fr .92fr;
+  }
+  .bc-nav-header .bc-nav-brand { gap: 4px; }
+  .bc-nav-header .bc-nav-brand img { width: 32px; height: 32px; }
+}
+@media (min-width: 768px) {
+  html:not([data-shell-collapsed="1"]) .bc-guru-shell > .shell-aside { width: 14rem; }
+  html:not([data-shell-collapsed="1"]) .bc-guru-shell > .shell-main { margin-left: 14rem; }
+  .bc-guru-shell > .shell-aside .shell-accordion {
+    margin-inline-start: 1.25rem;
+    padding-inline-start: .375rem;
+  }
+  .bc-guru-shell > .shell-aside .shell-accordion a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    overflow-wrap: anywhere;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html .bc-guru-shell > :is(.shell-aside,.shell-main),
+  .bc-primary-tabs :is(a,button,span) { transition: none; }
+}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -340,6 +340,8 @@ export function GuruNavList({
 export function GuruMobileNav({ role, isFounder }: { role: string; isFounder: boolean }) {
   const pathname = usePathname();
   const [drawer, setDrawer] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     setDrawer(false);
@@ -349,8 +351,15 @@ export function GuruMobileNav({ role, isFounder }: { role: string; isFounder: bo
     if (!drawer) return;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    const trigger = menuButton.current;
+    closeButton.current?.focus({ preventScroll: true });
+    const desktop = window.matchMedia("(min-width: 768px)");
+    const handleLayout = () => { if (desktop.matches) setDrawer(false); };
+    desktop.addEventListener("change", handleLayout);
     return () => {
+      desktop.removeEventListener("change", handleLayout);
       document.body.style.overflow = previousOverflow;
+      if (trigger?.isConnected && !desktop.matches) trigger.focus({ preventScroll: true });
     };
   }, [drawer]);
 
@@ -363,41 +372,60 @@ export function GuruMobileNav({ role, isFounder }: { role: string; isFounder: bo
 
   return (
     <>
- <div className="bc-mobile-nav fixed bottom-0 inset-x-0 z-40 md:hidden bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border-t border-gray-100 dark:border-slate-800 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] pb-[env(safe-area-inset-bottom)]">
-        <div className="grid grid-cols-5">
+      <nav aria-label="Navigasi utama guru" className="bc-mobile-nav bc-primary-tabs fixed bottom-0 inset-x-0 z-40 md:hidden bg-bc-surface border-t border-bc-line safe-area-bottom">
+        <div className="grid grid-cols-5 px-1 py-1">
           {tabs.map((tab) => {
-            const active = pathname.startsWith(tab.href);
+            const active = pathname === tab.href || pathname.startsWith(tab.href + "/");
             return (
               <Link
                 key={tab.href}
                 href={tab.href}
                 aria-current={active ? "page" : undefined}
-                className={`flex min-h-14 touch-manipulation flex-col items-center justify-center gap-0.5 px-1 py-2 text-[10px] font-semibold transition-colors ${
-                  active ? "text-blue-600 dark:text-blue-300" : "text-slate-500 dark:text-slate-400"
-                }`}
+                className="flex min-h-14 flex-col items-center justify-center gap-1 rounded-bc-sm font-semibold transition-colors"
               >
-                <tab.icon className="w-5 h-5" />
+                <span className={`grid h-7 w-12 max-w-full place-items-center rounded-full ${active ? "bg-bc-aud-soft" : ""}`}>
+                  <tab.icon className="size-5" aria-hidden />
+                </span>
                 {tab.label}
               </Link>
             );
           })}
           <button
             type="button"
+            ref={menuButton}
             onClick={() => setDrawer(true)}
             aria-expanded={drawer}
             aria-controls="guru-mobile-menu"
-            className="flex min-h-14 touch-manipulation flex-col items-center justify-center gap-0.5 px-1 py-2 text-[10px] font-semibold text-slate-500 dark:text-slate-400"
+            className="flex min-h-14 flex-col items-center justify-center gap-1 rounded-bc-sm font-semibold"
           >
-            <Menu className="w-5 h-5" />
+            <span className="grid h-7 w-12 max-w-full place-items-center rounded-full"><Menu className="size-5" aria-hidden /></span>
             Menu
           </button>
         </div>
-      </div>
+      </nav>
 
       {drawer && (
         <div className="fixed inset-0 z-50 md:hidden">
-          <button type="button" aria-label="Tutup menu guru" className="absolute inset-0 bg-black/45" onClick={() => setDrawer(false)} />
-          <div id="guru-mobile-menu" role="dialog" aria-modal="true" aria-label="Menu Guru" className="absolute inset-y-0 left-0 flex w-[50vw] max-w-[min(50vw,300px)] flex-col bg-white shadow-2xl dark:bg-slate-900">
+          <button type="button" tabIndex={-1} aria-label="Tutup menu guru" className="absolute inset-0 bg-black/45" onClick={() => setDrawer(false)} />
+          <div id="guru-mobile-menu" role="dialog" aria-modal="true" aria-label="Menu Guru"
+            onKeyDown={(event) => {
+              if (event.key === "Escape") {
+                event.preventDefault();
+                setDrawer(false);
+                return;
+              }
+              if (event.key !== "Tab") return;
+              const controls = Array.from(event.currentTarget.querySelectorAll<HTMLElement>(
+                'a[href],button:enabled,input:enabled,summary,[tabindex="0"]',
+              )).filter(el => el.getClientRects().length && el.tabIndex >= 0);
+              const first = controls[0];
+              const last = controls[controls.length - 1];
+              if (first && last && document.activeElement === (event.shiftKey ? first : last)) {
+                event.preventDefault();
+                (event.shiftKey ? last : first).focus();
+              }
+            }}
+            className="absolute inset-y-0 left-0 flex w-[50vw] max-w-[min(50vw,300px)] flex-col bg-white shadow-2xl dark:bg-slate-900">
             <div className="px-2.5 py-3 border-b border-gray-100 dark:border-slate-800 bg-gradient-to-r from-blue-700 to-blue-600 flex items-start justify-between gap-1.5">
               <div className="min-w-0 pt-1">
                 <p className="font-bold text-white text-sm leading-tight [overflow-wrap:anywhere]">Menu Guru</p>
@@ -406,6 +434,7 @@ export function GuruMobileNav({ role, isFounder }: { role: string; isFounder: bo
               <button
                 type="button"
                 onClick={() => setDrawer(false)}
+                ref={closeButton}
                 aria-label="Tutup menu"
                 className="w-11 h-11 shrink-0 rounded-lg bg-white/20 dark:bg-slate-900/20 flex items-center justify-center text-white"
               >

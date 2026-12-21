@@ -32,10 +32,24 @@ export async function checkHomes(browser, base, out, views) {
           const name = "beranda-" + role + "-" + theme + "-" + width;
           await page.screenshot({ path: out + "/" + name + ".png", animations: "disabled" });
           if (width < 768) {
+            const nameFits = await page.locator("header .bc-nav-name").first().evaluate(el =>
+              el.clientWidth > 0 && el.scrollWidth <= el.clientWidth + 1 && el.textContent.trim() === "BahasaCerdas");
+            assert.ok(nameFits, name + " merek utuh");
+            if (role === "murid") {
+              const premium = page.locator('header a[href="/murid/premium"]:visible');
+              assert.equal(await premium.count(), 1, name + " akses Premium");
+              const tabs = await page.locator("nav.bc-primary-tabs:visible a").evaluateAll(links => links.map(a => a.pathname));
+              assert.deepEqual(tabs, ["/murid/beranda", "/murid/belajar", "/arena", "/murid/karya", "/murid/profile"], name);
+            }
             const logo = page.locator('header a[aria-label="Beranda dasbor BahasaCerdas"]:visible img');
             assert.equal(await logo.count(), 1, name + " satu logo BC");
             const src = decodeURIComponent(await logo.getAttribute("src") ?? "");
             assert.ok(src.includes("/brand/bc2026-icon.png"), name + " logo BC light");
+          }
+          if (width === 1440 && role === "guru") {
+            const panel = await page.locator(".bc-guru-shell > .shell-aside").boundingBox();
+            const main = await page.locator(".bc-guru-shell > .shell-main").boundingBox();
+            assert.ok(panel && main && panel.width === 224 && main.x === panel.width, name + " posisi panel");
           }
           const links = await page.locator(".bc-home-links a").evaluateAll(nodes =>
             nodes.map(a => ({ path: a.getAttribute("href"), height: a.offsetHeight })));
