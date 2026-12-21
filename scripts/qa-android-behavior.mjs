@@ -203,6 +203,12 @@ for (const view of ["guru-founder", "guru", "murid-founder", "murid", "login"]) 
     const out = await outside(page, "header a, header button, header summary, nav a", w);
     check(`font 130% ${view} ${w}px: tanpa overflow & kontrol di dalam layar`, ox <= 1 && out.length === 0, `overflowX=${ox}${out.length ? " keluar=" + out.join(";") : ""}`);
     if (view !== "login") {
+      const tabFit = await page.locator("nav.bc-primary-tabs:visible").evaluate(nav => {
+        const tabs = [...nav.querySelectorAll("a,button")];
+        return tabs.length === 5 && tabs.every(el => el.offsetWidth >= 44 && el.offsetHeight >= 44 &&
+          el.scrollWidth <= el.clientWidth + 1);
+      });
+      check(`lima tab utuh ${view} ${w}px pada 130%`, tabFit);
       const brand = page.locator("header .bc-nav-name").first();
       check(`merek utuh ${view} ${w}px pada 130%`, await brand.evaluate(el =>
         el.textContent.trim() === "BahasaCerdas" && el.clientWidth > 0 &&

@@ -73,6 +73,10 @@
   }
 }
 @media (max-width: 374px) {
+  /* Beranda dan Literasi perlu ruang ekstra pada skala teks 130%. */
+  .bc-primary-tabs > .grid {
+    grid-template-columns: 1.24fr 1.14fr .82fr .88fr .92fr;
+  }
   .bc-nav-header .bc-nav-brand { gap: 4px; }
   .bc-nav-header .bc-nav-brand img { width: 32px; height: 32px; }
 }
