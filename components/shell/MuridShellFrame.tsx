@@ -44,12 +44,12 @@ export function MuridShellFrame({
   return (
  <div className="bc-murid-dashboard flex min-h-screen ui-app-bg">
  <aside className="shell-aside w-64 h-screen bg-bc-surface border-r border-bc-line hidden md:flex md:flex-col fixed left-0 top-0 shadow-bc-1">
- <div className="p-5 bg-bc-murid">
+ <div className="border-b border-bc-line bg-bc-surface px-4 py-3">
           <Link href="/murid/beranda" className="flex items-center gap-3 min-w-0">
-            <img src="/brand/bc2026-icon.png" alt="" className="h-12 w-12 shrink-0 object-contain drop-shadow-md" />
+            <img src="/brand/bc2026-icon.png" alt="" className="h-9 w-9 shrink-0 object-contain" />
             <div className="min-w-0">
-              <span className="shell-label font-extrabold text-bc-on-brand text-sm block truncate">BahasaCerdas</span>
-              <p className="shell-label text-[11px] font-semibold text-bc-on-brand/80">Dasbor Murid</p>
+              <span className="shell-label font-bold text-bc-text text-base block truncate">Bahasa<span className="text-bc-info">Cerdas</span></span>
+              <p className="shell-label text-xs text-bc-text-2 block truncate">Dasbor Murid</p>
             </div>
           </Link>
         </div>
@@ -80,7 +80,7 @@ export function MuridShellFrame({
 
       <div className="shell-main flex-1 min-w-0 md:ml-64 flex flex-col">
  <header className="shrink-0 sticky top-0 z-30 flex items-center justify-between gap-2 px-3 sm:px-4 md:px-6 h-14 bg-bc-surface/95 border-b border-bc-line">
-          <div className="flex min-w-0 flex-1 items-center"><BrandMark href="/murid/beranda" /></div>
+          <div className="flex min-w-0 flex-1 items-center"><div className="min-w-0 md:hidden"><BrandMark href="/murid/beranda" /></div><span className="hidden text-sm font-semibold text-bc-text md:block">Murid</span></div>
           <div className="flex min-w-0 items-center gap-0.5 sm:gap-1 md:gap-2">
             <FounderDashboardSwitcher user={user} compact />
             <UserAvatar

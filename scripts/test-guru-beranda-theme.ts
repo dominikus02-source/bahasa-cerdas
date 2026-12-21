@@ -264,7 +264,7 @@ const css = fs.readFileSync(GLOBALS_CSS, "utf8");
   const mw = fs.readFileSync(path.join(ROOT, "middleware.ts"), "utf8");
 
   const photos = [
-    "photo-1654356709115-3f68998bead4", // hero + quote
+    "photo-1654356709115-3f68998bead4", // quote
     "photo-1778489769184-45868633c527", // kelas (Main Bersama)
     "photo-1743385779312-73ea241025d8", // menulis (Buat Karya)
     "photo-1516321318423-f06f85e504b3", // NARA
@@ -272,7 +272,12 @@ const css = fs.readFileSync(GLOBALS_CSS, "utf8");
   ];
   check("G1. TeacherHomeV3 memakai next/image", home.includes('import Image from "next/image"'));
   check("G2. Kelima foto beranda kembali", photos.every((id) => home.includes(id)), photos.filter((id) => !home.includes(id)).join(", "));
-  check("G3. Hero bergambar (priority) + scrim token", /function TeacherHero[\s\S]*?<Image[\s\S]*?src=\{PHOTO\.hero\}[\s\S]*?priority[\s\S]*?bc-media-scrim/.test(home));
+  const intro = home.slice(home.indexOf("function TeacherHero"), home.indexOf("function DailyMissionCard"));
+  check("G3. Ilustrasi Kelasku lokal, prioritas dan dua pintasan mengajar",
+    intro.includes('src="/brand/dunia-aksi/kelasku.webp"') && intro.includes("priority") &&
+    fs.existsSync(path.join(ROOT, "public/brand/dunia-aksi/kelasku.webp")) &&
+    intro.includes('href="/guru/kelasku"') && intro.includes('href="/guru/bank-soal"') &&
+    intro.includes("bc-home-intro") && !intro.includes("bc-media-scrim"));
   check("G4. Empat pintasan bergambar", (home.match(/image: PHOTO\./g) || []).length === 4 && /src=\{action\.image\}/.test(home));
   check("G5. Pengumuman Main Bersama bergambar dipasang", /<MainBersamaAnnouncement \/>/.test(home) && /src=\{PHOTO\.classroom\}/.test(home));
   check("G6. Quote Minggu Ini bergambar dipasang", /<QuoteCard \/>/.test(home) && /function QuoteCard[\s\S]*?<Image/.test(home));

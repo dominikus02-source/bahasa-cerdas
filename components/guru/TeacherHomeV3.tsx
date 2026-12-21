@@ -1,5 +1,8 @@
 "use client";
 
+import "@/components/shell/dashboard-intro.css";
+
+import { buttonClass } from "@/components/ui/button";
 import JumpaLaunchBanner from "@/components/jumpa/JumpaLaunchBanner";
 import JumpaBerandaCard from "@/components/jumpa/JumpaBerandaCard";
 import { useEffect, useMemo, useState } from "react";
@@ -15,7 +18,6 @@ import {
   Lightbulb,
   MonitorPlay,
   Quote,
-  Sparkles,
   Trophy,
   type LucideIcon,
 } from "lucide-react";
@@ -70,7 +72,7 @@ const QUICK_ACTIONS: QuickAction[] = [
   },
   {
     label: "NARA",
-    desc: "Rekan Anda untuk ide dan persiapan mengajar.",
+    desc: "Cari ide kegiatan untuk kelas Anda.",
     href: "/guru/ai-bc",
     icon: NaraIcon,
     image: PHOTO.aiWorkspace,
@@ -79,7 +81,7 @@ const QUICK_ACTIONS: QuickAction[] = [
   },
   {
     label: "Dasbor Murid",
-    desc: "Lihat pengalaman BahasaCerdas dari sisi murid.",
+    desc: "Lihat tampilan yang digunakan murid.",
     href: "/murid/beranda",
     icon: GraduationCap,
     image: PHOTO.studentLearning,
@@ -105,29 +107,29 @@ function TeacherHero({
   fullName: string;
 }) {
   return (
-    <section className="bc-media min-h-[238px] rounded-bc-hero shadow-bc-2 sm:min-h-[286px]">
-      <Image
-        src={PHOTO.hero}
-        alt=""
-        fill
-        priority
-        sizes="(max-width: 1280px) 100vw, 850px"
-        className="object-cover object-center"
-      />
-      <div className="bc-media-scrim" />
-
-      <div className="relative z-10 flex min-h-[238px] max-w-[680px] flex-col justify-center px-5 py-6 sm:min-h-[286px] sm:px-9 sm:py-8">
-        <span className="bc-media-chip mb-3 inline-flex w-fit items-center gap-2 rounded-full px-3 py-1.5 text-[11px] font-bold tracking-[.12em]">
-          <Sparkles className="h-3.5 w-3.5" />
-          RUANG KERJA GURU
-        </span>
-        <h1 className="bc-media-ink break-words text-[1.75rem] font-extrabold leading-[1.08] tracking-tight sm:text-[2.55rem] sm:leading-[1.06]">
-          {greeting}, {fullName}
+    <section className="bc-home-intro grid min-w-0 items-center gap-4 rounded-bc-hero border border-bc-line bg-bc-surface p-5 sm:grid-cols-[minmax(0,1fr)_30%] sm:p-7">
+      <div className="min-w-0">
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-sm font-semibold text-[var(--bc-aksi-accent)]">Ruang kerja guru</p>
+          <Image src="/brand/dunia-aksi/kelasku.webp" alt="" width={64} height={64} className="shrink-0 sm:hidden" />
+        </div>
+        <h1 className="mt-2 text-3xl font-bold leading-tight tracking-tight text-bc-text [overflow-wrap:anywhere] lg:text-4xl">
+          {greeting}, <span className="text-[var(--bc-aksi-accent)]">{fullName}</span>
         </h1>
-        <p className="bc-media-ink-2 mt-3 max-w-[510px] text-sm leading-relaxed sm:text-base">
-          Mulai dari hal yang paling penting hari ini. BahasaCerdas membantu pekerjaan mengajar tetap ringkas dan terarah.
+        <p className="mt-3 max-w-md text-sm leading-relaxed text-bc-text-2 sm:text-base">
+          Periksa tugas dan nilai di kelas Anda atau pilih soal untuk pertemuan berikutnya.
         </p>
+        <div className="mt-5 flex flex-wrap gap-3">
+          <Link href="/guru/kelasku" className={buttonClass({ variant: "primary", className: "bc-home-main-action" })}>
+            Buka kelas <ArrowRight aria-hidden size={16} />
+          </Link>
+          <Link href="/guru/bank-soal" className={buttonClass({ variant: "secondary", className: "bc-home-alt-action" })}>
+            Bank soal
+          </Link>
+        </div>
       </div>
+      <Image src="/brand/dunia-aksi/kelasku.webp" alt="" width={220} height={220} priority
+        className="hidden h-auto w-full max-w-[220px] justify-self-center object-contain sm:block" />
     </section>
   );
 }
