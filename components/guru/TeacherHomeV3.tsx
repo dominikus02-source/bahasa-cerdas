@@ -58,10 +58,10 @@ function TeacherHero({
       <div className="min-w-0">
         <div className="flex items-center justify-between gap-3">
           <p className="text-sm font-semibold text-[var(--bc-aksi-accent)]">Ruang kerja guru</p>
-          <Image src="/brand/dunia-aksi/kelasku.webp" alt="" width={64} height={64} className="shrink-0 sm:hidden" />
+          <Image src="/brand/dunia-aksi/kelasku.webp" alt="" width={64} height={64} className="bc-home-art shrink-0 sm:hidden" />
         </div>
         <h1 className="mt-2 text-3xl font-bold leading-tight tracking-tight text-bc-text [overflow-wrap:anywhere] lg:text-4xl">
-          {greeting}, <span className="text-[var(--bc-aksi-accent)]">{fullName}</span>
+          {greeting}{fullName ? <>, <span className="text-[var(--bc-aksi-accent)]">{fullName}</span></> : null}
         </h1>
         <p className="mt-3 max-w-md text-sm leading-relaxed text-bc-text-2 sm:text-base">
           Periksa tugas murid atau siapkan soal untuk kelas berikutnya.
@@ -76,7 +76,7 @@ function TeacherHero({
         </div>
       </div>
       <Image src="/brand/dunia-aksi/kelasku.webp" alt="" width={220} height={220} priority
-        className="hidden h-auto w-full max-w-[220px] justify-self-center object-contain sm:block" />
+        className="bc-home-art hidden h-auto w-full max-w-[220px] justify-self-center object-contain sm:block" />
     </section>
   );
 }

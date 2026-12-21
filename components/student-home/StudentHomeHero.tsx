@@ -226,7 +226,7 @@ export function StudentHomeHero() {
       aria-label="Beranda pribadi — sapaan dan aksi belajarmu"
       className="bc-home-intro bc-home-student relative overflow-hidden rounded-bc-hero border border-bc-line bg-bc-surface"
     >
-      <div aria-hidden="true" className="absolute top-4 bottom-28 right-5 hidden w-[35%] lg:block">
+      <div aria-hidden="true" className="bc-home-art absolute top-4 bottom-28 right-5 hidden w-[35%] lg:block">
         <Image src={HERO_ART} alt="" fill priority sizes="(min-width: 1024px) 32vw, 1px" className="object-contain" />
       </div>
       <div className="relative flex min-w-0 flex-col gap-4 p-5 sm:p-6 lg:pr-[calc(35%+2rem)] xl:pl-8">
@@ -244,7 +244,7 @@ export function StudentHomeHero() {
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 flex-wrap">
               <p
-                className="text-lg sm:text-xl font-bold tracking-tight text-bc-text [overflow-wrap:anywhere]"
+                className="text-base leading-snug sm:text-xl font-bold tracking-tight text-bc-text [overflow-wrap:anywhere]"
                 style={nameColorStyle(me?.equippedNameColor, false)}
               >
                 {name}
@@ -261,7 +261,7 @@ export function StudentHomeHero() {
             <p className="text-xs text-bc-text-2 break-words mt-0.5">{sub}</p>
           </div>
           <Link href="/murid/profile" className="bc-home-profile" aria-label="Lihat profil lengkap">
-            Profil <ArrowRight aria-hidden size={14} />
+            Profil <ArrowRight className="hidden sm:block" aria-hidden size={16} />
           </Link>
         </div>
 
@@ -280,7 +280,7 @@ export function StudentHomeHero() {
                 {hero.eyebrow.charAt(0) + hero.eyebrow.slice(1).toLowerCase()}
               </p>
               <Image src="/brand/dunia-aksi/jalur-cerdas.webp" alt="" width={72} height={72}
-                className="float-right ml-2 hidden min-[360px]:block lg:hidden" />
+                className="bc-home-art float-right ml-2 hidden min-[460px]:block lg:hidden" />
               <h1 className="text-[26px] sm:text-3xl md:text-[32px] leading-tight font-semibold tracking-tight text-bc-text">
                 {hero.headline}
               </h1>

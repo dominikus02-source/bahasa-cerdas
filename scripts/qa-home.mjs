@@ -40,6 +40,20 @@ export async function checkHomes(browser, base, out, views) {
           const clipped = await page.locator(".bc-home-intro, .bc-home-stats > *, .bc-home-links, .bc-home-links a, .bc-home-intro .ui-btn")
             .evaluateAll(nodes => nodes.filter(n => n.clientWidth && n.scrollWidth > n.clientWidth + 1).map(n => n.className));
           assert.deepEqual(clipped, [], name);
+          if (role === "murid") {
+            // Judul dapat berganti baris, tetapi jangan pecah kata pada contoh ini.
+            const split = await page.locator(".bc-home-intro h1").evaluate(el => {
+              const text = el.firstChild;
+              if (!text || text.nodeType !== Node.TEXT_NODE) return [];
+              return [...text.textContent.matchAll(/\S+/g)].filter(match => {
+                const range = document.createRange();
+                range.setStart(text, match.index);
+                range.setEnd(text, match.index + match[0].length);
+                return range.getClientRects().length > 1;
+              }).map(match => match[0]);
+            });
+            assert.deepEqual(split, [], name);
+          }
           assert.deepEqual(errors, [], name);
           console.log("PASS " + name);
         }

@@ -189,3 +189,20 @@
     padding-inline: .875rem;
   }
 }
+
+/* Ilustrasi lokal bertinta biru berlatar putih. Batasi perpaduan pada hero. */
+.bc-home-intro { isolation: isolate; }
+.bc-home-art { mix-blend-mode: multiply; }
+.dark .bc-home-art {
+  filter: invert(1) hue-rotate(180deg);
+  mix-blend-mode: screen;
+}
+.bc-home-profile { min-width: 44px; justify-content: center; }
+/* Pertahankan kontras di atas aturan CTA global dasbor murid. */
+.bc-murid-dashboard .bc-home-student .ui-btn.bc-home-main-action:not(:disabled) {
+  background: var(--bc-aksi-cta) !important;
+  color: var(--bc-aksi-cta-text) !important;
+}
+.bc-murid-dashboard .bc-home-student .ui-btn.bc-home-main-action:is(:hover,:active):not(:disabled) {
+  background: var(--bc-aksi-cta-hover) !important;
+}
