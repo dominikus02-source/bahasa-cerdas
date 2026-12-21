@@ -27,9 +27,9 @@ export interface GuruHeaderUser {
 
 export function GuruHeader({ user, rank }: { user: GuruHeaderUser; rank: ReturnType<typeof rankFromLevel> }) {
   return (
-    <header className="shrink-0 sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-blue-100/80 bg-white/88 px-4 backdrop-blur-xl md:px-6 dark:border-blue-950/70 dark:bg-[color-mix(in_srgb,var(--bc-guru-header-night)_92%,transparent)]">
+    <header className="bc-nav-header sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-bc-line bg-bc-surface px-4 md:px-6">
       <div className="flex min-w-0 flex-1 items-center gap-2">
-        <div className="min-w-0 md:hidden"><BrandMark href="/guru/beranda" /></div>
+        <div className="min-w-0 flex-1 md:hidden"><BrandMark href="/guru/beranda" /></div>
         <div className="hidden shrink-0 items-center gap-2 md:flex">
           <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-blue-600 text-white shadow-sm shadow-blue-500/20">
             <GraduationCap className="h-4 w-4" strokeWidth={2} />
@@ -38,7 +38,7 @@ export function GuruHeader({ user, rank }: { user: GuruHeaderUser; rank: ReturnT
         </div>
       </div>
 
-      <div className="flex min-w-0 items-center gap-1.5 md:gap-2">
+      <div className="bc-nav-tools flex min-w-0 items-center gap-1.5 md:gap-2">
         <FounderDashboardSwitcher user={user} compact />
         <Link
           href="/guru/profile"

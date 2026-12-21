@@ -5,6 +5,7 @@ import { RankChip } from "@/components/gamification/RankChip";
 import type { rankFromLevel } from "@/lib/gamification/ranks";
 import AIFloatingButton, { NaraHeaderLink } from "@/components/shared/AIFloatingButton";
 import { MuridBackBottom } from "@/components/dashboard/MuridBackBottom";
+import { MobilePremiumLink } from "@/components/shared/MobilePremiumLink";
 import { BrandMark } from "@/components/shared/BrandMark";
 import { LogoutButton } from "@/components/dashboard/LogoutButton";
 import { NotificationBell } from "@/components/dashboard/NotificationBell";
@@ -79,18 +80,19 @@ export function MuridShellFrame({
       </aside>
 
       <div className="shell-main flex-1 min-w-0 md:ml-64 flex flex-col">
- <header className="shrink-0 sticky top-0 z-30 flex items-center justify-between gap-2 px-3 sm:px-4 md:px-6 h-14 bg-bc-surface/95 border-b border-bc-line">
-          <div className="flex min-w-0 flex-1 items-center"><div className="min-w-0 md:hidden"><BrandMark href="/murid/beranda" /></div><span className="hidden text-sm font-semibold text-bc-text md:block">Murid</span></div>
-          <div className="flex min-w-0 items-center gap-0.5 sm:gap-1 md:gap-2">
+ <header className="bc-nav-header shrink-0 sticky top-0 z-30 flex items-center justify-between gap-2 px-3 sm:px-4 md:px-6 h-14 bg-bc-surface border-b border-bc-line">
+          <div className="flex min-w-0 flex-1 items-center"><div className="min-w-0 flex-1 md:hidden"><BrandMark href="/murid/beranda" /></div><span className="hidden text-sm font-semibold text-bc-text md:block">Murid</span></div>
+          <div className="bc-nav-tools flex min-w-0 items-center gap-0.5 sm:gap-1 md:gap-2">
             <FounderDashboardSwitcher user={user} compact />
-            <UserAvatar
+            <div className="hidden md:block"><UserAvatar
               size={36}
               avatar={user.avatar}
               initials={user.fullName?.charAt(0).toUpperCase() || "M"}
               gradient="from-violet-500 to-purple-600"
               textClassName="text-sm"
-              className="hidden md:flex shadow-md"
-            />
+              className="shadow-md"
+            /></div>
+            <MobilePremiumLink />
             {/* Founder: pemilih peran memakan ruang; NARA tetap ada via tombol mengambang. */}
             {user.isFounder ? <div className="hidden lg:flex"><NaraHeaderLink /></div> : <NaraHeaderLink />}
             <NotificationBell />

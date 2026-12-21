@@ -78,7 +78,15 @@ for (const theme of ["light", "dark"]) {
     check(`drawer ${theme}: grup dapat dibuka/ditutup`, (await first.getAttribute("aria-expanded")) !== before);
   }
   await close.click();
-  await page.waitForTimeout(200);
+  await drawer.waitFor({ state: "hidden" });
+  await trigger.click();
+  await close.waitFor({ state: "visible" });
+  await page.waitForFunction(() => document.activeElement?.getAttribute("aria-label") === "Tutup menu", null, { timeout: 5000 });
+  await page.keyboard.press("Shift+Tab");
+  check(`drawer ${theme}: fokus tetap di menu`, await drawer.evaluate(el => el.contains(document.activeElement)));
+  await page.keyboard.press("Escape");
+  await drawer.waitFor({ state: "hidden", timeout: 5000 });
+  check(`drawer ${theme}: fokus kembali ke Menu`, await trigger.evaluate(el => document.activeElement === el));
   check(`drawer ${theme}: tertutup setelah Tutup`, (await page.locator("#guru-mobile-menu").count()) === 0);
   await ctx.close();
 }
@@ -194,6 +202,12 @@ for (const view of ["guru-founder", "guru", "murid-founder", "murid", "login"]) 
     const ox = await overflow(page);
     const out = await outside(page, "header a, header button, header summary, nav a", w);
     check(`font 130% ${view} ${w}px: tanpa overflow & kontrol di dalam layar`, ox <= 1 && out.length === 0, `overflowX=${ox}${out.length ? " keluar=" + out.join(";") : ""}`);
+    if (view !== "login") {
+      const brand = page.locator("header .bc-nav-name").first();
+      check(`merek utuh ${view} ${w}px pada 130%`, await brand.evaluate(el =>
+        el.textContent.trim() === "BahasaCerdas" && el.clientWidth > 0 &&
+        el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1));
+    }
     const sw = page.locator("[data-founder-dashboard-switcher] summary").first();
     if (await sw.count()) {
       await sw.click();

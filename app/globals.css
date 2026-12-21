@@ -2,6 +2,7 @@
    Tailwind (className) tetap bisa menimpa primitif. */
 @import "./theme/tokens.css";
 @import "./theme/ui.css";
+@import "./theme/dashboard-nav.css";
 
 @tailwind base;
 @tailwind components;
