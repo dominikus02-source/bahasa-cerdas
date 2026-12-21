@@ -5,7 +5,10 @@ import { join } from "node:path";
 
 const SKIP = new Set(["app/(dashboard)/murid/tugasku/page.tsx"]); // default export bukan komponen (hanya redirect)
 // Server wrappers stay out of the QA-only client bundle.
-const CLIENT_OVERRIDES = new Map([["app/(dashboard)/guru/materi-ajar/page.tsx", "app/(dashboard)/guru/materi-ajar/materi-ajar-client.tsx"]]);
+const CLIENT_OVERRIDES = new Map([
+  ["app/(dashboard)/guru/beranda/page.tsx", "components/guru/GuruBerandaClient.tsx"],
+  ["app/(dashboard)/guru/materi-ajar/page.tsx", "app/(dashboard)/guru/materi-ajar/materi-ajar-client.tsx"],
+]);
 function walk(dir, out = []) {
   for (const n of readdirSync(dir)) {
     const p = join(dir, n);

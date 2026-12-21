@@ -5,6 +5,7 @@
  * nav bawah tidak menutupi konten akhir. Menyimpan tangkapan layar.
  * Jalankan: QA_BASE=http://127.0.0.1:3100 node scripts/qa-android-visual.mjs
  */
+import { checkHomes } from "./qa-home.mjs";
 import { chromium } from "playwright";
 import { mkdirSync, writeFileSync } from "node:fs";
 
@@ -81,6 +82,7 @@ for (const view of VIEWS) for (const theme of THEMES) for (const [w, h] of SIZES
   results.push({ name, view, theme, w, h, status: fail.length ? "FAIL" : "PASS", fail, warn: { smallTargets: m.small, loginFitsNoScroll: m.loginFitsNoScroll }, switcherText: m.switcherText });
   await ctx.close();
 }
+await checkHomes(browser, BASE, OUT, VIEWS);
 await browser.close();
 writeFileSync(`${OUT}/results.json`, JSON.stringify(results, null, 1));
 const failed = results.filter((r) => r.status === "FAIL");

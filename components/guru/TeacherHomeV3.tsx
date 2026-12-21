@@ -8,6 +8,7 @@ import JumpaBerandaCard from "@/components/jumpa/JumpaBerandaCard";
 import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { GimIcon } from "@/components/shared/FeatureIcons";
 import { HomeShortcuts } from "@/components/shell/HomeShortcuts";
 import {
   ArrowRight,
@@ -15,7 +16,6 @@ import {
   CheckCircle2,
   Circle,
   Lightbulb,
-  MonitorPlay,
   Quote,
   Trophy,
 } from "lucide-react";
@@ -176,11 +176,11 @@ function MainBersamaAnnouncement() {
         <div className="bc-media-scrim bc-media-scrim--side" />
         <div className="relative z-10 flex min-h-[240px] max-w-[560px] flex-col justify-center p-5 sm:min-h-[260px] sm:p-7">
           <span className="bc-media-chip mb-3 inline-flex w-fit items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-extrabold tracking-[.12em]">
-            <MonitorPlay className="h-3.5 w-3.5" /> FITUR UNGGULAN
+            <GimIcon size={24} /> KUIS KELAS
           </span>
           <h2 className="bc-media-ink text-2xl font-extrabold sm:text-3xl">Main Bersama</h2>
           <p className="bc-media-ink-2 mt-2 max-w-[470px] text-sm leading-relaxed">
-            Gunakan kuis interaktif untuk membuat seluruh kelas belajar, bergerak, dan merespons bersama.
+            Pilih kuis, bagikan PIN, lalu mainkan bersama murid di kelas.
           </p>
           <Link
             href="/guru/game/main-bersama"
