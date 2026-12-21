@@ -29,8 +29,8 @@ export function GuruHeader({ user, rank }: { user: GuruHeaderUser; rank: ReturnT
   return (
     <header className="shrink-0 sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-blue-100/80 bg-white/88 px-4 backdrop-blur-xl md:px-6 dark:border-blue-950/70 dark:bg-[color-mix(in_srgb,var(--bc-guru-header-night)_92%,transparent)]">
       <div className="flex min-w-0 flex-1 items-center gap-2">
-        <BrandMark href="/guru/beranda" />
-        <div className="hidden shrink-0 items-center gap-2 sm:flex">
+        <div className="min-w-0 md:hidden"><BrandMark href="/guru/beranda" /></div>
+        <div className="hidden shrink-0 items-center gap-2 md:flex">
           <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-blue-600 text-white shadow-sm shadow-blue-500/20">
             <GraduationCap className="h-4 w-4" strokeWidth={2} />
           </span>

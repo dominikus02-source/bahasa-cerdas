@@ -117,12 +117,12 @@ export default async function GuruLayout({ children }: { children: React.ReactNo
       rootClassName="bc-guru-shell bg-gradient-to-br from-blue-50 via-white to-slate-50 dark:from-[#061225] dark:via-[#08182b] dark:to-[#0b1f38]"
       sidebar={
         <>
-          <div className="p-5 border-b border-blue-500/20 bg-gradient-to-r from-[#0b4fc7] to-[#1671e8] dark:border-blue-950/70">
+          <div className="border-b border-bc-line bg-bc-surface px-4 py-3">
             <Link href="/guru/beranda" className="flex items-center gap-3 min-w-0">
-              <Image src="/brand/bc2026-icon.png" alt="" width={48} height={48} className="h-12 w-12 shrink-0 object-contain drop-shadow-md" />
+              <Image src="/brand/bc2026-icon.png" alt="" width={48} height={48} className="h-9 w-9 shrink-0 object-contain" />
               <div className="min-w-0">
-                <span className="shell-label font-bold text-white text-sm block truncate">BahasaCerdas</span>
-                <p className="shell-label text-[10px] text-blue-100 block truncate">Dasbor Guru</p>
+                <span className="shell-label font-bold text-bc-text text-base block truncate">Bahasa<span className="text-bc-info">Cerdas</span></span>
+                <p className="shell-label text-xs text-bc-text-2 block truncate">Dasbor Guru</p>
               </div>
             </Link>
           </div>

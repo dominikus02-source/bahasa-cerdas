@@ -1,0 +1,39 @@
+/* Identitas yang sama dengan beranda publik, terbatas pada pengantar dasbor. */
+@font-face {
+  font-family: "Manrope Aksi";
+  src: url("/fonts/manrope/Manrope-Variable.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+}
+.bc-home-intro {
+  font-family: "Manrope Aksi", system-ui, sans-serif;
+  border-radius: var(--bc-aksi-radius);
+  overflow-wrap: anywhere;
+}
+.bc-home-intro h1 {
+  font-weight: 800;
+  letter-spacing: -.04em;
+  text-wrap: balance;
+}
+.bc-home-intro .ui-btn:is(.bc-home-main-action,.bc-home-alt-action) {
+  min-height: 44px;
+  height: auto;
+  padding-block: .7rem;
+  max-width: 100%;
+  white-space: normal;
+  border-radius: 999px;
+  box-shadow: none;
+  line-height: 1.4;
+}
+.bc-home-intro .ui-btn.bc-home-main-action {
+  color: var(--bc-aksi-cta-text);
+  background: var(--bc-aksi-cta);
+}
+.bc-home-intro .ui-btn.bc-home-main-action:is(:hover,:active):not(:disabled) {
+  background: var(--bc-aksi-cta-hover);
+}
+.bc-home-intro :is(a,button):focus-visible {
+  outline: 2px solid var(--clr-info);
+  outline-offset: 3px;
+}

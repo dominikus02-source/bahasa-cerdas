@@ -1,5 +1,7 @@
 "use client";
 
+import "@/components/shell/dashboard-intro.css";
+
 import { buttonClass } from "@/components/ui/button";
 import Link from "next/link";
 import Image from "next/image";
@@ -22,7 +24,7 @@ import type { MyDayResponse } from "./home-data";
  *   aksi utama (Mulai Tes / Lanjutkan Belajar / Lanjutkan) +
  *   statistik ringkas (streak · koin · XP)
  *
- * Artwork: banners/banner herocard Arena.png (visual anchor).
+ * Artwork: ilustrasi yang sama dengan halaman utama.
  * Identity TIDAK pernah dibakar ke PNG — tetap HTML/React dinamis per murid.
  *
  * STATE CTA (dari My Day server, sama dengan ContinueLearningCard):
@@ -33,7 +35,7 @@ import type { MyDayResponse } from "./home-data";
  *   GENERAL_LEARNING / fallback         → "Lanjutkan"        → Jalur Cerdas
  */
 
-const HERO_ART = "/banners/banner herocard Arena.png";
+const HERO_ART = "/brand/dunia-aksi/hero-tarikan-kata-480.webp";
 
 interface HeroActionLink {
   kind: "link";
@@ -57,8 +59,8 @@ function resolveHeroContent(myDay: MyDayResponse | null): HeroContent {
   if (!myDay) {
     return {
       eyebrow: "PERJALANAN BELAJARMU",
-      headline: "Lanjutkan langkahmu.",
-      supporting: "Sedikit demi sedikit, kemampuanmu terus berkembang.",
+      headline: "Siap belajar hari ini?",
+      supporting: "Mulai dengan tes singkat untuk mengenali kemampuanmu.",
       ctaLabel: "Mulai Tes Awal",
       action: { kind: "link", href: "/murid/tes-awal" },
     };
@@ -92,7 +94,7 @@ function resolveHeroContent(myDay: MyDayResponse | null): HeroContent {
       return {
         eyebrow: "AKSI HARI INI",
         headline: "Siap lanjut belajar?",
-        supporting: "BC sudah mulai mengenali kemampuanmu — lanjutkan berlatih agar profilmu makin akurat.",
+        supporting: "Pilih satu unit di Jalur Cerdas untuk melanjutkan latihan.",
         ctaLabel: "Lanjutkan Belajar",
         action: { kind: "link", href: "/arena/jalur-cerdas" },
       };
@@ -120,7 +122,7 @@ function resolveHeroContent(myDay: MyDayResponse | null): HeroContent {
     return {
       eyebrow: "AKSI HARI INI",
       headline: "Siap lanjut belajar?",
-      supporting: "Lanjutkan langkahmu dan terus kembangkan kemampuan Bahasa Indonesiamu.",
+      supporting: "Kerjakan latihan berikutnya sesuai hasil belajarmu.",
       ctaLabel: "Lanjutkan Belajar",
       action: { kind: "start-adaptive" },
     };
@@ -129,8 +131,8 @@ function resolveHeroContent(myDay: MyDayResponse | null): HeroContent {
   // STATE C — GENERAL_LEARNING / fallback.
   return {
     eyebrow: "PERJALANAN BELAJARMU",
-    headline: "Lanjutkan langkahmu.",
-    supporting: "Sedikit demi sedikit, kemampuanmu terus berkembang.",
+    headline: "Pilih materi berikutnya.",
+    supporting: "Pilih unit yang ingin kamu pelajari di Jalur Cerdas.",
     ctaLabel: "Lanjutkan",
     action: { kind: "link", href: "/arena/jalur-cerdas" },
   };
@@ -138,7 +140,7 @@ function resolveHeroContent(myDay: MyDayResponse | null): HeroContent {
 
 export function StudentHomeHero() {
   const router = useRouter();
-  const { profile: data, me, profileFailed, myDay, myDayLoading, refresh } = useHomeData();
+  const { profile: data, me, summary, summaryFailed, profileFailed, myDay, myDayLoading, refresh } = useHomeData();
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState<string | null>(null);
 
@@ -217,46 +219,19 @@ export function StudentHomeHero() {
     }
   }
 
-  const ctaBtnClass = buttonClass({ variant: "primary", size: "lg", className: "px-6 disabled:cursor-wait" });
+  const ctaBtnClass = buttonClass({ variant: "primary", size: "lg", className: "bc-home-main-action px-6 disabled:cursor-wait" });
 
   return (
     <section
       aria-label="Beranda pribadi — sapaan dan aksi belajarmu"
-      className="relative overflow-hidden rounded-bc-hero bg-bc-surface shadow-bc-2 ring-1 ring-bc-line"
+      className="bc-home-intro relative overflow-hidden rounded-bc-hero border border-bc-line bg-bc-surface"
     >
-      {/* ── Artwork: banner herocard Arena.png ──────────────────────────────── */}
-      {/* Mobile–laptop kecil: pita artwork di atas, konten di bawah (teks tidak tertimpa gambar). */}
-      <div className="relative h-44 w-full sm:h-52 xl:hidden" aria-hidden="true">
-        <Image
-          src={HERO_ART}
-          alt=""
-          fill
-          priority
-          sizes="100vw"
-          className="object-cover"
-          style={{ objectPosition: "70% center" }}
-        />
+      <div aria-hidden="true" className="absolute inset-y-4 right-5 hidden w-[35%] lg:block">
+        <Image src={HERO_ART} alt="" fill priority sizes="(min-width: 1024px) 32vw, 1px" className="object-contain" />
       </div>
-      {/* Desktop: panel artwork penuh di sisi kanan — menyatu dengan panel teks putih. */}
-      <div
-        className="absolute inset-y-0 right-0 hidden w-[42%] xl:block"
-        aria-hidden="true"
-      >
-        <Image
-          src={HERO_ART}
-          alt=""
-          fill
-          priority
-          sizes="42vw"
-          className="object-cover"
-          style={{ objectPosition: "88% center" }}
-        />
-      </div>
-
-      {/* ── Konten hero (di atas artwork, area putih aman) ── */}
-      <div className="relative flex flex-col gap-5 px-5 py-5 sm:px-6 xl:min-h-[360px] xl:justify-between md:gap-4 md:py-7 md:px-8 xl:pl-10 xl:pr-[calc(42%+1.5rem)] motion-safe:animate-fade-in motion-reduce:animate-none">
+      <div className="relative flex min-w-0 flex-col gap-4 p-5 sm:p-6 lg:pr-[calc(35%+2rem)] xl:pl-8">
         {/* Identity — bagian dari hero, bukan blok terpisah */}
-        <div className="flex items-start gap-3 pr-4 sm:gap-4">
+        <div className="flex items-start gap-3 sm:gap-4">
           <div className="relative shrink-0">
             <UserAvatar
               size={52}
@@ -284,11 +259,12 @@ export function StudentHomeHero() {
               <RankChip rank={profile.rank as never} size={18} showTitle={false} compact />
             </div>
             <p className="text-xs text-bc-text-2 break-words mt-0.5">{sub}</p>
-            <p className="text-xs text-bc-text-3 mt-0.5">Halo! Siap belajar hari ini?</p>
           </div>
+          <Image src="/brand/dunia-aksi/jalur-cerdas.webp" alt="" width={64} height={64}
+            className="hidden h-16 w-16 shrink-0 min-[360px]:block sm:hidden" />
           <Link
             href="/murid/profile"
-            className="hidden sm:inline-flex items-center gap-1 shrink-0 text-xs font-semibold text-bc-violet hover:underline underline-offset-2 transition-colors"
+            className="hidden sm:inline-flex min-h-11 items-center gap-1 shrink-0 text-xs font-semibold text-bc-violet hover:underline underline-offset-2 transition-colors"
             aria-label="Lihat profil lengkap"
           >
             <Sparkles size={12} />
@@ -307,8 +283,8 @@ export function StudentHomeHero() {
             </div>
           ) : (
             <>
-              <p className="ui-eyebrow mb-2">
-                {hero.eyebrow}
+              <p className="mb-2 text-sm font-semibold text-[var(--bc-aksi-accent)]">
+                {hero.eyebrow.charAt(0) + hero.eyebrow.slice(1).toLowerCase()}
               </p>
               <h1 className="text-[26px] sm:text-3xl md:text-[32px] leading-tight font-semibold tracking-tight text-bc-text">
                 {hero.headline}
@@ -336,13 +312,16 @@ export function StudentHomeHero() {
                     {!ctaBusy && <ArrowRight size={16} />}
                   </button>
                 )}
+                <Link href="/arena/tugas" className={buttonClass({ variant: "secondary", className: "bc-home-alt-action" })}>
+                  {!summaryFailed && summary && summary.totalTugas > 0 ? `Lihat tugas (${summary.totalTugas})` : "Lihat tugas"}
+                </Link>
               </div>
               {startError && <p className="mt-3 text-xs font-semibold text-bc-danger">{startError}</p>}
 
               {/* Mobile: Lihat Profil sebagai aksi sekunder kecil */}
               <Link
                 href="/murid/profile"
-                className="sm:hidden inline-flex items-center gap-1 mt-3 text-xs font-semibold text-bc-violet hover:underline underline-offset-2 transition-colors"
+                className="sm:hidden inline-flex min-h-11 items-center gap-1 mt-1 text-xs font-semibold text-bc-violet hover:underline underline-offset-2 transition-colors"
                 aria-label="Lihat profil lengkap"
               >
                 <Sparkles size={12} />
@@ -373,11 +352,11 @@ export function StudentHomeHero() {
           </Link>
           <span
             className="inline-flex items-center gap-1.5 rounded-full border border-bc-line bg-bc-surface-2 px-3 py-1.5"
-            title="Total XP"
+            title="XP minggu ini"
           >
             <Zap size={14} className="text-bc-violet" />
             <span className="text-sm font-bold text-bc-text">{profile.weeklyXp.toLocaleString("id-ID")}</span>
-            <span className="text-xs text-bc-text-2">XP</span>
+            <span className="text-xs text-bc-text-2">XP minggu ini</span>
           </span>
         </div>
       </div>
