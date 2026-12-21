@@ -47,7 +47,7 @@ async function main() {
   test("/artikel tidak expose email founder", () => !pageContent.includes("authorEmail") && !pageContent.includes("email"));
   test("/artikel page uses client-side fetch", () => pageContent.includes("fetch(`/api/artikel?"));
   test("/artikel page has pagination", () => pageContent.includes("totalPages"));
-  test("/artikel empty state BI", () => pageContent.includes("Belum ada artikel dari penulis tersebut."));
+  test("/artikel empty state BI", () => pageContent.includes("Tidak ada artikel yang cocok.") && pageContent.includes("Belum ada artikel.") && pageContent.includes("Artikel belum bisa dimuat."));
 
   const apiRoute = fs.readFileSync("app/api/artikel/route.ts", "utf-8");
   test("API artikel has pagination (skip/take)", () => apiRoute.includes("skip") && apiRoute.includes("take"));

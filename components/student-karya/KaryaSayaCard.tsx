@@ -39,6 +39,10 @@ export default function KaryaSayaCard() {
     return () => { current = false; };
   }, [attempt]);
 
+  const [query, setQuery] = useState("");
+  const words = query.trim().toLowerCase().split(/\s+/);
+  const results = (karya ?? []).filter(item => words.every(word =>
+    [item.title || "Tanpa judul", item.type].join(" ").toLowerCase().includes(word)));
   const total = karya?.length ?? 0;
   const likes = karya?.reduce((a, k) => a + (k.likesCount || 0), 0) ?? 0;
   const views = karya?.reduce((a, k) => a + (k.viewsCount || 0), 0) ?? 0;
@@ -91,8 +95,19 @@ export default function KaryaSayaCard() {
       </div>
       {karya && total > 0 && (
         <>
+          {total > 3 && (
+            <label className="mt-4 block text-sm font-semibold text-bc-text">
+              Cari di {total} karya terbaru
+              <input type="search" value={query} onChange={event => { setQuery(event.target.value); setExpanded(false); }}
+                className="mt-2 block min-h-11 w-full rounded-xl border border-bc-line bg-bc-surface px-3 text-base font-normal focus-visible:ring-2 focus-visible:ring-bc-info"
+                placeholder="Judul atau jenis tulisan" />
+            </label>
+          )}
+          {query.trim() && <p className="mt-2 text-sm text-bc-text-2" role="status">
+            {results.length ? results.length + " karya ditemukan" : "Tidak ada karya yang cocok. Coba kata lain."}
+          </p>}
           <ul id="daftar-karya-saya" className="mt-4 divide-y divide-bc-line border-t border-bc-line">
-            {karya.slice(0, expanded ? total : 3).map(item => (
+            {results.slice(0, expanded ? results.length : 3).map(item => (
               <li key={item.id}>
                 <Link href={`/murid/karya/${item.id}`} prefetch={false}
                   className="flex min-h-12 items-center gap-3 py-3 text-sm hover:underline">
@@ -102,10 +117,10 @@ export default function KaryaSayaCard() {
               </li>
             ))}
           </ul>
-          {total > 3 && (
+          {results.length > 3 && (
             <Button type="button" variant="secondary" aria-controls="daftar-karya-saya"
               aria-expanded={expanded} onClick={() => setExpanded(value => !value)}>
-              {expanded ? "Tampilkan lebih sedikit" : "Lihat " + (total - 3) + " karya lainnya"}
+              {expanded ? "Tampilkan lebih sedikit" : "Lihat " + (results.length - 3) + " karya lainnya"}
             </Button>
           )}
         </>

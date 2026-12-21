@@ -17,6 +17,7 @@ import JumpaThemeToggle from "./JumpaThemeToggle";
 export default function JumpaHome({ data, displayName, dashboardHref }: { data: JumpaHomeData; displayName: string; dashboardHref: string }) {
   const router = useRouter();
   const [code, setCode] = useState("");
+  const [invalidCode, setInvalidCode] = useState(false);
   const [title, setTitle] = useState("");
   const [busy, setBusy] = useState(false);
   const creating = useRef(false);
@@ -26,7 +27,12 @@ export default function JumpaHome({ data, displayName, dashboardHref }: { data: 
   const join = (event: FormEvent) => {
     event.preventDefault();
     const parsed = parseRoomInput(code);
-    if (!parsed) { setError("Periksa kembali kode atau tautan ruang."); return; }
+    if (!parsed) {
+      setInvalidCode(true);
+      document.getElementById("jumpa-code")?.focus();
+      return;
+    }
+    setInvalidCode(false);
     router.push(`/jumpa/${parsed}`);
   };
   const create = async () => {
@@ -52,15 +58,21 @@ export default function JumpaHome({ data, displayName, dashboardHref }: { data: 
       </header>
       <section className="py-4">
         <h1 className="text-2xl font-bold">Halo, {displayName.split(" ")[0]}</h1>
-        <p className="mt-2 text-sm text-bc-text-2">Mulai percakapan atau gabung lewat tautan.</p>
+        <p className="mt-2 text-sm text-bc-text-2">Periksa mikrofon dan kamera sebelum mengikuti pertemuan.</p>
       </section>
       {error && <p role="alert" className="text-sm text-bc-danger">{error}</p>}
       <Card variant="surface" className="p-5">
         <h2 className="flex items-center gap-2 text-base font-bold"><KeyRound size={20} /> Gabung ruang</h2>
         <form onSubmit={join} className="mt-4 flex flex-col gap-3 sm:flex-row">
-          <Input id="jumpa-code" variant="bc" value={code} onChange={(e) => setCode(e.target.value)} maxLength={200} placeholder="Kode atau tautan ruang" aria-label="Kode atau tautan ruang" autoCapitalize="none" autoCorrect="off" spellCheck={false} className="min-w-0 flex-1" />
+          <Input id="jumpa-code" variant="bc" value={code} onChange={(e) => { setCode(e.target.value); setInvalidCode(false); }} aria-invalid={invalidCode} aria-describedby="jumpa-code-help" maxLength={200} placeholder="Kode atau tautan ruang" aria-label="Kode atau tautan ruang" autoCapitalize="none" autoCorrect="off" spellCheck={false} className="min-w-0 flex-1" />
           <Button type="submit" variant="secondary">Gabung <ArrowRight size={17} /></Button>
         </form>
+        <p id="jumpa-code-help" role={invalidCode ? "alert" : "status"}
+          className={invalidCode ? "mt-2 text-sm text-bc-danger" : "mt-2 text-sm text-bc-text-2"}>
+          {invalidCode ? "Kode belum sesuai. Periksa 10 huruf atau angka pada undangan, atau tempel tautan JUMPA."
+            : parseRoomInput(code) ? "Format kode sesuai. Tekan Gabung untuk melanjutkan."
+            : "Tempel tautan JUMPA atau ketik kode ruang. Tanda hubung boleh diabaikan."}
+        </p>
       </Card>
       {canCreate && <Card variant="surface" className="p-5">
         <h2 className="flex items-center gap-2 text-base font-bold"><Video size={20} /> Mulai ruang baru</h2>
