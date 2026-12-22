@@ -111,7 +111,7 @@ function TulisKaryaForm() {
     }
   };
 
-  const removePhoto = (url: string) => setPhotos(prev => prev.filter(p => p !== url));
+  const removePhoto = (index: number) => setPhotos(prev => prev.filter((_, i) => i !== index));
 
   const addPhotoLink = () => {
     const url = photoLinkUrl.trim();
@@ -309,8 +309,8 @@ function TulisKaryaForm() {
             <img src={coverImage} alt="Foto sampul" className="w-full aspect-video object-cover" />
             <button
               type="button"
-              onClick={() => setCoverImage("")}
-              className="absolute top-2 right-2 w-7 h-7 rounded-full bg-black/60 text-white flex items-center justify-center hover:bg-black/80 transition-colors"
+              aria-label="Hapus sampul" onClick={() => setCoverImage("")}
+              className="absolute top-2 right-2 w-10 h-10 rounded-full bg-bc-surface text-bc-danger flex items-center justify-center hover:bg-bc-danger-soft transition-colors"
             >
               <X size={14} />
             </button>
@@ -342,10 +342,10 @@ function TulisKaryaForm() {
             ) : (
               <div className="flex gap-2">
                 <input
-                  value={coverLinkUrl}
+                  aria-label="Tautan sampul" value={coverLinkUrl}
                   onChange={e => setCoverLinkUrl(e.target.value)}
                   placeholder="https://example.com/gambar.jpg"
-                  className="flex-1 px-4 py-2.5 bg-bc-surface rounded-xl border border-bc-line text-sm text-bc-text-2 placeholder:text-bc-text-3 focus:outline-none focus:ring-2 focus:ring-violet-200 focus:border-bc-violet transition-all"
+                  className="min-w-0 flex-1 px-3 py-2.5 bg-bc-surface rounded-xl border border-bc-line text-sm text-bc-text-2 placeholder:text-bc-text-3 focus:outline-none focus:ring-2 focus:ring-violet-200 focus:border-bc-violet transition-all"
                   onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); setCoverFromLink(); } }}
                 />
                 <button type="button" onClick={setCoverFromLink} disabled={!coverLinkUrl.trim()}
@@ -372,13 +372,13 @@ function TulisKaryaForm() {
         />
         {photos.length > 0 && (
           <div className="grid grid-cols-3 gap-2 mb-2">
-            {photos.map(url => (
-              <div key={url} className="relative aspect-square rounded-lg overflow-hidden border border-bc-line group">
+            {photos.map((url, index) => (
+              <div key={index} className="relative aspect-square rounded-lg overflow-hidden border border-bc-line group">
                 <img src={url} alt="Foto pendukung" className="w-full h-full object-cover" />
                 <button
                   type="button"
-                  onClick={() => removePhoto(url)}
-                  className="absolute top-1 right-1 w-6 h-6 rounded-full bg-black/60 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                  aria-label={`Hapus foto ${index + 1}`} onClick={() => removePhoto(index)}
+                  className="absolute top-1 right-1 w-9 h-9 rounded-full bg-bc-surface text-bc-danger flex items-center justify-center hover:bg-bc-danger-soft"
                 >
                   <X size={13} />
                 </button>
@@ -413,10 +413,10 @@ function TulisKaryaForm() {
             ) : (
               <div className="flex gap-2">
                 <input
-                  value={photoLinkUrl}
+                  aria-label="Tautan foto" value={photoLinkUrl}
                   onChange={e => setPhotoLinkUrl(e.target.value)}
                   placeholder="https://example.com/gambar.jpg"
-                  className="flex-1 px-4 py-2.5 bg-bc-surface rounded-xl border border-bc-line text-sm text-bc-text-2 placeholder:text-bc-text-3 focus:outline-none focus:ring-2 focus:ring-violet-200 focus:border-bc-violet transition-all"
+                  className="min-w-0 flex-1 px-3 py-2.5 bg-bc-surface rounded-xl border border-bc-line text-sm text-bc-text-2 placeholder:text-bc-text-3 focus:outline-none focus:ring-2 focus:ring-violet-200 focus:border-bc-violet transition-all"
                   onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); addPhotoLink(); } }}
                 />
                 <button type="button" onClick={addPhotoLink} disabled={!photoLinkUrl.trim() || photos.length >= 6}

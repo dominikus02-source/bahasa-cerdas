@@ -236,7 +236,7 @@ export default function GuruArtikelPage() {
                   />
                   <div className="flex flex-wrap items-center gap-3">
                     <button type="button" onClick={() => fileRef.current?.click()} disabled={uploading}
-                      className="flex items-center gap-2 px-4 py-2.5 rounded-xl border-2 border-dashed border-bc-line text-sm text-bc-text-2 hover:border-bc-aud hover:text-emerald-600 transition-colors">
+                      className="flex items-center gap-2 px-4 py-2.5 rounded-xl border-2 border-dashed border-bc-line text-sm text-bc-text-2 hover:border-bc-aud hover:text-bc-aud transition-colors">
                       <ImageIcon size={18} /> {uploading ? "Mengunggah..." : "Unggah sampul"}
                     </button>
                     <input
@@ -255,7 +255,7 @@ export default function GuruArtikelPage() {
                         containerClassName="w-full h-48"
                       />
                       <button type="button" aria-label="Hapus sampul" disabled={uploading} onClick={() => setForm({ ...form, coverImage: "" })}
-                        className="absolute top-2 right-2 bg-red-500 text-white rounded-full p-1 shadow">
+                        className="absolute top-2 right-2 bg-bc-surface text-bc-danger rounded-full p-2 shadow">
                         <X size={14} />
                       </button>
                     </div>
@@ -269,17 +269,14 @@ export default function GuruArtikelPage() {
             <div>
               <div className="flex items-center justify-between mb-2">
                 <label className="text-sm font-semibold text-bc-text" htmlFor="artikel-content">Isi tulisan</label>
-                <div className="flex items-center gap-1">
-                  <button type="button" onClick={() => setShowPreview(!showPreview)}
-                    className={`px-3 py-1.5 text-xs rounded-lg transition-colors ${showPreview ? "bg-bc-surface-2 text-bc-text" : "bg-bc-surface-2 text-bc-text-2"}`}>
-                    {showPreview ? "Ubah" : "Pratinjau"}
-                  </button>
-                </div>
+                <Button type="button" size="sm" variant="secondary" onClick={() => setShowPreview(!showPreview)}>
+                  {showPreview ? "Ubah" : "Pratinjau"}
+                </Button>
               </div>
 
               {!showPreview ? (
                 <div className="border-2 border-bc-line rounded-xl overflow-hidden focus-within:border-bc-aud transition-colors">
-                  <div className="flex flex-wrap items-center gap-1 px-3 py-2 bg-bc-surface-2 border-b border-bc-line">
+                  <div className="flex flex-wrap items-center gap-1 px-2 py-2 bg-bc-surface-2 border-b border-bc-line">
                     {[
                       { icon: <Heading size={14} />, before: "## ", after: "", title: "Subjudul" },
                       { icon: <Bold size={14} />, before: "**", after: "**", title: "Tebal" },
@@ -288,7 +285,7 @@ export default function GuruArtikelPage() {
                       { icon: <LinkIcon size={14} />, before: "[", after: "](url)", title: "Tautan" },
                     ].map((btn) => (
                       <button key={btn.title} type="button" onClick={() => insertMarkdown(btn.before, btn.after)}
-                        className="p-1.5 rounded-lg hover:bg-gray-200 text-bc-text-2 hover:text-bc-text transition-colors" title={btn.title}>
+                        aria-label={btn.title} className="p-2 rounded-lg hover:bg-bc-line text-bc-text-2 hover:text-bc-text transition-colors" title={btn.title}>
                         {btn.icon}
                       </button>
                     ))}
@@ -348,7 +345,7 @@ export default function GuruArtikelPage() {
       {listError ? <Button variant="secondary" onClick={fetchArtikel}>Muat ulang daftar tulisan</Button> : loading ? <div className="text-center py-12 text-bc-text-2">Memuat...</div> : (
         artikel.length === 0 ? (
           <div className="text-center py-16">
-            <Feather size={48} className="mx-auto text-gray-200 mb-3" />
+            <Feather size={48} className="mx-auto text-bc-text-2 mb-3" />
             <p className="text-bc-text-2 font-medium">Belum ada karya</p>
             <p className="text-sm text-bc-text-2 mt-1">Tulis artikel atau puisi pertamamu untuk dibaca publik</p>
           </div>
@@ -375,8 +372,8 @@ export default function GuruArtikelPage() {
                   </div>
                 </div>
                 <div className="flex gap-1 ml-4">
-                  <button disabled={opening} onClick={() => handleEdit(a.id)} aria-label={`Ubah ${a.title}`} className="p-2 rounded-lg hover:bg-blue-50 text-blue-600 transition-colors"><Edit2 size={16} /></button>
-                  <button disabled={opening} onClick={() => handleDelete(a.id)} aria-label={`Hapus ${a.title}`} className="p-2 rounded-lg hover:bg-red-50 text-red-600 transition-colors"><Trash2 size={16} /></button>
+                  <button disabled={opening} onClick={() => handleEdit(a.id)} aria-label={`Ubah ${a.title}`} className="p-2 rounded-lg hover:bg-bc-info-soft text-bc-info transition-colors"><Edit2 size={16} /></button>
+                  <button disabled={opening} onClick={() => handleDelete(a.id)} aria-label={`Hapus ${a.title}`} className="p-2 rounded-lg hover:bg-bc-danger-soft text-bc-danger transition-colors"><Trash2 size={16} /></button>
                 </div>
               </Card>
             ))}
