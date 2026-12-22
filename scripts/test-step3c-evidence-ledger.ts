@@ -28,6 +28,8 @@ const migration = read("prisma/migrations/manual/2026-08-15_learning_evidence.sq
 const evidence = read("lib/learning-loop/evidence.ts");
 const jalurSubmit = read("app/api/jalur-cerdas/[unitId]/submit/route.ts");
 const jalurProgress = read("app/api/jalur-cerdas/[unitId]/progress/route.ts");
+const jalurWriter = read("lib/jalur-cerdas/bukti-belajar.ts");
+const quizScoring = read("lib/soal/jenis.ts");
 const quizRoute = read("app/api/murid/quiz/[id]/route.ts");
 const ukbiSubmit = read("app/api/kompetensi/[paketId]/submit/route.ts");
 
@@ -52,9 +54,9 @@ check("14. Batch evidence uses bounded two-operation transaction", evidence.incl
 // Jalur: answer is server-validated and evidence precedes completion effects.
 check("15. Jalur submit derives owner from authenticated session", jalurSubmit.includes("user.id") && !jalurSubmit.includes("body.userId"));
 check("16. Jalur submit validates answer with server key", jalurSubmit.includes("isJalurAnswerCorrect(question.jawaban, answer)"));
-check("17. Jalur submit persists evidence", jalurSubmit.includes("upsertLearningEvidence") && jalurSubmit.includes('source: "JALUR_CERDAS"'));
+check("17. Jalur submit persists evidence", jalurSubmit.includes("await upsertLearningEvidenceJalur(") && jalurWriter.includes('ON CONFLICT ("userId", source, "activityId", "questionId") DO UPDATE') && jalurSubmit.includes('source: "JALUR_CERDAS"'));
 check("18. Jalur evidence stores selected answer/result, not client isCorrect", jalurSubmit.includes("selectedAnswer: String(answer)") && !jalurSubmit.includes("body.isCorrect"));
-check("19. Jalur quest runs after evidence write", jalurSubmit.indexOf("await upsertLearningEvidence") < jalurSubmit.lastIndexOf("trackQuestProgress"));
+check("19. Jalur quest runs after evidence write", jalurSubmit.indexOf("await upsertLearningEvidenceJalur(") < jalurSubmit.lastIndexOf("trackQuestProgress"));
 check("20. Jalur completion verifies evidence exists/matches", jalurProgress.includes("db.learningEvidence.findMany") && jalurProgress.includes("EVIDENCE_REQUIRED"));
 check("21. Jalur completion score remains server-derived", jalurProgress.includes("scoreJalurAnswers") && !jalurProgress.includes("body.score"));
 check("22. Jalur reward still uses canonical awardXp", jalurProgress.includes("awardXp(user.id"));
@@ -64,7 +66,7 @@ check("23. Latihan reads final server QuizAnswer rows", quizRoute.includes("fina
 check("24. Latihan persists the same LearningEvidence model", quizRoute.includes("replaceLearningEvidenceBatch") && quizRoute.includes('source: "LATIHAN"'));
 check("25. Latihan evidence is written before SUBMITTED", quizRoute.indexOf("replaceLearningEvidenceBatch") < quizRoute.indexOf('status: "SUBMITTED"'));
 check("26. Latihan evidence owner is dbUser session owner", quizRoute.includes("userId: dbUser.id") && !quizRoute.includes("body.userId"));
-check("27. Quiz result is calculated from server Soal/customAnswer", quizRoute.includes("soal.correctAnswer") && quizRoute.includes("qq.customAnswer"));
+check("27. Quiz result is calculated from server Soal/customAnswer", quizRoute.includes("nilaiJawaban(soal,") && quizRoute.includes("correctAnswer: true") && quizScoring.includes("soal.correctAnswer") && quizRoute.includes("qq.customAnswer"));
 
 // UKBI/TKA boundary remains untouched.
 check("28. UKBI/TKA scoring file does not import LearningEvidence", !ukbiSubmit.includes("LearningEvidence") && !ukbiSubmit.includes("learningEvidence"));
