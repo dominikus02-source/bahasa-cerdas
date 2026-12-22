@@ -32,6 +32,8 @@ export interface GameDefinition {
   /** Gim yang butuh server pertandingan (Socket.io). Saat server mati tanpa
    *  mode solo, gim ditandai "Segera Hadir" dan ditenggelamkan di bawah. */
   multiplayer?: boolean;
+  /** Duel bergiliran tetap tersedia tanpa server waktu nyata. */
+  asynchronousDuel?: boolean;
   /** Gim multiplayer yang punya mode solo saat server mati. */
   soloSaatOffline?: { players: string; desc: string };
   badge?: { text: string; type: "hot" | "new" };
@@ -93,7 +95,7 @@ export const GAME_REGISTRY: GameDefinition[] = [
   {
     id: "kuis-tempur",
     title: "Kuis Tempur",
-    description: "Jawab benar untuk menyerang, salah kamu yang terluka. Bertahan di arena melawan bot!",
+    description: "Jawab kuis untuk menyerang. Lawan bot atau ajak teman bertanding.",
     categories: ["Kompetitif", "Tantangan"],
     icon: Swords,
     gradient: "from-red-500 via-rose-600 to-red-800",
@@ -139,7 +141,7 @@ export const GAME_REGISTRY: GameDefinition[] = [
   {
     id: "benar-salah",
     title: "Benar atau Salah",
-    description: "Kuis kilat 60 detik! Tentukan pernyataan yang muncul benar atau salah.",
+    description: "Nilai jawaban yang muncul, lalu pelajari soal yang keliru.",
     categories: ["Cepat", "Tantangan"],
     icon: ThumbsUp,
     gradient: "from-emerald-400 via-teal-500 to-cyan-600",
@@ -166,7 +168,7 @@ export const GAME_REGISTRY: GameDefinition[] = [
   {
     id: "bermain-kata",
     title: "BERMAIN KATA",
-    description: "Main kata, belajar bahasa, dan kumpulkan stiker bersama Zelby. Cocok untuk TK–SD.",
+    description: "Pasangkan kata dan kumpulkan stiker bersama Zelby. Untuk TK–SD.",
     categories: ["Kata", "Literasi"],
     icon: BookOpen,
     gradient: "from-sky-500 via-cyan-500 to-blue-600",
@@ -236,8 +238,9 @@ export const GAME_REGISTRY: GameDefinition[] = [
   },
   {
     id: "tantang",
+    asynchronousDuel: true,
     title: "Tantang Teman",
-    description: "Duel asinkron 10 soal! Siapa skornya lebih tinggi, dia juaranya.",
+    description: "Tantang teman sekelas menjawab 10 soal. Kalian bisa bermain bergiliran.",
     categories: ["Kompetitif"],
     icon: Users,
     gradient: "from-fuchsia-500 via-pink-600 to-rose-600",
@@ -262,6 +265,30 @@ export const GAME_REGISTRY: GameDefinition[] = [
     multiplayer: true,
   },
 ];
+
+export type ArenaMode = "Semua" | "Sendiri" | "Bersama";
+
+export function arenaGame(game: GameDefinition, multiplayerEnabled: boolean) {
+  const offline = Boolean(game.multiplayer && !multiplayerEnabled);
+  const solo = (!game.multiplayer && !game.asynchronousDuel) || Boolean(game.soloSaatOffline);
+  const group = !offline && Boolean(game.multiplayer || game.asynchronousDuel);
+  return {
+    ...game,
+    status: offline && !solo ? "SOON" as const : "LIVE" as const,
+    solo, group,
+    players: game.soloSaatOffline ? (offline ? game.soloSaatOffline.players : "Solo atau " + game.players) : game.players,
+    description: offline && game.soloSaatOffline ? game.soloSaatOffline.desc : game.description,
+  };
+}
+
+export function matchesGame(game: ReturnType<typeof arenaGame>, mode: ArenaMode, category: GameCategory | "Semua", query: string) {
+  if (mode === "Sendiri" && !game.solo) return false;
+  if (mode === "Bersama" && !game.group) return false;
+  if (category !== "Semua" && !game.categories.includes(category)) return false;
+  const clean = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const searchable = clean([game.title, game.description, ...game.categories].join(" "));
+  return clean(query).split(" ").every(word => searchable.includes(word));
+}
 
 export function gameById(id: string): GameDefinition | undefined {
   return GAME_REGISTRY.find((g) => g.id === id);

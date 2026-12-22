@@ -1,7 +1,8 @@
 import type { PlayerRank } from "@prisma/client";
 import Link from "next/link";
 import { ArrowRight, Blocks, Coins, ExternalLink, Gamepad2, User } from "lucide-react";
-import { GAME_REGISTRY, featuredGame } from "@/lib/arena/game-registry";
+import { MULTIPLAYER_ENABLED } from "@/lib/features";
+import { GAME_REGISTRY, featuredGame, arenaGame } from "@/lib/arena/game-registry";
 import { levelFromXp } from "@/lib/gamification/levels";
 import { rankFromLevel } from "@/lib/gamification/ranks";
 import { ROBLOX_COMMUNITY_URL } from "@/lib/arena/roblox-community";
@@ -89,15 +90,14 @@ export default function ArenaHomepage(props: ArenaHomepageProps) {
   const level = levelFromXp(props.xp);
   const rank = rankFromLevel(level) as PlayerRank;
   const featured = featuredGame();
-  const liveGames = [featured, ...GAME_REGISTRY.filter(
-    (game) =>
-      !game.unpublished &&
-      game.id !== featured.id &&
-      (!game.multiplayer || Boolean(game.soloSaatOffline)),
-  )].slice(0, 6);
-  const comingSoonGames = GAME_REGISTRY.filter(
-    (game) => game.multiplayer && !game.soloSaatOffline,
-  );
+  const catalog = GAME_REGISTRY.filter(game => !game.unpublished)
+    .map(game => arenaGame(game, MULTIPLAYER_ENABLED));
+  const available = catalog.filter(game => game.status === "LIVE");
+  const spotlight = available.find(game => game.id === featured.id) ?? available[0];
+  const liveGames = spotlight
+    ? [spotlight, ...available.filter(game => game !== spotlight)].slice(0, 6)
+    : [];
+  const comingSoonGames = catalog.filter(game => game.status === "SOON");
 
   return (
     <div className="arena-page arena-hq mx-auto w-full max-w-[1280px] space-y-10 px-4 py-5 md:px-6 md:py-7">
@@ -105,12 +105,13 @@ export default function ArenaHomepage(props: ArenaHomepageProps) {
         {...props}
         level={level}
         rank={rank}
-        gameHref={featured.href}
-        gameName={featured.title}
+        gameHref={spotlight?.href ?? "/arena/game"}
+        gameName={spotlight?.title ?? "Pilih gim"}
       />
       <nav aria-label="Pintasan Arena" className="flex flex-wrap gap-2">
         <a href="#arena-games-heading" className="ui-btn ui-btn--secondary min-h-11">Pilih gim</a>
         <a href="#arena-rankings" className="ui-btn ui-btn--secondary min-h-11">Papan juara</a>
+        <Link href="/arena/misi" className="ui-btn ui-btn--secondary min-h-11">Misi hari ini</Link>
       </nav>
       <section aria-label="Akses Arena" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {arenaShortcuts.map(({ href, title, description, action, icon: Icon, color, iconColor, actionColor, external }) => {
@@ -151,7 +152,7 @@ export default function ArenaHomepage(props: ArenaHomepageProps) {
           <ArenaDailyTargets quests={props.quests} streak={props.streak} />
         </div>
       </div>
-      <ArenaComingSoon games={comingSoonGames} />
+      {comingSoonGames.length > 0 && <ArenaComingSoon games={comingSoonGames} />}
     </div>
   );
 }
