@@ -26,6 +26,7 @@ export function paint(
   tiles: Tile[],
   others: Player[],
   radar: boolean,
+  round = 0,
 ) {
   const c = canvas.getContext("2d")!;
   const w = canvas.width,
@@ -39,9 +40,10 @@ export function paint(
     (x - eye.x) * si + (z - eye.z) * co,
   ];
   const sky = c.createLinearGradient(0, 0, 0, h);
-  ["#557ae2", "#7acdf9", "#fff1cd", "#fae4ca", "#7dcce4"].forEach((v, i) =>
-    sky.addColorStop([0, 0.25, 0.47, 0.5, 1][i], v),
-  );
+  (round === 2
+    ? ["#42358f", "#f38596", "#ffe1a1", "#fae4ca", "#58aec4"]
+    : ["#557ae2", "#7acdf9", "#fff1cd", "#fae4ca", "#7dcce4"]
+  ).forEach((v, i) => sky.addColorStop([0, 0.25, 0.47, 0.5, 1][i], v));
   c.fillStyle = sky;
   c.fillRect(0, 0, w, h);
   function polygon(color: string, vertices: number[][]) {
@@ -156,7 +158,7 @@ export function paint(
       );
   }
   flush();
-  polygon("#63bf87", [
+  polygon(round ? "#24afbd" : "#63bf87", [
     [-7, 0, -7],
     [7, 0, -7],
     [7, 0, 7],
@@ -179,12 +181,24 @@ export function paint(
       ]),
     );
   }
+  if (round)
+    for (const k of [-1, 1]) {
+      for (const [x, z] of [
+        [0, 5 * k],
+        [5 * k, 0],
+        [4, 4 * k],
+        [-4, 4 * k],
+      ]) {
+        disc(x, z, 1.56, "#f6d697");
+        disc(x, z, 1.41, "#55bf7a");
+      }
+    }
   for (let x = -7; x < 7; x++)
     for (let z = -7; z < 7; z++) {
       const m = (x + 9) * 137 + (z + 8) * 31;
       if (Math.abs(x + 0.5) < 1 || Math.abs(z + 0.5) < 1) {
         const stone = ["#ffddaa", "#ffdfb8", "#ffecbe", "#f2c494"][m % 4];
-        polygon(stone, [
+        polygon(round ? (m % 2 ? "#d87840" : "#e69754") : stone, [
           [x + 0.06, 0, z + 0.02],
           [x + 0.95, 0, z + 0.02],
           [x + 0.99, 0, z + 0.08],
@@ -196,6 +210,10 @@ export function paint(
         ]);
         disc(x + 0.5, z + 0.5, 0.075, "#dc9862", 0.075, 4);
       } else {
+        if (round) {
+          disc(x + 0.37, z + 0.6, 0.13, "#74dce0", 0.024, 6);
+          continue;
+        }
         disc(x + 0.43, z + 0.38, 0.44, m % 2 ? "#70c983" : "#56b780", 0.23, 7);
         for (let j = 0; j < 3; j++) {
           const u = x + ((m + j * 19) % 37) / 37,

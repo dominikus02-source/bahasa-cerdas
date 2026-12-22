@@ -1,3 +1,4 @@
+import { islands, tide } from "./misi-pulau";
 import { Mesh, garden, accents, wings } from "./misi-ruang";
 import type { Player, Point, Tile } from "./misi-taman";
 
@@ -66,7 +67,8 @@ export function createWorld(canvas: HTMLCanvasElement) {
     return null;
   }
   gl.useProgram(program);
-  const terrain = garden();
+  let stage = 0;
+  let terrain = garden();
   gl.bindBuffer(gl.ARRAY_BUFFER, fixed);
   gl.bufferData(gl.ARRAY_BUFFER, terrain, gl.STATIC_DRAW);
   const a = gl.getAttribLocation(program, "pos"),
@@ -106,8 +108,23 @@ export function createWorld(canvas: HTMLCanvasElement) {
       players: Player[],
       time: number,
       dt: number,
+      round = 0,
+      team = false,
     ) {
       if (gl.isContextLost()) return false;
+      if (round !== stage) {
+        if (Boolean(round) !== Boolean(stage)) {
+          terrain = round ? islands() : garden();
+          gl.bindBuffer(gl.ARRAY_BUFFER, fixed);
+          gl.bufferData(gl.ARRAY_BUFFER, terrain, gl.STATIC_DRAW);
+        }
+        stage = round;
+        poses.clear();
+        canvas.style.background =
+          round === 2
+            ? "linear-gradient(#42358f,#f38596 33%,#ffe1a1 55%,#58aec4)"
+            : sky;
+      }
       const w = hud.width,
         h = hud.height,
         f = Math.min(w * 0.72, h * 0.66),
@@ -130,6 +147,7 @@ export function createWorld(canvas: HTMLCanvasElement) {
       const ctx = hud.getContext("2d")!;
       ctx.clearRect(0, 0, w, h);
       const m = new Mesh();
+      if (round) tide(m, seconds, team);
       const marks: {
         x: number;
         y: number;
@@ -160,9 +178,9 @@ export function createWorld(canvas: HTMLCanvasElement) {
       for (let i = 0; i < 4; i++) {
         const angle = (i * Math.PI) / 2;
         label(
-          Math.sin(angle) * 3.46,
-          3.03,
-          Math.cos(angle) * 3.46,
+          Math.sin(angle) * (round ? 6.32 : 3.46),
+          round ? 2.89 : 3.03,
+          Math.cos(angle) * (round ? 6.32 : 3.46),
           wings[i].toUpperCase(),
         );
       }
