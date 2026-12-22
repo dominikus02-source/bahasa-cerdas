@@ -27,6 +27,7 @@
 
 import { NextRequest } from "next/server";
 import { getUser } from "@/lib/supabase/server";
+import { learningContextOnly, maskNaraHistory, maskNaraText } from "@/src/ai/bc/minimize";
 import { checkInput } from "@/src/ai/core/guardrails";
 import { checkAgentRateLimit } from "@/src/ai/core/rate-limit";
 import { streamProviderText } from "@/src/ai/core/provider";
@@ -62,7 +63,7 @@ export async function POST(req: NextRequest) {
     }
 
     const body = (await req.json().catch(() => ({}))) as ChatBody;
-    const history = buildChatHistory(body.messages);
+    const history = maskNaraHistory(buildChatHistory(body.messages));
     if (history.length === 0) {
       return new Response(JSON.stringify({ error: "messages is required" }), {
         status: 400,
@@ -92,7 +93,10 @@ export async function POST(req: NextRequest) {
 
     // Konteks best-effort — tidak pernah menggagalkan chat.
     const context = await gatherBcContext(user).catch(() => ({ role: roleKey, items: [] }));
-    const contextText = buildContextText(context);
+    const contextText = maskNaraText(buildContextText({
+      role: context.role,
+      items: learningContextOnly(context.items, context.role),
+    }));
 
     const intentMode = classifyIntent(lastUserMsg?.content ?? "");
     // Pengetahuan resmi BC (identitas SSOT + peta produk per peran).
