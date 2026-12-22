@@ -1,3 +1,5 @@
+import RuangBaca from "@/components/shared/RuangBaca";
+import { hitungKata } from "@/lib/artikel/hitung-kata";
 import { db } from "@/lib/db";
 import Link from "next/link";
 import type { Metadata } from "next";
@@ -87,7 +89,7 @@ export default async function ArtikelDetailPage({ params }: Props) {
           spacing the other public pages already use. */}
       <div className="max-w-3xl mx-auto w-full min-w-0 px-4 pt-28 pb-12">
         <Link href="/artikel" className="inline-flex items-center gap-1 text-sm text-bc-text-3 hover:text-red-600 mb-8 transition-colors">
-          <ArrowLeft size={16} /> Kembali ke Artikel
+          <ArrowLeft size={16} /> Kembali ke AKSARA
         </Link>
 
         <article className="min-w-0">
@@ -109,7 +111,7 @@ export default async function ArtikelDetailPage({ params }: Props) {
             <span className="flex items-center gap-1"><Clock size={12} /> {artikel.readCount} dibaca</span>
           </div>
 
-          <h1 className="text-3xl md:text-4xl font-extrabold text-bc-text leading-tight mb-6">{artikel.title}</h1>
+          <h1 className="[overflow-wrap:anywhere] text-3xl md:text-4xl font-extrabold text-bc-text leading-tight mb-6">{artikel.title}</h1>
 
           {artikel.tags?.length > 0 && (
             <div className="flex flex-wrap gap-2 mb-8">
@@ -121,13 +123,15 @@ export default async function ArtikelDetailPage({ params }: Props) {
 
           {/* Indentasi baris dipertahankan sebagai teks (NBSP), bukan blok kode — lihat
               lib/artikel/preserve-indentation.ts. HTML mentah tetap tidak dirender (tanpa plugin raw). */}
+          <RuangBaca words={hitungKata(artikel.content)}>
           <div className={`w-full min-w-0 bg-bc-surface rounded-2xl p-4 sm:p-6 md:p-8 border border-bc-line shadow-sm artikel-content${isKaryaBerbaris(artikel.articleType, artikel.tags) ? " artikel-content--berbaris" : ""}`}>
             <ReactMarkdown remarkPlugins={[remarkGfm, remarkBreaks]}>{preserveLeadingIndentation(artikel.content)}</ReactMarkdown>
           </div>
+          </RuangBaca>
 
-          <div className="mt-8 pt-6 border-t border-bc-line flex items-center justify-between">
+          <div className="mt-8 pt-6 border-t border-bc-line flex flex-wrap gap-3 items-center justify-between">
             <Link href="/artikel" className="text-sm text-red-600 dark:text-red-400 font-semibold hover:underline flex items-center gap-1">
-              <ArrowLeft size={14} /> Artikel Lainnya
+              <ArrowLeft size={14} /> Bacaan lain
             </Link>
             <div className="flex items-center gap-4">
               <ShareButton url={`/artikel/${artikel.slug}`} title={artikel.title} />

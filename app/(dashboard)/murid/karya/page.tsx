@@ -19,7 +19,7 @@ export default function MuridKaryaPage() {
       <section className="mb-6 flex flex-wrap items-center justify-between gap-4 text-bc-text">
         <div className="min-w-0">
           <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Panggung Karya</h1>
-          <p className="mt-1 text-sm text-bc-text-2">Ide yang kamu buat layak untuk dilihat.</p>
+          <p className="mt-1 text-sm text-bc-text-2">Tulis ceritamu, baca karya teman, dan tinggalkan tanggapan.</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <Link href="/murid/karya/tulis" className={buttonClass({ variant: "murid" })}>
