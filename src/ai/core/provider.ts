@@ -17,6 +17,7 @@
  *   AI_PROVIDER_PRIORITY    — Comma-separated priority override (default: deepseek,groq,gemini)
  */
 
+import { readStreamUsage, type NaraUsage } from "./stream-usage";
 import { AI_CONFIDENTIALITY_INSTRUCTION } from "@/lib/ai/ai-confidentiality";
 
 export interface ProviderRequest {
@@ -298,11 +299,7 @@ export interface ProviderStreamResult {
   provider: string;
   model: string;
   latencyMs: number;
-  usage: {
-    promptTokens: number;
-    completionTokens: number;
-    totalTokens: number;
-  };
+  usage: NaraUsage;
 }
 
 /**
@@ -385,11 +382,12 @@ async function streamDeepSeek(
     }
 
     watchdog.touch();
+    let measured: NaraUsage | undefined;
     const fullText = await collectStreamTextAndParseOpenAI(response, (d) => {
       acc += d;
       watchdog.touch();
       onDelta(d);
-    });
+    }, value => { measured = readStreamUsage(value) ?? measured; });
     const latencyMs = Date.now() - startTime;
 
     // STEP 5.1 — stream SELESAI tapi kosong = kegagalan provider, bukan
@@ -401,7 +399,7 @@ async function streamDeepSeek(
       fullText,
       provider: "deepseek",
       model: req.model,
-      usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 },
+      usage: measured ?? { promptTokens: 0, completionTokens: 0, totalTokens: 0 },
       latencyMs,
     };
   } catch (e) {
@@ -418,7 +416,8 @@ async function streamDeepSeek(
  */
 async function collectStreamTextAndParseOpenAI(
   response: Response,
-  onDelta: (text: string) => void
+  onDelta: (text: string) => void,
+  onUsage?: (usage: unknown) => void
 ): Promise<string> {
   const reader = response.body?.getReader();
   if (!reader) throw new Error("Stream not available");
@@ -435,6 +434,7 @@ async function collectStreamTextAndParseOpenAI(
       buffer += decoder.decode(value, { stream: !done });
     }
 
+    if (readerDone) buffer += decoder.decode() + "\n";
     const lines = buffer.split("\n");
     buffer = lines.pop() || "";
 
@@ -446,6 +446,7 @@ async function collectStreamTextAndParseOpenAI(
 
       try {
         const json = JSON.parse(data);
+        if (json.usage) onUsage?.(json.usage);
         const delta = json.choices?.[0]?.delta?.content;
         if (delta) {
           fullText += delta;
