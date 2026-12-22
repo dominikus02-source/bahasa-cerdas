@@ -92,7 +92,7 @@ export default function GameHubClient({ user, level, rank, multiplayerEnabled, u
   const live = games.filter(g => g.status === "LIVE");
   const recentGames = (history.key === recentKey ? history.ids : [])
     .flatMap(id => live.filter(g => g.id === id));
-  const hero = live.find(g => g.id === featuredGame().id) ?? live[0];
+  const hero = live.find(g => g.id === "misi-kata") ?? live.find(g => g.id === featuredGame().id) ?? live[0];
   const searching = Boolean(query.trim()) || category !== "Semua" || mode !== "Semua";
 
   return (
@@ -153,13 +153,13 @@ export default function GameHubClient({ user, level, rank, multiplayerEnabled, u
               <Play size={16} fill="currentColor" /> MAIN SEKARANG
             </Link>
           </div>
-          <div className="relative hidden md:block min-h-[160px]">
+          <div className={hero.id === "misi-kata" && !heroArtBroken ? "relative order-first md:order-last" : "relative hidden md:block min-h-[160px]"}>
             {!heroArtBroken && hero.artwork ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={hero.artwork}
                 alt={`${hero.title} — banner gim`}
-                className="w-full h-full max-h-[260px] object-cover rounded-[20px] border border-white/20 shadow-2xl transition-transform duration-300 group-hover:scale-[1.02]"
+                className="w-full h-full max-h-[150px] sm:max-h-[260px] object-cover rounded-[20px] border border-white/20 shadow-2xl transition-transform duration-300 group-hover:scale-[1.02]"
                 onError={() => setHeroArtBroken(true)}
               />
             ) : (
