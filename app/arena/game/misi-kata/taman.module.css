@@ -155,3 +155,25 @@
     height: 84px;
   }
 }
+.trail {
+  position: absolute;
+  bottom: calc(var(--bottom) + 106px);
+  right: 16px;
+  max-width: 62vw;
+  border: 1px solid var(--clr-line);
+  color: var(--clr-text);
+  background: var(--clr-surface);
+  border-radius: var(--bc-r-card);
+  padding: 6px 12px;
+  font-weight: 700;
+  font-size: 12px;
+  pointer-events: none;
+}
+@media (max-height: 480px) {
+  .trail {
+    bottom: var(--bottom);
+    right: 50%;
+    transform: translateX(50%);
+    max-width: 36vw;
+  }
+}

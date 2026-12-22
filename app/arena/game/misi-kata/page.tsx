@@ -5,6 +5,8 @@ import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { gameSocket } from "@/lib/game/socket";
 import { paint, type Mission, type Player } from "@/lib/game/misi-taman";
+import { createWorld } from "@/lib/game/misi-webgl";
+import { wings } from "@/lib/game/misi-ruang";
 import styles from "./taman.module.css";
 
 function Garden({
@@ -14,7 +16,34 @@ function Garden({
   state: Mission | null;
   take: (i: number) => void;
 }) {
+  const view = useRef<HTMLCanvasElement>(null);
+  const world = useRef<ReturnType<typeof createWorld>>(null);
+  const [explore, setExplore] = useState({ name: "", count: 0 });
+  const visited = useRef(new Set<string>());
+  const location = useRef("");
   const current = useRef(state);
+  useEffect(() => {
+    const surface = view.current!;
+    function fallback() {
+      world.current?.dispose();
+      world.current = null;
+      surface.hidden = true;
+      if (ref.current) delete ref.current.dataset.ready;
+      setExplore({ name: "", count: 0 });
+    }
+    try {
+      world.current = createWorld(surface);
+      surface.hidden = !world.current;
+    } catch {
+      fallback();
+    }
+    surface.addEventListener("webglcontextlost", fallback);
+    return () => {
+      surface.removeEventListener("webglcontextlost", fallback);
+      world.current?.dispose();
+      world.current = null;
+    };
+  }, []);
   const positionsRef = useRef<Player[]>(state?.players || []);
   const nearestRef = useRef(-1);
   const [target, setTarget] = useState(-1);
@@ -22,6 +51,21 @@ function Garden({
     positionsRef.current = list;
     const mission = current.current;
     const me = list.find((p) => p.number === mission?.me);
+    if (world.current && me && mission?.phase === "hunt") {
+      const name =
+        wings.find(
+          (_, i) =>
+            Math.hypot(
+              me.x - 5 * Math.sin((i * Math.PI) / 2),
+              me.z - 5 * Math.cos((i * Math.PI) / 2),
+            ) < 1.48,
+        ) || "";
+      if (name !== location.current) {
+        location.current = name;
+        if (name) visited.current.add(name);
+        setExplore({ name, count: visited.current.size });
+      }
+    }
     const idx =
       mission?.phase === "hunt" && me
         ? mission.tiles.findIndex(
@@ -34,6 +78,13 @@ function Garden({
     }
   });
   useEffect(() => {
+    if (
+      state?.code !== current.current?.code ||
+      (state?.round === 0 && current.current?.round === 2)
+    ) {
+      visited.current.clear();
+      location.current = "reset";
+    }
     current.current = state;
     syncPlayers(state?.players || []);
   }, [state, syncPlayers]);
@@ -164,6 +215,19 @@ function Garden({
           moving = false;
         }
       }
+      if (world.current) {
+        const ok = world.current.render(
+          canvas,
+          eye,
+          yaw,
+          tilt,
+          state?.tiles || [],
+          positions.filter((p) => p.number !== state?.me),
+          time,
+          dt,
+        );
+        if (ok) return;
+      }
       if (
         !resize &&
         positions === drawn &&
@@ -216,6 +280,7 @@ function Garden({
   const tile = state?.tiles[target];
   return (
     <>
+      <canvas className={styles.world} ref={view} aria-hidden="true" />
       <canvas
         className={styles.world}
         ref={ref}
@@ -223,6 +288,14 @@ function Garden({
       />
       {hunting && (
         <>
+          {explore.count > 0 && (
+            <div aria-live="polite" className={styles.trail}>
+              {explore.name && explore.name + " · "}
+              {explore.count === 4
+                ? "Jelajah tuntas"
+                : explore.count + "/4 paviliun"}
+            </div>
+          )}
           <div className={styles.pad} aria-label="Tuas gerak">
             <div ref={stick} />
           </div>
@@ -323,7 +396,7 @@ export default function MisiKata() {
   const letters = state?.order.map((i) => state.tiles[i].letter).join("") || "";
   return (
     <div className={"game-fullscreen " + styles.scene}>
-      <Garden key={state?.round ?? -1} state={state} take={take} />
+      <Garden state={state} take={take} />
       <header>
         <a
           href="/arena/game"
@@ -409,8 +482,9 @@ export default function MisiKata() {
                 <h1>{state.code}</h1>
                 <strong>{count} dari 4 pemain siap</strong>
                 <p>
-                  Geser layar untuk melihat sekitar. Gerakkan tuas ke titik
-                  kuning, lalu ketuk Ambil.
+                  Kunjungi empat paviliun untuk menuntaskan misi tambahan di
+                  dunia 3D. Geser layar untuk melihat sekitar. Gerakkan tuas ke
+                  titik kuning, lalu ketuk Ambil.
                 </p>
                 <p>
                   Di komputer, gunakan WASD untuk bergerak, panah kiri dan kanan
