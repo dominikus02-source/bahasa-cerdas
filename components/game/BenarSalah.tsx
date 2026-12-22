@@ -41,8 +41,8 @@ const LEVELS: Level[] = [
   { id: 5, name: "Pahlawan", count: 15, time: 50, color: "#8B5CF6", topic: "Sulit" },
   { id: 6, name: "Legenda", count: 18, time: 45, color: "#EC4899", topic: "Sulit" },
   { id: 7, name: "Dewa", count: 20, time: 45, color: "#F43F5E", topic: "Expert" },
-  { id: 8, name: "Naga", count: 20, time: 40, color: "#14B8A6", topic: "Expert" },
-  { id: 9, name: "Maha Guru", count: 20, time: 40, color: "#6366F1", topic: "Master" },
+  { id: 8, name: "Naga", count: 20, time: 40, color: "var(--clr-accent-strong)", topic: "Expert" },
+  { id: 9, name: "Maha Guru", count: 20, time: 40, color: "var(--clr-violet)", topic: "Master" },
 ];
 
 /* ---------- SAVE SYSTEM ---------- */
@@ -398,7 +398,7 @@ export default function BenarSalah({ backHref = "/arena/game" }: { backHref?: st
           </div>
 
           <div className="bs-screen game-env-card bg-white dark:bg-gradient-to-br dark:from-[#0E2820] dark:to-[#16342C] rounded-3xl p-6 text-center flex-1 flex flex-col items-center justify-center">
-            <span className="inline-block px-4 py-1.5 bg-[#FBBF24] border-[3px] border-[#161B3A] dark:border-white/25 rounded-full font-extrabold text-xs shadow-[3px_3px_0_#059669] mb-4">9 tingkat · 3 nyawa</span>
+            <span className="inline-block rounded-full bg-bc-surface-2 px-4 py-2 text-xs font-bold text-bc-text mb-4">9 tingkat · 3 nyawa</span>
             <h1 className="font-extrabold text-4xl mb-2">Benar atau <span className="text-[#FF6B6B]">Salah?</span></h1>
             <p className="opacity-70 text-sm max-w-sm mb-1">Baca soal dan jawaban yang muncul. Apakah jawabannya <b>benar</b> atau <b>salah</b>?</p>
             <p className="text-xs opacity-50 mb-6">Jawaban benar berturut-turut membentuk rentetan.</p>
@@ -475,7 +475,7 @@ export default function BenarSalah({ backHref = "/arena/game" }: { backHref?: st
                     className={`text-left rounded-2xl border-4 border-[#161B3A] dark:border-white/25 p-3.5 transition-transform ${
                       unlocked ? "shadow-[5px_5px_0_#059669] hover:-translate-x-0.5 hover:-translate-y-0.5 cursor-pointer" : "bg-gray-200 text-gray-400 cursor-not-allowed shadow-[5px_5px_0_#9CA3AF] dark:bg-slate-700/60 dark:text-[#1A4A38]"
                     }`}
-                    style={unlocked ? { background: lv.color, color: ["#FBBF24", "#F59E0B", "#4ADE80", "#38BDF8"].includes(lv.color) ? "#161B3A" : "#fff" } : undefined}
+                    style={unlocked ? { background: lv.color, color: lv.id >= 8 ? "var(--clr-on-brand)" : [2, 4].includes(lv.id) ? "var(--clr-text)" : "white" } : undefined}
                   >
                     <div className="flex items-start justify-between mb-1.5">
                       <span className="font-extrabold text-2xl leading-none">#{lv.id}</span>
@@ -506,7 +506,7 @@ export default function BenarSalah({ backHref = "/arena/game" }: { backHref?: st
   /* ---------- PLAYING SCREEN ---------- */
   if (screen === "playing") {
     return (
-      <div className="game-env game-env-benar fixed inset-0 z-[60] overflow-y-auto bg-gradient-to-b from-[#FFF6E0] to-[#FFE2C7] dark:from-[#071510] dark:to-[#0D2018] text-[#161B3A] dark:text-[#F1EDFF]">
+      <div className="game-env game-env-benar fixed inset-0 z-[60] overflow-y-auto bg-bc-bg text-bc-text">
         <style>{`@keyframes bs-shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}`}</style>
         <AnimatePresence>
           {flash && (

@@ -279,7 +279,7 @@ export default function GameHubClient({ user, level, rank, multiplayerEnabled, u
       <section className="mt-7" aria-label="Navigasi cepat">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           {[
-            { label: "Papan juara", desc: "Lihat peringkat", href: "/arena/player/leaderboard", icon: Trophy, color: "text-amber-600 bg-amber-50 dark:bg-amber-400/10 dark:text-amber-400" },
+            { label: "Papan juara", desc: "Lihat peringkat", href: "/arena/player/leaderboard", icon: Trophy, color: "text-bc-warning bg-bc-surface-2" },
             { label: "Profil", desc: "XP & peringkatmu", href: "/arena/player", icon: Gamepad2, color: "text-violet-600 bg-violet-50 dark:bg-violet-500/10 dark:text-violet-300" },
             { label: "Badge", desc: "Koleksi pencapaianmu", href: "/arena/player/badges", icon: Medal, color: "text-sky-600 bg-sky-50 dark:bg-sky-500/10 dark:text-sky-300" },
             { label: "Misi", desc: "Tantangan harian", href: "/arena/misi", icon: Target, color: "text-emerald-600 bg-emerald-50 dark:bg-emerald-500/10 dark:text-emerald-300" },
