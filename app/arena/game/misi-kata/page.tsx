@@ -1,0 +1,486 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import { Button, buttonClass } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card } from "@/components/ui/card";
+import { gameSocket } from "@/lib/game/socket";
+import { paint, type Mission, type Player } from "@/lib/game/misi-taman";
+import styles from "./taman.module.css";
+
+function Garden({
+  state,
+  take,
+}: {
+  state: Mission | null;
+  take: (i: number) => void;
+}) {
+  const current = useRef(state);
+  useEffect(() => {
+    current.current = state;
+  }, [state]);
+  const ref = useRef<HTMLCanvasElement>(null),
+    stick = useRef<HTMLDivElement>(null);
+  const [target, setTarget] = useState(-1);
+  const hunting = state?.phase === "hunt";
+  useEffect(() => {
+    const canvas = ref.current!;
+    const socket = gameSocket.getSocket();
+    let positions = current.current?.players || [],
+      previous = current.current;
+    const receive = (list: Player[]) => {
+      positions = list;
+    };
+    socket?.on("mk:pos", receive);
+    const keys = new Set<string>();
+    let drawn: Player[] | undefined,
+      angle = NaN,
+      pitch = NaN;
+    let yaw = 0,
+      tilt = 0,
+      frame = 0,
+      last = 0,
+      sent = 0,
+      touchX = 0,
+      touchY = 0,
+      drag = -1,
+      joystick = -1,
+      px = 0,
+      py = 0,
+      nearest = -2,
+      moving = false;
+    const eye = { x: 0, z: 0 };
+    const down = (e: KeyboardEvent) => {
+      if (e.repeat) return;
+      keys.add(e.code);
+      if (e.code === "KeyE" && nearest >= 0) take(nearest);
+    };
+    const up = (e: KeyboardEvent) => keys.delete(e.code);
+    const clear = () => {
+      keys.clear();
+      drag = joystick = -1;
+      touchX = touchY = 0;
+      if (stick.current) stick.current.style.transform = "none";
+      socket?.emit("mk:move", 0, 0);
+    };
+    const move = (e: PointerEvent) => {
+      if (e.pointerId === drag) {
+        yaw += (e.clientX - px) * 0.007;
+        tilt = Math.max(-0.2, Math.min(0.2, tilt + (e.clientY - py) * 0.002));
+        px = e.clientX;
+        py = e.clientY;
+      }
+      if (e.pointerId === joystick && stick.current) {
+        const box = stick.current.parentElement!.getBoundingClientRect(),
+          a = e.clientX - box.left - box.width / 2,
+          b = e.clientY - box.top - box.height / 2,
+          n = Math.max(31, Math.hypot(a, b));
+        touchX = a / n;
+        touchY = -b / n;
+        stick.current.style.transform =
+          "translate(" + touchX * 29 + "px," + -touchY * 29 + "px)";
+      }
+    };
+    const press = (e: PointerEvent) => {
+      if (!hunting) return;
+      const el = e.currentTarget as HTMLElement;
+      el.setPointerCapture(e.pointerId);
+      if (el === canvas) {
+        drag = e.pointerId;
+        px = e.clientX;
+        py = e.clientY;
+      } else {
+        joystick = e.pointerId;
+        move(e);
+      }
+    };
+    const release = (e: PointerEvent) => {
+      if (e.pointerId === drag) drag = -1;
+      if (e.pointerId === joystick) {
+        joystick = -1;
+        touchX = touchY = 0;
+        if (stick.current) stick.current.style.transform = "none";
+      }
+    };
+    function render(time: number) {
+      frame = requestAnimationFrame(render);
+      if (time - last < 30) return;
+      const dt = Math.min(0.06, (time - last) / 1000);
+      last = time;
+      const scale = Math.min(
+        1.5,
+        window.devicePixelRatio,
+        1120 / Math.max(canvas.clientWidth, canvas.clientHeight),
+      );
+      const w = Math.round(canvas.clientWidth * scale),
+        h = Math.round(canvas.clientHeight * scale);
+      if (!w || !h) return;
+      const resize = canvas.width !== w || canvas.height !== h;
+      if (resize) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+      if (!hunting && !resize && canvas.dataset.ready) return;
+      canvas.dataset.ready = "true";
+      const state = current.current;
+      if (state !== previous) {
+        positions = state?.players || [];
+        previous = state;
+      }
+      const me = positions.find((p) => p.number === state?.me);
+      if (me) {
+        eye.x += (me.x - eye.x) * 0.55;
+        eye.z += (me.z - eye.z) * 0.55;
+      }
+      if (hunting && state && me) {
+        const key = (s: string) => Number(keys.has(s));
+        yaw += (key("ArrowRight") - key("ArrowLeft")) * dt * 2.6;
+        const a = touchX + key("KeyD") - key("KeyA"),
+          b =
+            touchY +
+            key("KeyW") -
+            key("KeyS") +
+            key("ArrowUp") -
+            key("ArrowDown");
+        if ((a || b) && time - sent >= 65) {
+          socket?.volatile.emit(
+            "mk:move",
+            a * Math.cos(yaw) + b * Math.sin(yaw),
+            b * Math.cos(yaw) - a * Math.sin(yaw),
+          );
+          sent = time;
+          moving = true;
+        } else if (!a && !b && moving) {
+          socket?.emit("mk:move", 0, 0);
+          moving = false;
+        }
+        const idx = state.tiles.findIndex(
+          (t) => t.by === null && Math.hypot(t.x - me.x, t.z - me.z) <= 1.6,
+        );
+        if (idx !== nearest) {
+          nearest = idx;
+          setTarget(idx);
+        }
+      }
+      if (
+        !resize &&
+        positions === drawn &&
+        angle === yaw &&
+        pitch === tilt &&
+        me &&
+        Math.hypot(me.x - eye.x, me.z - eye.z) < 0.003
+      )
+        return;
+      drawn = positions;
+      angle = yaw;
+      pitch = tilt;
+      paint(
+        canvas,
+        eye,
+        yaw,
+        tilt,
+        state?.tiles || [],
+        positions.filter((p) => p.number !== state?.me),
+        hunting,
+      );
+    }
+    delete canvas.dataset.ready;
+    frame = requestAnimationFrame(render);
+    const pad = stick.current?.parentElement;
+    if (hunting) {
+      canvas.addEventListener("pointerdown", press);
+      pad?.addEventListener("pointerdown", press);
+      window.addEventListener("pointermove", move);
+      window.addEventListener("pointerup", release);
+      window.addEventListener("pointercancel", release);
+      window.addEventListener("keydown", down);
+      window.addEventListener("keyup", up);
+      window.addEventListener("blur", clear);
+    }
+    return () => {
+      cancelAnimationFrame(frame);
+      socket?.off("mk:pos", receive);
+      if (hunting) clear();
+      canvas.removeEventListener("pointerdown", press);
+      pad?.removeEventListener("pointerdown", press);
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", release);
+      window.removeEventListener("pointercancel", release);
+      window.removeEventListener("keydown", down);
+      window.removeEventListener("keyup", up);
+      window.removeEventListener("blur", clear);
+    };
+  }, [hunting, take]);
+  const tile = state?.tiles[target];
+  return (
+    <>
+      <canvas
+        className={styles.world}
+        ref={ref}
+        aria-label="Taman Pustaka. Geser untuk melihat sekeliling."
+      />
+      {hunting && (
+        <>
+          <div className={styles.pad} aria-label="Tuas gerak">
+            <div ref={stick} />
+          </div>
+          <div className={styles.pick}>
+            <Button
+              size="lg"
+              variant="primary"
+              disabled={!tile || tile.by !== null}
+              onClick={() => take(target)}
+            >
+              {tile && tile.by === null
+                ? "Ambil " + tile.letter
+                : "Dekati huruf"}
+            </Button>
+          </div>
+        </>
+      )}
+    </>
+  );
+}
+
+export default function MisiKata() {
+  const [state, setState] = useState<Mission | null>(null),
+    [code, setCode] = useState(""),
+    [message, show] = useState(""),
+    [online, setOnline] = useState(false),
+    [busy, setBusy] = useState(false);
+  const room = useRef(""),
+    rev = useRef(0);
+  useEffect(() => {
+    const socket = gameSocket.connect();
+    const connected = () => {
+      setOnline(true);
+      show("");
+      if (room.current) socket?.emit("mk:join", room.current);
+    };
+    const disconnected = () => {
+      setOnline(false);
+      setBusy(false);
+      show("Sambungan terputus. Mencoba lagi…");
+    };
+    const off = gameSocket.onGagalSambung(() =>
+      show("Tidak tersambung. Periksa koneksi dan akun sekolahmu."),
+    );
+    if (socket?.connected) connected();
+    socket
+      ?.on("connect", connected)
+      .on("disconnect", disconnected)
+      .on("mk:state", (s: Mission) => {
+        room.current = s.code;
+        rev.current = s.revision;
+        setState(s);
+        show("");
+        setBusy(false);
+      })
+      .on("mk:hint", show)
+      .on("mk:error", (s: string) => {
+        room.current = "";
+        setState(null);
+        show(s);
+        setBusy(false);
+      });
+    return () => {
+      off();
+      if (socket?.connected) socket.emit("mk:leave");
+      socket
+        ?.off("connect", connected)
+        .off("disconnect", disconnected)
+        .off("mk:state")
+        .off("mk:error")
+        .off("mk:hint");
+      gameSocket.disconnect();
+    };
+  }, []);
+  useEffect(() => {
+    if (!busy) return;
+    const timer = setTimeout(() => {
+      setBusy(false);
+      show("Ruang belum merespons. Coba lagi.");
+    }, 8000);
+    return () => clearTimeout(timer);
+  }, [busy]);
+  const join = (key: string) => {
+    setBusy(true);
+    show("");
+    gameSocket.getSocket()?.emit("mk:join", key);
+  };
+  const action = (name: string, i?: number) => {
+    if (online) gameSocket.getSocket()?.emit("mk:act", rev.current, name, i);
+  };
+  const [take] = useState(() => (i: number) => {
+    const socket = gameSocket.getSocket();
+    if (socket?.connected) socket.emit("mk:act", rev.current, "take", i);
+  });
+  const count = state?.players.filter((p) => p.online).length || 0;
+  const host = state?.me === state?.host;
+  const hunt = state?.phase === "hunt";
+  const letters = state?.order.map((i) => state.tiles[i].letter).join("") || "";
+  return (
+    <div className={"game-fullscreen " + styles.scene}>
+      <Garden key={state?.round ?? -1} state={state} take={take} />
+      <header>
+        <a
+          href="/arena/game"
+          onClick={() => gameSocket.getSocket()?.emit("mk:leave")}
+          className={buttonClass({ variant: "secondary", size: "sm" })}
+        >
+          Keluar
+        </a>
+        {state && (
+          <span>
+            {state.code} · P{state.me} · {count}/4
+          </span>
+        )}
+      </header>
+      {message && (
+        <div role="status" className={styles.status}>
+          {message}{" "}
+          {!online && (
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => location.reload()}
+            >
+              Muat ulang
+            </Button>
+          )}
+        </div>
+      )}
+      {hunt && state ? (
+        <div className={styles.clue}>
+          <small>
+            Misi {state.round + 1}/3 ·{" "}
+            {state.tiles.filter((t) => t.by !== null).length}/
+            {state.tiles.length} huruf
+          </small>
+          <strong>{state.clue}</strong>
+        </div>
+      ) : (
+        <section className={styles.overlay}>
+          <Card variant="surface" className={styles.panel}>
+            {!state ? (
+              <>
+                <small>TAMAN PUSTAKA · 2–4 PEMAIN</small>
+                <h1>Misi Kata</h1>
+                <p>
+                  Jelajahi taman, kumpulkan huruf, lalu susun jawaban bersama
+                  dalam tiga misi.
+                </p>
+                <Button
+                  variant="primary"
+                  disabled={!online || busy}
+                  onClick={() => join("")}
+                >
+                  {online ? "Buat ruang" : "Menyambungkan…"}
+                </Button>
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (online && !busy && code.length === 6) join(code);
+                  }}
+                >
+                  <Input
+                    variant="bc"
+                    aria-label="Kode ruang"
+                    placeholder="Kode 6 angka"
+                    inputMode="numeric"
+                    value={code}
+                    onChange={(e) =>
+                      setCode(e.target.value.replace(/\D/g, "").slice(0, 6))
+                    }
+                  />
+                  <Button
+                    variant="secondary"
+                    disabled={!online || busy || code.length !== 6}
+                  >
+                    Gabung
+                  </Button>
+                </form>
+              </>
+            ) : state.phase === "wait" ? (
+              <>
+                <small>BAGIKAN KODE RUANG</small>
+                <h1>{state.code}</h1>
+                <strong>{count} dari 4 pemain siap</strong>
+                <p>
+                  Geser layar untuk melihat sekitar. Gerakkan tuas ke titik
+                  kuning, lalu ketuk Ambil.
+                </p>
+                <p>
+                  Di komputer, gunakan WASD untuk bergerak, panah kiri dan kanan
+                  untuk menoleh, serta E untuk mengambil.
+                </p>
+                {host ? (
+                  <Button
+                    variant="primary"
+                    disabled={!online || count < 2}
+                    onClick={() => action("start")}
+                  >
+                    {count < 2 ? "Menunggu teman…" : "Mulai misi"}
+                  </Button>
+                ) : (
+                  <p>Menunggu pemandu memulai misi.</p>
+                )}
+              </>
+            ) : state.phase === "spell" ? (
+              <>
+                <small>MISI {state.round + 1}/3 · PAPAN TIM</small>
+                <h2>{state.clue}</h2>
+                <p>Ketuk huruf secara berurutan bersama teman.</p>
+                <strong aria-live="polite">
+                  {letters.padEnd(state.tiles.length, "·").split("").join(" ")}
+                </strong>
+                <div className={styles.tiles}>
+                  {state.tiles.map((t, i) => (
+                    <Button
+                      key={i}
+                      variant="secondary"
+                      disabled={!online || state.order.includes(i)}
+                      onClick={() => action("spell", i)}
+                    >
+                      {t.letter}
+                    </Button>
+                  ))}
+                </div>
+                {state.notice && <p role="status">{state.notice}</p>}
+                <Button
+                  variant="ghost"
+                  disabled={!online || !state.order.length}
+                  onClick={() => action("undo")}
+                >
+                  Batalkan huruf terakhir
+                </Button>
+              </>
+            ) : (
+              <>
+                <small>
+                  {state.round === 2 ? "TIGA MISI TUNTAS" : "JAWABAN TEPAT"}
+                </small>
+                <h1>{letters}</h1>
+                <p>{state.fact}</p>
+                {host ? (
+                  <Button
+                    variant="primary"
+                    disabled={!online || count < 2}
+                    onClick={() => action("next")}
+                  >
+                    {count < 2
+                      ? "Menunggu teman…"
+                      : state.round === 2
+                        ? "Main lagi"
+                        : "Misi berikutnya"}
+                  </Button>
+                ) : (
+                  <p>Menunggu pemandu melanjutkan.</p>
+                )}
+              </>
+            )}
+          </Card>
+        </section>
+      )}
+    </div>
+  );
+}
