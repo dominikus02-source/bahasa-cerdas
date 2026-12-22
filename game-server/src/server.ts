@@ -1,3 +1,4 @@
+import { attachMisi } from './misi-kata.js';
 import { Server } from 'socket.io';
 import { createServer } from 'http';
 import { createHmac, createPublicKey, verify } from 'crypto';
@@ -520,6 +521,7 @@ io.use((socket, next) => {
 });
 
 io.on('connection', (socket) => {
+  attachMisi(socket);
   console.log(`[Socket] Connected: ${socket.id}`);
 
   socket.on('create-room', async (data: {

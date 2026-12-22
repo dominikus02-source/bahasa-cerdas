@@ -1,0 +1,157 @@
+.scene {
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+  isolation: isolate;
+  background: var(--clr-bg);
+  color: var(--clr-text);
+  overflow: hidden;
+  user-select: none;
+  --gap: max(12px, env(safe-area-inset-top));
+  --bottom: max(16px, env(safe-area-inset-bottom));
+}
+.world {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+.scene header,
+.clue,
+.status,
+.pick,
+.pad,
+.overlay {
+  position: absolute;
+}
+.scene header {
+  z-index: 3;
+  top: var(--gap);
+  left: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.scene header span,
+.clue,
+.status {
+  background: var(--clr-surface);
+  padding: 8px 12px;
+  border-radius: 16px;
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: var(--bc-shadow-sm);
+}
+.overlay {
+  inset: 0;
+  padding: calc(var(--gap) + 50px) 14px var(--bottom);
+  display: flex;
+  overflow-y: auto;
+  background: linear-gradient(transparent, var(--clr-scrim));
+}
+.panel {
+  width: min(100%, 390px);
+  margin: auto;
+  display: grid;
+  gap: 14px;
+  text-align: center;
+}
+.panel h1 {
+  font-size: clamp(27px, 7vw, 38px);
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  font-weight: 900;
+}
+.panel h2 {
+  font-size: 20px;
+  font-weight: 800;
+}
+.panel p {
+  color: var(--clr-text-2);
+  font-size: 14px;
+}
+.scene small {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--clr-accent-strong);
+}
+.panel strong {
+  font-size: 19px;
+}
+.panel form,
+.tiles {
+  display: flex;
+  gap: 8px;
+}
+.panel input {
+  min-width: 0;
+}
+.tiles {
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.tiles button {
+  width: 46px;
+  height: 48px;
+  font-size: 20px;
+}
+.clue {
+  left: 12px;
+  top: calc(var(--gap) + 48px);
+  display: grid;
+  max-width: min(410px, 68vw);
+  pointer-events: none;
+}
+.status {
+  z-index: 4;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(var(--bottom) + 108px);
+  width: max-content;
+  max-width: 90vw;
+  text-align: center;
+  pointer-events: none;
+}
+.status button {
+  pointer-events: auto;
+}
+.pick {
+  right: 18px;
+  bottom: calc(var(--bottom) + 19px);
+}
+.pad {
+  left: 22px;
+  bottom: var(--bottom);
+  width: 98px;
+  height: 98px;
+  border: 2px solid var(--clr-on-brand);
+  border-radius: 50%;
+  background: var(--clr-scrim);
+  display: grid;
+  place-items: center;
+  touch-action: none;
+}
+.pad div {
+  background: var(--clr-on-brand);
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  pointer-events: none;
+}
+@media (max-height: 480px) {
+  .clue {
+    top: var(--gap);
+    left: 50%;
+    transform: translateX(-40%);
+    max-width: 44vw;
+  }
+  .scene header span {
+    display: none;
+  }
+  .pad {
+    width: 84px;
+    height: 84px;
+  }
+}
