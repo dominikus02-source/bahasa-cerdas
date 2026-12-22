@@ -1,5 +1,8 @@
 "use client";
 
+import RuangBaca from "@/components/shared/RuangBaca";
+import { hitungKata } from "@/lib/artikel/hitung-kata";
+import { Button } from "@/components/ui/button";
 import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
@@ -41,6 +44,8 @@ export default function DetailKaryaPage() {
   const router = useRouter();
   const [karya, setKarya] = useState<KaryaDetail | null>(null);
   const [loading, setLoading] = useState(true);
+  const [savingLike, setSavingLike] = useState(false);
+  const [likeError, setLikeError] = useState(false);
   const [liked, setLiked] = useState(false);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -50,6 +55,7 @@ export default function DetailKaryaPage() {
       fetch(`/api/siswa/karya/${id}`).then(r => r.ok ? r.json() : null),
       fetch("/api/user/me").then(r => r.ok ? r.json() : null),
     ]).then(([kData, uData]) => {
+      setLiked(kData?.liked === true);
       setKarya(kData?.karya || null);
       setCurrentUserId(uData?.user?.id || uData?.user?.userId || null);
       setLoading(false);
@@ -71,11 +77,19 @@ export default function DetailKaryaPage() {
   };
 
   const handleLike = async () => {
-    const res = await fetch(`/api/siswa/karya/${id}/like`, { method: "POST" });
-    if (res.ok) {
+    if (savingLike) return;
+    setSavingLike(true);
+    setLikeError(false);
+    try {
+      const res = await fetch(`/api/siswa/karya/${id}/like`, { method: "POST" });
+      if (!res.ok) throw new Error();
       const data = await res.json();
       setLiked(data.liked);
-      setKarya(prev => prev ? { ...prev, likesCount: prev.likesCount + (data.liked ? 1 : -1) } : prev);
+      setKarya(prev => prev ? { ...prev, likesCount: data.likeCount } : prev);
+    } catch {
+      setLikeError(true);
+    } finally {
+      setSavingLike(false);
     }
   };
 
@@ -174,19 +188,19 @@ export default function DetailKaryaPage() {
         );
       })()}
 
-      <h1 className="text-2xl md:text-3xl font-bold text-bc-text mb-6 leading-snug">{karya.title}</h1>
+      <h1 className="[overflow-wrap:anywhere] text-2xl md:text-3xl font-bold text-bc-text mb-6 leading-snug">{karya.title}</h1>
 
-      <div className="prose prose-gray max-w-none mb-8 whitespace-pre-wrap leading-relaxed text-bc-text-2">
-        {karya.content}
-      </div>
+      <RuangBaca words={hitungKata(karya.content)}>
+        <div className="whitespace-pre-wrap">{karya.content}</div>
+      </RuangBaca>
 
-      <div className="flex items-center gap-4 mb-8 pb-8 border-b border-bc-line">
-        <button onClick={handleLike} className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all ${
-          liked ? "bg-bc-danger-soft text-bc-danger" : "bg-bc-surface-2 text-bc-text-3 hover:bg-bc-danger-soft hover:text-bc-danger"
-        }`}>
-          <Heart size={18} fill={liked ? "currentColor" : "none"} />
+      {likeError && <p role="alert" className="mb-2 text-sm text-bc-danger">Gagal memperbarui tanda suka. Muat ulang untuk memeriksa.</p>}
+      <div className="flex flex-wrap items-center gap-2 mb-8 pb-8 border-b border-bc-line">
+        <Button type="button" onClick={handleLike} loading={savingLike} aria-pressed={liked}
+          variant={liked ? "soft" : "secondary"}>
+          <Heart size={18} fill={liked ? "currentColor" : "none"} aria-hidden />
           {karya.likesCount} Suka
-        </button>
+        </Button>
         <div className="flex items-center gap-2 px-4 py-2 rounded-xl bg-bc-surface-2 text-bc-text-3 text-sm">
           <Eye size={18} /> {karya.viewsCount} Dilihat
         </div>

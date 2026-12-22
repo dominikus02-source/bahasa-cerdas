@@ -69,7 +69,13 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       comments: karya.comments.map((c) => ({ ...c, user: { ...withRank(c.user), displayName: getDisplayName(c.user, "peer") } })),
     };
 
-    return NextResponse.json({ karya: withDisplay });
+    const viewer = await getUser();
+    const liked = viewer ? await db.studentKaryaLike.findUnique({
+      where: { karyaId_userId: { karyaId: id, userId: viewer.id } },
+      select: { karyaId: true },
+    }) : null;
+    return NextResponse.json({ karya: withDisplay, liked: Boolean(liked) },
+      { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     console.error("Error fetching karya detail:", error);
     return NextResponse.json({ error: "Gagal memuat karya" }, { status: 500 });

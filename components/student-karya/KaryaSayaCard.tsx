@@ -40,8 +40,9 @@ export default function KaryaSayaCard() {
   }, [attempt]);
 
   const [query, setQuery] = useState("");
+  const [featuredOnly, setFeaturedOnly] = useState(false);
   const words = query.trim().toLowerCase().split(/\s+/);
-  const results = (karya ?? []).filter(item => words.every(word =>
+  const results = (karya ?? []).filter(item => (!featuredOnly || item.isFeatured) && words.every(word =>
     [item.title || "Tanpa judul", item.type].join(" ").toLowerCase().includes(word)));
   const total = karya?.length ?? 0;
   const likes = karya?.reduce((a, k) => a + (k.likesCount || 0), 0) ?? 0;
@@ -95,6 +96,12 @@ export default function KaryaSayaCard() {
       </div>
       {karya && total > 0 && (
         <>
+          {featured > 0 && (
+            <Button type="button" size="sm" className="mt-3" aria-pressed={featuredOnly}
+              variant={featuredOnly ? "soft" : "secondary"} onClick={() => {
+                setFeaturedOnly(value => !value); setExpanded(false);
+              }}>Hanya karya unggulan</Button>
+          )}
           {total > 3 && (
             <label className="mt-4 block text-sm font-semibold text-bc-text">
               Cari di {total} karya terbaru
@@ -111,7 +118,11 @@ export default function KaryaSayaCard() {
               <li key={item.id}>
                 <Link href={`/murid/karya/${item.id}`} prefetch={false}
                   className="flex min-h-12 items-center gap-3 py-3 text-sm hover:underline">
-                  <span className="min-w-0 flex-1 font-semibold text-bc-text [overflow-wrap:anywhere]">{item.title || "Tanpa judul"}</span>
+                  <span className="min-w-0 flex-1 font-semibold text-bc-text [overflow-wrap:anywhere]">{item.title || "Tanpa judul"}
+                    <span className="mt-1 block text-xs font-normal text-bc-text-2">
+                      {item.type.replace(/_/g, " ").toLowerCase()} · {item.likesCount} suka{item.isFeatured ? " · Unggulan" : ""}
+                    </span>
+                  </span>
                   <span className="shrink-0 text-xs text-bc-text-2">{item.viewsCount ?? 0} dilihat</span>
                 </Link>
               </li>

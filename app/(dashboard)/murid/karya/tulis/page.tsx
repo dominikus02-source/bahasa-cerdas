@@ -1,6 +1,9 @@
 "use client";
 
-import { useRef, useState, Suspense } from "react";
+import { Button } from "@/components/ui/button";
+import { Modal } from "@/components/ui/modal";
+import { hitungKata } from "@/lib/artikel/hitung-kata";
+import { useCallback, useRef, useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, Send, PenLine, BookOpen, Newspaper, Music, Lightbulb, Upload, X, Loader2, Link2, ChevronDown, Sparkles, ScrollText, GitBranch, Megaphone, Palette, Theater } from "lucide-react";
@@ -59,7 +62,9 @@ function TulisKaryaForm() {
   const [photos, setPhotos] = useState<string[]>([]);
   const [uploading, setUploading] = useState(false);
   const [uploadingPhotos, setUploadingPhotos] = useState(false);
+  const [preview, setPreview] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const closePreview = useCallback(() => { if (!submitting) setPreview(false); }, [submitting]);
   const [error, setError] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
   const photosRef = useRef<HTMLInputElement>(null);
@@ -83,8 +88,8 @@ function TulisKaryaForm() {
     setError("");
     try {
       setCoverImage(await uploadOne(file));
-    } catch (e: any) {
-      setError(e.message);
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : "Periksa koneksi dan coba lagi.");
     } finally {
       setUploading(false);
     }
@@ -99,14 +104,14 @@ function TulisKaryaForm() {
         const url = await uploadOne(file);
         setPhotos(prev => [...prev, url]);
       }
-    } catch (e: any) {
-      setError(e.message);
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : "Periksa koneksi dan coba lagi.");
     } finally {
       setUploadingPhotos(false);
     }
   };
 
-  const removePhoto = (url: string) => setPhotos(prev => prev.filter(p => p !== url));
+  const removePhoto = (index: number) => setPhotos(prev => prev.filter((_, i) => i !== index));
 
   const addPhotoLink = () => {
     const url = photoLinkUrl.trim();
@@ -123,9 +128,15 @@ function TulisKaryaForm() {
     setCoverLinkUrl("");
   };
 
-  const handleSubmit = async () => {
+  const review = () => {
     if (!title.trim()) { setError("Judul harus diisi"); return; }
     if (!content.trim()) { setError("Konten harus diisi"); return; }
+    setError("");
+    setPreview(true);
+  };
+
+  const handleSubmit = async () => {
+    if (submitting || !preview) return;
     setSubmitting(true);
     setError("");
 
@@ -137,9 +148,10 @@ function TulisKaryaForm() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Gagal menyimpan");
+      setPreview(false);
       router.push(`/murid/karya/${data.karya.id}`);
-    } catch (e: any) {
-      setError(e.message);
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : "Periksa koneksi dan coba lagi.");
     } finally {
       setSubmitting(false);
     }
@@ -149,27 +161,19 @@ function TulisKaryaForm() {
     <div className="max-w-3xl mx-auto">
       {/* Header */}
       <div className="flex items-center gap-3 mb-6">
-        <Link href="/murid/beranda" className="p-2 hover:bg-bc-surface-2 dark:bg-slate-800/80 rounded-xl transition-colors">
+        <Link href="/murid/karya" aria-label="Kembali ke Panggung Karya" className="p-2 hover:bg-bc-surface-2 dark:bg-slate-800/80 rounded-xl transition-colors">
           <ArrowLeft size={20} className="text-bc-text-2" />
         </Link>
         <div>
           <h1 className="text-xl font-bold text-bc-text">Tulis Karya</h1>
-          <p className="text-sm text-bc-text-3">Bagikan karyamu dengan seluruh Indonesia</p>
+          <p className="text-sm text-bc-text-3">Baca ulang tulisanmu sebelum menerbitkannya.</p>
         </div>
       </div>
 
       {/* Pilih jenis karya */}
-      <section className="mb-5 rounded-3xl border border-bc-line/80 bg-gradient-to-br from-sky-50 via-white to-violet-50 p-5 shadow-sm dark:from-slate-900 dark:via-slate-900 dark:to-indigo-950/40 md:p-6">
+      <section className="mb-3">
         <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-          <div className="max-w-2xl">
-            <div className="mb-2 inline-flex items-center gap-2 rounded-full bg-bc-surface/80 px-3 py-1.5 text-xs font-bold text-bc-violet shadow-sm">
-              <Sparkles size={14} /> Studio Berkarya
-            </div>
-            <h2 className="text-xl font-extrabold text-bc-text">Mau menulis apa hari ini?</h2>
-            <p className="mt-1 text-sm leading-relaxed text-bc-text-2">Pilih jenis karya. Setelah dipilih, kamu langsung mendapat materi singkat dan contoh sebelum mulai menulis.</p>
-          </div>
-
-          <div className="relative w-full md:w-[380px]">
+          <div className="relative w-full">
             <p className="mb-2 text-xs font-bold uppercase tracking-[0.14em] text-bc-text-3">Jenis karya</p>
             <button
               type="button"
@@ -183,7 +187,7 @@ function TulisKaryaForm() {
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-extrabold text-bc-text">{TYPES.find((t) => t.value === type)?.label}</span>
-                <span className="block truncate text-xs text-bc-text-3">{TYPES.find((t) => t.value === type)?.desc}</span>
+                <span className="block text-xs text-bc-text-3">{TYPES.find((t) => t.value === type)?.desc}</span>
               </span>
               <ChevronDown size={18} className={`shrink-0 text-bc-text-3 transition-transform ${openTypeMenu ? "rotate-180" : ""}`} />
             </button>
@@ -219,7 +223,8 @@ function TulisKaryaForm() {
         </div>
       </section>
 
-      {/* Materi singkat */}
+      <details className="mb-5">
+        <summary className="cursor-pointer py-3 text-sm font-semibold text-bc-text">Panduan dan contoh {selected.label.toLowerCase()}</summary>
       {(() => {
         const guide = TYPE_GUIDES[type];
         const guideStyle = TYPE_STYLES[type] || TYPE_STYLES.PUISI;
@@ -268,10 +273,11 @@ function TulisKaryaForm() {
         );
       })()}
 
+      </details>
       {/* Title */}
       <div className="mb-4">
         <input
-          value={title} onChange={e => setTitle(e.target.value)}
+          aria-label="Judul karya" maxLength={255} value={title} onChange={e => setTitle(e.target.value)}
           placeholder="Judul karyamu..."
           className="w-full px-5 py-4 bg-bc-surface rounded-2xl border border-bc-line text-lg font-bold text-bc-text placeholder:text-bc-text-3 focus:outline-none focus:ring-2 focus:ring-violet-200 focus:border-bc-violet transition-all"
         />
@@ -280,12 +286,14 @@ function TulisKaryaForm() {
       {/* Content */}
       <div className="mb-4">
         <textarea
-          value={content} onChange={e => setContent(e.target.value)}
+          aria-label="Isi karya" value={content} onChange={e => setContent(e.target.value)}
           placeholder={type === "PUISI" ? "Tulis puisimu di sini...\n\nSetiap bait,\npenuh makna..." : type === "PANTUN" ? "Tulis pantunmu di sini...\n\nBaris 1: sampiran\nBaris 2: sampiran\nBaris 3: isi\nBaris 4: isi" : "Tulis karyamu di sini..."}
-          rows={15}
+          rows={10}
           className="w-full px-5 py-4 bg-bc-surface rounded-2xl border border-bc-line text-bc-text-2 placeholder:text-bc-text-3 focus:outline-none focus:ring-2 focus:ring-violet-200 focus:border-bc-violet transition-all resize-y font-[inherit] leading-relaxed"
         />
       </div>
+
+      <p className="mb-5 text-sm text-bc-text-2">{hitungKata(content)} kata · {content.split(/\r?\n/).filter(line => line.trim()).length} baris berisi teks</p>
 
       {/* Cover Image Upload / Link (optional) */}
       <div className="mb-6">
@@ -301,8 +309,8 @@ function TulisKaryaForm() {
             <img src={coverImage} alt="Foto sampul" className="w-full aspect-video object-cover" />
             <button
               type="button"
-              onClick={() => setCoverImage("")}
-              className="absolute top-2 right-2 w-7 h-7 rounded-full bg-black/60 text-white flex items-center justify-center hover:bg-black/80 transition-colors"
+              aria-label="Hapus sampul" onClick={() => setCoverImage("")}
+              className="absolute top-2 right-2 w-10 h-10 rounded-full bg-bc-surface text-bc-danger flex items-center justify-center hover:bg-bc-danger-soft transition-colors"
             >
               <X size={14} />
             </button>
@@ -314,12 +322,12 @@ function TulisKaryaForm() {
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                   coverMode === "upload" ? "bg-violet-600 text-white" : "bg-bc-surface-2 text-bc-text-3 hover:bg-gray-200"
                 }`}
-              ><Upload size={12} className="inline mr-1" />Upload</button>
+              ><Upload size={12} className="inline mr-1" />Unggah</button>
               <button type="button" onClick={() => setCoverMode("link")}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                   coverMode === "link" ? "bg-violet-600 text-white" : "bg-bc-surface-2 text-bc-text-3 hover:bg-gray-200"
                 }`}
-              ><Link2 size={12} className="inline mr-1" />Link</button>
+              ><Link2 size={12} className="inline mr-1" />Tautan</button>
             </div>
             {coverMode === "upload" ? (
               <button
@@ -334,10 +342,10 @@ function TulisKaryaForm() {
             ) : (
               <div className="flex gap-2">
                 <input
-                  value={coverLinkUrl}
+                  aria-label="Tautan sampul" value={coverLinkUrl}
                   onChange={e => setCoverLinkUrl(e.target.value)}
                   placeholder="https://example.com/gambar.jpg"
-                  className="flex-1 px-4 py-2.5 bg-bc-surface rounded-xl border border-bc-line text-sm text-bc-text-2 placeholder:text-bc-text-3 focus:outline-none focus:ring-2 focus:ring-violet-200 focus:border-bc-violet transition-all"
+                  className="min-w-0 flex-1 px-3 py-2.5 bg-bc-surface rounded-xl border border-bc-line text-sm text-bc-text-2 placeholder:text-bc-text-3 focus:outline-none focus:ring-2 focus:ring-violet-200 focus:border-bc-violet transition-all"
                   onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); setCoverFromLink(); } }}
                 />
                 <button type="button" onClick={setCoverFromLink} disabled={!coverLinkUrl.trim()}
@@ -364,13 +372,13 @@ function TulisKaryaForm() {
         />
         {photos.length > 0 && (
           <div className="grid grid-cols-3 gap-2 mb-2">
-            {photos.map(url => (
-              <div key={url} className="relative aspect-square rounded-lg overflow-hidden border border-bc-line group">
+            {photos.map((url, index) => (
+              <div key={index} className="relative aspect-square rounded-lg overflow-hidden border border-bc-line group">
                 <img src={url} alt="Foto pendukung" className="w-full h-full object-cover" />
                 <button
                   type="button"
-                  onClick={() => removePhoto(url)}
-                  className="absolute top-1 right-1 w-6 h-6 rounded-full bg-black/60 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                  aria-label={`Hapus foto ${index + 1}`} onClick={() => removePhoto(index)}
+                  className="absolute top-1 right-1 w-9 h-9 rounded-full bg-bc-surface text-bc-danger flex items-center justify-center hover:bg-bc-danger-soft"
                 >
                   <X size={13} />
                 </button>
@@ -385,12 +393,12 @@ function TulisKaryaForm() {
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                   photoMode === "upload" ? "bg-violet-600 text-white" : "bg-bc-surface-2 text-bc-text-3 hover:bg-gray-200"
                 }`}
-              ><Upload size={12} className="inline mr-1" />Upload</button>
+              ><Upload size={12} className="inline mr-1" />Unggah</button>
               <button type="button" onClick={() => setPhotoMode("link")}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                   photoMode === "link" ? "bg-violet-600 text-white" : "bg-bc-surface-2 text-bc-text-3 hover:bg-gray-200"
                 }`}
-              ><Link2 size={12} className="inline mr-1" />Link</button>
+              ><Link2 size={12} className="inline mr-1" />Tautan</button>
             </div>
             {photoMode === "upload" ? (
               <button
@@ -405,10 +413,10 @@ function TulisKaryaForm() {
             ) : (
               <div className="flex gap-2">
                 <input
-                  value={photoLinkUrl}
+                  aria-label="Tautan foto" value={photoLinkUrl}
                   onChange={e => setPhotoLinkUrl(e.target.value)}
                   placeholder="https://example.com/gambar.jpg"
-                  className="flex-1 px-4 py-2.5 bg-bc-surface rounded-xl border border-bc-line text-sm text-bc-text-2 placeholder:text-bc-text-3 focus:outline-none focus:ring-2 focus:ring-violet-200 focus:border-bc-violet transition-all"
+                  className="min-w-0 flex-1 px-3 py-2.5 bg-bc-surface rounded-xl border border-bc-line text-sm text-bc-text-2 placeholder:text-bc-text-3 focus:outline-none focus:ring-2 focus:ring-violet-200 focus:border-bc-violet transition-all"
                   onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); addPhotoLink(); } }}
                 />
                 <button type="button" onClick={addPhotoLink} disabled={!photoLinkUrl.trim() || photos.length >= 6}
@@ -418,29 +426,35 @@ function TulisKaryaForm() {
             )}
           </>
         )}
-        <p className="text-xs text-bc-text-3 mt-2">Upload atau tempel link gambar (mis. dari wawancara untuk artikelmu).</p>
+        <p className="text-xs text-bc-text-3 mt-2">Gunakan foto yang boleh kamu bagikan.</p>
       </div>
 
       {/* Error */}
-      {error && (
-        <div className="mb-4 px-4 py-3 bg-bc-danger-soft border border-bc-danger/25 rounded-xl text-sm text-bc-danger">
+      {error && !preview && (
+        <div role="alert" className="mb-4 px-4 py-3 bg-bc-danger-soft border border-bc-danger/25 rounded-xl text-sm text-bc-danger">
           {error}
         </div>
       )}
 
-      {/* Submit */}
-      <button
-        onClick={handleSubmit}
-        disabled={submitting || uploading || uploadingPhotos}
-        className="ui-btn ui-btn--primary ui-btn--block w-full py-3.5 disabled:opacity-50"
-      >
-        {submitting ? <div className="animate-spin w-5 h-5 border-2 border-white border-t-transparent rounded-full" /> : <Send size={18} />}
-        {submitting ? "Menyimpan..." : "Terbitkan Karya"}
-      </button>
-
-      <p className="text-center text-xs text-bc-text-3 mt-3">
-        Dengan menerbitkan, kamu setuju karyamu tampil di feed BahasaCerdas
-      </p>
+      <Button type="button" variant="murid" block onClick={review}
+        disabled={submitting || uploading || uploadingPhotos}>Pratinjau karya</Button>
+      <Modal variant="bc" wide isOpen={preview} onClose={closePreview} title="Pratinjau karya"
+        description="Setelah terbit, tulisan dan fotomu bisa dilihat orang lain. Periksa kembali nama, alamat, dan nomor telepon."
+        actions={<>
+          <Button type="button" variant="secondary" disabled={submitting} onClick={closePreview}>Lanjut menulis</Button>
+          <Button type="button" variant="murid" loading={submitting} onClick={handleSubmit}>
+            <Send size={16} aria-hidden /> Terbitkan karya
+          </Button>
+        </>}>
+        {error && <p role="alert" className="mb-3 text-sm text-bc-danger">{error}</p>}
+        <article className="min-w-0 text-bc-text [overflow-wrap:anywhere]">
+          <p className="text-sm text-bc-text-2">{selected.label} · {hitungKata(content)} kata</p>
+          <h2 className="my-3 text-xl font-bold">{title.trim()}</h2>
+          {coverImage && <img src={coverImage} alt="Sampul" className="mb-4 w-full rounded-xl" />}
+          <div className="whitespace-pre-wrap leading-loose">{content.trim()}</div>
+          {photos.map((url, index) => <img key={index} src={url} alt={`Foto pendukung ${index + 1}`} className="mt-3 w-full rounded-xl" />)}
+        </article>
+      </Modal>
     </div>
   );
 }

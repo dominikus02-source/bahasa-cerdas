@@ -15,10 +15,21 @@ function normalizeJenis(value: unknown): GuruArtikelJenis {
   return String(value || "").toUpperCase() === "PUISI" ? "PUISI" : "ARTIKEL";
 }
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   try {
     const user = await getUser();
     if (!user || !isTeacherOrStudent(user)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+
+    const id = req.nextUrl.searchParams.get("id");
+    if (id !== null) {
+      const artikel = await db.artikel.findFirst({
+        where: { id, authorId: user.id },
+        select: { id: true, title: true, content: true, coverImage: true,
+          tags: true, articleType: true, isPublished: true, excerpt: true },
+      });
+      if (!artikel) return NextResponse.json({ error: "Tulisan tidak ditemukan." }, { status: 404 });
+      return NextResponse.json({ artikel }, { headers: { "Cache-Control": "private, no-store" } });
+    }
 
     const data = await db.artikel.findMany({
       where: { authorId: user.id },
