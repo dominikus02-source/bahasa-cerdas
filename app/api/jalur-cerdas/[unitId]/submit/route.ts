@@ -4,7 +4,7 @@ import { getUser } from "@/lib/supabase/server"
 import { trackQuestProgress } from "@/lib/coins"
 import { isJalurAnswerCorrect } from "@/lib/jalur-cerdas/scoring"
 import { terapkanPraBaca } from "@/lib/jalur-cerdas/prabaca-terapkan"
-import { upsertLearningEvidence, LEARNING_EVIDENCE_VERSION } from "@/lib/learning-loop/evidence"
+import { upsertLearningEvidenceJalur } from "@/lib/jalur-cerdas/bukti-belajar"
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ unitId: string }> }) {
   try {
@@ -46,15 +46,14 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ uni
     // Evidence harus tersimpan sebelum jawaban dianggap berhasil. Kunci soal
     // dibaca server; skill/difficulty sengaja nullable karena metadata item
     // Jalur belum memiliki klasifikasi kanonik.
-    await upsertLearningEvidence({
+    await upsertLearningEvidenceJalur({
       userId: user.id,
       source: "JALUR_CERDAS",
       activityId: unitId,
       questionId,
       selectedAnswer: String(answer),
       isCorrect: correct,
-      score: correct ? 1 : 0,
-      metadata: { version: LEARNING_EVIDENCE_VERSION, questionType: question.tipe ?? null },
+      question,
     })
 
     // Daily quest: every answered question advances the quiz mission. After the
