@@ -173,15 +173,14 @@
   }
 }
 
-/* Shared NARA visual language: translucent 20% brand gradient, legible content. */
+/* Aksen mengikuti peran tanpa efek blur pada kolom pesan. */
 .naraWelcome {
-  background: radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--clr-violet) 8%, transparent), transparent 50%),
+  background: radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--clr-aud) 8%, transparent), transparent 50%),
               radial-gradient(ellipse at 0% 100%, color-mix(in srgb, var(--clr-info) 8%, transparent), transparent 55%);
 }
 .composerField {
-  background: linear-gradient(110deg, color-mix(in srgb, var(--clr-info) 20%, transparent), color-mix(in srgb, var(--clr-violet) 20%, transparent));
+  background: linear-gradient(110deg, color-mix(in srgb, var(--clr-info) 20%, transparent), color-mix(in srgb, var(--clr-aud) 20%, transparent));
   border-color: hsl(var(--border));
-  backdrop-filter: blur(12px);
 }
 .composerField textarea {
   background: transparent;
