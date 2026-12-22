@@ -15,22 +15,35 @@ function Garden({
   take: (i: number) => void;
 }) {
   const current = useRef(state);
+  const positionsRef = useRef<Player[]>(state?.players || []);
+  const nearestRef = useRef(-1);
+  const [target, setTarget] = useState(-1);
+  const [syncPlayers] = useState(() => (list: Player[]) => {
+    positionsRef.current = list;
+    const mission = current.current;
+    const me = list.find((p) => p.number === mission?.me);
+    const idx =
+      mission?.phase === "hunt" && me
+        ? mission.tiles.findIndex(
+            (t) => t.by === null && Math.hypot(t.x - me.x, t.z - me.z) <= 1.6,
+          )
+        : -1;
+    if (nearestRef.current !== idx) {
+      nearestRef.current = idx;
+      setTarget(idx);
+    }
+  });
   useEffect(() => {
     current.current = state;
-  }, [state]);
+    syncPlayers(state?.players || []);
+  }, [state, syncPlayers]);
   const ref = useRef<HTMLCanvasElement>(null),
     stick = useRef<HTMLDivElement>(null);
-  const [target, setTarget] = useState(-1);
   const hunting = state?.phase === "hunt";
   useEffect(() => {
     const canvas = ref.current!;
     const socket = gameSocket.getSocket();
-    let positions = current.current?.players || [],
-      previous = current.current;
-    const receive = (list: Player[]) => {
-      positions = list;
-    };
-    socket?.on("mk:pos", receive);
+    socket?.on("mk:pos", syncPlayers);
     const keys = new Set<string>();
     let drawn: Player[] | undefined,
       angle = NaN,
@@ -46,13 +59,13 @@ function Garden({
       joystick = -1,
       px = 0,
       py = 0,
-      nearest = -2,
       moving = false;
     const eye = { x: 0, z: 0 };
     const down = (e: KeyboardEvent) => {
       if (e.repeat) return;
       keys.add(e.code);
-      if (e.code === "KeyE" && nearest >= 0) take(nearest);
+      if (e.code === "KeyE" && nearestRef.current >= 0)
+        take(nearestRef.current);
     };
     const up = (e: KeyboardEvent) => keys.delete(e.code);
     const clear = () => {
@@ -122,10 +135,7 @@ function Garden({
       if (!hunting && !resize && canvas.dataset.ready) return;
       canvas.dataset.ready = "true";
       const state = current.current;
-      if (state !== previous) {
-        positions = state?.players || [];
-        previous = state;
-      }
+      const positions = positionsRef.current;
       const me = positions.find((p) => p.number === state?.me);
       if (me) {
         eye.x += (me.x - eye.x) * 0.55;
@@ -152,13 +162,6 @@ function Garden({
         } else if (!a && !b && moving) {
           socket?.emit("mk:move", 0, 0);
           moving = false;
-        }
-        const idx = state.tiles.findIndex(
-          (t) => t.by === null && Math.hypot(t.x - me.x, t.z - me.z) <= 1.6,
-        );
-        if (idx !== nearest) {
-          nearest = idx;
-          setTarget(idx);
         }
       }
       if (
@@ -198,7 +201,7 @@ function Garden({
     }
     return () => {
       cancelAnimationFrame(frame);
-      socket?.off("mk:pos", receive);
+      socket?.off("mk:pos", syncPlayers);
       if (hunting) clear();
       canvas.removeEventListener("pointerdown", press);
       pad?.removeEventListener("pointerdown", press);
@@ -209,7 +212,7 @@ function Garden({
       window.removeEventListener("keyup", up);
       window.removeEventListener("blur", clear);
     };
-  }, [hunting, take]);
+  }, [hunting, take, syncPlayers]);
   const tile = state?.tiles[target];
   return (
     <>
@@ -226,7 +229,7 @@ function Garden({
           <div className={styles.pick}>
             <Button
               size="lg"
-              variant="primary"
+              variant={tile && tile.by === null ? "primary" : "secondary"}
               disabled={!tile || tile.by !== null}
               onClick={() => take(target)}
             >
