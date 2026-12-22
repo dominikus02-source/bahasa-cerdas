@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Check, Copy, MessageSquarePlus, RefreshCw, Send } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import AiBcMarkdown from "./AiBcMarkdown";
 import AiBcWelcome from "./AiBcWelcome";
 import useAiBcViewport from "./useAiBcViewport";
@@ -33,9 +34,15 @@ import type { BcClientMessage, BcHint } from "./ai-bc-types";
 // Saran awal guru (prompt discovery, BUKAN navigasi) — bahasa produk:
 // "rencana pembelajaran" sebagai copy default.
 export const GURU_AI_BC_SUGGESTED_PROMPTS: string[] = [
-  "Bantu saya menyusun rencana pembelajaran Bahasa Indonesia untuk kelas VII tentang teks deskripsi. Waktunya 40 menit dan bahan yang tersedia hanya benda di kelas.",
-  "Bantu saya membuat asesmen tentang gagasan utama untuk kelas VII. Sertakan kunci jawaban dan alasan tiap jawaban.",
-  "Bantu saya membuat aktivitas untuk melatih literasi siswa kelas VIII dengan membandingkan dua judul berita dalam 15 menit.",
+  "Bantu saya menyusun rencana pembelajaran Bahasa Indonesia untuk kelas VII tentang teks deskripsi. Waktunya 40 menit dan bahan yang tersedia hanya benda di kelas. Sertakan tujuan yang bisa diamati, urutan kegiatan beserta durasinya, dan satu cara mengecek pemahaman.",
+  "Bantu saya membuat asesmen tentang gagasan utama untuk kelas VII. Tulis satu paragraf orisinal dan tiga soal. Pisahkan lembar siswa dari kunci, alasan jawaban, dan petunjuk bagi siswa yang masih kesulitan.",
+  "Bantu saya membuat aktivitas untuk melatih literasi siswa kelas VIII dengan membandingkan dua judul berita dalam 15 menit. Buat dua judul rekaan tentang peristiwa yang sama. Ajak siswa membandingkan pilihan kata dan menjelaskan pengaruhnya.",
+];
+
+const teacherFollowUps = [
+  { label: "Buat rubrik", prompt: "Buat rubrik untuk kegiatan tadi. Gunakan tiga kriteria yang dapat diamati, empat tingkat pencapaian dengan deskripsi yang jelas, serta contoh umpan balik untuk setiap kriteria." },
+  { label: "Cek pemahaman", prompt: "Siapkan dua pertanyaan penutup yang bisa dijawab dalam tiga menit. Pisahkan pertanyaan siswa dari contoh jawaban dan saran tindak lanjut untuk guru." },
+  { label: "Sesuaikan tingkat", prompt: "Pertahankan tujuan belajar tadi. Buat satu versi dengan bantuan bertahap dan satu versi yang lebih menantang. Jelaskan kapan masing-masing cocok dipakai." },
 ];
 
 const AI_LABEL = "NARA";
@@ -95,7 +102,7 @@ export default function AiBcGuruWorkspace({
   // Auto-scroll HANYA bila pengguna berada di dekat dasar — jika pengguna
   // menggulir ke atas, jangan paksa turun saat streaming.
   useEffect(() => {
-    if (nearBottomRef.current) {
+    if (messages.length && nearBottomRef.current) {
       scrollToBottom(messages.length > 0);
     }
   }, [messages, streaming, draftText]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -156,6 +163,7 @@ export default function AiBcGuruWorkspace({
   const handleSend = () => {
     const text = input.trim();
     if (!text || streaming) return;
+    nearBottomRef.current = true;
     lastUserTextRef.current = text;
     const next: BcClientMessage[] =
       messages.length === 0
@@ -163,7 +171,7 @@ export default function AiBcGuruWorkspace({
             { role: "assistant", content: greeting },
             { role: "user", content: text },
           ]
-        : [...messages, { role: "user", content: text }];
+        : [...messages.filter((message) => !message.isError), { role: "user", content: text }];
     setMessages(next);
     setInput("");
     if (inputRef.current) inputRef.current.style.height = "auto";
@@ -171,12 +179,12 @@ export default function AiBcGuruWorkspace({
   };
 
   const handleSuggested = (prompt: string) => {
-    if (streaming || input.trim()) return;
+    if (streaming || input || !prompt.trim()) return;
     setInput(prompt);
     inputRef.current?.focus();
     requestAnimationFrame(() => {
       const el = inputRef.current;
-      if (!el) return;
+      if (!el || el.value !== prompt) return;
       el.style.height = "auto";
       el.style.height = Math.min(el.scrollHeight, COMPOSER_MAX_HEIGHT_PX) + "px";
       el.setSelectionRange(el.value.length, el.value.length);
@@ -188,7 +196,7 @@ export default function AiBcGuruWorkspace({
     if (!text || streaming) return;
     const prior = messages.filter((message) => !message.isError);
     const lastUserIndex = prior.map((message) => message.role).lastIndexOf("user");
-    if (lastUserIndex >= 0) prior.splice(lastUserIndex, 1);
+    if (lastUserIndex >= 0) prior.splice(lastUserIndex);
     const next: BcClientMessage[] = [
       ...prior,
       { role: "user", content: text },
@@ -288,13 +296,15 @@ export default function AiBcGuruWorkspace({
             onPick={handleSuggested}
           />
           </div>
-          {!input.trim() && (
+          {!input && (
             <div className="mx-auto w-full max-w-[680px] px-4 pb-4 text-center">
               <p className="mb-3 text-sm text-muted-foreground">Pilih contoh, lalu sesuaikan kelas dan topiknya sebelum mengirim.</p>
               <div className="flex flex-wrap justify-center gap-2">
                 {["Rencana pembelajaran", "Asesmen", "Aktivitas literasi"].map((label, index) => (
-                  <button key={label} type="button" className="min-h-11 rounded-full border border-bc-line bg-bc-surface px-4 py-2 text-sm font-semibold text-bc-text hover:bg-bc-tint focus-visible:ring-2 focus-visible:ring-bc-info"
-                    onClick={() => handleSuggested(GURU_AI_BC_SUGGESTED_PROMPTS[index])}>{label}</button>
+                  <Button key={label} type="button" variant="secondary" className="min-h-11 text-sm"
+                    onClick={() => handleSuggested(GURU_AI_BC_SUGGESTED_PROMPTS[index])}>
+                    {label}
+                  </Button>
                 ))}
               </div>
             </div>
@@ -338,14 +348,14 @@ export default function AiBcGuruWorkspace({
                         <p className="text-sm text-destructive">
                           {msg.content}
                         </p>
-                        <button
+                        {i === messages.length - 1 && <button
                           type="button"
                           onClick={handleRetry}
                           disabled={streaming}
                           className={`${styles.secondaryAction} mt-3 inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-border px-3 text-sm font-medium text-muted-foreground`}
                         >
                           <RefreshCw size={13} /> Coba Lagi
-                        </button>
+                        </button>}
                       </div>
                     ) : (
                       <>
@@ -367,7 +377,7 @@ export default function AiBcGuruWorkspace({
                             )}
                             {copiedId === i ? "Tersalin" : "Salin"}
                           </button>
-                          <button
+                          {i === messages.length - 1 && <button
                             type="button"
                             onClick={handleRetry}
                             title="Ulangi pertanyaan terakhir"
@@ -375,8 +385,18 @@ export default function AiBcGuruWorkspace({
                             className={`${styles.secondaryAction} flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-xs text-muted-foreground`}
                           >
                             <RefreshCw size={12} /> Tanya ulang
-                          </button>
+                          </button>}
                         </div>
+                        {i === messages.length - 1 && !streaming && !input && (
+                          <div role="group" aria-label="Kembangkan bahan ajar" className="mt-2 flex flex-wrap gap-2">
+                            {teacherFollowUps.map(({ label, prompt }) => (
+                              <Button key={label} type="button" variant="secondary" className="min-h-11 px-3 text-sm"
+                                onClick={() => handleSuggested(prompt)}>
+                                {label}
+                              </Button>
+                            ))}
+                          </div>
+                        )}
                       </>
                     )}
                   </div>
@@ -462,7 +482,7 @@ export default function AiBcGuruWorkspace({
             </button>
           </div>
           <p className="mt-1.5 text-center text-[11px] leading-snug text-muted-foreground sm:mt-2 sm:text-xs">
-            Nara bisa keliru. Periksa kembali informasi penting.
+            Periksa hasil sebelum digunakan. Hindari menulis identitas siswa.
             <span className="hidden sm:inline">
               {" "}· Enter untuk kirim · Shift+Enter untuk baris baru
             </span>

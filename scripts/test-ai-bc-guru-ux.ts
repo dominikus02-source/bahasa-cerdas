@@ -180,6 +180,12 @@ test("C6. 'Rencana Pembelajaran' dipakai di saran prompt", () =>
 test("C7. welcome state: headline + line guru", () =>
   ws.includes("Halo! Saya Nara, rekan Anda di BahasaCerdas.") &&
   ws.includes("Apa yang ingin Anda siapkan untuk kelas hari ini?") && ws.includes("setInput(prompt)") && !ws.slice(ws.indexOf("const handleSuggested"), ws.indexOf("const handleRetry")).includes("void send("));
+test("C7a. tiga tindak lanjut memakai draf yang bisa diedit", () =>
+  ["Buat rubrik", "Cek pemahaman", "Sesuaikan tingkat"].every(label => ws.includes(label)) &&
+  ws.includes("teacherFollowUps.map") && ws.includes("onClick={() => handleSuggested(prompt)}"));
+test("C7b. hanya respons terakhir menawarkan tindak lanjut saat draf kosong", () =>
+  ws.includes("i === messages.length - 1 && !streaming && !input") &&
+  ws.includes("prior.splice(lastUserIndex)") && ws.includes("messages.filter((message) => !message.isError)"));
 test("C8. quick action guru: sub tanpa 'RPP' (Rencana pembelajaran)", () =>
   types.includes("sub: \"Rencana pembelajaran & modul ajar\"") && !types.includes("sub: \"RPP"));
 test("C9. knowledge engine tetap tersambung (persona + system prompt utuh)", () =>
@@ -260,8 +266,8 @@ test("F2. murid: composer initial state (tanpa gerbang landing/chat)", () =>
   !arenaWs.includes('"landing"') && !arenaWs.includes('"chat"') &&
   arenaWs.includes("placeholder={PLACEHOLDER}"));
 test("F3. murid: welcome ringkas + placeholder pelajaran", () =>
-  arenaWs.includes("Hai! Aku Nara, teman ngobrolmu di BahasaCerdas.") &&
-  arenaWs.includes("Mau bertanya, mencari ide, atau membuat sesuatu hari ini? Yuk, kita kerjakan bareng!") &&
+  arenaWs.includes("Apa yang ingin kamu pelajari?") &&
+  arenaWs.includes("Tulis pertanyaanmu atau pilih contoh untuk diedit sebelum dikirim.") &&
   arenaWs.includes("Tulis pesan untuk Nara…"));
 test("F4. murid: persona NARA murid (STUDENT_PERSONA dari sesi, bukan TEACHER)", () =>
   arenaPage.includes("STUDENT_PERSONA") && !arenaPage.includes("TEACHER_PERSONA") &&
