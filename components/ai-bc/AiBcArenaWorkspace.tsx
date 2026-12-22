@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Check, Copy, MessageSquarePlus, RefreshCw, Send } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import AiBcMarkdown from "./AiBcMarkdown";
 import AiBcWelcome from "./AiBcWelcome";
 import useAiBcViewport from "./useAiBcViewport";
@@ -32,18 +33,23 @@ import type { BcClientMessage, BcHint } from "./ai-bc-types";
 
 // Saran awal murid (student-safe ONLY) — tanpa alur kerja guru.
 export const ARENA_AI_SUGGESTED_PROMPTS: string[] = [
-  "Jelaskan materi ini dengan sederhana",
-  "Bantu aku memahami soal ini",
-  "Aku ingin latihan Bahasa Indonesia",
+  "Apa bedanya “di rumah” dan “dibaca”? Tunjukkan cara menentukan kapan “di” ditulis terpisah.",
+  "Beri aku satu soal tentang tanda koma. Tunggu jawabanku sebelum membahas alasannya.",
+  "Bantu aku menyunting kalimat “Para siswa-siswa sedang berdiskusi.” Beri petunjuk dulu supaya aku bisa memperbaikinya sendiri.",
+];
+
+const starters = ["Ejaan", "Latihan koma", "Sunting kalimat"];
+const followUps = [
+  { label: "Beri petunjuk", prompt: "Beri aku satu petunjuk kecil agar aku bisa melanjutkan sendiri." },
+  { label: "Uji pemahamanku", prompt: "Ajukan satu pertanyaan tentang materi tadi. Tunggu jawabanku, lalu jelaskan bagian yang perlu kuperbaiki." },
 ];
 
 const AI_LABEL = "NARA";
 const THINKING_LABEL = "Nara sedang berpikir…";
 const ERROR_COPY =
   "Maaf, Nara belum bisa menjawab sekarang. Coba kirim pesanmu lagi ya.";
-const WELCOME_HEADLINE = "Hai! Aku Nara, teman ngobrolmu di BahasaCerdas.";
-const WELCOME_LINE =
-  "Mau bertanya, mencari ide, atau membuat sesuatu hari ini? Yuk, kita kerjakan bareng!";
+const WELCOME_HEADLINE = "Apa yang ingin kamu pelajari?";
+const WELCOME_LINE = "Tulis pertanyaanmu atau pilih contoh untuk diedit sebelum dikirim.";
 const PLACEHOLDER = "Tulis pesan untuk Nara…";
 const SCROLL_NEAR_BOTTOM_PX = 140;
 const COMPOSER_MAX_HEIGHT_PX = 128;
@@ -155,6 +161,7 @@ export default function AiBcArenaWorkspace({
   const handleSend = () => {
     const text = input.trim();
     if (!text || streaming) return;
+    nearBottomRef.current = true;
     lastUserTextRef.current = text;
     const next: BcClientMessage[] =
       messages.length === 0
@@ -162,7 +169,7 @@ export default function AiBcArenaWorkspace({
             { role: "assistant", content: greeting },
             { role: "user", content: text },
           ]
-        : [...messages, { role: "user", content: text }];
+        : [...messages.filter((message) => !message.isError), { role: "user", content: text }];
     setMessages(next);
     setInput("");
     if (inputRef.current) inputRef.current.style.height = "auto";
@@ -170,27 +177,25 @@ export default function AiBcArenaWorkspace({
   };
 
   const handleSuggested = (prompt: string) => {
-    const text = prompt.trim();
-    if (!text || streaming) return;
-    lastUserTextRef.current = text;
-    const next: BcClientMessage[] =
-      messages.length === 0
-        ? [
-            { role: "assistant", content: greeting },
-            { role: "user", content: text },
-          ]
-        : [...messages, { role: "user", content: text }];
-    setMessages(next);
-    void send(text, next);
+    const field = inputRef.current;
+    if (!field || input || streaming || !prompt.trim()) return;
+    setInput(prompt);
+    field.focus();
+    requestAnimationFrame(() => {
+      if (field.value !== prompt) return;
+      field.style.height = "auto";
+      field.style.height = `${Math.min(field.scrollHeight, COMPOSER_MAX_HEIGHT_PX)}px`;
+      field.setSelectionRange(prompt.length, prompt.length);
+    });
   };
 
   const handleRetry = () => {
     const text = lastUserTextRef.current;
     if (!text || streaming) return;
-    // Buang pesan user terakhir yang gagal agar tidak tampil dobel saat dicoba ulang.
+    // Ganti giliran terakhir agar jawaban lama tidak ikut dikirim ulang.
     const prior = messages.filter((message) => !message.isError);
     const lastUserIndex = prior.map((message) => message.role).lastIndexOf("user");
-    if (lastUserIndex >= 0) prior.splice(lastUserIndex, 1);
+    if (lastUserIndex >= 0) prior.splice(lastUserIndex);
     const next: BcClientMessage[] = [
       ...prior,
       { role: "user", content: text },
@@ -276,15 +281,26 @@ export default function AiBcArenaWorkspace({
           onScroll={handleScroll}
           className={`ai-bc-welcome min-h-0 flex-1 overflow-y-auto ${styles.welcome}`}
         >
-          <AiBcWelcome
-            role="student"
-            personaTitle={personaTitle}
-            headline={WELCOME_HEADLINE}
-            description={WELCOME_LINE}
-            prompts={ARENA_AI_SUGGESTED_PROMPTS}
-            hints={hints}
-            onPick={handleSuggested}
-          />
+          <div className="mx-auto flex min-h-full max-w-[900px] flex-col justify-center gap-2 pb-5">
+            <AiBcWelcome
+              role="student"
+              personaTitle={personaTitle}
+              headline={WELCOME_HEADLINE}
+              description={WELCOME_LINE}
+              prompts={ARENA_AI_SUGGESTED_PROMPTS}
+              hints={hints}
+              onPick={handleSuggested}
+            />
+            <div role="group" aria-label="Contoh pertanyaan" className="flex flex-wrap justify-center gap-2 px-3">
+              {starters.map((label, index) => (
+                <Button key={label} type="button" variant="secondary" disabled={!!input}
+                  className={`${styles.suggestion} min-h-11 px-3 text-sm`}
+                  onClick={() => handleSuggested(ARENA_AI_SUGGESTED_PROMPTS[index])}>
+                  {label}
+                </Button>
+              ))}
+            </div>
+          </div>
         </div>
       ) : (
         <div
@@ -323,14 +339,14 @@ export default function AiBcArenaWorkspace({
                         <p className="text-sm text-destructive">
                           {msg.content}
                         </p>
-                        <button
+                        {i === messages.length - 1 && <button
                           type="button"
                           onClick={handleRetry}
                           disabled={streaming}
                           className={`${styles.secondaryAction} mt-3 inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-border px-3 text-sm font-medium text-muted-foreground`}
                         >
                           <RefreshCw size={13} /> Coba Lagi
-                        </button>
+                        </button>}
                       </div>
                     ) : (
                       <>
@@ -352,7 +368,7 @@ export default function AiBcArenaWorkspace({
                             )}
                             {copiedId === i ? "Tersalin" : "Salin"}
                           </button>
-                          <button
+                          {i === messages.length - 1 && <button
                             type="button"
                             onClick={handleRetry}
                             title="Ulangi pertanyaan terakhir"
@@ -360,7 +376,13 @@ export default function AiBcArenaWorkspace({
                             className={`${styles.secondaryAction} flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-xs text-muted-foreground`}
                           >
                             <RefreshCw size={12} /> Tanya ulang
-                          </button>
+                          </button>}
+                          {i === messages.length - 1 && !streaming && !input && followUps.map(({ label, prompt }) => (
+                            <Button key={label} type="button" variant="quiet" className="min-h-11 px-2 text-xs"
+                              onClick={() => handleSuggested(prompt)}>
+                              {label}
+                            </Button>
+                          ))}
                         </div>
                       </>
                     )}
