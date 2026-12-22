@@ -9,6 +9,11 @@ import { createWorld } from "@/lib/game/misi-webgl";
 import { wings } from "@/lib/game/misi-ruang";
 import styles from "./taman.module.css";
 
+function sharedHunt(state: Mission | null) {
+  return (
+    new Set(state?.tiles.map((t) => t.by).filter((n) => n !== null)).size >= 2
+  );
+}
 function Garden({
   state,
   take,
@@ -29,7 +34,6 @@ function Garden({
       world.current = null;
       surface.hidden = true;
       if (ref.current) delete ref.current.dataset.ready;
-      setExplore({ name: "", count: 0 });
     }
     try {
       world.current = createWorld(surface);
@@ -51,7 +55,7 @@ function Garden({
     positionsRef.current = list;
     const mission = current.current;
     const me = list.find((p) => p.number === mission?.me);
-    if (world.current && me && mission?.phase === "hunt") {
+    if (me && mission?.phase === "hunt") {
       const name =
         wings.find(
           (_, i) =>
@@ -225,6 +229,8 @@ function Garden({
           positions.filter((p) => p.number !== state?.me),
           time,
           dt,
+          state?.round,
+          sharedHunt(state),
         );
         if (ok) return;
       }
@@ -248,6 +254,7 @@ function Garden({
         state?.tiles || [],
         positions.filter((p) => p.number !== state?.me),
         hunting,
+        state?.round,
       );
     }
     delete canvas.dataset.ready;
@@ -284,7 +291,11 @@ function Garden({
       <canvas
         className={styles.world}
         ref={ref}
-        aria-label="Taman Pustaka. Geser untuk melihat sekeliling."
+        aria-label={
+          state?.round
+            ? "Kepulauan Aksara. Geser untuk melihat sekeliling."
+            : "Taman Pustaka. Geser untuk melihat sekeliling."
+        }
       />
       {hunting && (
         <>
@@ -293,7 +304,7 @@ function Garden({
               {explore.name && explore.name + " · "}
               {explore.count === 4
                 ? "Jelajah tuntas"
-                : explore.count + "/4 paviliun"}
+                : explore.count + "/4 lokasi"}
             </div>
           )}
           <div className={styles.pad} aria-label="Tuas gerak">
@@ -428,11 +439,19 @@ export default function MisiKata() {
       {hunt && state ? (
         <div className={styles.clue}>
           <small>
-            Misi {state.round + 1}/3 ·{" "}
+            {state.round === 0 ? "Misi" : state.round === 1 ? "Pulau" : "Senja"}{" "}
+            {state.round + 1}/3 ·{" "}
             {state.tiles.filter((t) => t.by !== null).length}/
             {state.tiles.length} huruf
           </small>
           <strong>{state.clue}</strong>
+          {state.round > 0 && (
+            <small>
+              {sharedHunt(state)
+                ? "Tantangan tim tuntas"
+                : "Opsional · Ambil huruf bergantian"}
+            </small>
+          )}
         </div>
       ) : (
         <section className={styles.overlay}>
@@ -442,8 +461,8 @@ export default function MisiKata() {
                 <small>TAMAN PUSTAKA · 2–4 PEMAIN</small>
                 <h1>Misi Kata</h1>
                 <p>
-                  Jelajahi taman, kumpulkan huruf, lalu susun jawaban bersama
-                  dalam tiga misi.
+                  Jelajahi taman dan pulau, lalu susun kata bersama dalam tiga
+                  misi.
                 </p>
                 <Button
                   variant="primary"
@@ -482,9 +501,9 @@ export default function MisiKata() {
                 <h1>{state.code}</h1>
                 <strong>{count} dari 4 pemain siap</strong>
                 <p>
-                  Kunjungi empat paviliun untuk menuntaskan misi tambahan di
-                  dunia 3D. Geser layar untuk melihat sekitar. Gerakkan tuas ke
-                  titik kuning, lalu ketuk Ambil.
+                  Susun kata pertama untuk membuka portal ke Kepulauan Aksara.
+                  Geser layar untuk melihat sekitar. Gerakkan tuas ke titik
+                  kuning, lalu ketuk Ambil.
                 </p>
                 <p>
                   Di komputer, gunakan WASD untuk bergerak, panah kiri dan kanan
@@ -538,6 +557,17 @@ export default function MisiKata() {
                 </small>
                 <h1>{letters}</h1>
                 <p>{state.fact}</p>
+                {state.round === 0 ? (
+                  <p>
+                    Portal ke Kepulauan Aksara terbuka! Coba ambil huruf
+                    bergantian dengan teman.
+                  </p>
+                ) : sharedHunt(state) ? (
+                  <p>
+                    Tantangan tim tuntas. Kalian berbagi tugas mengumpulkan
+                    huruf.
+                  </p>
+                ) : null}
                 {host ? (
                   <Button
                     variant="primary"
@@ -548,7 +578,9 @@ export default function MisiKata() {
                       ? "Menunggu teman…"
                       : state.round === 2
                         ? "Main lagi"
-                        : "Misi berikutnya"}
+                        : state.round === 0
+                          ? "Masuk portal"
+                          : "Jelajah senja"}
                   </Button>
                 ) : (
                   <p>Menunggu pemandu melanjutkan.</p>
