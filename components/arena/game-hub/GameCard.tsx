@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Clock, Crown, Flame, Play, Sparkles, Zap } from "lucide-react";
+import { Clock, Crown, Flame, Play, Sparkles } from "lucide-react";
 import { GAME_CARD_ARTWORK, type GameDefinition } from "@/lib/arena/game-registry";
 
 /**
@@ -92,9 +92,9 @@ export default function GameCard({ game, index = 0, onPlay }: GameCardProps) {
   // ── CONTENT AREA ──
   const content = (
     <>
-      <div className="flex items-center gap-1.5">
+      <div className="flex flex-wrap items-center gap-1.5">
         <h3
-          className={`min-w-0 flex-1 text-[15px] font-extrabold leading-tight ${
+          className={`min-w-0 flex-1 [overflow-wrap:anywhere] text-[15px] font-extrabold leading-tight ${
             game.status === "SOON"
               ? "text-slate-700 dark:text-slate-300"
               : "text-slate-900 dark:text-white"
@@ -110,7 +110,7 @@ export default function GameCard({ game, index = 0, onPlay }: GameCardProps) {
         )}
       </div>
       <p
-        className={`mt-0.5 line-clamp-2 text-[12px] leading-snug ${
+        className={`mt-0.5 text-[12px] leading-snug ${
           game.status === "SOON"
             ? "text-slate-500 dark:text-slate-500"
             : "text-slate-500 dark:text-bc-text-2"
@@ -119,23 +119,9 @@ export default function GameCard({ game, index = 0, onPlay }: GameCardProps) {
         {game.description}
       </p>
 
-      {/* Meta: XP + durasi/pemain — data existing, presentasi saja */}
-      <div className="mt-auto flex items-center justify-between gap-2 pt-2.5">
-        <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-amber-100/80 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-700 dark:bg-amber-400/15 dark:text-amber-400">
-          <Zap size={10} /> {game.xp}
-        </span>
-        <span
-          className={`inline-flex min-w-0 items-center gap-1 truncate text-[10px] font-semibold ${
-            game.status === "SOON"
-              ? "text-slate-400 dark:text-slate-500"
-              : "text-slate-500 dark:text-bc-text-2"
-          }`}
-        >
-          <Clock size={11} className="shrink-0" />
-          <span className="truncate">
-            {game.players} · {game.time}
-          </span>
-        </span>
+      <div className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 pt-2 text-xs font-semibold text-bc-text-2">
+        <span className="inline-flex items-center gap-1"><Clock size={13} aria-hidden />{game.time}</span>
+        <span>{game.players}</span>
       </div>
     </>
   );
@@ -147,7 +133,7 @@ export default function GameCard({ game, index = 0, onPlay }: GameCardProps) {
         style={{ transitionDelay: `${Math.min(index, 6) * 20}ms` }}
       >
         {imageArea}
-        <div className="flex flex-1 flex-col gap-1.5 p-4">{content}</div>
+        <div className="flex flex-1 flex-col gap-1.5 p-3 sm:p-4">{content}</div>
       </div>
     );
   }
@@ -161,12 +147,11 @@ export default function GameCard({ game, index = 0, onPlay }: GameCardProps) {
       aria-label={`${game.title} — main sekarang`}
     >
       {imageArea}
-      <div className="flex flex-1 flex-col gap-1.5 p-4">
+      <div className="flex flex-1 flex-col gap-1.5 p-3 sm:p-4">
         {content}
         {/* CTA — span di dalam <Link>: seluruh kartu tetap dapat diklik (behavior lama) */}
-        <span className="mt-2.5 inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-2xl px-4 py-2.5 text-[12px] font-extrabold uppercase tracking-wide text-white shadow-md transition-all group-hover:brightness-110 group-hover:gap-2 active:scale-[0.97]"
-          style={{ background: `linear-gradient(110deg, ${game.accentColor}, ${game.accentColor}cc)` }}>
-          <Play size={13} fill="currentColor" /> MAIN SEKARANG
+        <span className="ui-btn ui-btn--murid mt-2 w-full">
+          <Play size={13} fill="currentColor" /> Main
         </span>
       </div>
     </Link>

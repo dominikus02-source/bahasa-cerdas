@@ -9,7 +9,7 @@ type Props = { games: GameDefinition[] };
 export default function ArenaGameHub({ games }: Props) {
   return (
     <section aria-labelledby="arena-games-heading">
-      <div className="mb-5 flex items-end justify-between gap-4">
+      <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-bc-eyebrow uppercase text-bc-accent-strong">Main</p>
           <h2 id="arena-games-heading" tabIndex={-1} className="scroll-mt-24 mt-1 text-lg font-black tracking-tight text-bc-text">
@@ -52,9 +52,9 @@ export default function ArenaGameHub({ games }: Props) {
                 </div>
                 <p className="mt-3 text-[13px] font-black leading-tight text-bc-text">{game.title}</p>
                 <div className="mt-1.5 flex items-center gap-1.5 text-[10px] font-bold text-bc-text-2">
-                  <span>{game.xp}</span><span aria-hidden="true">·</span><span>{game.time}</span>
+                  <span>{game.time} · {game.players}</span>
                 </div>
-                <p className="mt-1.5 line-clamp-2 text-[10px] leading-snug text-bc-text-2">{game.description}</p>
+                <p className="mt-1.5 line-clamp-2 text-xs leading-snug text-bc-text-2">{game.description}</p>
               </Link>
             );
           })}

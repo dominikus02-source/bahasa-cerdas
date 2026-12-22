@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import { Button } from "@/components/ui/button";
 import { setQuiet } from "@/lib/notif-quiet"
 import { motion, AnimatePresence, useAnimationControls } from "framer-motion";
 import {
@@ -40,8 +41,8 @@ const LEVELS: Level[] = [
   { id: 5, name: "Pahlawan", count: 15, time: 50, color: "#8B5CF6", topic: "Sulit" },
   { id: 6, name: "Legenda", count: 18, time: 45, color: "#EC4899", topic: "Sulit" },
   { id: 7, name: "Dewa", count: 20, time: 45, color: "#F43F5E", topic: "Expert" },
-  { id: 8, name: "Naga", count: 22, time: 40, color: "#14B8A6", topic: "Expert" },
-  { id: 9, name: "Maha Guru", count: 25, time: 40, color: "#6366F1", topic: "Master" },
+  { id: 8, name: "Naga", count: 20, time: 40, color: "var(--clr-accent-strong)", topic: "Expert" },
+  { id: 9, name: "Maha Guru", count: 20, time: 40, color: "var(--clr-violet)", topic: "Master" },
 ];
 
 /* ---------- SAVE SYSTEM ---------- */
@@ -100,7 +101,7 @@ export default function BenarSalah({ backHref = "/arena/game" }: { backHref?: st
   const [result, setResult] = useState<null | {
     score: number; correct: number; wrong: number;
     accuracy: number; stars: number; maxCombo: number;
-    gameOver: boolean; xpEarned: number;
+    gameOver: boolean; timeUp: boolean;
   }>(null);
   const [burst, setBurst] = useState(0);
   const [soundOn, setSoundOn] = useState(true);
@@ -108,7 +109,12 @@ export default function BenarSalah({ backHref = "/arena/game" }: { backHref?: st
 
   const controls = useAnimationControls();
   const lockRef = useRef(false);
-  const xpSentRef = useRef(false);
+  const finished = useRef(false);
+  const transition = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pending = useRef<AbortController | null>(null);
+  const [loadError, setLoadError] = useState(false);
+  const [reward, setReward] = useState("");
+  const [mistakes, setMistakes] = useState<Array<{ question: Q; shown: number }>>([]);
 
   const level = LEVELS.find((l) => l.id === levelId) || LEVELS[0];
   const current = questions[idx];
@@ -134,13 +140,17 @@ export default function BenarSalah({ backHref = "/arena/game" }: { backHref?: st
   }, []);
 
   /* Reset on unmount */
-  useEffect(() => () => stopBGM(), []);
+  useEffect(() => () => {
+    stopBGM();
+    pending.current?.abort();
+    if (transition.current) clearTimeout(transition.current);
+  }, []);
 
   /* Timer */
   useEffect(() => {
     if (screen !== "playing") return;
     if (timeLeft <= 0) {
-      finish(score, correctCount, wrongCount, bestCombo, false, true);
+      finish(score, correctCount, wrongCount, bestCombo, lives <= 0, true);
       return;
     }
     if (timeLeft <= 5) sfx.tick?.();
@@ -152,17 +162,26 @@ export default function BenarSalah({ backHref = "/arena/game" }: { backHref?: st
   useEffect(() => {
     if (screen !== "playing") return;
     const onKey = (e: KeyboardEvent) => {
+      if (e.repeat || timeLeft <= 0) return;
       if (e.key === "ArrowLeft") answer(true);
       if (e.key === "ArrowRight") answer(false);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [screen, idx, questions, candidateIdx, score, combo, correctCount, wrongCount, lives, bestCombo]);
+  }, [screen, idx, questions, candidateIdx, score, combo, correctCount, wrongCount, lives, bestCombo, timeLeft]);
 
   const gameSessionIdRef = useRef("");
 
   const startLevel = useCallback(async (id: number) => {
+    if (pending.current) return;
+    const controller = new AbortController();
+    pending.current = controller;
+    const timeout = setTimeout(() => controller.abort(), 15000);
     gameSessionIdRef.current = crypto.randomUUID();
+    if (transition.current) clearTimeout(transition.current);
+    setLoadError(false);
+    setMistakes([]);
+    setReward("");
     sfx.start();
     setSoundOn(isSoundOn());
     startBGM();
@@ -177,23 +196,27 @@ export default function BenarSalah({ backHref = "/arena/game" }: { backHref?: st
     setLives(3);
     setFlash(null);
     setResult(null);
-    xpSentRef.current = false;
+    finished.current = false;
     lockRef.current = false;
 
     const lv = LEVELS.find((l) => l.id === id) || LEVELS[0];
     try {
-      const res = await fetch(`/api/game/menara?count=${lv.count}`, { cache: "no-store" });
+      const res = await fetch(`/api/game/menara?count=${lv.count}`, { cache: "no-store", signal: controller.signal });
       const data = await res.json();
       if (!res.ok || !Array.isArray(data.questions) || data.questions.length === 0) {
-        setLoading(false);
-        return;
+        throw new Error();
       }
+      if (controller.signal.aborted) throw new Error();
       setQuestions(data.questions);
       setTimeLeft(lv.time);
       setScreen("playing");
     } catch {
-      setLoading(false);
+      stopBGM();
+      setLoadError(true);
+      setScreen("levels");
     } finally {
+      clearTimeout(timeout);
+      pending.current = null;
       setLoading(false);
     }
   }, []);
@@ -202,11 +225,14 @@ export default function BenarSalah({ backHref = "/arena/game" }: { backHref?: st
     finalScore: number, finalCorrect: number, finalWrong: number,
     finalMaxCombo: number, gameOver: boolean, timeUp: boolean
   ) => {
+    if (finished.current) return;
+    finished.current = true;
+    if (transition.current) clearTimeout(transition.current);
     stopBGM();
     const total = finalCorrect + finalWrong;
     const accuracy = total === 0 ? 0 : Math.round((finalCorrect / total) * 100);
     const stars = starsFor(accuracy, gameOver);
-    const xpEarned = Math.min(Math.floor(finalScore / 40), 60);
+
 
     if (!gameOver && finalScore > 0) {
       sfx.win();
@@ -217,7 +243,7 @@ export default function BenarSalah({ backHref = "/arena/game" }: { backHref?: st
       haptic(120);
     }
 
-    setResult({ score: finalScore, correct: finalCorrect, wrong: finalWrong, accuracy, stars, maxCombo: finalMaxCombo, gameOver, xpEarned });
+    setResult({ score: finalScore, correct: finalCorrect, wrong: finalWrong, accuracy, stars, maxCombo: finalMaxCombo, gameOver, timeUp });
     setScreen("result");
 
     /* Save progress */
@@ -234,13 +260,13 @@ export default function BenarSalah({ backHref = "/arena/game" }: { backHref?: st
     });
 
     /* XP */
-    if (!xpSentRef.current && finalScore > 0) {
-      xpSentRef.current = true;
-      let supabaseId = "";
-      try {
-        supabaseId = JSON.parse(localStorage.getItem("bc-user") || "{}").state?.supabaseId || "";
-      } catch { /* abaikan */ }
+    if (finalScore > 0) {
+      const session = gameSessionIdRef.current;
+      setReward("Memeriksa XP…");
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 15000);
       fetch("/api/game/xp", {
+        signal: controller.signal,
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -248,17 +274,26 @@ export default function BenarSalah({ backHref = "/arena/game" }: { backHref?: st
           correct: finalCorrect,
           wrong: finalWrong,
           maxStreak: finalMaxCombo,
-          xpEarned,
           gameType: "BENAR_SALAH",
-          supabaseId,
-          gameSessionId: gameSessionIdRef.current,
+          gameSessionId: session,
         }),
-      }).catch(() => { /* abaikan */ });
+      }).then(async response => {
+        if (!response.ok) throw new Error();
+        const data = await response.json();
+        if (!Number.isFinite(data.xpEarned)) throw new Error();
+        if (session !== gameSessionIdRef.current) return;
+        const coins = Number.isFinite(data.koin) && data.koin > 0 ? ` · +${data.koin} koin` : "";
+        setReward(data.kuotaHarianHabis && data.xpEarned === 0
+          ? "Batas XP hari ini tercapai."
+          : `+${data.xpEarned} XP${coins}`);
+      }).catch(() => {
+        if (session === gameSessionIdRef.current) setReward("XP belum terkonfirmasi. Periksa profilmu nanti.");
+      }).finally(() => clearTimeout(timeout));
     }
   }, [levelId]);
 
   const answer = (saidBenar: boolean) => {
-    if (lockRef.current || screen !== "playing") return;
+    if (lockRef.current || finished.current || timeLeft <= 0 || screen !== "playing") return;
     lockRef.current = true;
 
     const isCorrect = (candidateIdx === current.jawaban) === saidBenar;
@@ -279,6 +314,7 @@ export default function BenarSalah({ backHref = "/arena/game" }: { backHref?: st
       setBurst((b) => b + 1);
       setFlash("ok");
     } else {
+      setMistakes(prev => [...prev, { question: current, shown: candidateIdx }]);
       setCombo(0);
       setWrongCount(newWrong);
       setLives(newLives);
@@ -289,7 +325,7 @@ export default function BenarSalah({ backHref = "/arena/game" }: { backHref?: st
     }
 
     const delay = isCorrect ? 320 : 620;
-    setTimeout(() => {
+    transition.current = setTimeout(() => {
       setFlash(null);
       lockRef.current = false;
 
@@ -312,6 +348,19 @@ export default function BenarSalah({ backHref = "/arena/game" }: { backHref?: st
   const timePct = (timeLeft / level.time) * 100;
   const chunky = "border-4 border-[#161B3A] dark:border-white/25 shadow-[6px_6px_0_#059669]";
   const btnBase = `inline-flex items-center justify-center gap-2 font-extrabold rounded-2xl ${chunky} transition-transform active:translate-x-1.5 active:translate-y-1.5 active:shadow-none hover:-translate-x-0.5 hover:-translate-y-0.5`;
+
+  if (loading || loadError) {
+    return (
+      <div className="fixed inset-0 z-[60] flex flex-col items-center justify-center gap-4 bg-bc-bg p-6 text-center text-bc-text">
+        {loading ? <p role="status">Menyiapkan soal…</p> : <>
+          <p role="alert">Soal belum bisa dimuat. Periksa koneksimu.</p>
+          <Button variant="accent" onClick={() => startLevel(levelId)}>Coba lagi</Button>
+          <Button variant="secondary" onClick={() => setLoadError(false)}>Pilih tingkat lain</Button>
+        </>}
+        <GameBackButton href={backHref} label={backLabel} title={backLabel} />
+      </div>
+    );
+  }
 
   /* ---------- START SCREEN ---------- */
   if (screen === "start") {
@@ -349,10 +398,10 @@ export default function BenarSalah({ backHref = "/arena/game" }: { backHref?: st
           </div>
 
           <div className="bs-screen game-env-card bg-white dark:bg-gradient-to-br dark:from-[#0E2820] dark:to-[#16342C] rounded-3xl p-6 text-center flex-1 flex flex-col items-center justify-center">
-            <span className="inline-block px-4 py-1.5 bg-[#FBBF24] border-[3px] border-[#161B3A] dark:border-white/25 rounded-full font-extrabold text-xs shadow-[3px_3px_0_#059669] mb-4">9 Level • 3 Nyawa</span>
+            <span className="inline-block rounded-full bg-bc-surface-2 px-4 py-2 text-xs font-bold text-bc-text mb-4">9 tingkat · 3 nyawa</span>
             <h1 className="font-extrabold text-4xl mb-2">Benar atau <span className="text-[#FF6B6B]">Salah?</span></h1>
-            <p className="opacity-70 text-sm max-w-sm mb-1">Baca soal dan jawaban yang muncul. Tentukan: jawaban itu <b>benar</b> atau <b>salah</b>?</p>
-            <p className="text-xs opacity-50 mb-6">Semakin cepat & tepat, rentetan makin tinggi!</p>
+            <p className="opacity-70 text-sm max-w-sm mb-1">Baca soal dan jawaban yang muncul. Apakah jawabannya <b>benar</b> atau <b>salah</b>?</p>
+            <p className="text-xs opacity-50 mb-6">Jawaban benar berturut-turut membentuk rentetan.</p>
 
             <div className="grid grid-cols-3 gap-2.5 mb-6 w-full max-w-xs">
               <div className="bg-[#4ADE80] border-[3px] border-[#161B3A] dark:border-white/25 rounded-xl p-2 shadow-[3px_3px_0_#059669]">
@@ -361,7 +410,7 @@ export default function BenarSalah({ backHref = "/arena/game" }: { backHref?: st
               </div>
               <div className="bg-[#FBBF24] border-[3px] border-[#161B3A] dark:border-white/25 rounded-xl p-2 shadow-[3px_3px_0_#059669]">
                 <div className="text-[10px] font-extrabold uppercase opacity-70">Rentetan</div>
-                <div className="font-extrabold text-lg">Bonus</div>
+                <div className="font-extrabold text-lg">Kombo</div>
               </div>
               <div className="bg-[#FF6B6B] text-white border-[3px] border-[#161B3A] dark:border-white/25 rounded-xl p-2 shadow-[3px_3px_0_#059669]">
                 <div className="text-[10px] font-extrabold uppercase opacity-70">Salah</div>
@@ -373,12 +422,12 @@ export default function BenarSalah({ backHref = "/arena/game" }: { backHref?: st
               <button className={`${btnBase} px-6 py-3.5 bg-[#FF6B6B] text-white text-lg`} onClick={() => setScreen("levels")}>
                 <Play className="w-5 h-5" /> Pilih Tingkat
               </button>
-              <button className={`${btnBase} px-5 py-3.5 bg-white dark:bg-[#0E2820]`} onClick={() => startLevel(1)}>
-                Langsung Level 1
-              </button>
+              <Button variant="secondary" onClick={() => startLevel(1)}>
+                Mulai tingkat 1
+              </Button>
             </div>
           </div>
-          <p className="text-center text-[11px] opacity-50 mt-4 pb-4">Kumpulkan ⭐ di setiap level untuk buka level berikutnya!</p>
+          <p className="text-center text-[11px] opacity-50 mt-4 pb-4">Raih satu bintang untuk membuka tingkat berikutnya.</p>
         </div>
       </div>
     );
@@ -389,14 +438,6 @@ export default function BenarSalah({ backHref = "/arena/game" }: { backHref?: st
     return (
       <div className="game-env game-env-benar fixed inset-0 z-[60] overflow-y-auto bg-gradient-to-b from-[#FFF6E0] to-[#FFE2C7] dark:from-[#071510] dark:to-[#0D2018] text-[#161B3A] dark:text-[#F1EDFF]">
         <style>{`.bs-screen{animation:bs-fade .35s ease}`}</style>
-        {loading && (
-          <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/20 backdrop-blur-sm">
-            <div className="bg-white dark:bg-[#0E2820] border-4 border-[#161B3A] dark:border-white/25 rounded-2xl p-6 shadow-[6px_6px_0_#059669]">
-              <Loader2 className="w-8 h-8 animate-spin text-[#161B3A] dark:text-[#F1EDFF] mx-auto mb-2" />
-              <div className="font-bold text-sm">Memuat soal...</div>
-            </div>
-          </div>
-        )}
         <div className="relative max-w-xl mx-auto px-4 py-5 min-h-full flex flex-col">
           <div className="flex items-center justify-between mb-4">
             <GameBackButton onClick={() => setScreen("start")} label="Kembali ke Benar/Salah" title="Kembali ke menu Benar/Salah" />
@@ -434,7 +475,7 @@ export default function BenarSalah({ backHref = "/arena/game" }: { backHref?: st
                     className={`text-left rounded-2xl border-4 border-[#161B3A] dark:border-white/25 p-3.5 transition-transform ${
                       unlocked ? "shadow-[5px_5px_0_#059669] hover:-translate-x-0.5 hover:-translate-y-0.5 cursor-pointer" : "bg-gray-200 text-gray-400 cursor-not-allowed shadow-[5px_5px_0_#9CA3AF] dark:bg-slate-700/60 dark:text-[#1A4A38]"
                     }`}
-                    style={unlocked ? { background: lv.color, color: ["#FBBF24", "#F59E0B", "#4ADE80", "#38BDF8"].includes(lv.color) ? "#161B3A" : "#fff" } : undefined}
+                    style={unlocked ? { background: lv.color, color: lv.id >= 8 ? "var(--clr-on-brand)" : [2, 4].includes(lv.id) ? "var(--clr-text)" : "white" } : undefined}
                   >
                     <div className="flex items-start justify-between mb-1.5">
                       <span className="font-extrabold text-2xl leading-none">#{lv.id}</span>
@@ -465,7 +506,7 @@ export default function BenarSalah({ backHref = "/arena/game" }: { backHref?: st
   /* ---------- PLAYING SCREEN ---------- */
   if (screen === "playing") {
     return (
-      <div className="game-env game-env-benar fixed inset-0 z-[60] overflow-hidden bg-gradient-to-b from-[#FFF6E0] to-[#FFE2C7] dark:from-[#071510] dark:to-[#0D2018] text-[#161B3A] dark:text-[#F1EDFF]">
+      <div className="game-env game-env-benar fixed inset-0 z-[60] overflow-y-auto bg-bc-bg text-bc-text">
         <style>{`@keyframes bs-shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}`}</style>
         <AnimatePresence>
           {flash && (
@@ -480,7 +521,7 @@ export default function BenarSalah({ backHref = "/arena/game" }: { backHref?: st
         <Burst trigger={burst} x={50} y={38} count={28} />
         <ComboFlash combo={combo} />
 
-        <motion.div animate={controls} className="relative z-10 flex flex-col h-full max-w-md mx-auto px-5 pt-4 pb-6">
+        <motion.div animate={controls} className="relative z-10 flex flex-col min-h-full max-w-md mx-auto px-5 pt-4 pb-6">
           {/* HUD */}
           <div className="flex items-center justify-between gap-2 mb-3">
             <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/80 dark:bg-white/10 border-2 border-[#161B3A] dark:border-white/25">
@@ -538,7 +579,12 @@ export default function BenarSalah({ backHref = "/arena/game" }: { backHref?: st
           </div>
 
           <div className="flex items-center justify-between">
-            <GameBackButton onClick={() => { stopBGM(); setScreen("levels"); }} label="Kembali ke Pilih Level" title="Kembali ke pilihan level" />
+            <GameBackButton onClick={() => {
+              if (transition.current) clearTimeout(transition.current);
+              finished.current = true;
+              stopBGM();
+              setScreen("levels");
+            }} label="Kembali ke Pilih Level" title="Kembali ke pilihan level" />
             <div className="hidden md:block text-xs font-semibold opacity-60">Tombol keyboard: ← Benar • → Salah</div>
             <div className="w-11" />
           </div>
@@ -558,10 +604,10 @@ export default function BenarSalah({ backHref = "/arena/game" }: { backHref?: st
             {result.gameOver ? <X className="w-12 h-12 text-white" /> : <Trophy className="w-12 h-12 text-white" />}
           </motion.div>
           <h1 className="text-2xl font-extrabold mb-1">
-            {result.gameOver ? "Nyawa Habis! 😢" : result.stars === 3 ? "Sempurna! 🎉" : "Level Selesai!"}
+            {result.gameOver ? "Nyawa habis" : result.timeUp ? "Waktu habis" : result.accuracy === 100 ? "Semua benar!" : "Ronde selesai"}
           </h1>
-          <p className="text-sm opacity-60 mb-6">
-            {result.gameOver ? "Jangan menyerah, coba lagi!" : `Kamu menjawab ${result.correct} soal dengan benar!`}
+          <p className="text-sm mb-5">
+            {`${result.correct} jawaban benar dari ${result.correct + result.wrong} soal yang kamu coba.`}
           </p>
 
           <div className="flex justify-center gap-1.5 mb-4">
@@ -585,7 +631,7 @@ export default function BenarSalah({ backHref = "/arena/game" }: { backHref?: st
               <div className="font-extrabold text-lg">{result.wrong}</div>
             </div>
             <div className="bg-[#FF6B6B] text-white border-[3px] border-[#161B3A] dark:border-white/25 rounded-xl p-2 shadow-[2px_2px_0_#059669]">
-              <div className="text-[9px] font-extrabold uppercase opacity-70">Akurasi</div>
+              <div className="text-[9px] font-extrabold uppercase">Akurasi</div>
               <div className="font-extrabold text-lg">{result.accuracy}%</div>
             </div>
             <div className="bg-white dark:bg-[#0E2820] border-[3px] border-[#161B3A] dark:border-white/25 rounded-xl p-2 shadow-[2px_2px_0_#059669]">
@@ -594,19 +640,32 @@ export default function BenarSalah({ backHref = "/arena/game" }: { backHref?: st
             </div>
           </div>
 
-          {result.xpEarned > 0 && (
-            <div className="mb-5 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-400/20 text-amber-700 dark:text-amber-300 text-xs font-bold">
-              <Sparkles className="w-3.5 h-3.5" /> +{result.xpEarned} XP
-            </div>
+          {reward && <p role="status" className="mb-4 flex items-center gap-2 text-sm font-semibold">
+            <Sparkles size={16} aria-hidden />{reward}
+          </p>}
+
+          {mistakes.length > 0 && (
+            <section className="mb-5 w-full min-w-0 rounded-2xl border border-bc-line bg-bc-surface p-4 text-left text-bc-text" aria-label="Pembahasan">
+              <h2 className="font-bold">Coba pikirkan lagi</h2>
+              <p className="mt-1 text-sm text-bc-text-2">Ingat jawabanmu, lalu buka pembahasannya.</p>
+              {mistakes.map(({ question, shown }, index) => (
+                <details key={index} className="mt-3 border-t border-bc-line text-sm leading-relaxed [overflow-wrap:anywhere]">
+                  <summary className="cursor-pointer py-3 font-semibold">{index + 1}. {question.soal}</summary>
+                  <p>Saat bermain, pilihan <strong>“{question.opsi[shown]}”</strong> {shown === question.jawaban ? "benar." : "keliru."}</p>
+                  {shown !== question.jawaban && <p className="mt-1">Jawaban yang tepat adalah <strong>“{question.opsi[question.jawaban]}”</strong>.</p>}
+                  {question.penjelasan && <p className="mt-2 text-bc-text-2">{question.penjelasan}</p>}
+                </details>
+              ))}
+            </section>
           )}
 
           <div className="w-full max-w-xs flex flex-col gap-2.5">
             <button onClick={() => startLevel(levelId)} className={`${btnBase} w-full py-3.5 bg-gradient-to-r from-emerald-400 to-teal-600 text-white font-bold shadow-lg shadow-teal-600/30`}>
-              <RotateCcw className="w-4 h-4" /> Ulangi Level
+              <RotateCcw className="w-4 h-4" /> Ulangi tingkat
             </button>
-            {!result.gameOver && levelId < LEVELS.length && (
+            {!result.gameOver && result.stars > 0 && levelId < LEVELS.length && (
               <button onClick={() => startLevel(levelId + 1)} className={`${btnBase} w-full py-3.5 bg-[#FF6B6B] text-white font-bold`}>
-                Level Berikutnya <ChevronRight className="w-4 h-4" />
+                Tingkat berikutnya <ChevronRight className="w-4 h-4" />
               </button>
             )}
             <button onClick={() => setScreen("levels")} className={`${btnBase} w-full py-3.5 bg-[#FBBF24] font-bold`}>

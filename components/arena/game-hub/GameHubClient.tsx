@@ -1,13 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import {
   ChevronRight, Gamepad2, Medal, Play, Sparkles, Target, Trophy, Zap, Clock, Users,
 } from "lucide-react";
 import {
   GAME_REGISTRY, GAME_CATEGORIES, featuredGame,
-  type GameCategory,
+  arenaGame, matchesGame, type ArenaMode, type GameCategory,
 } from "@/lib/arena/game-registry";
 import UserAvatar from "@/components/arena/UserAvatar";
 import { RankChip } from "@/components/gamification/RankChip";
@@ -50,102 +51,60 @@ export interface GameHubClientProps {
 
 export type { GameView };
 
-const RECENT_KEY = "arena-gamehub-recent";
-
-function loadRecent(): string[] {
+function loadRecent(key: string): string[] {
   try {
-    const raw = localStorage.getItem(RECENT_KEY);
-    if (raw) {
-      const d = JSON.parse(raw);
-      if (Array.isArray(d)) return d.filter((x) => typeof x === "string").slice(0, 8);
-    }
-  } catch { /* abaikan */ }
+    const data: unknown = JSON.parse(localStorage.getItem(key) ?? "[]");
+    if (Array.isArray(data)) return [...new Set(data.filter((item): item is string => typeof item === "string"))].slice(0, 3);
+  } catch { /* Penyimpanan dibatasi oleh peramban. */ }
   return [];
 }
 
-function saveRecent(ids: string[]) {
-  try { localStorage.setItem(RECENT_KEY, JSON.stringify(ids.slice(0, 8))); } catch { /* abaikan */ }
-}
-
-function waktuLalu(ts: number): string {
-  const detik = Math.max(1, Math.floor((Date.now() - ts) / 1000));
-  if (detik < 60) return "baru saja";
-  const menit = Math.floor(detik / 60);
-  if (menit < 60) return `${menit} mnt lalu`;
-  const jam = Math.floor(menit / 60);
-  if (jam < 24) return `${jam} jam lalu`;
-  return `${Math.floor(jam / 24)} hari lalu`;
-}
-
-const POPULAR_ORDER = ["kuis-tempur", "petualangan-kata", "teka-teki-silang", "lari-kata", "menara"];
-
 export default function GameHubClient({ user, level, rank, multiplayerEnabled, umumMode = false }: GameHubClientProps) {
   const [category, setCategory] = useState<"Semua" | GameCategory>("Semua");
-  const [recentIds, setRecentIds] = useState<string[]>([]);
+  const [mode, setMode] = useState<ArenaMode>("Semua");
+  const [query, setQuery] = useState("");
   const [heroArtBroken, setHeroArtBroken] = useState(false);
+  const recentKey = "arena-gamehub-recent:" + user.id;
+  const [history, setHistory] = useState<{key: string; ids: string[]}>({key: "", ids: []});
 
   useEffect(() => {
-    setRecentIds(loadRecent());
-  }, []);
+    setHistory({ key: recentKey, ids: loadRecent(recentKey) });
+  }, [recentKey]);
 
   const recordPlay = useCallback((id: string) => {
-    setRecentIds((prev) => {
-      const next = [id, ...prev.filter((x) => x !== id)];
-      saveRecent(next);
-      return next;
-    });
+    const ids = [id, ...loadRecent(recentKey).filter(x => x !== id)].slice(0, 3);
+    try { localStorage.setItem(recentKey, JSON.stringify(ids)); } catch { /* Tetap bisa bermain. */ }
+    setHistory({ key: recentKey, ids });
     // P2.8 — funnel launch Pendekar Suryakerta (hanya RPG; perilaku lain utuh).
     if (id === "rpg") trackProductEvent("rpg_launch_clicked", { game: "rpg" });
-  }, []);
+  }, [recentKey]);
 
   // Terapkan status offline: gim multiplayer tanpa mode solo → "Segera Hadir"
   // dan ditenggelamkan di bawah (urutan stabil dipertahankan).
-  // Gim UNPUBLISHED (mis. RPG sebelum launch) dikeluarkan di sini sehingga
-  // TIDAK muncul di katalog, kategori, Baru, Populer, maupun Terakhir —
+  // Gim yang belum terbit tidak muncul di pencarian, sorotan, atau riwayat —
   // satu titik filter untuk semua discovery hub.
-  const games = useMemo<GameView[]>(() => {
-    return GAME_REGISTRY.filter((g) => !g.unpublished && (!umumMode || isUmumGameId(g.id))).map((g): GameView => {
-      if (!g.multiplayer || multiplayerEnabled) return { ...g, status: "LIVE" };
-      if (g.soloSaatOffline) {
-        return { ...g, status: "LIVE", players: g.soloSaatOffline.players, description: g.soloSaatOffline.desc };
-      }
-      return { ...g, status: "SOON" };
-    }).sort((a, b) => Number(a.status === "SOON") - Number(b.status === "SOON"));
-  }, [multiplayerEnabled, umumMode]);
-
-  const filtered = useMemo(
-    () => (category === "Semua" ? games : games.filter((g) => g.categories.includes(category))),
-    [category, games]
-  );
-
-  const newGames = useMemo(() => games.filter((g) => g.status === "LIVE" && g.badge?.type === "new"), [games]);
-  const popular = useMemo(() => {
-    const byId = new Map(games.filter((g) => g.status === "LIVE").map((g) => [g.id, g]));
-    return POPULAR_ORDER.map((id) => byId.get(id)).filter((g): g is GameView => Boolean(g)).slice(0, 5);
-  }, [games]);
-  const recentGames = useMemo(() => {
-    const byId = new Map(games.filter((g) => g.status === "LIVE").map((g) => [g.id, g]));
-    return recentIds.map((id) => byId.get(id)).filter((g): g is GameView => Boolean(g)).slice(0, 3);
-  }, [games, recentIds]);
-
-  // UMUM: gim unggulan default (bisa multipemain) mungkin di luar allowlist —
-  // pakai gim LIVE pertama yang diizinkan.
-  const hero = umumMode ? (games.find((g) => g.status === "LIVE") ?? games[0] ?? featuredGame()) : featuredGame();
+  const games = useMemo(() => GAME_REGISTRY
+    .filter(g => !g.unpublished && (!umumMode || isUmumGameId(g.id)))
+    .map(g => arenaGame(g, multiplayerEnabled))
+    .sort((a, b) => Number(a.status === "SOON") - Number(b.status === "SOON")),
+    [multiplayerEnabled, umumMode]);
+  const filtered = games.filter(game => matchesGame(game, mode, category, query));
+  const live = games.filter(g => g.status === "LIVE");
+  const recentGames = (history.key === recentKey ? history.ids : [])
+    .flatMap(id => live.filter(g => g.id === id));
+  const hero = live.find(g => g.id === featuredGame().id) ?? live[0];
+  const searching = Boolean(query.trim()) || category !== "Semua" || mode !== "Semua";
 
   return (
-    <div className="px-5 pb-10 sm:px-6 relative z-10">
-      {/* Glow ambient — halus, theme-aware */}
-      <div className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-[420px] max-w-full h-[280px] rounded-full opacity-40 dark:opacity-60 blur-3xl"
-        style={{ background: "radial-gradient(circle, rgba(124,58,237,0.28) 0%, transparent 70%)" }} />
-
+    <div className="relative z-10 pb-10">
       {/* ── HEADER ── */}
-      <header className="relative flex items-center justify-between pt-2 pb-5">
+      <header className="relative flex items-center gap-3 justify-between pt-2 pb-4">
         <div>
           <h1 className="font-game-display text-[30px] font-extrabold leading-none text-slate-900 dark:text-white">
-            GIM
+            Arena
           </h1>
           <p className="text-[13px] font-medium text-slate-500 dark:text-bc-text-2 mt-1">
-            Mainkan. Belajar. Naik Level.
+            {umumMode ? "Pilih permainan untuk berlatih." : "Mau main sendiri atau bersama?"}
           </p>
         </div>
         <MaybeLink
@@ -165,41 +124,36 @@ export default function GameHubClient({ user, level, rank, multiplayerEnabled, u
       </header>
 
       {/* ── HERO — GAME UNGGULAN ── */}
-      <section
-        className="relative overflow-hidden rounded-[28px] border border-white/20 text-white shadow-xl"
-        style={{ background: "linear-gradient(120deg, #7C3AED 0%, #6D28D9 40%, #2563EB 100%)" }}
+      {hero && <section
+        className="relative overflow-hidden rounded-[28px] border border-bc-line text-bc-on-brand shadow-xl"
+        style={{ background: "var(--bc-grad-murid)" }}
       >
-        <div className="pointer-events-none absolute -right-16 -top-20 w-72 h-72 rounded-full opacity-20"
-          style={{ background: "radial-gradient(circle, #ffffff, transparent 70%)" }} />
-        <div className="relative grid grid-cols-1 md:grid-cols-2 gap-4 p-6 sm:p-8 items-center">
+        <div className="relative grid grid-cols-1 md:grid-cols-2 gap-4 p-4 sm:p-6 items-center">
           <div className="min-w-0">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-400 px-3 py-1 text-[10px] font-extrabold uppercase tracking-widest text-amber-950 shadow-sm">
-              <Sparkles size={11} /> Game Baru
+              <Sparkles size={11} /> Pilihan Arena
             </span>
-            <h2 className="mt-3 font-game-display text-3xl sm:text-4xl font-extrabold leading-tight">
+            <h2 className="mt-2 font-game-display text-2xl sm:text-4xl font-extrabold leading-tight">
               {hero.title}
             </h2>
-            <p className="mt-2 text-sm text-violet-100 max-w-sm leading-relaxed">{hero.description}</p>
-            <div className="mt-3 flex flex-wrap items-center gap-2 text-[11px] font-bold">
-              <span className="inline-flex items-center gap-1 rounded-full bg-white/15 backdrop-blur px-2.5 py-1">
-                <Zap size={11} className="text-amber-300" /> {hero.xp}
-              </span>
-              <span className="inline-flex items-center gap-1 rounded-full bg-white/15 backdrop-blur px-2.5 py-1">
+            <p className="mt-2 text-sm text-bc-on-brand max-w-sm leading-relaxed">{hero.description}</p>
+            <div className="mt-2 flex flex-wrap items-center gap-2 text-xs font-bold">
+              <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-1">
                 <Clock size={11} /> {hero.time}
               </span>
-              <span className="inline-flex items-center gap-1 rounded-full bg-white/15 backdrop-blur px-2.5 py-1">
+              <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-1">
                 <Users size={11} /> {hero.players}
               </span>
             </div>
             <Link
               href={hero.href}
               onClick={() => recordPlay(hero.id)}
-              className="mt-5 inline-flex items-center gap-2 rounded-2xl bg-white px-6 dark:bg-white/95 py-3 text-sm font-extrabold text-violet-700 shadow-lg transition-all hover:-translate-y-0.5 hover:shadow-xl active:scale-95"
+              className="ui-btn ui-btn--secondary mt-3"
             >
               <Play size={16} fill="currentColor" /> MAIN SEKARANG
             </Link>
           </div>
-          <div className="relative min-h-[160px]">
+          <div className="relative hidden md:block min-h-[160px]">
             {!heroArtBroken && hero.artwork ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
@@ -217,139 +171,50 @@ export default function GameHubClient({ user, level, rank, multiplayerEnabled, u
             )}
           </div>
         </div>
-      </section>
+      </section>}
 
-      {/* ── LANJUTKAN PERMAINAN ── */}
       {recentGames.length > 0 && (
-        <section className="mt-7" aria-label="Lanjutkan permainan">
-          <h2 className="text-[13px] font-extrabold uppercase tracking-[1.5px] text-slate-500 dark:text-bc-text-2 mb-3">
-            Lanjutkan Permainan
-          </h2>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            {recentGames.map((g) => (
-              <Link
-                key={g.id}
-                href={g.href}
-                onClick={() => recordPlay(g.id)}
-                className="group flex items-center gap-3 rounded-[20px] border border-slate-200 dark:border-[rgba(124,58,237,0.2)] bg-white dark:bg-[#16122A] p-3.5 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-lg active:scale-[0.98]"
-              >
-                <div className={`w-12 h-12 rounded-2xl bg-gradient-to-br ${g.gradient} flex items-center justify-center shrink-0 shadow-md transition-transform group-hover:scale-105`}>
-                  <g.icon size={22} className="text-white" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-bold text-slate-900 dark:text-white truncate">{g.title}</p>
-                  <p className="text-[11px] text-slate-500 dark:text-bc-text-2 mt-0.5">Terakhir dimainkan</p>
-                </div>
-                <span className="inline-flex items-center gap-1 rounded-xl bg-violet-100 dark:bg-violet-500/20 px-3 py-2 text-xs font-extrabold text-violet-700 dark:text-violet-300 transition-all group-hover:gap-1.5">
-                  Lanjutkan <ChevronRight size={13} />
-                </span>
-              </Link>
-            ))}
-          </div>
-        </section>
+        <nav aria-label="Terakhir dibuka" className="mt-4 flex flex-wrap items-center gap-2">
+          <span className="mr-1 text-sm font-semibold text-bc-text-2">Terakhir dibuka</span>
+          {recentGames.map(g => (
+            <Link key={g.id} href={g.href} onClick={() => recordPlay(g.id)}
+              className="ui-btn ui-btn--secondary ui-btn--sm">
+              <g.icon size={15} aria-hidden />{g.title}
+            </Link>
+          ))}
+        </nav>
       )}
 
-      {/* ── BARU DI ARENA ── */}
-      {newGames.length > 0 && (
-        <section className="mt-7" aria-label="Baru di arena">
-          <h2 className="text-[13px] font-extrabold uppercase tracking-[1.5px] text-slate-500 dark:text-bc-text-2 mb-3">
-            Baru di Arena
-          </h2>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            {newGames.map((g) => (
-              <Link
-                key={g.id}
-                href={g.href}
-                onClick={() => recordPlay(g.id)}
-                className="group relative overflow-hidden rounded-[22px] border border-slate-200 dark:border-[rgba(124,58,237,0.2)] bg-white dark:bg-[#16122A] p-4 shadow-sm transition-all hover:-translate-y-1 hover:shadow-xl active:scale-[0.97]"
-              >
-                <div className="absolute inset-x-0 top-0 h-[3px]" style={{ background: g.accentColor }} />
-                <div className="flex items-start justify-between">
-                  <div className={`w-11 h-11 rounded-2xl bg-gradient-to-br ${g.gradient} flex items-center justify-center shadow-md transition-transform group-hover:scale-105`}>
-                    <g.icon size={20} className="text-white" />
-                  </div>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 dark:bg-emerald-500/20 px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-300"
-                    style={{ animation: "gh-badge-pulse 2s ease-in-out infinite" }}>
-                    <Sparkles size={9} /> Baru
-                  </span>
-                </div>
-                <p className="mt-3 text-sm font-bold text-slate-900 dark:text-white leading-tight">{g.title}</p>
-                <p className="mt-1 text-[11px] text-slate-500 dark:text-bc-text-2 line-clamp-2">{g.description}</p>
-                <p className="mt-2.5 inline-flex items-center gap-1 rounded-md bg-amber-100/80 dark:bg-amber-400/15 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-700 dark:text-amber-400">
-                  <Zap size={10} /> {g.xp}
-                </p>
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* ── PALING SERU DIMAINKAN ── */}
-      {popular.length > 0 && (
-        <section className="mt-7" aria-label="Paling seru dimainkan">
-          <h2 className="text-[13px] font-extrabold uppercase tracking-[1.5px] text-slate-500 dark:text-bc-text-2 mb-3">
-            Paling Seru Dimainkan
-          </h2>
-          <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
-            {popular.map((g, i) => (
-              <Link
-                key={g.id}
-                href={g.href}
-                onClick={() => recordPlay(g.id)}
-                className="group relative flex items-center gap-3 rounded-[20px] border border-slate-200 dark:border-[rgba(124,58,237,0.2)] bg-white dark:bg-[#16122A] p-3.5 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-lg active:scale-[0.98]"
-              >
-                <span className={`flex items-center justify-center w-7 h-7 rounded-xl text-xs font-extrabold shrink-0 ${i === 0 ? "bg-amber-400 text-amber-950" : i === 1 ? "bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-100" : i === 2 ? "bg-orange-200 text-orange-800 dark:bg-orange-500/30 dark:text-orange-200" : "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400"}`}>
-                  {i + 1}
-                </span>
-                <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${g.gradient} flex items-center justify-center shrink-0 shadow transition-transform group-hover:scale-105`}>
-                  <g.icon size={18} className="text-white" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="text-[13px] font-bold text-slate-900 dark:text-white truncate">{g.title}</p>
-                  <p className="text-[10px] text-slate-500 dark:text-bc-text-2">{g.xp}</p>
-                </div>
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* ── PILIH PERMAINAN ── */}
-      <section className="mt-7" aria-label="Pilih permainan">
-        <div className="flex items-center justify-between mb-3">
-          <h2 className="text-[13px] font-extrabold uppercase tracking-[1.5px] text-slate-500 dark:text-bc-text-2">
-            Pilih Permainan
-          </h2>
-          <span className="text-[11px] font-semibold text-slate-500 dark:text-bc-text-2">
-            {filtered.filter((g) => g.status === "LIVE").length} gim siap main
+      <section className="mt-6" aria-label="Pilih permainan">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-lg font-bold text-bc-text">Pilih permainan</h2>
+          <span role="status" className="text-sm text-bc-text-2">
+            {filtered.filter(g => g.status === "LIVE").length} gim siap main
           </span>
         </div>
-
-        {/* Category pills — horizontal scroll di mobile */}
-        <div className="scrollbar-hide -mx-1 px-1 flex gap-2 overflow-x-auto pb-1 mb-4" role="tablist" aria-label="Kategori gim">
-          {(["Semua", ...GAME_CATEGORIES] as const).map((c) => {
-            const active = category === c;
-            return (
-              <button
-                key={c}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setCategory(c)}
-                className={`shrink-0 rounded-full px-4 py-2 text-[13px] font-bold transition-all active:scale-95 ${
-                  active
-                    ? "bg-violet-600 text-white shadow-md shadow-violet-600/25"
-                    : "bg-white dark:bg-[#16122A] text-slate-600 dark:text-[#A9A6C9] border border-slate-200 dark:border-[rgba(124,58,237,0.2)] hover:border-violet-300 dark:hover:border-violet-500/40"
-                }`}
-              >
-                {c}
-              </button>
-            );
-          })}
+        <div className="mb-3 grid min-w-0 gap-2 sm:grid-cols-[1fr_auto]">
+          <input type="search" value={query} onChange={e => setQuery(e.target.value)}
+            aria-label="Cari gim" placeholder="Cari gim, misalnya Tebak Kata"
+            className="min-h-11 w-full min-w-0 rounded-xl border border-bc-line-strong bg-bc-surface px-3 text-base text-bc-text focus-visible:ring-2 focus-visible:ring-bc-focus" />
+          <select aria-label="Kategori gim" value={category}
+            onChange={e => setCategory(e.target.value as GameCategory | "Semua")}
+            className="min-h-11 rounded-xl border border-bc-line-strong bg-bc-surface px-3 text-base text-bc-text focus-visible:ring-2 focus-visible:ring-bc-focus">
+            <option value="Semua">Semua kategori</option>
+            {GAME_CATEGORIES.filter(c => games.some(g => g.categories.includes(c))).map(c => <option key={c}>{c}</option>)}
+          </select>
         </div>
-
+        <div className="mb-4 flex flex-wrap items-center gap-2" role="group" aria-label="Cara bermain">
+          {!umumMode && (["Semua", "Sendiri", "Bersama"] as const).map(value => (
+            <Button key={value} type="button" size="sm" variant={mode === value ? "accent" : "secondary"}
+              aria-pressed={mode === value} onClick={() => setMode(value)}>{value}</Button>
+          ))}
+          {searching && <Button type="button" size="sm" variant="quiet" onClick={() => {
+            setMode("Semua"); setQuery(""); setCategory("Semua");
+          }}>Atur ulang</Button>}
+        </div>
+        {!filtered.length && <p className="py-6 text-sm text-bc-text-2">Gim tidak ditemukan. Coba kata lain atau atur ulang pilihanmu.</p>}
         {/* Game grid — semua gim memakai satu komponen GameCard (artwork-based) */}
-        <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+        <div className="grid grid-cols-1 min-[350px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
           {filtered.map((g, i) => (
             <GameCard
               key={g.id}
@@ -412,9 +277,9 @@ export default function GameHubClient({ user, level, rank, multiplayerEnabled, u
 
       {/* ── QUICK ACCESS ── */}
       <section className="mt-7" aria-label="Navigasi cepat">
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           {[
-            { label: "Leaderboard", desc: "Lihat ranking", href: "/arena/player/leaderboard", icon: Trophy, color: "text-amber-600 bg-amber-50 dark:bg-amber-400/10 dark:text-amber-400" },
+            { label: "Papan juara", desc: "Lihat peringkat", href: "/arena/player/leaderboard", icon: Trophy, color: "text-bc-warning bg-bc-surface-2" },
             { label: "Profil", desc: "XP & peringkatmu", href: "/arena/player", icon: Gamepad2, color: "text-violet-600 bg-violet-50 dark:bg-violet-500/10 dark:text-violet-300" },
             { label: "Badge", desc: "Koleksi pencapaianmu", href: "/arena/player/badges", icon: Medal, color: "text-sky-600 bg-sky-50 dark:bg-sky-500/10 dark:text-sky-300" },
             { label: "Misi", desc: "Tantangan harian", href: "/arena/misi", icon: Target, color: "text-emerald-600 bg-emerald-50 dark:bg-emerald-500/10 dark:text-emerald-300" },
