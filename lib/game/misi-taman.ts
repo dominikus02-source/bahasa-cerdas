@@ -1,3 +1,4 @@
+import { art } from "./misi-seni";
 export type Point = { x: number; z: number };
 export type Player = Point & { number: number; online: boolean };
 export type Tile = Point & { letter: string; by: number | null };
@@ -30,7 +31,7 @@ export function paint(
   const w = canvas.width,
     h = canvas.height,
     f = Math.min(w * 0.83, h * 0.93),
-    mid = h * (0.46 + tilt),
+    mid = h * (0.52 + tilt),
     co = Math.cos(yaw),
     si = Math.sin(yaw);
   const local = (x: number, z: number) => [
@@ -38,7 +39,7 @@ export function paint(
     (x - eye.x) * si + (z - eye.z) * co,
   ];
   const sky = c.createLinearGradient(0, 0, 0, h);
-  ["#539de0", "#a1e4ec", "#fff0c4", "#7ad6ac", "#368b78"].forEach((v, i) =>
+  ["#557ae2", "#7acdf9", "#fff1cd", "#fae4ca", "#7dcce4"].forEach((v, i) =>
     sky.addColorStop([0, 0.25, 0.47, 0.5, 1][i], v),
   );
   c.fillStyle = sky;
@@ -64,53 +65,6 @@ export function paint(
     c.closePath();
     c.fillStyle = color;
     c.fill();
-  }
-  for (let i = 0; i < 24; i++) {
-    const a = (i * Math.PI) / 12,
-      x = Math.sin(a) * 32,
-      z = Math.cos(a) * 32;
-    polygon(i % 2 ? "#74bfc2" : "#85cdcc", [
-      [x - 10, -2, z + 7],
-      [x, 4 + (i % 5), z],
-      [x + 10, -2, z - 7],
-    ]);
-  }
-  polygon("#75cda2", [
-    [-12, 0, -12],
-    [12, 0, -12],
-    [12, 0, 12],
-    [-12, 0, 12],
-  ]);
-  for (let x = -7; x < 7; x++)
-    for (let z = -7; z < 7; z++) {
-      const path = Math.abs(x + 0.5) < 1 || Math.abs(z + 0.5) < 1;
-      const color = path
-        ? (x + z) % 2
-          ? "#f9d79b"
-          : "#ffe5b2"
-        : (x + z) % 2
-          ? "#6cca93"
-          : "#75d39b";
-      polygon(color, [
-        [x, 0, z],
-        [x + 0.987, 0, z],
-        [x + 0.987, 0, z + 0.987],
-        [x, 0, z + 0.987],
-      ]);
-    }
-  const items: { d: number; draw: () => void }[] = [];
-  function sprite(x: number, z: number, draw: (scale: number) => void) {
-    const [u, d] = local(x, z);
-    if (d <= 0.1 || Math.abs(u) > (d * w) / (2 * f) + 2) return;
-    items.push({
-      d,
-      draw: () => {
-        c.save();
-        c.translate(w / 2 + (u * f) / d, mid + (1.52 * f) / d);
-        draw(f / d);
-        c.restore();
-      },
-    });
   }
   const rect = (
     x: number,
@@ -138,6 +92,147 @@ export function paint(
     c.fillStyle = color;
     c.fillText(s, 0, y);
   };
+  const items: { d: number; draw: () => void }[] = [];
+  function sprite(
+    x: number,
+    z: number,
+    width: number,
+    draw: (scale: number) => void,
+  ) {
+    const [u, d] = local(x, z);
+    if (d < 0.12 || Math.abs(u) > (d * w) / (2 * f) + width / 2) return;
+    items.push({
+      d,
+      draw: () => {
+        c.save();
+        c.translate(w / 2 + (f * u) / d, mid + (1.52 * f) / d);
+        draw(f / d);
+        c.restore();
+      },
+    });
+  }
+  function scene(
+    x: number,
+    z: number,
+    key: string,
+    width: number,
+    y = 0,
+    opacity = 1,
+  ) {
+    sprite(x, z, width, (s) => {
+      c.globalAlpha = opacity;
+      c.drawImage(
+        art(key),
+        (-s * width) / 2,
+        -s * (width + y),
+        s * width,
+        s * width,
+      );
+    });
+  }
+  function flush() {
+    items.sort((a, b) => b.d - a.d).forEach((it) => it.draw());
+    items.length = 0;
+  }
+  for (let i = 0; i < 32; i++) {
+    const a = (i * Math.PI) / 16,
+      r = 45 + (i % 5);
+    scene(
+      Math.sin(a) * r,
+      Math.cos(a) * r,
+      "cloud",
+      14 + (i % 8),
+      5 + (i % 3) * 6,
+      0.8,
+    );
+    if (i % 4 === 2)
+      scene(
+        Math.sin(a) * 24,
+        Math.cos(a) * 24,
+        "island",
+        6 + (i % 5),
+        9 + (i % 3) * 2,
+        0.85,
+      );
+  }
+  flush();
+  polygon("#63bf87", [
+    [-7, 0, -7],
+    [7, 0, -7],
+    [7, 0, 7],
+    [-7, 0, 7],
+  ]);
+  function disc(
+    x: number,
+    z: number,
+    r: number,
+    color: string,
+    b = r,
+    count = 24,
+  ) {
+    polygon(
+      color,
+      Array.from({ length: count }, (_, i) => [
+        x + r * Math.cos((6.283 * i) / count),
+        0.01,
+        z + b * Math.sin((6.283 * i) / count),
+      ]),
+    );
+  }
+  for (let x = -7; x < 7; x++)
+    for (let z = -7; z < 7; z++) {
+      const m = (x + 9) * 137 + (z + 8) * 31;
+      if (Math.abs(x + 0.5) < 1 || Math.abs(z + 0.5) < 1) {
+        const stone = ["#ffddaa", "#ffdfb8", "#ffecbe", "#f2c494"][m % 4];
+        polygon(stone, [
+          [x + 0.06, 0, z + 0.02],
+          [x + 0.95, 0, z + 0.02],
+          [x + 0.99, 0, z + 0.08],
+          [x + 0.99, 0, z + 0.91],
+          [x + 0.92, 0, z + 0.985],
+          [x + 0.06, 0, z + 0.985],
+          [x + 0.01, 0, z + 0.94],
+          [x + 0.01, 0, z + 0.08],
+        ]);
+        disc(x + 0.5, z + 0.5, 0.075, "#dc9862", 0.075, 4);
+      } else {
+        disc(x + 0.43, z + 0.38, 0.44, m % 2 ? "#70c983" : "#56b780", 0.23, 7);
+        for (let j = 0; j < 3; j++) {
+          const u = x + ((m + j * 19) % 37) / 37,
+            v = z + ((m + j * 13) % 29) / 29;
+          polygon(j % 2 ? "#379774" : "#a8df72", [
+            [u, 0, v],
+            [u + 0.065, 0, v + 0.12],
+            [u + 0.08, 0, v + 0.04],
+            [u + 0.16, 0, v + 0.1],
+            [u + 0.12, 0, v],
+          ]);
+        }
+      }
+    }
+  for (const [i, color] of [
+    "#be805d",
+    "#ffe4a6",
+    "#25948b",
+    "#143b62",
+    "#ffe8a8",
+    "#2d9c9c",
+  ].entries())
+    disc(0, 0, [2.22, 2.16, 2.1, 1.9, 1.69, 1.62][i], color, undefined, 48);
+  for (let i = 0; i < 16; i++) {
+    const a = (i * Math.PI) / 8,
+      tip = i % 2 ? 1.1 : 1.58;
+    const at = (k: number, r: number) => [
+      Math.sin(a + k) * r,
+      0.02,
+      Math.cos(a + k) * r,
+    ];
+    polygon("#ffdb74", [at(-0.196, 0.57), at(0, tip), at(0.196, 0.57)]);
+    polygon("#fff7cb", [at(-0.196, 0.57), at(0, tip), at(0, 0.58)]);
+  }
+  disc(0, 0, 0.65, "#f7cb6f");
+  disc(0, 0, 0.56, "#214376");
+  disc(0, 0, 0.4, "#f9e7a6", 0.4, 4);
   for (let i = 0; i < 4; i++) {
     const side = (x: number, y: number, z: number) =>
       [
@@ -146,104 +241,89 @@ export function paint(
         [-x, y, -z],
         [-z, y, x],
       ][i];
-    for (let j = -7; j < 7; j++) {
-      polygon(j % 2 ? "#bd7250" : "#cb8657", [
-        side(j, 0, 6.7),
-        side(j + 1, 0, 6.7),
-        side(j + 1, 0.59, 6.7),
-        side(j, 0.59, 6.7),
-      ]);
-      polygon("#ffce80", [
-        side(j, 0.52, 6.7),
-        side(j + 1, 0.52, 6.7),
-        side(j + 1, 0.65, 6.7),
-        side(j, 0.65, 6.7),
-      ]);
+    function place(x: number, z: number, key: string, size: number) {
+      const [a, , b] = side(x, 0, z);
+      scene(a, b, key, size);
     }
-    for (let j = -6; j <= 6; j += 3) {
-      const [x, , z] = side(j, 0, 7.5);
-      sprite(x, z, (s) => {
-        c.scale(s, s);
-        if (j === 0) {
-          rect(-1.65, -3.3, 3.3, 3.1, "#713953", 0.12);
-          for (let k = 0; k < 3; k++) {
-            for (let n = 0; n < 12; n++) {
-              const height = 0.46 + ((k + n) % 4) * 0.07;
-              rect(
-                -1.47 + n * 0.246,
-                -1 - k * 0.78 - height,
-                0.21,
-                height,
-                ["#ffb451", "#f56a62", "#83dada", "#bd98e9", "#fff5cc"][
-                  (k * 3 + n) % 5
-                ],
-                0.02,
-              );
-              rect(-1.47 + n * 0.246, -1.18 - k * 0.78, 0.21, 0.047, "#fff1b8");
-            }
-            rect(-1.6, -1 - k * 0.78, 3.2, 0.12, "#e59956");
-          }
-          rect(-1.85, -3.46, 3.7, 0.28, "#ef9660", 0.09);
-          rect(-1.38, -3.98, 2.76, 0.66, "#244561", 0.12);
-          label(
-            ["PUSTAKA", "CERITA", "SAJAK", "BAHASA"][i],
-            -3.62,
-            0.36,
-            "#ffdf8b",
-          );
-        } else {
-          rect(-0.21, -2, 0.42, 2, "#88524a");
-          for (let k = 0; k < 3; k++) {
-            const y = -1.25 - k * 0.82,
-              a = 1.54 - k * 0.21;
-            c.beginPath();
-            c.moveTo(-a, y);
-            c.lineTo(0, y - 2.2);
-            c.lineTo(a, y);
-            c.closePath();
-            c.fillStyle = ["#187d73", "#2aab81", "#61cf88"][k];
-            c.fill();
-            c.beginPath();
-            c.moveTo(0, y);
-            c.lineTo(0, y - 2.2);
-            c.lineTo(a, y);
-            c.fillStyle = "#17526444";
-            c.fill();
-          }
+    for (const [lo, hi, col] of [
+      [0, 0.34, "#836384"],
+      [0.34, 0.46, "#ffc27c"],
+      [0.46, 0.52, "#fff2c8"],
+    ] as const)
+      polygon(col, [
+        side(-6.8, lo, 6.8),
+        side(6.8, lo, 6.8),
+        side(6.8, hi, 6.8),
+        side(-6.8, hi, 6.8),
+      ]);
+    place(0, 8.1, "gate" + i, 6.1);
+    for (const k of [-1, 1]) {
+      place(4.4 * k, 7.25, "tree" + i, 4.6);
+      place(2.7 * k, 6.7, "lamp", 1.95);
+      for (let j = 0; j < 4; j++)
+        place((2.1 + j * 1.32) * k, 6.46, "flower", 1.65);
+      const [x, , z] = side(4.6 * k, 0, 6.3);
+      disc(x, z, 1.96, "#174a6a33", 1.1);
+    }
+    place(6.7, 6.7, "tree" + ((i + 1) % 4), 5.7);
+  }
+  for (const p of others)
+    if (p.online) {
+      disc(p.x, p.z, 0.38, "#19264b55", 0.26);
+      sprite(p.x, p.z, 1.6, (s) => {
+        const a = Math.min(s, h * 0.39);
+        c.drawImage(
+          art("hero" + (p.number - 1)),
+          -0.87 * a,
+          -1.74 * a,
+          1.74 * a,
+          1.74 * a,
+        );
+        c.scale(a, a);
+        rect(-0.26, -2.08, 0.52, 0.32, "#152045ed", 0.16);
+        label("P" + p.number, -1.91, 0.2, "white");
+      });
+    }
+  for (const t of tiles)
+    if (t.by === null) {
+      disc(t.x, t.z, 0.52, "#49395955", 0.37);
+      disc(t.x, t.z, 0.39, "#ffed93", 0.28);
+      disc(t.x, t.z, 0.33, "#e69c41", 0.23);
+      sprite(t.x, t.z, 1.5, (s) => {
+        const a = Math.min(s, h * 0.32, w * 0.31);
+        c.translate(0, -1.21 * s);
+        c.scale(a, a);
+        const halo = c.createRadialGradient(0, 0, 0.24, 0, 0, 0.96);
+        halo.addColorStop(0, "#fff8a5cb");
+        halo.addColorStop(1, "#ffe57c00");
+        c.fillStyle = halo;
+        c.fillRect(-1, -1, 2, 2);
+        rect(-0.44, -0.46, 0.88, 0.97, "#903e27", 0.18);
+        rect(-0.44, -0.51, 0.88, 0.95, "#ffac26", 0.18);
+        rect(-0.425, -0.505, 0.85, 0.903, "#ffffdb", 0.17);
+        rect(-0.378, -0.449, 0.756, 0.792, "#ffc148", 0.14);
+        rect(-0.35, -0.423, 0.7, 0.724, "#ffdb64", 0.12);
+        label(t.letter, -0.025, 0.61, "#412843");
+        for (const [x, y, r] of [
+          [-0.51, -0.39, 0.12],
+          [0.52, 0.26, 0.09],
+          [0.35, -0.58, 0.066],
+        ]) {
+          c.fillStyle = "#fffcdc";
+          c.beginPath();
+          c.moveTo(x, y - r);
+          c.lineTo(x + r * 0.22, y - r * 0.22);
+          c.lineTo(x + r, y);
+          c.lineTo(x + r * 0.22, y + r * 0.22);
+          c.lineTo(x, y + r);
+          c.lineTo(x - r * 0.22, y + r * 0.22);
+          c.lineTo(x - r, y);
+          c.lineTo(x - r * 0.22, y - r * 0.22);
+          c.fill();
         }
       });
     }
-  }
-  for (const p of others)
-    if (p.online)
-      sprite(p.x, p.z, (s) => {
-        c.scale(Math.min(s, h * 0.42), Math.min(s, h * 0.42));
-        const color = ["", "#2a75cd", "#af4eb3", "#d65d43", "#208d7e"][
-          p.number
-        ];
-        oval(0, 0, 0.44, 0.11, "#18474444");
-        for (const k of [-1, 1])
-          rect(k * 0.15 - 0.09, -0.49, 0.18, 0.48, "#20334b", 0.07);
-        rect(-0.32, -1.08, 0.64, 0.79, color, 0.2);
-        rect(-0.33, -1.57, 0.66, 0.62, "#f6bc8b", 0.22);
-        rect(-0.38, -1.67, 0.76, 0.28, color, 0.12);
-        rect(-0.3, -1.39, 0.6, 0.24, "#253754", 0.11);
-        for (const k of [-1, 1]) oval(k * 0.12, -1.29, 0.036, 0.05, "white");
-        rect(-0.27, -2.21, 0.54, 0.46, "#172747", 0.16);
-        label("P" + p.number, -1.96, 0.26, "white");
-      });
-  for (const t of tiles)
-    if (t.by === null)
-      sprite(t.x, t.z, (s) => {
-        const a = Math.min(s, h * 0.31, w * 0.32);
-        c.translate(0, -1.34 * s);
-        c.scale(a, a);
-        rect(-0.48, -0.45, 0.96, 1, "#ae5731", 0.17);
-        rect(-0.48, -0.53, 0.96, 0.98, "#fff3aa", 0.17);
-        rect(-0.42, -0.47, 0.84, 0.86, "#ffc54c", 0.13);
-        label(t.letter, 0, 0.66, "#49283a");
-      });
-  items.sort((a, b) => b.d - a.d).forEach((it) => it.draw());
+  flush();
   if (!radar) return;
   const r = Math.min(w * 0.105, h * 0.115, 75);
   c.save();
