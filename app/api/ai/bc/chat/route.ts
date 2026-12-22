@@ -33,6 +33,7 @@ import { checkAgentRateLimit } from "@/src/ai/core/rate-limit";
 import { streamProviderText } from "@/src/ai/core/provider";
 // Kerahasiaan teknologi AI: event SSE ke klien hanya memuat penyedia/model netral.
 import { publicAiMeta } from "@/lib/ai/public-ai-sanitize";
+import { naraEstimateUSD, type NaraUsage } from "@/src/ai/core/stream-usage";
 import { logUsage } from "@/src/ai/core/usage-logger";
 import {
   buildChatHistory,
@@ -111,6 +112,7 @@ export async function POST(req: NextRequest) {
     const encoder = new TextEncoder();
     const startedAt = Date.now();
 
+    let measured: NaraUsage | undefined;
     let usedProvider = "";
     let usedModel = "";
     let streamedText = "";
@@ -133,6 +135,7 @@ export async function POST(req: NextRequest) {
             },
             { providerPriority: ["deepseek"] }
           );
+          measured = result.usage;
           usedProvider = result.provider;
           usedModel = result.model;
           controller.enqueue(encoder.encode(sse({ type: "done", ...publicAiMeta() })));
@@ -151,18 +154,22 @@ export async function POST(req: NextRequest) {
           }
           controller.close();
         } finally {
+          const estimate = measured && usedProvider === "deepseek"
+            ? naraEstimateUSD(usedModel, measured, startedAt) : null;
+          // AIUsage memakai angka wajib. Laporan memperlakukan nol tanpa bukti sebagai data kosong.
+          if (estimate === null) console.warn("[NARA] estimasi biaya tidak tersedia");
           void logUsage({
             userId: user.id,
             agentId: "bc-assistant",
             feature: "ai-bc-chat",
-            input: { messages: history.slice(-2) },
-            output: streamedText ? { reply: streamedText } : null,
-            success: streamedText.length > 0,
-            error: streamedText.length > 0 ? null : "empty_response",
-            promptTokens: 0,
-            completionTokens: 0,
-            totalTokens: 0,
-            costUSD: 0,
+            input: {},
+            output: null,
+            success: !!usedProvider && streamedText.length > 0,
+            error: usedProvider ? null : streamedText ? "Streaming terputus" : "empty_response",
+            promptTokens: measured?.promptTokens ?? 0,
+            completionTokens: measured?.completionTokens ?? 0,
+            totalTokens: measured?.totalTokens ?? 0,
+            costUSD: estimate ?? 0,
             provider: usedProvider,
             model: usedModel,
             latencyMs: Date.now() - startedAt,
