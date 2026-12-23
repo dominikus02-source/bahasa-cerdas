@@ -339,7 +339,10 @@
   transform: scaleX(-1);
 }
 
+.jumpa-network-notice { text-align: center; }
+.jumpa-network-notice .jumpa-status { max-width: calc(100% - 24px); font-size: 13px; }
 .jumpa-meter {
+  flex: none;
   display: flex;
   align-items: flex-end;
   gap: 3px;
@@ -1820,4 +1823,14 @@ html:not(.dark) .jumpa-panggung-room .jumpa-key[data-tone="data"][data-on="true"
 }
 @media (prefers-reduced-motion: reduce) {
   .jumpa-panggung-room .jumpa-dock .jumpa-key { transition: none; }
+}
+
+.jumpa-panggung-room .jumpa-tile[data-compact="true"] .jumpa-tile-empty { padding-bottom: 18px; }
+@media (max-width: 767px) and (orientation: portrait) {
+  .jumpa-panggung-stage .jumpa-strip > * { flex-basis: calc((100% - 16px) / 3); }
+}
+@media (max-width: 359px) {
+  .jumpa-panggung-room .jumpa-ctl-label { font-size: 10px; }
+  .jumpa-panggung-room .jumpa-dock .jumpa-key { width: 44px; height: 44px; }
+  .jumpa-panggung-room .jumpa-seg-btn { font-size: 12px; gap: 3px; }
 }

@@ -285,7 +285,7 @@ function ConnectionNotice() {
     : reconnecting ? "Menyambungkan kembali. Tetap di ruang ini."
     : state === ConnectionState.Connecting ? "Menyambungkan ke ruang…"
     : restored && state === ConnectionState.Connected ? "Tersambung kembali ke ruang." : null;
-  return <div role="status" aria-live="polite" aria-atomic="true">
+  return <div className="jumpa-network-notice" role="status" aria-live="polite" aria-atomic="true">
     {message && <div className="jumpa-status jumpa-in-down">
       {reconnecting ? <WifiOff size={16} aria-hidden /> : restored ? <Check size={16} aria-hidden /> : <Loader2 size={16} aria-hidden className="animate-spin" />}
       {message}
@@ -977,7 +977,7 @@ function ControlBar({
             >
               <Leaf size={22} aria-hidden />
             </button>
-            <span className="jumpa-ctl-label">Hemat data</span>
+            <span className="jumpa-ctl-label">Hemat</span>
           </div>
           {wide && canScreen && (
             <div className="jumpa-ctl">
@@ -1002,7 +1002,7 @@ function ControlBar({
               <button type="button" className="jumpa-key" data-on={panel === "settings"} aria-pressed={panel === "settings"} aria-label="Pengaturan" onClick={() => openPanel(panel === "settings" ? null : "settings")}>
                 <Settings2 size={22} />
               </button>
-              <span className="jumpa-ctl-label">Pengaturan</span>
+              <span className="jumpa-ctl-label">Setelan</span>
             </div>
           )}
           <div className="jumpa-ctl">
