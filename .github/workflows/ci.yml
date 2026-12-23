@@ -256,6 +256,8 @@ jobs:
         run: npm run lint
 
       - name: Build
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
         run: npm run build
 
       - name: QA fixture is not in the production build
