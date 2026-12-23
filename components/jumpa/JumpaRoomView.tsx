@@ -212,7 +212,7 @@ const QUALITY_TEXT: Record<ConnectionQuality, string> = {
 /** Indikator kualitas koneksi sendiri (3 batang). */
 function ConnectionBars() {
   const { quality, degraded, prefs } = useMedia();
-  const level = quality === ConnectionQuality.Excellent ? 3 : quality === ConnectionQuality.Good ? 2 : quality === ConnectionQuality.Poor ? 1 : quality === ConnectionQuality.Lost ? 0 : 3;
+  const level = quality === ConnectionQuality.Excellent ? 3 : quality === ConnectionQuality.Good ? 2 : quality === ConnectionQuality.Poor ? 1 : quality === ConnectionQuality.Lost ? 0 : "pending";
   const text = `${QUALITY_TEXT[quality]}${degraded ? " · kualitas diturunkan" : ""}${prefs.audioOnly ? " · audio saja" : prefs.quality === "hemat" ? " · hemat data" : ""}`;
   return (
     <span className="jumpa-signal" data-level={level} role="img" aria-label={text} title={text}>
@@ -277,9 +277,11 @@ function ConnectionNotice() {
     }
   }, [reconnecting, state]);
 
-  const message = reconnecting ? "Koneksi terputus. JUMPA sedang mencoba menyambung kembali."
+  const message = !online ? "Periksa koneksi internet. JUMPA akan menyambung otomatis."
+    : state === ConnectionState.SignalReconnecting ? "Memulihkan koneksi ke ruang…"
+    : reconnecting ? "Menyambungkan kembali. Tetap di ruang ini."
     : state === ConnectionState.Connecting ? "Menyambungkan ke ruang…"
-    : restored ? "Tersambung kembali ke ruang." : null;
+    : restored && state === ConnectionState.Connected ? "Tersambung kembali ke ruang." : null;
   return <div role="status" aria-live="polite" aria-atomic="true">
     {message && <div className="jumpa-status jumpa-in-down">
       {reconnecting ? <WifiOff size={16} aria-hidden /> : restored ? <Check size={16} aria-hidden /> : <Loader2 size={16} aria-hidden className="animate-spin" />}
