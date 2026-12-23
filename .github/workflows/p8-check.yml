@@ -1,0 +1,21 @@
+name: P8 guides
+on:
+  push:
+    branches: [qa/p8-bc-belajar]
+permissions:
+  contents: read
+jobs:
+  guide:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          cd node_modules/next/dist/docs/01-app
+          head -60 01-getting-started/*server-and-client-components*
+          head -50 02-guides/*lazy-loading*
