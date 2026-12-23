@@ -32,7 +32,7 @@ async function main() {
     }))
     page.on('console', m=>{if(m.text().startsWith('QA ')) console.log(m.text())})
     const {EgressClient,EncodedFileOutput,EncodedFileType,EgressStatus}=require('livekit-server-sdk')
-    const service=new EgressClient('http://127.0.0.1:17880',process.env.LIVEKIT_API_KEY,process.env.LIVEKIT_API_SECRET)
+    const service=new EgressClient('http://127.0.0.1:17880',process.env.LIVEKIT_API_KEY,process.env.LIVEKIT_API_SECRET,{requestTimeout:40})
     let id,start,sourceStart
     async function waitForStatus(state) {
       for(let i=0;i<70;i++){
@@ -124,6 +124,7 @@ async function main() {
       const originUTC=Date.now()
       recorder.start(1000)
       await sleep(1800)
+      if(who==='mitra')await sleep(4000)
       await window.beginRecording(originUTC)
       await sleep(3000)
       await sleep(who==='guru'?12000:28000)

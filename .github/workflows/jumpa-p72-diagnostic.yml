@@ -72,6 +72,18 @@ jobs:
           chmod 777 output/{guru,mitra}
           export EGRESS_CONFIG_BODY="$(printf 'api_key: %s\napi_secret: %s\nws_url: ws://127.0.0.1:17880\ninsecure: true\nredis:\n  address: 127.0.0.1:16379\n' "$LIVEKIT_API_KEY" "$LIVEKIT_API_SECRET")"
           docker run -d --name qa-egress --network host -v "$PWD/output:/out" -e EGRESS_CONFIG_BODY livekit/egress@sha256:ac244a40268ce1dd1510fbff6eb529609ec68aceff1602343f79be8ca08c355b
+          export EGRESS_CONFIG_BODY="$EGRESS_CONFIG_BODY"
+          trap 'kill "$srv" 2>/dev/null || true; docker logs qa-egress 2>&1 | grep -Ei "error|failed|capacity|started|complete" | tail -12 | cut -c1-220 || true; docker rm -f qa-redis qa-egress qa-egress-b' EXIT
+          sleep 12
+          export OUTPUT="$PWD/output"
+          cd "$GITHUB_WORKSPACE"
+          WHO=guru OUTPUT="$OUTPUT/guru" timeout 235 node scripts/p77-dual.cjs & a=$!
+          WHO=mitra OUTPUT="$OUTPUT/mitra" timeout 235 node scripts/p77-dual.cjs & b=$!
+          wait "$a"
+          wait "$b"
+          python3 scripts/p77-mix.py
+\ntemplate_port: 7983'
+          docker run -d --name qa-egress-b --network host -v "$PWD/output:/out" -e EGRESS_CONFIG_BODY livekit/egress@sha256:ac244a40268ce1dd1510fbff6eb529609ec68aceff1602343f79be8ca08c355b
           trap 'kill "$srv" 2>/dev/null || true; docker logs qa-egress 2>&1 | grep -Ei "error|failed|capacity|started|complete" | tail -12 | cut -c1-220 || true; docker rm -f qa-redis qa-egress' EXIT
           sleep 12
           export OUTPUT="$PWD/output"
