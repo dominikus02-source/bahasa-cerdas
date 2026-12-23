@@ -18,6 +18,7 @@ import {
   useLocalParticipant,
   useLocalParticipantPermissions,
   useParticipants,
+  useRoomContext,
   useSpeakingParticipants,
   useSwipe,
   useTracks,
@@ -55,6 +56,8 @@ import {
   Video,
   VideoOff,
   WifiOff,
+  PinOff,
+  Activity,
   X,
   Maximize2,
   Minimize2,
@@ -66,7 +69,7 @@ import ParticipantTile from "./ParticipantTile";
 import { fitGrid, gridColumns, parseParticipantMeta } from "./format";
 import { useNativeScreenShare } from "./native-screen-share";
 import { isScreenIdentity, screenOwnerOf } from "@/lib/jumpa/screen-identity";
-import { detectDevice, publishPolicy, type DeviceClass } from "./media-policy";
+import { incomingRate, detectDevice, publishPolicy, type DeviceClass } from "./media-policy";
 import { writeMediaPrefs, type JumpaMediaPrefs, type JumpaQuality } from "./media-prefs";
 import { backgroundById, backgroundImageFor } from "./backgrounds";
 import { BackgroundProcessor } from "@livekit/track-processors";
@@ -282,7 +285,7 @@ function ConnectionNotice() {
     : reconnecting ? "Menyambungkan kembali. Tetap di ruang ini."
     : state === ConnectionState.Connecting ? "Menyambungkan ke ruang…"
     : restored && state === ConnectionState.Connected ? "Tersambung kembali ke ruang." : null;
-  return <div role="status" aria-live="polite" aria-atomic="true">
+  return <div className="jumpa-network-notice" role="status" aria-live="polite" aria-atomic="true">
     {message && <div className="jumpa-status jumpa-in-down">
       {reconnecting ? <WifiOff size={16} aria-hidden /> : restored ? <Check size={16} aria-hidden /> : <Loader2 size={16} aria-hidden className="animate-spin" />}
       {message}
@@ -296,7 +299,7 @@ function RoomShell(props: ViewProps & { deviceNote: string | null; clearDeviceNo
   const layout: Layout = layoutChoice ?? "speaker";
   const count = useParticipantCount();
   const { info, unread, hands, setChatVisible, self } = useJumpa();
-  const { recv, tier } = useMedia();
+  const { recv, tier, prefs, degraded } = useMedia();
   const [panel, setPanel] = useState<PanelName | null>(null);
   const handsCount = self.roomRole !== "MEMBER" ? hands.size : 0;
   const { onLeave } = props;
@@ -315,7 +318,7 @@ function RoomShell(props: ViewProps & { deviceNote: string | null; clearDeviceNo
           <div className="min-w-0">
             <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[.16em] text-[var(--jp-accent)]">
               <span className="jumpa-live-dot" role="img" aria-label="Berlangsung" />
-              Panggung JUMPA
+              JUMPA
               <span className="hidden font-semibold normal-case tracking-normal text-[var(--jp-text-3)] sm:inline">dari BahasaCerdas</span>
               {info.isLocked && <Lock size={12} aria-label="Ruang terkunci" className="text-[var(--clr-warning)]" />}
             </p>
@@ -327,7 +330,9 @@ function RoomShell(props: ViewProps & { deviceNote: string | null; clearDeviceNo
         </div>
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           <CountdownChip endsAt={info.endsAt} />
-          <ConnectionBars />
+          <button type="button" className="jumpa-network" aria-label="Koneksi dan kuota" aria-pressed={panel === "settings"} onClick={() => toggle("settings")}>
+            <ConnectionBars />
+          </button>
           <HeaderBtn label="Obrolan" onClick={() => toggle("chat")} active={panel === "chat"} badge={unread}>
             <MessageSquare size={18} />
           </HeaderBtn>
@@ -349,7 +354,7 @@ function RoomShell(props: ViewProps & { deviceNote: string | null; clearDeviceNo
 
       <div className="flex min-h-0 min-w-0 flex-1 gap-3 pl-[max(12px,env(safe-area-inset-left))] pr-[max(12px,env(safe-area-inset-right))] sm:px-6 lg:gap-4 lg:px-8 lg:pt-1">
         <section className="jumpa-panggung-stage relative min-h-0 min-w-0 flex-1" aria-label="Video peserta">
-          <Stage layout={layout} wide={wide} pageSize={recv.pageSize} stripMax={recv.stripMax} onShowPeople={showPeople} />
+          <Stage preferScreen={prefs.quality === "hemat" || degraded || prefs.audioOnly} layout={layout} wide={wide} pageSize={recv.pageSize} stripMax={recv.stripMax} onShowPeople={showPeople} />
           <ReactionsLayer />
         </section>
         {panel && wide && (
@@ -370,9 +375,58 @@ function RoomShell(props: ViewProps & { deviceNote: string | null; clearDeviceNo
   );
 }
 
+// Only poll when this panel is open and visible. No counters leave the browser.
+function MediaReadout() {
+  const room = useRoomContext();
+  const { quality, prefs, degraded } = useMedia();
+  const [rate, setRate] = useState<number | null>(null);
+  useEffect(() => {
+    let timer: ReturnType<typeof setInterval> | undefined;
+    const sample = () => {
+      const rates: number[] = [];
+      for (const person of room.remoteParticipants.values()) {
+        for (const pub of person.trackPublications.values()) {
+          if (pub.isSubscribed && pub.track && !pub.isMuted) rates.push(pub.track.currentBitrate);
+        }
+      }
+      setRate(incomingRate(rates));
+    };
+    const followPage = () => {
+      clearInterval(timer);
+      if (!document.hidden) {
+        sample();
+        timer = setInterval(sample, 3000);
+      }
+    };
+    followPage();
+    document.addEventListener("visibilitychange", followPage);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", followPage);
+    };
+  }, [room]);
+  const state = useConnectionState();
+  const online = useOnline();
+  const connected = online && state === ConnectionState.Connected;
+  const mode = prefs.audioOnly ? "Audio saja" : degraded || prefs.quality === "hemat" ? "Hemat data" : prefs.quality === "hd" ? "Jernih" : "Otomatis";
+  return (
+    <section className="jumpa-data-panel" aria-label="Koneksi dan kuota">
+      <div className="flex items-center gap-2">
+        <Activity size={17} aria-hidden />
+        <strong>{!online ? "Tidak ada internet" : connected ? QUALITY_TEXT[quality] : "Menyambungkan…"}</strong>
+        <span className="jumpa-mode">{mode}</span>
+      </div>
+      <p className="jumpa-rate">
+        {connected && rate !== null ? <><b>{rate.toLocaleString("id-ID", { maximumFractionDigits: 2 })}</b> MB/menit</> : "Menunggu aliran media"}
+      </p>
+      <p>Perkiraan unduhan audio dan video saat ini. Unggahan dan data lain belum termasuk.</p>
+    </section>
+  );
+}
+
 function RoomSettings() {
   const { prefs, update, tier, degraded } = useMedia();
-  return <SettingsPanel prefs={prefs} onChange={update} tier={tier} degraded={degraded} />;
+  return <SettingsPanel prefs={prefs} onChange={update} tier={tier} degraded={degraded} connection={<MediaReadout />} />;
 }
 
 function PanelBody({ panel, setPanel }: { panel: PanelName; setPanel: (p: PanelName | null) => void }) {
@@ -448,14 +502,14 @@ function Strip({ tracks, max, speakingKey, onPick, onMore }: { tracks: TrackList
   const shown = stable.slice(0, max);
   const hidden = tracks.length - shown.length;
   return (
-    <div className="jumpa-strip" role="list">
+    <div className="jumpa-strip" role="group" aria-label="Peserta lain">
       {shown.map((t) =>
         onPick ? (
-          <button type="button" role="listitem" key={t.participant.identity} onClick={() => onPick(t.participant.identity)} aria-label={`Fokus ke ${t.participant.name || "peserta"}`}>
+          <button type="button" key={t.participant.identity} onClick={() => onPick(t.participant.identity)} aria-label={`Sematkan ${t.participant.name || "peserta"}`}>
             <ParticipantTile trackRef={t} compact />
           </button>
         ) : (
-          <div role="listitem" key={t.participant.identity}>
+          <div key={t.participant.identity}>
             <ParticipantTile trackRef={t} compact />
           </div>
         ),
@@ -499,7 +553,7 @@ function shareTargetOf(info: JumpaRoomInfo, self: JumpaSelf & { roomRole: "HOST"
   return { code: info.code, title: info.title, kind: info.kind, canLink: ((info.kind === "GURU") || (info.kind === "UMUM" && self.bcRole === "UMUM")) && self.roomRole !== "MEMBER" };
 }
 
-const Stage = memo(function Stage({ layout, wide, pageSize, stripMax, onShowPeople }: { layout: Layout; wide: boolean; pageSize: number; stripMax: number; onShowPeople: () => void }) {
+const Stage = memo(function Stage({ preferScreen, layout, wide, pageSize, stripMax, onShowPeople }: { preferScreen: boolean; layout: Layout; wide: boolean; pageSize: number; stripMax: number; onShowPeople: () => void }) {
   const allTracks = useTracks([...CAMERA_AND_SCREEN], { onlySubscribed: false });
   const localIdentity = useLocalParticipant().localParticipant.identity;
   // Layar yang dibagikan selalu jadi fokus (paling baru), kamera di strip.
@@ -515,7 +569,14 @@ const Stage = memo(function Stage({ layout, wide, pageSize, stripMax, onShowPeop
   const speakingKey = speakers.map((p) => p.identity).join("|");
   const [focusId, setFocusId] = useState<string | null>(null);
   // Fokus layar: sembunyikan strip peserta agar materi yang dibagikan terbaca maksimal.
-  const [screenFocus, setScreenFocus] = useState(false);
+  const [screenChoice, setScreenChoice] = useState<boolean | null>(null);
+  const screenFocus = screenChoice ?? preferScreen;
+  const [pin, setPin] = useState<string | null>(null);
+  const activeShare = screens[screens.length - 1]?.publication?.trackSid;
+  useEffect(() => setScreenChoice(null), [activeShare]);
+  useEffect(() => {
+    if (pin && (!tracks.some(t => t.participant.identity === pin) || layout !== "speaker")) setPin(null);
+  }, [tracks, pin, layout]);
   const [gridRef, gridSize] = useElementSize<HTMLDivElement>();
 
   // Pembicara terakhir (selain diri sendiri) menjadi fokus layout Pembicara.
@@ -526,11 +587,13 @@ const Stage = memo(function Stage({ layout, wide, pageSize, stripMax, onShowPeop
 
   const focus = useMemo(() => {
     if (tracks.length === 0) return null;
+    const pinned = pin && tracks.find(t => t.participant.identity === pin);
+    if (pinned) return pinned;
     const byId = focusId ? tracks.find((t) => t.participant.identity === focusId) : undefined;
     if (byId) return byId;
     const host = tracks.find((t) => !t.participant.isLocal && parseParticipantMeta(t.participant.metadata).roomRole === "HOST");
     return host ?? tracks.find((t) => !t.participant.isLocal) ?? tracks[0];
-  }, [tracks, focusId]);
+  }, [tracks, focusId, pin]);
 
   const others = useMemo(() => (focus ? tracks.filter((t) => t !== focus) : tracks), [tracks, focus]);
   const page = usePager(pageSize, tracks, speakingKey);
@@ -558,7 +621,7 @@ const Stage = memo(function Stage({ layout, wide, pageSize, stripMax, onShowPeop
             aria-pressed={screenFocus}
             aria-label={screenFocus ? "Tampilkan peserta" : "Perbesar layar yang dibagikan"}
             title={screenFocus ? "Tampilkan peserta" : "Perbesar layar"}
-            onClick={() => setScreenFocus((v) => !v)}
+            onClick={() => setScreenChoice(!screenFocus)}
           >
             {screenFocus ? <Minimize2 size={16} aria-hidden="true" /> : <Maximize2 size={16} aria-hidden="true" />}
             <span>{screenFocus ? "Tampilkan peserta" : "Fokus layar"}</span>
@@ -572,10 +635,13 @@ const Stage = memo(function Stage({ layout, wide, pageSize, stripMax, onShowPeop
   if (layout === "speaker" && focus) {
     return (
       <div className="flex h-full min-w-0 flex-col gap-2">
-        <div key={focus.participant.identity} className="jumpa-in-fade min-h-0 min-w-0 flex-1">
+        <div key={focus.participant.identity} className="jumpa-in-fade relative min-h-0 min-w-0 flex-1">
           <ParticipantTile trackRef={focus} />
+          {pin && <button type="button" className="jumpa-screen-focus-btn jumpa-unpin" onClick={() => setPin(null)} aria-label="Lepas sematan">
+            <PinOff size={16} aria-hidden /> Lepas sematan
+          </button>}
         </div>
-        {others.length > 0 && <Strip speakingKey={speakingKey} tracks={others} max={stripMax} onPick={setFocusId} onMore={onShowPeople} />}
+        {others.length > 0 && <Strip speakingKey={speakingKey} tracks={others} max={stripMax} onPick={setPin} onMore={onShowPeople} />}
       </div>
     );
   }
@@ -911,7 +977,7 @@ function ControlBar({
             >
               <Leaf size={22} aria-hidden />
             </button>
-            <span className="jumpa-ctl-label">Hemat data</span>
+            <span className="jumpa-ctl-label">Hemat</span>
           </div>
           {wide && canScreen && (
             <div className="jumpa-ctl">
@@ -936,7 +1002,7 @@ function ControlBar({
               <button type="button" className="jumpa-key" data-on={panel === "settings"} aria-pressed={panel === "settings"} aria-label="Pengaturan" onClick={() => openPanel(panel === "settings" ? null : "settings")}>
                 <Settings2 size={22} />
               </button>
-              <span className="jumpa-ctl-label">Pengaturan</span>
+              <span className="jumpa-ctl-label">Setelan</span>
             </div>
           )}
           <div className="jumpa-ctl">
