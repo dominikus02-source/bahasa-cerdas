@@ -164,6 +164,12 @@ export function MediaProvider({ initial, device, tier, children }: { initial: Ju
   const { toast } = useJumpa();
   const [prefs, setPrefs] = useState(initial);
   const confirmed = useRef(initial.devices);
+  const confirmedNoise = useRef(initial.noiseSuppression);
+  const active = useRef(false);
+  useEffect(() => {
+    active.current = true;
+    return () => { active.current = false; };
+  }, []);
   const deviceQueue = useRef<Promise<void>>(Promise.resolve());
   const prefsRef = useRef(prefs);
   prefsRef.current = prefs;
@@ -286,21 +292,22 @@ export function MediaProvider({ initial, device, tier, children }: { initial: Ju
       prefsRef.current = next;
       setPrefs(next);
       // Keep the selector responsive, but only persist a confirmed device.
-      const { devices, ...other } = patch;
+      const { devices, noiseSuppression, ...other } = patch;
       if (Object.keys(other).length) writeMediaPrefs(other);
       if (devices) {
         for (const kind of ["videoinput", "audioinput", "audiooutput"] as const) {
           const id = devices[kind];
           if (!id || id === prev.devices[kind]) continue;
           const task = async () => {
-            if (prefsRef.current.devices[kind] !== id) return;
+            if (!active.current || prefsRef.current.devices[kind] !== id) return;
             try {
               if (!(await room.switchActiveDevice(kind, id))) throw new Error("Perangkat belum aktif");
+              if (!active.current) return;
               confirmed.current = { ...confirmed.current, [kind]: id };
               writeMediaPrefs({ devices: confirmed.current });
             } catch {
               const latest = prefsRef.current;
-              if (latest.devices[kind] !== id) return;
+              if (!active.current || latest.devices[kind] !== id) return;
               const restored = { ...latest, devices: { ...latest.devices, [kind]: confirmed.current[kind] } };
               prefsRef.current = restored;
               setPrefs(restored);
@@ -311,15 +318,32 @@ export function MediaProvider({ initial, device, tier, children }: { initial: Ju
         }
       }
       const lp = room.localParticipant;
+      // Resolve the active microphone inside the same queue as device changes.
+      if (noiseSuppression !== undefined && noiseSuppression !== prev.noiseSuppression) {
+        const applyNoise = async () => {
+          if (!active.current || prefsRef.current.noiseSuppression !== noiseSuppression) return;
+          try {
+            const mic = lp.getTrackPublication(Track.Source.Microphone)?.track;
+            if (lp.isMicrophoneEnabled && mic && "restartTrack" in mic) {
+              await mic.restartTrack({ deviceId: confirmed.current.audioinput, echoCancellation: true, autoGainControl: true, noiseSuppression });
+            }
+            if (!active.current) return;
+            room.options.audioCaptureDefaults = { ...room.options.audioCaptureDefaults, noiseSuppression };
+            confirmedNoise.current = noiseSuppression;
+            writeMediaPrefs({ noiseSuppression });
+          } catch {
+            const latest = prefsRef.current;
+            if (!active.current || latest.noiseSuppression !== noiseSuppression) return;
+            const restored = { ...latest, noiseSuppression: confirmedNoise.current };
+            prefsRef.current = restored;
+            setPrefs(restored);
+            toast("Peredam bising belum berubah. Coba lagi.", "warn");
+          }
+        };
+        deviceQueue.current = deviceQueue.current.then(applyNoise, applyNoise);
+      }
       void (async () => {
         try {
-          if (patch.noiseSuppression !== undefined && patch.noiseSuppression !== prev.noiseSuppression) {
-            const mic = lp.getTrackPublication(Track.Source.Microphone)?.track;
-            if (mic && "restartTrack" in mic) {
-              await deviceQueue.current;
-              await mic.restartTrack({ deviceId: confirmed.current.audioinput, echoCancellation: true, autoGainControl: true, noiseSuppression: next.noiseSuppression });
-            }
-          }
           if (patch.audioOnly !== undefined && patch.audioOnly !== prev.audioOnly) {
             if (next.audioOnly) {
               if (lp.isCameraEnabled) await lp.setCameraEnabled(false);
