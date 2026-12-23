@@ -128,8 +128,8 @@ else
 fi
 
 bridge_ready() {
-  local i
-  for i in {1..45}; do
+  local _
+  for _ in {1..45}; do
     if [[ "$(docker inspect -f '{{.State.Health.Status}}' "$bridge_id")" == healthy ]]; then return 0; fi
     sleep 2
   done
