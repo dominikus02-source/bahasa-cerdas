@@ -10,7 +10,7 @@ try {
   const page = await browser.newPage({ serviceWorkers: "block", viewport: { width: 360, height: 840 } });
   const errors = [];
   page.on("pageerror", err => errors.push(err.message));
-  const item = { id: "qa", judul: "Sudut pandang dalam cerita pendek", groupName: "Kelas VII", unitTitle: "Cerita", tenggat: null, submission: { status: "IN_PROGRESS" } };
+  const item = { id: "qa", jenis: "MATERI", judul: "Sudut pandang dalam cerita pendek", groupName: "Kelas VII", unitTitle: "Cerita", tenggat: null, submission: { status: "IN_PROGRESS" } };
   const data = {
     "/api/player/premium/status": { plan: "MURID_PREMIUM" },
     "/api/player/mentor": { data: { headline: "Temukan kata yang tepat", diagnosis: "Mari berlatih kosakata.", reason: "Kamu sedang berlatih memilih kata.", doNow: "Baca satu paragraf.", makeThis: "Tuliskan dua kata yang sepadan.", practiceSkill: "VOCABULARY", ctaHref: "//outside.invalid", ctaLabel: "Tautan uji" } },
@@ -19,7 +19,7 @@ try {
     "/api/murid/dashboard/summary": { success: true, totalTugas: 1, tugas: [item], materi: [], pengumuman: [] },
     "/api/player/adaptive-practice": { mode: "PREVIEW", actionType: "DIAGNOSTIC" },
     "/api/murid/tugas": { available: [], inProgress: [], completed: [] },
-    "/api/murid/penugasan": { data: [item] },
+    "/api/murid/penugasan": { data: [item, { ...item, id: "baru", judul: "Teks laporan", submission: null }] },
     "/api/group": { success: true, groups: [] },
     "/api/guru/penugasan": { success: true, data: [] },
     "/api/guru/bank-soal": { success: true, themes: [] },
@@ -37,6 +37,7 @@ try {
   ]) {
     const url = new URL("/qa-fixture/frame", base);
     url.search = new URLSearchParams({ view: "page", route, theme: "light", app: "1" }).toString();
+    if (route === "/arena/tugas") url.searchParams.set("fokus", "book-qa");
     await page.goto(url.href, { waitUntil: "domcontentloaded", timeout: 120000 });
     await page.getByText(marker, { exact: true }).first().waitFor({ timeout: 60000 });
     if (route === "/murid/mentor") {
@@ -48,7 +49,12 @@ try {
       assert.equal(await page.getByRole("link", { name: "Buka Jalur Cerdas" }).getAttribute("href"), "/arena/jalur-cerdas");
       assert.equal(requests, 1);
     }
+    if (route === "/murid/beranda") {
+      assert.equal(await page.getByRole("link", { name: /Sudut pandang/ }).getAttribute("href"), "/arena/tugas?fokus=book-qa");
+    }
     if (route === "/arena/tugas") {
+      await page.getByText("Pilihan dari beranda").waitFor();
+      assert.equal(await page.getByRole("link", { name: /Sudut pandang/ }).getAttribute("href"), "/arena/tugas/qa/kerjakan");
       await page.getByText("Tersedia", {exact:false}).first().click();
       assert.equal(await page.getByText(item.judul).count(), 0);
       await page.getByText("Dikerjakan", {exact:false}).first().click();
