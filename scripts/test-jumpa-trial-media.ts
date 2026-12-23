@@ -5,7 +5,7 @@ import { canCreateRoom, evaluateJoin, publishSourcesFor, canModerate, canInvite,
 import { buildJoinGrant } from "../lib/jumpa/token";
 import { parseParticipantLimit } from "../lib/jumpa/server-limits";
 import { isOpenMeeting } from "../lib/jumpa/trial-policy";
-import { VisibleTracks, shouldReceiveTrack } from "../components/jumpa/visible-subscriptions";
+import { observeVisibleTrack, VisibleTracks, shouldReceiveTrack } from "../components/jumpa/visible-subscriptions";
 import { classifyDevice, publishPolicy, receivePolicy } from "../components/jumpa/media-policy";
 import { applyServerMediaCommand } from "../components/jumpa/server-media";
 import { encodeSignal, parseServerSignal, JUMPA_TOPICS } from "../lib/jumpa/signals";
@@ -81,6 +81,29 @@ async function main() {
   for (let i = 0; i < 9; i++) visible.set(String(i), tokens[i], true);
   const receiving = (audioOnly = false, pageVisible = true) => Array.from({ length: 150 }, (_, i) => shouldReceiveTrack({ kind: "video", source: "camera", visible: visible.has(String(i)), screenVisible: false, audioOnly, pageVisible })).filter(Boolean).length;
   assert.equal(receiving(), 9); assert.equal(receiving(true), 0); assert.equal(receiving(false, false), 0);
+  // A stale browser callback must not subscribe a tile after unmount.
+  const original = Object.getOwnPropertyDescriptor(globalThis, "IntersectionObserver");
+  let notify!: (entries: { isIntersecting: boolean; intersectionRatio: number }[]) => void;
+  try {
+    Object.defineProperty(globalThis, "IntersectionObserver", { configurable: true, value: class {
+      constructor(cb: typeof notify) { notify = cb; }
+      observe() {}
+      disconnect() {}
+    } });
+    const release = observeVisibleTrack(visible, "42", {} as HTMLElement);
+    const inside = { isIntersecting: true, intersectionRatio: 1 };
+    const outside = { isIntersecting: false, intersectionRatio: 0 };
+    notify([inside, outside]);
+    assert.equal(receiving(), 9);
+    notify([outside, inside]);
+    assert.equal(receiving(), 10);
+    release();
+    notify([inside]);
+    assert.equal(receiving(), 9);
+  } finally {
+    if (original) Object.defineProperty(globalThis, "IntersectionObserver", original);
+    else Reflect.deleteProperty(globalThis, "IntersectionObserver");
+  }
   const duplicate = Symbol("focus"); visible.set("0", duplicate, true); visible.set("0", tokens[0], false);
   assert.equal(visible.has("0"), true); visible.set("0", duplicate, false); assert.equal(visible.has("0"), false);
   for (let i = 1; i < 9; i++) visible.set(String(i), tokens[i], false);

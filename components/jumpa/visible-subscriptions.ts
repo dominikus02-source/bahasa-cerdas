@@ -30,10 +30,15 @@ export function shouldReceiveTrack(input: {
 export function observeVisibleTrack(registry: VisibleTracks, sid: string, element: HTMLElement): () => void {
   const tile = Symbol(sid);
   const mark = (visible: boolean) => registry.set(sid, tile, visible);
+  let disposed = false;
   let observer: IntersectionObserver | undefined;
   if (typeof IntersectionObserver !== "undefined") {
-    observer = new IntersectionObserver(([entry]) => mark(entry.isIntersecting && entry.intersectionRatio > 0), { threshold: 0 });
+    observer = new IntersectionObserver((entries) => {
+      // Scrolling can queue both entry and exit before one delivery.
+      const last = entries[entries.length - 1];
+      if (!disposed && last) mark(last.isIntersecting && last.intersectionRatio > 0);
+    }, { threshold: [0, 0.001] });
     observer.observe(element);
   } else mark(true);
-  return () => { observer?.disconnect(); mark(false); };
+  return () => { disposed = true; observer?.disconnect(); mark(false); };
 }
