@@ -29,6 +29,32 @@ async function main() {
       return t.toJwt()
     }))
     page.on('console', m=>{if(m.text().startsWith('QA ')) console.log(m.text())})
+    const {EgressClient,EncodedFileOutput,EncodedFileType,EgressStatus}=require('livekit-server-sdk')
+    const service=new EgressClient('http://127.0.0.1:17880',process.env.LIVEKIT_API_KEY,process.env.LIVEKIT_API_SECRET)
+    let id,start
+    async function waitForStatus(state) {
+      for(let i=0;i<40;i++){
+        const [entry]=await service.listEgress({egressId:id})
+        if(entry?.status===state) return
+        if(entry?.error)throw Error(entry.error)
+        await new Promise(r=>setTimeout(r,1000))
+      }
+      throw Error('egress timeout '+state)
+    }
+    await page.exposeFunction('beginRecording',async()=>{
+      const file=new EncodedFileOutput({fileType:EncodedFileType.MP4,filepath:'/out/guru.mp4'})
+      id=(await service.startParticipantEgress('p72-local','guru',{file})).egressId
+      await waitForStatus(EgressStatus.EGRESS_ACTIVE)
+      start=Date.now()
+      console.log('QA egress active')
+    })
+    await page.exposeFunction('endRecording',async()=>{
+      const duration=(Date.now()-start)/1000
+      await service.stopEgress(id)
+      await waitForStatus(EgressStatus.EGRESS_COMPLETE)
+      require('node:fs').writeFileSync(process.env.RUNNER_TEMP+'/reference',String(duration))
+      console.log('QA egress complete '+duration)
+    })
     await page.evaluate(async ([teacher,student])=>{
       const sleep = ms=>new Promise(resolve=>setTimeout(resolve,ms))
       async function waitFor(fn,label) {
@@ -76,13 +102,19 @@ async function main() {
           video.getVideoPlaybackQuality().totalVideoFrames>frames && audio.currentTime>t
       }
       await host.connect(url,teacher)
-      await host.localParticipant.setMicrophoneEnabled(true)
+      const synth=new AudioContext()
+      await synth.resume()
+      const output=synth.createMediaStreamDestination()
+      const tone=synth.createOscillator()
+      tone.connect(output);tone.start()
+      await host.localParticipant.publishTrack(output.stream.getAudioTracks()[0],{source:LK.Track.Source.Microphone})
       await host.localParticipant.setCameraEnabled(true,{resolution:{width:640,height:360,frameRate:15}})
       await client.connect(url,student,{autoSubscribe:false})
       await waitFor(()=>pubs().length===2,'two publications')
       apply(false)
       await waitFor(playing,'initial playback')
       console.log('QA received real audio and video via local SFU')
+      await window.beginRecording();await sleep(3000)
       apply(true)
       const previous=media.video
       const snapshot=()=>console.log('QA '+JSON.stringify(pubs().map(p=>[p.kind,p.isDesired,p.isSubscribed,!!p.track,media[p.kind]?.isConnected])))
@@ -109,6 +141,7 @@ async function main() {
         console.log('QA '+mode+' restored audio and video; elapsed including playback probe '+Math.round(performance.now()-start)+' ms')
         await sleep(1500)
       }
+      await window.endRecording()
       await client.disconnect()
       await host.disconnect()
     },tokens)

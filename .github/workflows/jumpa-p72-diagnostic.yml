@@ -32,9 +32,13 @@ jobs:
           EOF
           tar xzf server.tgz livekit-server
           tar xzf cli.tgz lk
+          command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+          docker run --rm -d --name qa-redis --network host redis@sha256:858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499 redis-server --bind 127.0.0.1 --port 16379
           cat > server.yml <<'EOF'
           port: 17880
           log_level: warn
+          redis:
+            address: 127.0.0.1:16379
           rtc:
             tcp_port: 17881
             udp_port: 17882
@@ -64,5 +68,13 @@ jobs:
             sleep 0.5
           done
           if [ "$ready" -ne 1 ]; then tail -30 server.log; exit 1; fi
+          mkdir output
+          chmod 777 output
+          export EGRESS_CONFIG_BODY="$(printf 'api_key: %s\napi_secret: %s\nws_url: ws://127.0.0.1:17880\ninsecure: true\nredis:\n  address: 127.0.0.1:16379\n' "$LIVEKIT_API_KEY" "$LIVEKIT_API_SECRET")"
+          docker run -d --name qa-egress --network host -v "$PWD/output:/out" -e EGRESS_CONFIG_BODY livekit/egress@sha256:ac244a40268ce1dd1510fbff6eb529609ec68aceff1602343f79be8ca08c355b
+          trap 'kill "$srv" 2>/dev/null || true; docker logs qa-egress 2>&1 | grep -Ei "error|failed|capacity|started|complete" | tail -12 | cut -c1-220 || true; docker rm -f qa-redis qa-egress' EXIT
+          sleep 12
+          export OUTPUT="$PWD/output"
           cd "$GITHUB_WORKSPACE"
           timeout 155 node scripts/p72-rtc.cjs
+          python3 scripts/jumpa-recording-qa.py "$OUTPUT/guru.mp4" --seconds "$(cat "$RUNNER_TEMP/reference")"
