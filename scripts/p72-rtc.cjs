@@ -45,15 +45,18 @@ async function main() {
       for(const key of ['Reconnecting','SignalReconnecting','Reconnected']){
         client.on(LK.RoomEvent[key],()=>{events.push(key);console.log('QA '+key)})
       }
-      const media={}
+      const media={}, elements=new Map()
       client.on(LK.RoomEvent.TrackSubscribed,track=>{
         const el=track.attach()
         el.autoplay=true
         document.body.append(el)
-        media[track.kind]=el
+        media[track.kind]=el;elements.set(track,el);console.log('QA subscribed '+track.kind)
       })
       client.on(LK.RoomEvent.TrackUnsubscribed,track=>{
-        for(const el of track.detach()) el.remove()
+        console.log('QA unsubscribed '+track.kind)
+        track.detach()
+        elements.get(track)?.remove()
+        elements.delete(track)
       })
       const pubs=()=>[...client.remoteParticipants.values()].flatMap(p=>[...p.trackPublications.values()])
       function apply(audioOnly) {
@@ -81,7 +84,14 @@ async function main() {
       await waitFor(playing,'initial playback')
       console.log('QA received real audio and video via local SFU')
       apply(true)
-      await waitFor(()=>!media.video.isConnected && media.audio.isConnected,'audio only')
+      const previous=media.video
+      const snapshot=()=>console.log('QA '+JSON.stringify(pubs().map(p=>[p.kind,p.isDesired,p.isSubscribed,!!p.track,media[p.kind]?.isConnected])))
+      snapshot();await sleep(2000);snapshot()
+      const before=previous.getVideoPlaybackQuality().totalVideoFrames
+      await sleep(1000)
+      const delta=previous.getVideoPlaybackQuality().totalVideoFrames-before
+      console.log('QA additional video frames in audio only '+delta)
+      if(delta>0||!media.audio.isConnected) throw Error('audio only media not respected')
       const t=media.audio.currentTime
       await sleep(2000)
       if(media.audio.currentTime<=t||pubs().some(p=>p.kind==='video'&&p.isSubscribed))throw Error('audio-only failure')
