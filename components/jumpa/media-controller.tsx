@@ -30,6 +30,7 @@ import type { JumpaTierView } from "@/lib/jumpa/tiers";
 import { publishPolicy, receivePolicy, type DeviceClass, type PublishPolicy, type ReceivePolicy } from "./media-policy";
 import { writeMediaPrefs, type JumpaMediaPrefs } from "./media-prefs";
 import { VisibleTracks, shouldReceiveTrack, observeVisibleTrack as observeTile } from "./visible-subscriptions";
+import { changeCamera } from "./media-errors";
 import { useJumpa } from "./room-controller";
 
 export function captureOptions(pub: PublishPolicy, prefs: JumpaMediaPrefs): VideoCaptureOptions {
@@ -285,7 +286,7 @@ export function MediaProvider({ initial, device, tier, children }: { initial: Ju
     };
   }, [room, device, tier.maxCameraHeight, tier.maxScreenHeight, toast]);
 
-  const update = useCallback(
+  const applyPrefs = useCallback(
     (patch: Partial<JumpaMediaPrefs>) => {
       const prev = prefsRef.current;
       const next = { ...prev, ...patch, devices: { ...prev.devices, ...(patch.devices ?? {}) } };
@@ -344,12 +345,6 @@ export function MediaProvider({ initial, device, tier, children }: { initial: Ju
       }
       void (async () => {
         try {
-          if (patch.audioOnly !== undefined && patch.audioOnly !== prev.audioOnly) {
-            if (next.audioOnly) {
-              if (lp.isCameraEnabled) await lp.setCameraEnabled(false);
-              toast("Mode audio saja aktif.", "ok");
-            }
-          }
           if (patch.quality !== undefined) {
             cameraQualityQueue.current = cameraQualityQueue.current.catch(() => undefined).then(() => {
               const current = prefsRef.current;
@@ -363,6 +358,31 @@ export function MediaProvider({ initial, device, tier, children }: { initial: Ju
       })();
     },
     [room, device, tier.maxCameraHeight, tier.maxScreenHeight, toast],
+  );
+
+  const update = useCallback(
+    (patch: Partial<JumpaMediaPrefs>) => {
+      if (patch.audioOnly === true && !prefsRef.current.audioOnly) {
+        // Apply unrelated changes independently. Never remember an active camera
+        // when leaving audio-only mode or reloading the room.
+        const rest = { ...patch };
+        delete rest.audioOnly;
+        delete rest.camera;
+        if (Object.keys(rest).length) applyPrefs(rest);
+        void changeCamera(room.localParticipant, false).then((done) => {
+          if (!active.current) return;
+          if (!done) {
+            toast("Tunggu sampai kamera selesai beralih.", "warn");
+            return;
+          }
+          applyPrefs({ audioOnly: true, camera: false });
+          toast("Audio saja aktif. Presentasi tetap terlihat.", "ok");
+        }).catch(() => active.current && toast("Kamera belum mati. Periksa kamera sebelum melanjutkan.", "warn"));
+        return;
+      }
+      applyPrefs(patch);
+    },
+    [applyPrefs, room, toast],
   );
 
   const value = useMemo<MediaCtl>(() => ({ prefs, update, device, recv, degraded, quality, tier, observeVisibleTrack }), [prefs, update, device, recv, degraded, quality, tier, observeVisibleTrack]);

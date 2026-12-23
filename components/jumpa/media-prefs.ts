@@ -61,7 +61,7 @@ export function parseMediaPrefs(raw: string | null | undefined): JumpaMediaPrefs
   try {
     const v = JSON.parse(raw) as Partial<Record<keyof JumpaMediaPrefs, unknown>>;
     return {
-      camera: typeof v.camera === "boolean" ? v.camera : d.camera,
+      camera: v.audioOnly !== true && v.camera === true,
       mic: typeof v.mic === "boolean" ? v.mic : d.mic,
       quality: QUALITIES.includes(v.quality as JumpaQuality) ? (v.quality as JumpaQuality) : d.quality,
       audioOnly: typeof v.audioOnly === "boolean" ? v.audioOnly : d.audioOnly,

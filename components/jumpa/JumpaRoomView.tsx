@@ -59,7 +59,7 @@ import {
   Maximize2,
   Minimize2,
 } from "lucide-react";
-import { mediaErrorMessage, withDefaultDeviceFallback } from "./media-errors";
+import { changeCamera, mediaErrorMessage, withDefaultDeviceFallback } from "./media-errors";
 import type { JumpaReaction } from "@/lib/jumpa/signals";
 import { JUMPA_UPGRADE_PROMPT_BEFORE_END_MIN, type JumpaTierView } from "@/lib/jumpa/tiers";
 import ParticipantTile from "./ParticipantTile";
@@ -212,7 +212,7 @@ const QUALITY_TEXT: Record<ConnectionQuality, string> = {
 /** Indikator kualitas koneksi sendiri (3 batang). */
 function ConnectionBars() {
   const { quality, degraded, prefs } = useMedia();
-  const level = quality === ConnectionQuality.Excellent ? 3 : quality === ConnectionQuality.Good ? 2 : quality === ConnectionQuality.Poor ? 1 : quality === ConnectionQuality.Lost ? 0 : 3;
+  const level = quality === ConnectionQuality.Excellent ? 3 : quality === ConnectionQuality.Good ? 2 : quality === ConnectionQuality.Poor ? 1 : quality === ConnectionQuality.Lost ? 0 : "pending";
   const text = `${QUALITY_TEXT[quality]}${degraded ? " · kualitas diturunkan" : ""}${prefs.audioOnly ? " · audio saja" : prefs.quality === "hemat" ? " · hemat data" : ""}`;
   return (
     <span className="jumpa-signal" data-level={level} role="img" aria-label={text} title={text}>
@@ -277,9 +277,11 @@ function ConnectionNotice() {
     }
   }, [reconnecting, state]);
 
-  const message = reconnecting ? "Koneksi terputus. JUMPA sedang mencoba menyambung kembali."
+  const message = !online ? "Periksa koneksi internet. JUMPA akan menyambung otomatis."
+    : state === ConnectionState.SignalReconnecting ? "Memulihkan koneksi ke ruang…"
+    : reconnecting ? "Menyambungkan kembali. Tetap di ruang ini."
     : state === ConnectionState.Connecting ? "Menyambungkan ke ruang…"
-    : restored ? "Tersambung kembali ke ruang." : null;
+    : restored && state === ConnectionState.Connected ? "Tersambung kembali ke ruang." : null;
   return <div role="status" aria-live="polite" aria-atomic="true">
     {message && <div className="jumpa-status jumpa-in-down">
       {reconnecting ? <WifiOff size={16} aria-hidden /> : restored ? <Check size={16} aria-hidden /> : <Loader2 size={16} aria-hidden className="animate-spin" />}
@@ -717,13 +719,12 @@ function ControlBar({
     setBusy(new Set(mediaBusy.current));
     try {
       const next = !isCameraEnabled;
-      // Menyalakan kamera = keluar dari mode audio saja.
-      if (next && prefs.audioOnly) update({ audioOnly: false });
-      await withDefaultDeviceFallback(
-        () => localParticipant.setCameraEnabled(next),
-        () => localParticipant.setCameraEnabled(next, { deviceId: "default" }),
-      );
-      writeMediaPrefs({ camera: next });
+      if (!await changeCamera(localParticipant, next)) {
+        toast("Tunggu sampai kamera selesai beralih.", "warn");
+        return;
+      }
+      // Permission denial must not resume remote video or change saved preferences.
+      update(next && prefs.audioOnly ? { camera: true, audioOnly: false } : { camera: next });
     } catch (error) {
       toast(mediaErrorMessage(error, "Kamera"), "warn");
     } finally {
@@ -893,7 +894,7 @@ function ControlBar({
             <button type="button" className="jumpa-key" data-off={!isCameraEnabled} aria-pressed={isCameraEnabled} aria-label={isCameraEnabled ? "Matikan kamera" : "Nyalakan kamera"} onClick={toggleCamera} disabled={busy.has("camera") || stageBlocked}>
               {isCameraEnabled ? <Video size={22} /> : <VideoOff size={22} />}
             </button>
-            <span className="jumpa-ctl-label">Kamera</span>
+            <span className="jumpa-ctl-label">{prefs.audioOnly && !isCameraEnabled ? "Audio saja" : "Kamera"}</span>
           </div>
         </div>
         {wide && <span className="jumpa-dock-sep" aria-hidden />}
