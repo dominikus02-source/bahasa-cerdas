@@ -81,10 +81,11 @@ export interface SettingsPanelProps {
   /** Ganti angka ini untuk memuat ulang daftar perangkat (mis. setelah izin). */
   refreshKey?: number;
   /** Mode otomatis menurunkan kualitas karena koneksi lemah. */
+  connection?: React.ReactNode;
   degraded?: boolean;
 }
 
-export default function SettingsPanel({ prefs, onChange, tier, refreshKey = 0, degraded = false }: SettingsPanelProps) {
+export default function SettingsPanel({ prefs, onChange, tier, refreshKey = 0, connection, degraded = false }: SettingsPanelProps) {
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const [speakerOk, setSpeakerOk] = useState(false);
   useEffect(() => setSpeakerOk(supportsSpeakerSelect()), []);
@@ -93,6 +94,7 @@ export default function SettingsPanel({ prefs, onChange, tier, refreshKey = 0, d
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pb-5 pt-1">
+      {connection}
       <section aria-labelledby="jp-set-q">
         <h3 id="jp-set-q" className="jumpa-section-label">Video</h3>
         <div className="jumpa-seg" role="radiogroup" aria-label="Kualitas video">

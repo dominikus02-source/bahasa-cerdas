@@ -1735,3 +1735,89 @@ html:not(.dark) .jumpa-panggung-room .jumpa-key[data-tone="data"][data-on="true"
   .jumpa-panggung-header { margin-bottom: 3px; }
   .jumpa-panggung-dock .jumpa-dock { gap: 3px; }
 }
+
+/* Panggung JUMPA: status jaringan, panel data dan kontrol rapat. */
+.jumpa-network {
+  display: inline-grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid var(--jp-line);
+  border-radius: 50%;
+  color: var(--jp-text);
+  background: var(--jp-glass-strong);
+}
+.jumpa-network[aria-pressed="true"] { background: var(--clr-info-soft); border-color: var(--jp-accent); }
+.jumpa-network:focus-visible, .jumpa-strip > button:focus-visible {
+  outline: 2px solid var(--jp-accent);
+  outline-offset: 1px;
+}
+.jumpa-panggung-header .jumpa-network .jumpa-signal[data-level] {
+  display: inline-flex;
+  background: none;
+  border: none;
+}
+.jumpa-meter {
+  display: grid;
+  gap: 6px;
+  padding: 14px 16px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--jp-text-2);
+  border-radius: 18px;
+  border: 1px solid var(--jp-line);
+  background: linear-gradient(120deg, color-mix(in srgb, var(--clr-info) 9%, var(--clr-surface)), color-mix(in srgb, var(--clr-violet) 7%, var(--clr-surface)));
+}
+.jumpa-meter > div { flex-wrap: wrap; color: var(--jp-text); }
+.jumpa-meter svg { color: var(--jp-accent); }
+.jumpa-mode {
+  font-weight: 600;
+  margin-inline-start: auto;
+  border-radius: 999px;
+  background: var(--jp-glass-strong);
+  border: 1px solid var(--jp-line);
+  padding: 3px 9px;
+}
+.jumpa-rate { font-weight: 600; font-variant-numeric: tabular-nums; }
+.jumpa-rate b { font-size: 24px; letter-spacing: -.03em; color: var(--jp-text); }
+.jumpa-panggung-stage .jumpa-unpin { background: var(--clr-surface); backdrop-filter: none; }
+.jumpa-panggung-stage .jumpa-strip > button { border-radius: 16px; }
+.jumpa-panggung-room .jumpa-panggung-dock {
+  border: none;
+  background: transparent;
+}
+.jumpa-panggung-room .jumpa-panggung-dock .jumpa-dock {
+  border: 1px solid var(--jp-line);
+  width: fit-content;
+  max-width: 100%;
+  padding: 8px 12px;
+  border-radius: 26px;
+  background: var(--clr-surface);
+  box-shadow: 0 5px 20px -12px var(--jp-line-strong);
+}
+.jumpa-panggung-room .jumpa-dock .jumpa-key {
+  border-radius: 16px;
+  box-shadow: none;
+  transition: background-color .15s, color .15s;
+}
+.jumpa-panggung-room .jumpa-tile[data-speaking="true"]::after,
+.jumpa-panggung-room .jumpa-live-dot::after { animation: none; }
+.jumpa-panggung-room .jumpa-panggung-stage .jumpa-tile-empty {
+  background: radial-gradient(ellipse at 45% 42%, color-mix(in srgb, var(--jp-tone-a) 11%, var(--clr-surface)), color-mix(in srgb, var(--jp-tone-b) 5%, var(--clr-surface)) 78%);
+}
+@media (max-width: 767px) {
+  .jumpa-panggung-room .jumpa-panggung-dock .jumpa-dock { width: 100%; max-width: 26rem; padding: 7px 4px; border-radius: 22px; }
+  .jumpa-panggung-header > div:first-child { gap: 6px; }
+  .jumpa-panggung-header > div:last-child { gap: 4px; }
+  .jumpa-panggung-header .jumpa-head-btn { padding-inline: 8px; }
+  .jumpa-panggung-header .jumpa-countdown { padding-inline: 5px; }
+  .jumpa-panggung-header .jumpa-mark { display: none; }
+  .jumpa-panggung-header { gap: 5px; }
+}
+@media (max-height: 540px) {
+  .jumpa-panggung-room .jumpa-panggung-dock .jumpa-dock { padding-block: 2px; }
+  .jumpa-panggung-room .jumpa-panggung-dock { padding-block: 4px max(4px,env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .jumpa-panggung-room .jumpa-dock .jumpa-key { transition: none; }
+}

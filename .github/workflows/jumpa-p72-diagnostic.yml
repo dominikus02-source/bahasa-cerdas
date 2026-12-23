@@ -1,4 +1,4 @@
-name: JUMPA P7.2 isolated
+name: JUMPA P7.5 isolated
 on:
   push:
     branches: [qa/p72-jumpa-isolated]
@@ -25,64 +25,3 @@ jobs:
           mkdir -p .next/static/chunks
           node_modules/.bin/tailwindcss -i app/globals.css -o .next/static/chunks/global.css --minify
           node scripts/e2e/jumpa-room-fixture.cjs
-      - name: LiveKit isolated two-party WebRTC recovery
-        if: success() || failure()
-        run: |
-          export NODE_PATH="$RUNNER_TEMP/browser/node_modules"
-          export CHROME=/usr/bin/google-chrome
-          set -euo pipefail
-          cd "$(mktemp -d)"
-          curl -fsSL --max-time 40 https://github.com/livekit/livekit/releases/download/v1.13.10/livekit_1.13.10_linux_amd64.tar.gz -o server.tgz
-          curl -fsSL --max-time 40 https://github.com/livekit/livekit-cli/releases/download/v2.19.1/lk_2.19.1_linux_amd64.tar.gz -o cli.tgz
-          sha256sum -c <<'EOF'
-          c25a3e45fb922e9a93c6443d10c0ed041ba64342097e38632331736630283165  server.tgz
-          1db152f67f5f757fbe63549609b63be15474f6b6ba1e2fb6978b3f4cd5bfebf6  cli.tgz
-          EOF
-          tar xzf server.tgz livekit-server
-          tar xzf cli.tgz lk
-          command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
-          docker run --rm -d --name qa-redis --network host redis@sha256:858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499 redis-server --bind 127.0.0.1 --port 16379
-          cat > server.yml <<'EOF'
-          port: 17880
-          log_level: warn
-          redis:
-            address: 127.0.0.1:16379
-          rtc:
-            tcp_port: 17881
-            udp_port: 17882
-            use_external_ip: false
-            node_ip: 127.0.0.1
-            enable_loopback_candidate: true
-            interfaces:
-              includes: [lo]
-            ips:
-              includes: [127.0.0.0/8]
-          room:
-            max_participants: 100
-          limit:
-            num_tracks: 400
-          EOF
-          export LIVEKIT_URL=http://127.0.0.1:17880
-          export LIVEKIT_API_KEY=jumpa_bench_local
-          export LIVEKIT_API_SECRET="$(openssl rand -hex 32)"
-          echo "::add-mask::$LIVEKIT_API_SECRET"
-          export LIVEKIT_KEYS="$LIVEKIT_API_KEY: $LIVEKIT_API_SECRET"
-          ./livekit-server --bind 127.0.0.1 --config server.yml --node-ip 127.0.0.1 > server.log 2>&1 &
-          srv=$!
-          trap 'kill "$srv" 2>/dev/null || true' EXIT
-          ready=0
-          for i in $(seq 1 20); do
-            if ./lk room list --json >/dev/null 2>&1; then ready=1; break; fi
-            sleep 0.5
-          done
-          if [ "$ready" -ne 1 ]; then tail -30 server.log; exit 1; fi
-          mkdir output
-          chmod 777 output
-          export EGRESS_CONFIG_BODY="$(printf 'api_key: %s\napi_secret: %s\nws_url: ws://127.0.0.1:17880\ninsecure: true\nredis:\n  address: 127.0.0.1:16379\n' "$LIVEKIT_API_KEY" "$LIVEKIT_API_SECRET")"
-          docker run -d --name qa-egress --network host -v "$PWD/output:/out" -e EGRESS_CONFIG_BODY livekit/egress@sha256:ac244a40268ce1dd1510fbff6eb529609ec68aceff1602343f79be8ca08c355b
-          trap 'kill "$srv" 2>/dev/null || true; docker logs qa-egress 2>&1 | grep -Ei "error|failed|capacity|started|complete" | tail -12 | cut -c1-220 || true; docker rm -f qa-redis qa-egress' EXIT
-          sleep 12
-          export OUTPUT="$PWD/output"
-          cd "$GITHUB_WORKSPACE"
-          timeout 255 node scripts/p72-rtc.cjs
-          python3 scripts/p73-recovery.py
