@@ -38,6 +38,27 @@ jobs:
           import AiBcArenaWorkspace from "@/components/ai-bc/AiBcArenaWorkspace";
           export default function Page(){return <AiBcArenaWorkspace userName="QA" personaTitle="Teman Belajarmu" greeting="Halo" hints={[]} />}
           EOF
+          mkdir app/qa-fixture/{peta,kelas}
+          python3 - <<'PY'
+          from pathlib import Path
+          root=Path("app/qa-fixture")
+          s=Path("app/arena/jalur-cerdas/page.tsx").read_text()
+          s=s[:s.index('  const user =')] + """
+            const levels=[{id:"l2",level:2,title:"Mengenal kata",units:["Kata benda","Kalimat sederhana","Kata sifat dan kata kerja"].map((title,i)=>({id:"u"+i,title,content:null}))}]
+            const progress=[{unitId:"u0",completed:true,completedAt:new Date(),xpEarned:35,score:80}]
+            const answers=[{activityId:"u0",isCorrect:false,answeredAt:new Date()}]
+          """ + s[s.index('  const plan ='):]
+          (root/"peta/page.qa.tsx").write_text(s)
+          c=Path("components/guru/TeacherClassLinks.tsx").read_text()
+          c=c[:c.index("  const now =")] + """
+            return [1,2,3].map(id=>({id:String(id),name:"Bahasa Indonesia kelas "+id+" A",_count:{members:32,quizAssignments:3,penugasans:1}}));
+          }
+          """ + c[c.index("export async function TeacherClassLinks"):]
+          (root/"kelas/page.qa.tsx").write_text(c+"""
+          import GuruBerandaClient from "@/components/guru/GuruBerandaClient";
+          export default function Page(){return <GuruBerandaClient displayName="Domi" classLinks={<TeacherClassLinks teacherId="qa" />} />}
+          """)
+          PY
       - name: Start fixture dev server
         run: |
           nohup npx next dev -p 3100 -H 127.0.0.1 > fixture.log 2>&1 &

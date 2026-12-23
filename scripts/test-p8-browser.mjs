@@ -5,6 +5,7 @@ try {
 const page=await browser.newPage({viewport:{width:360,height:800},serviceWorkers:'block'})
 const base='http://127.0.0.1:3100/qa-fixture/'
 const errors=[]
+page.on('console',m=>{if(m.type()==='error'||m.type()==='warning')console.log('QA console',m.text().slice(0,240))})
 page.on('pageerror',e=>errors.push(e.message))
 let count=0
 await page.route('**/api/**',route=>{
@@ -19,10 +20,18 @@ const button=name=>page.getByRole('button',{name})
 async function snap(label){
  for(const width of [360,430,1440]){
  await page.setViewportSize({width,height:850})
+ await page.addStyleTag({content:'nextjs-portal{display:none!important}'})
  await page.screenshot({path:'p8-qa/'+label+'-'+width+'.png',animations:'disabled'})
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1))
  }
  await page.setViewportSize({width:360,height:800})
+}
+for(const [route,marker] of [['peta','35 XP'],['kelas','Bahasa Indonesia kelas 2 A']]){
+  await page.goto(base+route,{timeout:120000})
+  await page.getByText(marker,{exact:true}).first().waitFor()
+  if(route==='kelas')assert.equal(await page.getByRole('link',{name:/Bahasa Indonesia kelas 2 A/}).getAttribute('href'),'/guru/kelasku?kelas=2')
+  await snap(route)
+  console.log('PASS P8 '+route)
 }
 await page.goto(base+'p8',{timeout:120000})
 await page.getByRole('textbox').first().fill('Berikan contoh kalimat.')
