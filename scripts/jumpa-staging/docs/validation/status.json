@@ -1,0 +1,51 @@
+{
+  "validation_date": "2026-12-05",
+  "timezone": "Asia/Jakarta",
+  "scope": "local",
+  "python_tests": {
+    "passed": 91,
+    "failed": 0,
+    "skipped": 0
+  },
+  "node_tests": {
+    "passed": 48,
+    "failed": 0,
+    "skipped": 0
+  },
+  "app_build_default": {
+    "status": "PASS",
+    "exit_code": 0
+  },
+  "host_collector_read_smoke": {
+    "status": "PASS",
+    "scope": "local",
+    "samples": 3,
+    "capacity_result": false
+  },
+  "pinned_livekit_archives_sha256": "PASS_MATCH_PR306",
+  "loopback_50": {
+    "status": "NOT_RUN",
+    "exit_code": 2,
+    "participant_load_started": false,
+    "reason": "LiveKit startup blocked: netlinkrib operation not permitted"
+  },
+  "staging": {
+    "50": "NOT_RUN",
+    "100": "NOT_RUN",
+    "150": "NOT_RUN"
+  },
+  "android_physical": "NOT_RUN",
+  "live_egress": "NOT_RUN",
+  "production_requests_sent": 0,
+  "live_browser_sdk_media": "NOT_RUN",
+  "local_chromium": "wrapper present but executable missing",
+  "notes": [
+    "No remote workflow dispatched.",
+    "Unit tests use synthetic fixtures and mocks; no staging capacity claim."
+  ],
+  "app_build_qa_enabled": {
+    "status": "PASS",
+    "exit_code": 0,
+    "runtime_staging_test": false
+  }
+}

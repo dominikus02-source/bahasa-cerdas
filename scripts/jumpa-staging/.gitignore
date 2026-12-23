@@ -1,0 +1,13 @@
+# Python QA sources are intentional (the application root ignores *.py).
+!*.py
+__pycache__/
+*.pyc
+runtime/
+runs/
+artifacts/
+*.env
+!*.env.example
+*.mp4
+*.webm
+*.wav
+staging.json

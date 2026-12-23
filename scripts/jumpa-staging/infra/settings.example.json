@@ -1,0 +1,8 @@
+{
+  "node_ip": "192.0.2.10",
+  "bind_ip": "192.0.2.10",
+  "turn_bind_ip": "192.0.2.10",
+  "turn_tls_directory": "/ABSOLUTE/PATH/TO/DEDICATED-STAGING-TURN-TLS",
+  "redis_image": "redis@sha256:REPLACE_WITH_VERIFIED_IMAGE_DIGEST",
+  "egress_image": "livekit/egress@sha256:REPLACE_WITH_VERIFIED_IMAGE_DIGEST"
+}

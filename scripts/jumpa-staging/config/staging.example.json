@@ -1,0 +1,27 @@
+{
+  "environment": "staging",
+  "environment_id": "jumpa-staging",
+  "endpoints": {
+    "app": "https://app.staging.example.invalid",
+    "livekit": "wss://media.staging.example.invalid",
+    "livekit_api": "https://media.staging.example.invalid",
+    "auth": "https://auth.staging.example.invalid",
+    "storage": "https://storage.staging.example.invalid",
+    "database": "postgresql://db.staging.example.invalid:5432/jumpa_qa",
+    "redis": "redis://redis.staging.example.invalid:6379/0",
+    "smtp": "smtp://mail.staging.example.invalid:1025",
+    "turn": "turns://turn.staging.example.invalid:5349"
+  },
+  "allowed_hosts": ["app.staging.example.invalid", "media.staging.example.invalid", "auth.staging.example.invalid", "storage.staging.example.invalid", "db.staging.example.invalid", "redis.staging.example.invalid", "mail.staging.example.invalid", "turn.staging.example.invalid"],
+  "allowed_ips": [],
+  "isolation": {
+    "dedicated_hosts": false,
+    "separate_credentials": false,
+    "empty_test_database": false,
+    "separate_auth_storage": false,
+    "mail_sink_only": false,
+    "egress_firewall_installed": false,
+    "reviewer": "",
+    "evidence": ""
+  }
+}
