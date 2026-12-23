@@ -1,4 +1,6 @@
 /** Simulasi kebijakan/galat 20 identitas; bukan uji 20 koneksi media nyata. */
+import { parseMediaPrefs } from "../components/jumpa/media-prefs";
+import { changeCamera } from "../components/jumpa/media-errors";
 import { strict as assert } from "node:assert";
 import { readFileSync } from "node:fs";
 import { canCreateRoom, evaluateJoin, publishSourcesFor, canModerate, canInvite, type JumpaActor } from "../lib/jumpa/permissions";
@@ -135,6 +137,15 @@ async function main() {
   await applyServerMediaCommand(controlled, end);
   assert.deepEqual(commands, [["mic", false], ["camera", false], ["screen", false], ["disconnect"]]);
   await assert.rejects(applyServerMediaCommand({ ...controlled, async disconnect() { throw Error("disconnect failed"); } }, end));
+  assert.equal(parseMediaPrefs('{"camera":true,"audioOnly":true}').camera, false);
+  const camera = { isCameraEnabled: false, async setCameraEnabled(on: boolean) { this.isCameraEnabled = on; } };
+  assert.equal(await changeCamera(camera, true), true);
+  const stopping = changeCamera(camera, false);
+  assert.equal(await changeCamera(camera, true), false);
+  assert.equal(await stopping, true);
+  assert.equal(camera.isCameraEnabled, false);
+  await assert.rejects(changeCamera({ isCameraEnabled: false, async setCameraEnabled() {} }, true));
+  await assert.rejects(changeCamera({ isCameraEnabled: false, async setCameraEnabled() { throw new DOMException("denied", "NotAllowedError"); } }, true), { name: "NotAllowedError" });
   let selected = 0, fallback = 0;
   const output = await withDefaultDeviceFallback(async () => { selected++; throw { name: "NotFoundError" }; }, async () => { fallback++; return "default"; });
   assert.equal(output, "default"); assert.equal(selected, 1); assert.equal(fallback, 1);
