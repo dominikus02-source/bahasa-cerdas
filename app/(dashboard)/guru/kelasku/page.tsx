@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, BookOpen, CheckCircle2, ClipboardCopy, FileText, GraduationCap, Megaphone, Plus, QrCode, Search, Trash2, Users, UserMinus, X, Pin, Pencil, RotateCw, Loader2, MessageCircle } from "lucide-react";
+import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import "@/components/kelas/classroom.css";
 import { humanDeadline } from "@/lib/classroom/deadline";
@@ -38,6 +39,7 @@ type TabId = "aktivitas" | "materi" | "tugas" | "nilai" | "orang";
 export default function KelasKuPage() {
   const [groups, setGroups] = useState<Group[]>([]);
   const [loading, setLoading] = useState(true);
+  const [memberQuery, setMemberQuery] = useState("");
   const [search, setSearch] = useState("");
   const [activeGroup, setActiveGroup] = useState<Group | null>(null);
   const [detail, setDetail] = useState<DetailData | null>(null);
@@ -198,6 +200,7 @@ export default function KelasKuPage() {
     setTab(destination);
     setSuccess(null);
     setTaskQuery("");
+    setMemberQuery("");
     setTaskFilter("all");
   };
 
@@ -332,6 +335,14 @@ export default function KelasKuPage() {
       loadDetail(activeGroup.id);
     } catch { setToast("Pengumuman belum berhasil dihapus. Coba lagi."); }
   };
+
+  const members = useMemo(() => {
+    const terms = memberQuery.trim().toLowerCase().split(/\s+/);
+    return (detail?.members ?? []).filter(member => {
+      const label = [member.fullName, member.attendanceNumber ? "#" + member.attendanceNumber : ""].join(" ").toLowerCase();
+      return terms.every(term => label.includes(term));
+    });
+  }, [detail, memberQuery]);
 
   const filteredGroups = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -839,25 +850,35 @@ export default function KelasKuPage() {
               </div>
             ) : (
               <div className="grid gap-2">
-                {(detail.members ?? []).map((m) => (
+                <Input variant="bc" type="search" value={memberQuery} onChange={e => setMemberQuery(e.target.value)}
+                  placeholder="Nama atau nomor absen" aria-label="Cari anggota kelas berdasarkan nama atau nomor absen" />
+                {memberQuery.trim() && (
+                  <div className="flex items-center justify-between gap-2">
+                    <span role="status" className="text-sm text-bc-text-2">
+                      {members.length === 0 ? "Anggota tidak ditemukan." : `${members.length} dari ${detail.members.length} anggota`}
+                    </span>
+                    <Button type="button" variant="quiet" onClick={() => setMemberQuery("")}>Hapus pencarian</Button>
+                  </div>
+                )}
+                {members.map((m) => (
                   <div key={m.id} className="bc-card p-3.5 flex items-center gap-3">
                     <div className="w-9 h-9 rounded-full bg-gradient-to-br from-violet-400 to-purple-600 flex items-center justify-center text-white text-xs font-bold shrink-0">
                       {(m.fullName || "??").slice(0, 2).toUpperCase()}
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
-                        <p className="text-sm font-semibold text-[var(--clr-text)] truncate">{m.fullName}</p>
+                        <p className="text-sm font-semibold text-[var(--clr-text)] [overflow-wrap:anywhere]">{m.fullName}</p>
                         {m.attendanceNumber && (
                           <span className="text-[11px] font-medium text-[var(--clr-accent-strong)] bg-[var(--clr-accent-soft)] rounded-full px-1.5 py-0.5 shrink-0">
                             #{m.attendanceNumber}
                           </span>
                         )}
                       </div>
-                      <div className="flex items-center gap-3 mt-0.5 text-[11px] text-[var(--clr-text-3)]">
-                        <span>Lv {m.level || 1}</span>
-                        {(m.streak ?? 0) > 0 && <span>🔥 {m.streak} streak</span>}
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-0.5 text-xs text-bc-text-2">
+                        <span>Tingkat {m.level || 1}</span>
+                        {(m.streak ?? 0) > 0 && <span>{m.streak} hari beruntun</span>}
                         {m.lastActiveAt && (
-                          <span>Terakhir: {new Date(m.lastActiveAt).toLocaleDateString("id-ID", { day: "numeric", month: "short" })}</span>
+                          <span>Aktif {new Date(m.lastActiveAt).toLocaleDateString("id-ID", { day: "numeric", month: "short" })}</span>
                         )}
                       </div>
                     </div>

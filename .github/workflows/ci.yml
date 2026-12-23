@@ -33,6 +33,8 @@ jobs:
         run: |
           nohup npx next dev -p 3100 -H 127.0.0.1 > fixture.log 2>&1 &
           for i in $(seq 1 90); do curl -sf -o /dev/null --max-time 120 "http://127.0.0.1:3100/qa-fixture/frame?view=guru" && break; sleep 2; done
+      - name: P8 student agenda, teacher tools and NARA (synthetic data)
+        run: node scripts/qa-p8.mjs
       - name: Guardian consent Android portrait and landscape
         run: QA_OUT=qa-output/android-visual/guardian-consent node scripts/qa-android-guardian-consent.mjs
       - name: Founder PPT reader (Android viewport, synthetic slides)
@@ -97,6 +99,13 @@ jobs:
       - name: Live Pulse Redis URL + presence policy
         run: npm run test:redis-standalone && npm run test:live-pulse
 
+      - name: P8 learning and mentor regression
+        run: |
+          npx tsx scripts/test-dashboard-deadlines.ts
+          npx tsx scripts/test-jalur-rencana.ts
+          npx tsx scripts/test-p8-mentor.ts
+          npm run test:student-home
+          npm run test:ai-bc-arena-ux
       - name: Typecheck
         run: npm run typecheck
 
