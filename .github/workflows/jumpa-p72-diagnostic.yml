@@ -18,7 +18,15 @@ jobs:
           node-version: 22
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm install --prefix "$RUNNER_TEMP/browser" --ignore-scripts --no-audit --no-fund playwright@1.56.1
+      - name: Room controls
+        run: |
+          export NODE_PATH="$RUNNER_TEMP/browser/node_modules"
+          export CHROME=/usr/bin/google-chrome
+          mkdir -p .next/static/chunks
+          node_modules/.bin/tailwindcss -i app/globals.css -o .next/static/chunks/global.css --minify
+          node scripts/e2e/jumpa-room-fixture.cjs
       - name: LiveKit isolated two-party WebRTC recovery
+        if: success() || failure()
         run: |
           export NODE_PATH="$RUNNER_TEMP/browser/node_modules"
           export CHROME=/usr/bin/google-chrome
@@ -78,3 +86,5 @@ jobs:
           cd "$GITHUB_WORKSPACE"
           timeout 255 node scripts/p72-rtc.cjs
           python3 scripts/jumpa-recording-qa.py "$OUTPUT/guru.mp4" --seconds "$(cat "$RUNNER_TEMP/reference")"
+          ffmpeg -v error -i "$OUTPUT/source.webm" -c:v libx264 -preset veryfast -c:a aac "$OUTPUT/source.mp4"
+          python3 scripts/jumpa-recording-qa.py "$OUTPUT/source.mp4" --seconds "$(cat "$RUNNER_TEMP/reference")"

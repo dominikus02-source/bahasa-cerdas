@@ -104,15 +104,14 @@ export default function SettingsPanel({ prefs, onChange, tier, refreshKey = 0, d
           ))}
         </div>
         <p className="jumpa-field-note mt-2" role="status">
-          {prefs.quality === "hemat" ? "Lebih sedikit kamera tampil. Presentasi tetap terlihat." : prefs.quality === "hd" ? "Video lebih jernih saat jaringan stabil." : "Kualitas video mengikuti kondisi jaringan."}
-          {degraded && prefs.quality === "auto" ? " Koneksi sedang lemah, kualitas diturunkan sementara." : ""}
+          {prefs.audioOnly ? "Pilihan kualitas berlaku saat video aktif kembali." : degraded && prefs.quality === "auto" ? "Koneksi melemah. JUMPA mengurangi video sementara." : prefs.quality === "hemat" ? "Lebih sedikit kamera tampil. Presentasi tetap terlihat." : prefs.quality === "hd" ? "Video lebih jernih saat jaringan stabil." : "Kualitas video mengikuti kondisi jaringan."}
         </p>
       </section>
       <Switch
         on={prefs.audioOnly}
-        onToggle={() => onChange({ audioOnly: !prefs.audioOnly })}
+        onToggle={() => onChange({ audioOnly: !prefs.audioOnly, camera: false })}
         label="Audio saja"
-        hint="Kamera Anda dan video peserta dimatikan. Presentasi tetap tampil."
+        hint={prefs.audioOnly ? "Presentasi tetap tampil. Saat mode ini dimatikan, kamera Anda tetap mati." : "Matikan kamera dan video peserta untuk menghemat kuota."}
         icon={<AudioWaveform size={18} />}
       />
       <details className="group rounded-2xl border border-[var(--jp-line)]" onToggle={(event) => setAdvancedOpen(event.currentTarget.open)}>

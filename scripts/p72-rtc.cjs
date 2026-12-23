@@ -57,6 +57,9 @@ async function main() {
       require('node:fs').writeFileSync(process.env.RUNNER_TEMP+'/reference',String(elapsed))
       console.log('QA egress complete '+duration)
     })
+    await page.exposeFunction('saveSyntheticChunk',data=>{
+      require('node:fs').appendFileSync(process.env.OUTPUT+'/source.webm',Buffer.from(data,'base64'))
+    })
     await page.evaluate(async ([teacher,student])=>{
       const sleep = ms=>new Promise(resolve=>setTimeout(resolve,ms))
       async function waitFor(fn,label) {
@@ -125,7 +128,22 @@ async function main() {
       apply(false)
       await waitFor(playing,'initial playback')
       console.log('QA received real audio and video via local SFU')
-      await window.beginRecording();await sleep(3000)
+      // Synthetic oscillator and canvas only. Never capture the device.
+      const stream=new MediaStream([output.stream.getAudioTracks()[0],canvas.captureStream(30).getVideoTracks()[0]])
+      const recorder=new MediaRecorder(stream,{mimeType:'video/webm;codecs=vp8,opus',videoBitsPerSecond:550000})
+      let pending=Promise.resolve()
+      recorder.ondataavailable=e=>{
+        pending=pending.then(async()=>{
+          const bytes=new Uint8Array(await e.data.arrayBuffer())
+          let str=''
+          for(let i=0;i<bytes.length;i+=8192)str+=String.fromCharCode(...bytes.subarray(i,i+8192))
+          await window.saveSyntheticChunk(btoa(str))
+        })
+      }
+      await window.beginRecording()
+      const origin=performance.now()
+      recorder.start(1000)
+      await sleep(3000)
       apply(true)
       const previous=media.video
       const snapshot=()=>console.log('QA '+JSON.stringify(pubs().map(p=>[p.kind,p.isDesired,p.isSubscribed,!!p.track,media[p.kind]?.isConnected])))
@@ -163,6 +181,11 @@ async function main() {
         console.log('QA publisher '+mode+' playback resumed')
         await sleep(20000)
       }
+      const stopped=new Promise(resolve=>recorder.onstop=resolve)
+      recorder.stop()
+      await stopped
+      await pending
+      console.log('QA duration at source '+(performance.now()-origin))
       await window.endRecording()
       await client.disconnect()
       await host.disconnect()
