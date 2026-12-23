@@ -49,6 +49,25 @@ ready() {  # bcrollback.sh check + the old deploy.sh db==up check
   return 1
 }
 
+# deploy.sh enables the handoff on the production host. The direct path is
+# retained for isolated installations without the shared production proxy.
+handoff() { python3 "$REPO_DIR/ops/vps/web_handoff.py" "$1"; }
+BRIDGE=bc-web-handoff
+bridge_id=""
+bridge_on="${BC_WEB_HANDOFF:-0}"
+
+disk_guard() {
+  local available
+  available="$(df -Pk "$REPO_DIR" | awk 'END {print $4}')"
+  echo "Web filesystem available: $available KiB"
+  [[ "$available" =~ ^[0-9]+$ && "$available" -ge "$1" ]] || die "insufficient space for web release"
+}
+if [[ "$bridge_on" == 1 ]]; then
+  disk_guard 8388608
+  handoff preflight || die "Caddy or web preflight failed; existing web untouched"
+  if docker inspect "$BRIDGE" >/dev/null 2>&1; then die "previous bridge still present; inspect before retry"; fi
+fi
+
 echo "==> Keeping previous web image"
 # shellcheck source=ops/vps/lib-prev-image.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib-prev-image.sh"
@@ -57,6 +76,8 @@ PREV="$PREV_REF"
 
 echo "==> Building web"
 "${COMPOSE[@]}" build web
+
+if [[ "$bridge_on" == 1 ]]; then disk_guard 3145728; fi
 
 echo "==> Schema backup"
 install -d -m 700 "$BACKUP_DIR"
@@ -99,10 +120,47 @@ else
   echo "no pending migrations"
 fi
 
+bridge_ready() {
+  local i
+  for i in {1..45}; do
+    if [[ "$(docker inspect -f '{{.State.Health.Status}}' "$bridge_id")" == healthy ]]; then return 0; fi
+    sleep 2
+  done
+  return 1
+}
+
+release_bridge() {
+  if [[ -z "$bridge_id" ]]; then return 0; fi
+  # Never stop a candidate if a config write timed out or traffic still uses it.
+  handoff safe-to-stop || { echo "ALERT: retaining $BRIDGE pending verification" >&2; return 1; }
+  sleep 5
+  docker stop -t 20 "$bridge_id" >/dev/null && docker rm "$bridge_id" >/dev/null
+}
+
+finish_bridge() {
+  if [[ "$bridge_on" == 1 ]]; then
+    handoff restore || die "check Caddy and retain $BRIDGE until primary route confirmed"
+    release_bridge || die "web bridge retained for inspection"
+    echo "Primary web verified; bridge removed"
+  fi
+}
+
 echo "==> Starting Redis + new web"
 "${COMPOSE[@]}" up -d redis
-"${COMPOSE[@]}" up -d --no-deps --no-build --force-recreate web
-if ready; then
+if [[ "$bridge_on" == 1 ]]; then
+  [[ -n "$PREV" ]] || die "no rollback image"
+  # No published ports and no service aliases. Same build, env and networks.
+  bridge_id="$("${COMPOSE[@]}" run -d --no-deps --pull never --name "$BRIDGE" web)"
+  [[ "$bridge_id" =~ ^[a-f0-9]{12,64}$ ]] || die "invalid bridge container ID"
+  if ! bridge_ready || ! handoff bridge; then
+    release_bridge || true
+    die "bridge failed; primary web not recreated"
+  fi
+  echo "Candidate healthy; serving traffic through bridge"
+  sleep 5
+fi
+if "${COMPOSE[@]}" up -d --no-deps --no-build --force-recreate web && ready; then
+  finish_bridge
   echo "Web health OK"
   # Pin the image now live under its own tag: another build re-pointing
   # $IMAGE:$TAG can then never orphan it, and the next deploy can roll back.
@@ -118,6 +176,6 @@ echo "==> Rolling back web to $PREV" >&2
 docker tag "$IMAGE:$TAG" "$IMAGE:failed-$STAMP" || true
 docker tag "$PREV" "$IMAGE:$TAG"
 "${COMPOSE[@]}" up -d --no-deps --no-build --force-recreate web || true
-if ready; then echo "ROLLBACK OK: previous image healthy (failed image kept as $IMAGE:failed-$STAMP)" >&2
+if ready; then finish_bridge; echo "ROLLBACK OK: previous image healthy (failed image kept as $IMAGE:failed-$STAMP)" >&2
 else echo "ALERT: previous image also unhealthy; operator intervention required" >&2; fi
 exit 1

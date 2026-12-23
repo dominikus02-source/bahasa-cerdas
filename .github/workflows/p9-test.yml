@@ -1,0 +1,15 @@
+name: P9 handoff
+on:
+  push:
+    branches: [qa/p9-bc-handoff]
+permissions:
+  contents: read
+jobs:
+  handoff:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: bash scripts/ci/test-web-handoff.sh
