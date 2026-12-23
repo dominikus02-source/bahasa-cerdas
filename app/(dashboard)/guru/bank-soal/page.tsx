@@ -5,6 +5,7 @@ import Link from "next/link";
 import { buttonClass } from "@/components/ui/button";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Modal } from "@/components/ui/modal";
+import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -404,12 +405,12 @@ export default function BankSoalPage() {
           <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight">
             Bank Soal
           </h1>
-          <p className="mt-2 text-sm sm:text-base text-emerald-100/80 max-w-lg">
-            Temukan latihan yang tepat untuk kelasmu. Jelajahi {themes.length} tema dari {totalQuestions.toLocaleString("id-ID")} soal.
+          <p className="mt-2 text-sm sm:text-base text-bc-on-brand max-w-lg">
+            Pilih tema dan tingkat kesulitan untuk menyiapkan latihan kelas.
           </p>
 
           {/* Stat chips */}
-          {!loading && (
+          {!loading && !themeError && themes.length > 0 && (
             <div className="flex flex-wrap gap-2.5 mt-4">
               {[
                 { icon: BookOpen, label: "Tema", value: String(themes.length) },
@@ -432,16 +433,16 @@ export default function BankSoalPage() {
           <div className="relative mt-5 max-w-lg">
             <Search
               size={17}
-              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-emerald-300/60"
+              className="pointer-events-none absolute left-3.5 top-1/2 z-10 -translate-y-1/2 text-bc-text-2"
               aria-hidden
             />
-            <input
+            <Input variant="bc"
               type="search"
               value={search}
               onChange={e => setSearch(e.target.value)}
-              placeholder="Cari tema, materi, atau kata kunci..."
+              placeholder="Cari tema atau materi"
               aria-label="Cari tema, materi, atau kata kunci"
-              className="min-h-12 w-full pl-10 pr-4 py-3 rounded-xl bg-white/15 backdrop-blur-sm border border-white/20 text-sm text-white placeholder:text-emerald-200/50 focus:bg-white/20 focus:border-white/30 focus:outline-none focus:ring-2 focus:ring-white/20 transition-all"
+              className="min-h-12 w-full !pl-10 !text-bc-text placeholder:!text-bc-text-2"
             />
           </div>
         </div>

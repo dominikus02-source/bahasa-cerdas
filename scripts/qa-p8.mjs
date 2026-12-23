@@ -54,7 +54,14 @@ try {
       await page.getByText("Dikerjakan", {exact:false}).first().click();
       await page.getByText(item.judul).waitFor();
     }
+    if (route === "/guru/kelasku") {
+      await page.getByText("Belum ada kelas", {exact:true}).waitFor();
+      assert.equal(await page.getByRole("button", { name: "Buat Kelas" }).count(), 1);
+    }
+    if (route === "/guru/bank-soal") await page.getByPlaceholder("Cari tema atau materi").waitFor();
     await page.evaluate(() => document.fonts.ready.then(() => true));
+    await page.addStyleTag({ content: "nextjs-portal { display: none !important }" });
+    await page.evaluate(() => window.scrollTo(0, 0));
     for (const width of [320,360,430,1440]) {
       await page.setViewportSize({width, height:920});
       await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(true)))));

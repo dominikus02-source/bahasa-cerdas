@@ -392,7 +392,7 @@ export default function KelasKuPage() {
                 {loading || error ? null : search.trim() ? `${filteredGroups.length} dari ${groups.length} kelas` : `${groups.length} kelas`}
               </p>
             </div>
-            <div className="grid grid-cols-2 gap-2 lg:flex lg:items-center">
+            {groups.length > 0 && <div className="grid grid-cols-2 gap-2 lg:flex lg:items-center">
               <div className="relative col-span-2 min-w-0 lg:w-60 lg:flex-none">
                 <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--clr-text-3)]" />
                 <input value={search} onChange={(e) => setSearch(e.target.value)} type="search" placeholder="Nama, tingkat, atau kode" className="bc-input !pl-10 text-sm" aria-label="Cari kelas" />
@@ -403,7 +403,7 @@ export default function KelasKuPage() {
               <button type="button" onClick={() => openComposer()} disabled={groups.length === 0} className="bc-btn-primary min-h-11 w-full justify-center text-sm shrink-0 sm:w-auto">
                 <Plus size={18} /> Tambahkan
               </button>
-            </div>
+            </div>}
           </div>
 
 
