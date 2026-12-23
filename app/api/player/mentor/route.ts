@@ -192,7 +192,7 @@ export async function POST(req: NextRequest) {
     // ── Step 10: Return response ──
     return NextResponse.json({
       success: true,
-      data: response,
+      data: { ...response, practiceSkill: context.hasEnoughData ? context.focusSkill.skill : null },
       metadata: {
         requestId,
         // Kerahasiaan teknologi AI: penyedia/model asli hanya di log server.

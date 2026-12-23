@@ -7,7 +7,6 @@
 
 import { getLearnerState } from "@/lib/learner-state/service";
 import { getActiveRecommendations } from "@/lib/learning-loop/recommend";
-import { getRecentActivity } from "@/lib/learning-loop/activity";
 import { db } from "@/lib/db";
 import type { LearnerSkillState } from "@/lib/learner-state/types";
 
@@ -46,11 +45,10 @@ export interface MentorContext {
  * All data comes from server — client cannot inject arbitrary context.
  */
 export async function buildMentorContext(userId: string): Promise<MentorContext> {
-  const [learnerState, recommendations, recentActivity, evidence] = await Promise.all([
+  const [learnerState, recommendations, evidence] = await Promise.all([
     getLearnerState(userId).catch(() => []),
     getActiveRecommendations(userId).catch(() => []),
-    getRecentActivity(userId, 7).catch(() => []),
-    db.learningEvidence.findMany({ where: { userId, answeredAt: { gte: new Date(Date.now() - 30 * 24 * 3600 * 1000) } }, orderBy: { answeredAt: "desc" }, take: 200, select: { source: true, skill: true, isCorrect: true, score: true, selectedAnswer: true, answeredAt: true, metadata: true } }).catch(() => []),
+    db.learningEvidence.findMany({ where: { userId, answeredAt: { gte: new Date(Date.now() - 30 * 24 * 3600 * 1000) } }, orderBy: { answeredAt: "desc" }, take: 200, select: { source: true, skill: true, isCorrect: true, answeredAt: true } }).catch(() => []),
   ]);
 
   // Filter skills with evidence (at least 3 attempts)
@@ -68,14 +66,9 @@ export async function buildMentorContext(userId: string): Promise<MentorContext>
     (a, b) => (a.accuracy ?? 0) - (b.accuracy ?? 0)
   )[0];
 
-  // Get recent mistakes (simplified — from activity)
-  const recentMistakes = recentActivity
-    .filter((a) => a.type === "QUIZ" || a.type === "LESSON")
-    .slice(0, 5)
-    .map((a) => ({
-      skill: "umum",
-      type: a.type,
-    }));
+  // Hanya jawaban yang dinilai salah, bukan sekadar aktivitas.
+  const recentMistakes = evidence.filter(e => e.isCorrect === false && e.skill)
+    .slice(0, 5).map(e => ({ skill: e.skill!, type: "jawaban belum tepat" }));
 
   // Get recommendation
   const rec = recommendations[0];
@@ -90,12 +83,9 @@ export async function buildMentorContext(userId: string): Promise<MentorContext>
   const diagnosticEvidence = evidence.filter(
     (e) => e.source === "DIAGNOSTIC_BASELINE_V2" || e.source === "DIAGNOSTIC_DAILY" || e.source === "DIAGNOSTIC_DAILY_WRITING" || e.source === "AI_DIAGNOSTIC"
   );
-  const writingResponses = diagnosticEvidence.filter(
-    (e) => (e.source === "DIAGNOSTIC_BASELINE_V2" || e.source === "DIAGNOSTIC_DAILY_WRITING") && Boolean(e.selectedAnswer)
+  const writingResponses = diagnosticEvidence.filter(e =>
+    e.source === "DIAGNOSTIC_DAILY_WRITING" || e.skill === "WRITING"
   ).length;
-  const latestWriting = diagnosticEvidence.find(
-    (e) => (e.source === "DIAGNOSTIC_BASELINE_V2" || e.source === "DIAGNOSTIC_DAILY_WRITING") && Boolean(e.selectedAnswer)
-  )?.selectedAnswer ?? null;
 
   return {
     strongestSkill: strongest
@@ -131,7 +121,7 @@ export async function buildMentorContext(userId: string): Promise<MentorContext>
       total: diagnosticEvidence.length,
       recent: diagnosticEvidence.filter((e) => e.answeredAt >= new Date(Date.now() - 7 * 24 * 3600 * 1000)).length,
       writingResponses,
-      latestWriting: latestWriting ? latestWriting.slice(0, 500) : null,
+      latestWriting: null,
     },
   };
 }
@@ -140,9 +130,9 @@ export async function buildMentorContext(userId: string): Promise<MentorContext>
  * Build system prompt for AI Mentor with context.
  */
 export function buildMentorSystemPrompt(context: MentorContext): string {
-  const contextJson = JSON.stringify(context, null, 2);
+  const contextJson = JSON.stringify({ ...context, diagnosticEvidence: { ...context.diagnosticEvidence, latestWriting: null }, recommendation: { skill: context.recommendation.skill, title: context.recommendation.title } });
 
-  return `Kamu adalah Mentor BahasaCerdas — mentor belajar Bahasa Indonesia untuk siswa SMA.
+  return `Kamu adalah Mentor BahasaCerdas — mentor belajar Bahasa Indonesia untuk murid sekolah dasar hingga menengah. Gunakan bahasa sederhana dan jangan menebak jenjang murid.
 
 KARAKTER:
 - Hangat dan suportif
@@ -165,7 +155,7 @@ ATURAN:
 8. Diagnostic evidence adalah bukti asesmen terbaru; gunakan hanya sebagai konteks, jangan mengarang skor yang tidak tersedia.
 9. Jangan menggunakan markdown yang kompleks
 10. Jangan membuat diagnosis medis/psikologis
-11. Jangan memberikan statistik yang tidak ada di context
+11. Jangan memberikan statistik yang tidak ada di context.\n12. Mulai dengan pertanyaan pemandu atau contoh kecil, lalu beri cara untuk memeriksa hasil sendiri. Jangan langsung memberikan jawaban tugas.
 
 CONTEXT SISWA:
 ${contextJson}
@@ -211,7 +201,7 @@ export function buildDeterministicFallback(context: MentorContext): {
       reason: "Data belajar belum cukup untuk memberikan analisis yang akurat.",
       action: "Selesaikan beberapa latihan lagi, lalu tanyakan lagi.",
       doNow: "Mainkan satu latihan singkat di Jalur Cerdas.",
-      makeThis: "Selesaikan satu tantangan sampai tuntas agar Mentor punya evidence baru.",
+      makeThis: "Selesaikan satu tantangan sampai tuntas agar NARA bisa mengenali perkembanganmu.",
       ctaLabel: "Mulai latihan",
       ctaHref: "/arena/jalur-cerdas",
       encouragement: "Sedikit demi sedikit, kamu akan semakin kuat!",
@@ -219,14 +209,14 @@ export function buildDeterministicFallback(context: MentorContext): {
   }
 
   const focusLabel = context.focusSkill.label || "kemampuan bahasa";
-  const focusAccuracy = context.focusSkill.accuracy
+  const focusAccuracy = context.focusSkill.accuracy !== null
     ? `${Math.round(context.focusSkill.accuracy * 100)}%`
     : "belum terukur";
 
   return {
     headline: `Fokuskan dulu pada ${focusLabel}`,
     diagnosis: `Data belajarmu menunjukkan bahwa ${focusLabel} masih menjadi bagian yang perlu diperkuat (akurasi ${focusAccuracy}).`,
-    reason: `Kamu sudah cukup kuat dalam skill lain, tetapi ${focusLabel} masih perlu latihan lebih.`,
+    reason: `Dari kemampuan yang sudah dilatih, ${focusLabel} bisa kamu dahulukan hari ini.`,
     action: `Mulai latihan yang berfokus pada ${focusLabel}. Coba selesaikan satu tantangan hari ini.`,
     doNow: context.recommendation.description || `Latihan ${focusLabel} sekarang.`,
     makeThis: context.recommendation.skill === "WRITING" ? "Satu karya pendek yang selesai dan bisa kamu lihat kembali di Karya." : `Satu tantangan ${focusLabel} yang selesai dengan usaha terbaikmu.`,

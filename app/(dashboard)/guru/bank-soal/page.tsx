@@ -5,6 +5,7 @@ import Link from "next/link";
 import { buttonClass } from "@/components/ui/button";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Modal } from "@/components/ui/modal";
+import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -71,6 +72,8 @@ export default function BankSoalPage() {
   const [groups, setGroups] = useState<GroupItem[]>([]);
 
   // ── UI state ──
+  const [difficulty, setDifficulty] = useState("");
+  const [themeError, setThemeError] = useState(false);
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
@@ -119,11 +122,13 @@ export default function BankSoalPage() {
   // ── Data fetching ──
   const fetchThemes = useCallback(async () => {
     setLoading(true);
+    setThemeError(false);
     try {
       const res = await fetch("/api/guru/bank-soal");
       const data = await res.json();
-      if (data.success) setThemes(data.themes || []);
-    } catch {}
+      if (!res.ok || !data.success || !Array.isArray(data.themes)) throw new Error();
+      setThemes(data.themes);
+    } catch { setThemeError(true); }
     setLoading(false);
   }, []);
 
@@ -170,18 +175,24 @@ export default function BankSoalPage() {
       .filter(c => c.count > 0);
   }, [categorized]);
 
+  const query = search.trim();
+  const filtering = Boolean(query || selectedCategory || difficulty);
   // Filtered themes for display
   const filtered = useMemo(() => {
     let result = themes;
-    if (search) {
-      const q = search.toLowerCase();
-      result = result.filter(t => t.name.toLowerCase().includes(q));
+    if (query) {
+      const words = query.toLowerCase().split(/\s+/);
+      result = result.filter(t => {
+        const label = (t.name + " " + getCategoryKey(t.name)).toLowerCase();
+        return words.every(word => label.includes(word));
+      });
     }
+    if (difficulty) result = result.filter(t => t.difficulties?.[difficulty] > 0);
     if (selectedCategory) {
       result = result.filter(t => getCategoryKey(t.name) === selectedCategory);
     }
     return result;
-  }, [themes, search, selectedCategory]);
+  }, [themes, query, selectedCategory, difficulty]);
 
   // Grouped by category (for shelf display)
   const grouped = useMemo(() => {
@@ -214,8 +225,9 @@ export default function BankSoalPage() {
   const handleOpenSend = (theme: ThemeData) => {
     setSelectedTheme(theme);
     setSelectedGroups([]);
-    setSendJumlah(10);
-    setSendDifficulty("");
+    const available = difficulty ? theme.difficulties[difficulty] : theme.total;
+    setSendJumlah(Math.max(1, Math.min(10, available)));
+    setSendDifficulty(difficulty);
     setQuestionSet(null);
     setPreview(null);
     // Picker mode: seed baru per pembukaan + latihan state tidak dipakai.
@@ -227,6 +239,10 @@ export default function BankSoalPage() {
     const t = themes.find(th => th.name === themeName);
     if (t) handleOpenSend(t);
   };
+
+  const matchingCount = !selectedTheme ? 0 : sendDifficulty
+    ? selectedTheme.difficulties?.[sendDifficulty] ?? 0
+    : selectedTheme.total;
 
   const selectedEmptyGroups = selectedGroups.filter(id => {
     const g = groups.find(gr => gr.id === id);
@@ -389,12 +405,12 @@ export default function BankSoalPage() {
           <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight">
             Bank Soal
           </h1>
-          <p className="mt-2 text-sm sm:text-base text-emerald-100/80 max-w-lg">
-            Temukan latihan yang tepat untuk kelasmu. Jelajahi {themes.length} tema dari {totalQuestions.toLocaleString("id-ID")} soal.
+          <p className="mt-2 text-sm sm:text-base text-bc-on-brand max-w-lg">
+            Pilih tema dan tingkat kesulitan untuk menyiapkan latihan kelas.
           </p>
 
           {/* Stat chips */}
-          {!loading && (
+          {!loading && !themeError && themes.length > 0 && (
             <div className="flex flex-wrap gap-2.5 mt-4">
               {[
                 { icon: BookOpen, label: "Tema", value: String(themes.length) },
@@ -417,15 +433,16 @@ export default function BankSoalPage() {
           <div className="relative mt-5 max-w-lg">
             <Search
               size={17}
-              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-emerald-300/60"
+              className="pointer-events-none absolute left-3.5 top-1/2 z-10 -translate-y-1/2 text-bc-text-2"
               aria-hidden
             />
-            <input
+            <Input variant="bc"
+              type="search"
               value={search}
               onChange={e => setSearch(e.target.value)}
-              placeholder="Cari tema, materi, atau kata kunci..."
+              placeholder="Cari tema atau materi"
               aria-label="Cari tema, materi, atau kata kunci"
-              className="min-h-12 w-full pl-10 pr-4 py-3 rounded-xl bg-white/15 backdrop-blur-sm border border-white/20 text-sm text-white placeholder:text-emerald-200/50 focus:bg-white/20 focus:border-white/30 focus:outline-none focus:ring-2 focus:ring-white/20 transition-all"
+              className="min-h-12 w-full !pl-10 !text-bc-text placeholder:!text-bc-text-2"
             />
           </div>
         </div>
@@ -464,18 +481,41 @@ export default function BankSoalPage() {
       {/* ════════════════════════════════════════════════════════
           3. CATEGORY NAV — Quick category filters
          ════════════════════════════════════════════════════════ */}
-      {!loading && !search && (
+      {themeError && (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-2 text-sm text-bc-text">
+          Bank soal belum termuat.
+          <Button type="button" variant="secondary" onClick={fetchThemes}>Coba lagi</Button>
+        </div>
+      )}
+      {!loading && !themeError && (
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-end gap-2">
+            <label className="grow text-xs font-semibold text-bc-text-2">
+              Tingkat kesulitan
+              <select value={difficulty} onChange={event => setDifficulty(event.target.value)}
+                className="mt-1 block w-full min-h-11 rounded-bc-sm border border-bc-line-strong bg-bc-surface px-3 text-base text-bc-text">
+                <option value="">Semua tingkat</option>
+                <option value="MUDAH">Mudah</option>
+                <option value="SEDANG">Sedang</option>
+                <option value="SULIT">Sulit</option>
+              </select>
+            </label>
+            {filtering && <Button type="button" variant="secondary" onClick={() => {
+              setSearch(""); setDifficulty(""); setSelectedCategory(null);
+            }}>Hapus penyaring</Button>}
+          </div>
         <BankSoalCategoryNav
           categories={categoryNavData}
           selected={selectedCategory}
           onSelect={setSelectedCategory}
         />
+        </div>
       )}
 
       {/* ════════════════════════════════════════════════════════
           4. FEATURED COLLECTIONS — e.g. Tokoh Sastra
          ════════════════════════════════════════════════════════ */}
-      {!loading && !search && !selectedCategory && collectionMatches.length > 0 && (
+      {!loading && !themeError && !filtering && collectionMatches.length > 0 && (
         <section aria-labelledby="featured-collections">
           <div className="flex items-center gap-2.5 mb-3">
             <span className="w-1.5 h-6 rounded-full bg-violet-500" aria-hidden />
@@ -500,7 +540,7 @@ export default function BankSoalPage() {
       {/* ════════════════════════════════════════════════════════
           6. MAIN BERSAMA CTA
          ════════════════════════════════════════════════════════ */}
-      {!loading && !search && !selectedCategory && (
+      {!loading && !themeError && !filtering && (
         <section
           aria-labelledby="shelf-mb"
           className="relative overflow-hidden rounded-2xl border border-teal-200/60 bg-white p-5"
@@ -537,33 +577,30 @@ export default function BankSoalPage() {
         <div className="flex justify-center py-12">
           <Loader2 className="h-8 w-8 animate-spin text-emerald-600" />
         </div>
-      ) : search || selectedCategory ? (
+      ) : themeError ? null : filtering ? (
         /* ── Filtered: flat grid (search or category filter active) ── */
         <section aria-labelledby="filtered-results">
-          <div className="flex items-center gap-2.5 mb-4">
+          <div className="flex flex-wrap items-center gap-2.5 mb-4">
             <TrendingUp size={16} className="text-emerald-600" aria-hidden />
-            <h2 id="filtered-results" className="text-lg font-bold text-gray-900">
-              {search ? `Hasil "${search}"` : selectedCategory}
+            <h2 id="filtered-results" className="text-lg font-bold text-bc-text [overflow-wrap:anywhere]">
+              {query ? `Hasil “${query}”` : selectedCategory || "Tema tersedia"}
             </h2>
-            <span className="text-xs font-semibold text-gray-400 tabular-nums">
-              {filtered.length} tema
+            <span role="status" className="text-xs font-semibold text-bc-text-2 tabular-nums">
+              {filtered.length} tema · {filtered.reduce((total, t) => total + (difficulty ? t.difficulties[difficulty] : t.total), 0).toLocaleString("id-ID")} soal
             </span>
           </div>
           {filtered.length === 0 ? (
             <div className="text-center py-12">
               <p className="text-gray-400 text-sm">Tidak ada tema yang cocok.</p>
-              <button
-                type="button"
-                onClick={() => { setSearch(""); setSelectedCategory(null); }}
-                className="mt-2 text-sm text-emerald-600 font-semibold hover:underline"
-              >
-                Reset filter
-              </button>
+              <p className="mt-1 text-sm text-bc-text-2">Coba kata lain atau hapus penyaring di atas.</p>
             </div>
           ) : (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
               {filtered.map(t => (
-                <ThemeCard key={t.name} theme={t} onOpen={handleOpenSend} />
+                <div key={t.name} className="min-w-0">
+                  <ThemeCard theme={t} onOpen={handleOpenSend} />
+                  {difficulty && <p className="mt-1.5 text-center text-xs font-semibold text-bc-aud">{t.difficulties[difficulty]} soal {difficulty.toLowerCase()}</p>}
+                </div>
               ))}
             </div>
           )}
@@ -619,7 +656,7 @@ export default function BankSoalPage() {
       {/* ════════════════════════════════════════════════════════
           8. EXPLORE ALL — Collapsible full grid
          ════════════════════════════════════════════════════════ */}
-      {!loading && !search && !selectedCategory && (
+      {!loading && !themeError && !filtering && (
         <section aria-labelledby="explore-all" className="pt-4 border-t border-slate-100">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2.5">
@@ -677,7 +714,7 @@ export default function BankSoalPage() {
                   <div>
                     <p className="text-sm font-bold">{selectedTheme.name}</p>
                     <p className="text-[10px] opacity-80">
-                      {selectedTheme.total} soal tersedia
+                      {matchingCount} soal tersedia{sendDifficulty ? " · " + sendDifficulty.toLowerCase() : ""}
                     </p>
                   </div>
                 </div>
@@ -690,11 +727,12 @@ export default function BankSoalPage() {
                   <input
                     type="number"
                     min={1}
-                    max={30}
+                    max={Math.min(30, matchingCount)}
+                    aria-label="Jumlah soal"
                     value={sendJumlah}
                     onChange={e => {
                       setSendJumlah(
-                        Math.min(30, Math.max(1, parseInt(e.target.value) || 1)),
+                        Math.min(30, matchingCount, Math.max(1, parseInt(e.target.value) || 1)),
                       );
                       setQuestionSet(null);
                     }}
@@ -713,17 +751,21 @@ export default function BankSoalPage() {
                     Tingkat kesulitan
                   </label>
                   <select
+                    aria-label="Tingkat kesulitan soal"
                     value={sendDifficulty}
                     onChange={e => {
-                      setSendDifficulty(e.target.value);
+                      const level = e.target.value;
+                      const count = level ? selectedTheme.difficulties?.[level] ?? 0 : selectedTheme.total;
+                      setSendJumlah(current => Math.min(current, count));
+                      setSendDifficulty(level);
                       setQuestionSet(null);
                     }}
                     className="w-full rounded-lg border px-3 py-2 text-sm bg-white"
                   >
                     <option value="">Semua</option>
-                    <option value="MUDAH">Mudah / LOTS</option>
-                    <option value="SEDANG">Sedang / MOTS</option>
-                    <option value="SULIT">Sulit / HOTS</option>
+                    <option value="MUDAH" disabled={!selectedTheme.difficulties?.MUDAH}>Mudah / LOTS ({selectedTheme.difficulties?.MUDAH ?? 0})</option>
+                    <option value="SEDANG" disabled={!selectedTheme.difficulties?.SEDANG}>Sedang / MOTS ({selectedTheme.difficulties?.SEDANG ?? 0})</option>
+                    <option value="SULIT" disabled={!selectedTheme.difficulties?.SULIT}>Sulit / HOTS ({selectedTheme.difficulties?.SULIT ?? 0})</option>
                   </select>
                 </div>
 
@@ -812,7 +854,7 @@ export default function BankSoalPage() {
                       </div>
                       <Button
                         onClick={handleUseForMainBersama}
-                        disabled={mbReturning || selectedTheme.total === 0}
+                        disabled={mbReturning || matchingCount === 0}
                         className="min-h-11 w-full bg-teal-600"
                       >
                         <MonitorPlay size={16} className="mr-1" />

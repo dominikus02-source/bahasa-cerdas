@@ -21,8 +21,9 @@ function greetingForHour(hour: number): string {
   return "Selamat malam";
 }
 
-export default function GuruBerandaClient({ displayName, userKey = null }: { displayName: string; userKey?: string | null }) {
+export default function GuruBerandaClient({ displayName, userKey = null, classLinks }: { displayName: string; userKey?: string | null; classLinks?: React.ReactNode }) {
   const [misiStatus, setMisiStatus] = useState<MisiGuruStatus | null>(null);
+  const [missionFailed, setMissionFailed] = useState(false);
   const [greeting, setGreeting] = useState(() => greetingForHour(jakartaHour()));
 
   useEffect(() => {
@@ -34,10 +35,12 @@ export default function GuruBerandaClient({ displayName, userKey = null }: { dis
     fetch("/api/guru/misi", { cache: "no-store" })
       .then((response) => (response.ok ? response.json() : Promise.reject()))
       .then((payload) => {
-        if (active && payload?.data) setMisiStatus(payload.data);
+        if (!active) return;
+        if (payload?.data) setMisiStatus(payload.data);
+        else setMissionFailed(true);
       })
       .catch(() => {
-        // Beranda tetap berguna walau status misi sementara tidak tersedia.
+        if (active) setMissionFailed(true);
       });
     return () => {
       active = false;
@@ -50,6 +53,8 @@ export default function GuruBerandaClient({ displayName, userKey = null }: { dis
       fullName={displayName}
       misiStatus={misiStatus}
       userKey={userKey}
+      classLinks={classLinks}
+      missionFailed={missionFailed}
     />
   );
 }

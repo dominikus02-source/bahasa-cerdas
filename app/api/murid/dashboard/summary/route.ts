@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getUser } from "@/lib/supabase/server";
 import { db } from "@/lib/db";
+import { compareDashboardDeadlines } from "@/lib/dashboard/deadlines";
 import { getLeaderboard } from "@/lib/gamification/leaderboard";
 
 /**
@@ -22,7 +23,7 @@ export async function GET() {
     });
     const groupIds = memberships.map((m) => m.groupId);
     if (groupIds.length === 0) {
-      return NextResponse.json({ success: true, tugas: [], pengumuman: [], materi: [], leaderboard: null });
+      return NextResponse.json({ success: true, tugas: [], totalTugas: 0, pengumuman: [], materi: [], leaderboard: null });
     }
 
     const now = new Date();
@@ -31,12 +32,13 @@ export async function GET() {
     const [quizAssignments, penugasans] = await Promise.all([
       db.quizAssignment.findMany({
         where: { groupId: { in: groupIds }, isPublished: true },
-        include: { quiz: { select: { id: true, title: true, topik: true } } },
+        select: { id: true, dueDate: true, quiz: { select: { title: true } } },
         orderBy: { assignedAt: "desc" },
         take: 50,
       }),
       db.penugasan.findMany({
         where: { groupId: { in: groupIds } },
+        select: { id: true, judul: true, tenggat: true, unitId: true },
         orderBy: { createdAt: "desc" },
         take: 50,
       }),
@@ -50,7 +52,7 @@ export async function GET() {
         select: { assignmentId: true },
       }),
       db.penugasanSubmission.findMany({
-        where: { userId: user.id, penugasanId: { in: penugasanIds } },
+        where: { userId: user.id, penugasanId: { in: penugasanIds }, status: "COMPLETED" },
         select: { penugasanId: true },
       }),
     ]);
@@ -64,7 +66,7 @@ export async function GET() {
       ...penugasans
         .filter((p) => !donePenugasan.has(p.id))
         .map((p) => ({ id: p.id, jenis: "MATERI" as const, judul: p.judul, tenggat: p.tenggat, link: `/arena/jalur-cerdas/${p.unitId}/belajar` })),
-    ].sort((a, b) => (b.tenggat?.getTime() || 0) - (a.tenggat?.getTime() || 0));
+    ].sort((a, b) => compareDashboardDeadlines(a.tenggat, b.tenggat, now));
 
     // ── Pengumuman terbaru ──
     const pengumuman = await db.pengumuman.findMany({

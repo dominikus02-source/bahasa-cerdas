@@ -1,5 +1,5 @@
 type Tingkat = { level: number; units: { id: string }[] };
-type Progres = { unitId: string; completed: boolean; completedAt: Date | null };
+type Progres = { unitId: string; completed: boolean; completedAt: Date | null; xpEarned?: number; score?: number };
 type Jawaban = { activityId: string; isCorrect: boolean | null; answeredAt: Date };
 
 // Hari kalender WIB. Hanya penyelesaian pertama yang punya tanggal permanen.
@@ -32,13 +32,27 @@ export function rencanaBelajar(levels: Tingkat[], progress: Progres[], answers: 
   }
   const mulai = new Set(progress.map(p => p.unitId));
   const berikut = terakhir ?? urutan.find(id => lanjut(id) && mulai.has(id)) ?? urutan.find(lanjut);
-  const ulang = urutan.filter(id => selesai.has(id) && salah.has(id))
-    .sort((a,b) => (salah.get(b) ?? 0) - (salah.get(a) ?? 0))[0];
+  const latihanUlang = urutan.filter(id => terbuka.has(id) && selesai.has(id) && salah.has(id))
+    .sort((a,b) => (salah.get(b) ?? 0) - (salah.get(a) ?? 0));
+  const ulang = latihanUlang[0];
   const hariIni = hari(now);
   const tanggal = new Set(progress.flatMap(p =>
     aktif.has(p.unitId) && p.completed && p.completedAt && p.completedAt <= now ? [hari(p.completedAt)] : []));
   const tercapai = tanggal.has(hariIni);
   let beruntun = 0;
   for (let d = hariIni - (tercapai ? 0 : 1); tanggal.has(d); d--) beruntun++;
-  return { berikut, ulang, salah, beruntun, tercapai, selesai, terbuka, dimulai: !!terakhir || (!!berikut && mulai.has(berikut)) };
+  // XP berasal dari pencairan tersimpan, termasuk bila kuota harian habis.
+  // Hari aktif di sini hanya mencakup penyelesaian pertama, bukan putaran ulang.
+  let xp = 0;
+  let sempurna = 0;
+  for (const p of progress) {
+    if (!aktif.has(p.unitId) || !p.completed) continue;
+    xp += p.xpEarned ?? 0;
+    if (p.score === 100) sempurna++;
+  }
+  const pekan = Array.from({ length: 7 }, (_, i) => {
+    const tanggalWib = hariIni - 6 + i;
+    return { waktu: tanggalWib * 86400000, tercapai: tanggal.has(tanggalWib) };
+  });
+  return { berikut, ulang, latihanUlang, xp, sempurna, pekan, salah, beruntun, tercapai, selesai, terbuka, dimulai: !!terakhir || (!!berikut && mulai.has(berikut)) };
 }
