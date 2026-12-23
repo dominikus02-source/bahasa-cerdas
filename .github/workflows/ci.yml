@@ -9,6 +9,18 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  web-handoff:
+    name: Production handoff simulation (local containers)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: bash scripts/ci/test-web-handoff.sh
+
   android-visual:
     name: Android visual QA (local fixture, fake data)
     runs-on: ubuntu-latest

@@ -37,7 +37,7 @@ COMPOSE=(docker compose --env-file "$CONFIG_DIR/stack.env")
 
 # Build → schema backup → migrate (before swap) → force-recreate → health →
 # automatic rollback to the previous image. See deploy-web.sh.
-REPO_DIR="$REPO_DIR" BC_CONFIG_DIR="$CONFIG_DIR" bash ./deploy-web.sh
+BC_WEB_HANDOFF="${BC_WEB_HANDOFF:-1}" REPO_DIR="$REPO_DIR" BC_CONFIG_DIR="$CONFIG_DIR" bash ./deploy-web.sh
 
 if [[ "${ENABLE_CRON:-0}" == "1" ]]; then
   echo "==> Building + starting VPS scheduler"

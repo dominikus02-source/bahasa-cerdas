@@ -83,9 +83,18 @@ function taskPriority(task: Task, now: number) {
 }
 
 async function getTasks(url: string, signal: AbortSignal) {
-  const res = await fetch(url, { signal })
-  if (!res.ok) throw new Error("Gagal memuat tugas")
-  return res.json()
+  const request = new AbortController()
+  const cancel = () => request.abort()
+  signal.addEventListener("abort", cancel, { once: true })
+  const timer = setTimeout(cancel, 15000)
+  try {
+    const res = await fetch(url, { signal: request.signal })
+    if (!res.ok) throw new Error("Gagal memuat tugas")
+    return await res.json()
+  } finally {
+    clearTimeout(timer)
+    signal.removeEventListener("abort", cancel)
+  }
 }
 
 export default function TugasPage() {
@@ -95,6 +104,7 @@ export default function TugasPage() {
   const [reload, setReload] = useState(0)
   const [tab, setTab] = useState<Tab>("available")
   const [search, setSearch] = useState("")
+  const [focusId, setFocusId] = useState<string | null>(null)
   const [now, setNow] = useState(0)
 
   useEffect(() => {
@@ -126,7 +136,12 @@ export default function TugasPage() {
       setNow(Date.now())
       setTasks(loaded)
       setFailed(unavailable)
-      if (!reload && !loaded.some(t => t.tab === "available") && loaded.some(t => t.tab === "inProgress")) {
+      const requested = new URLSearchParams(window.location.search).get("fokus")
+      const selected = loaded.find(t => t.id === requested)
+      setFocusId(requested)
+      if (selected) {
+        setTab(selected.tab)
+      } else if (!reload && !loaded.some(t => t.tab === "available") && loaded.some(t => t.tab === "inProgress")) {
         setTab("inProgress")
       }
       setLoading(false)
@@ -147,6 +162,9 @@ export default function TugasPage() {
   const visible = matches.filter(task => task.tab === tab)
   if (tab !== "completed") visible.sort((a, b) => taskPriority(a, now) - taskPriority(b, now))
 
+  const focusIndex = visible.findIndex(t => t.id === focusId)
+  if (focusIndex > 0) visible.unshift(...visible.splice(focusIndex, 1))
+
   return (
     <div className="arena-page px-4 py-4 text-bc-text">
       <div className="flex items-center gap-2 mb-4">
@@ -162,6 +180,9 @@ export default function TugasPage() {
           <p className="text-sm">Daftar {failed.join(" dan ")} belum termuat.</p>
           <Button type="button" variant="secondary" onClick={() => { setLoading(true); setReload(n => n + 1) }}>Coba lagi</Button>
         </div>
+      )}
+      {!loading && focusId && !failed.length && !tasks.some(t => t.id === focusId) && (
+        <p role="status" className="mb-3 text-sm text-bc-text-2">Tugas pilihanmu tidak ditemukan dalam daftar ini. Periksa kembali di kelas.</p>
       )}
       {tasks.length > 0 && (
         <Input variant="bc" type="search" value={search} onChange={e => setSearch(e.target.value)}
@@ -190,7 +211,7 @@ export default function TugasPage() {
         </div>
       ) : (
         <div className="space-y-3">
-          {tab !== "completed" && visible.some(t => Number.isFinite(deadlineMs(t.due))) && (
+          {focusIndex < 0 && tab !== "completed" && visible.some(t => Number.isFinite(deadlineMs(t.due))) && (
             <p className="text-xs text-bc-text-2">Diurutkan menurut tenggat terdekat</p>
           )}
           {visible.map(task => {
@@ -205,6 +226,7 @@ export default function TugasPage() {
             if (!href || (a && tab === "completed" && !a.submission?.id)) return null
             return (
               <Link key={task.id} href={href} className={cardClass({ interactive: true, className: "block [overflow-wrap:anywhere]" })}>
+                {task.id === focusId && <p className="mb-1 text-xs font-bold text-bc-aud">Pilihan dari beranda</p>}
                 <p className="text-xs text-bc-text-2">{task.group} · {a?.quiz.type || "Tugas buku"}</p>
                 <h2 className="text-base font-bold mt-1">{task.title}</h2>
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-2 text-xs text-bc-text-2">
