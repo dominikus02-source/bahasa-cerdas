@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState, useCallback, useRef } from "react"
+import {Button,buttonClass} from "@/components/ui/button"
 import Link from "next/link"
 import { gameSocket } from "@/lib/game/socket"
 import GamePlay from "@/components/game/GamePlay"
@@ -27,20 +28,26 @@ function AduCepatGame() {
   const [xpBoosted, setXpBoosted] = useState(false)
   const [xpSaved, setXpSaved] = useState(false)
   const [userData, setUserData] = useState<any>(null)
-  const [queueMsg, setQueueMsg] = useState("Mencari lawan sepadan...")
+  const [queueMsg, setQueueMsg] = useState("")
+  const [noMatch, setNoMatch] = useState(false)
+  const [seconds, setSeconds] = useState(30)
+  const searching = useRef(false)
+  const [ready, setReady] = useState(false)
   // Server gim berjalan di VPS terpisah. Kalau ia mati, tanpa keadaan ini layar
   // hanya menampilkan "mencari lawan" selamanya.
   const [serverMati, setServerMati] = useState(false)
   const resultRef = useRef<any[]>([])
 
   useEffect(() => {
-    const stored = localStorage.getItem("bc-user")
+    try {
+      const stored = localStorage.getItem("bc-user")
     if (stored) {
       try {
         const parsed = JSON.parse(stored)
         setUserData(parsed.state)
       } catch {}
     }
+    } catch {} finally { setReady(true) }
   }, [])
 
   useEffect(() => {
@@ -50,6 +57,7 @@ function AduCepatGame() {
     const unsubGagal = gameSocket.onGagalSambung(() => setServerMati(true))
 
     const unsubFound = gameSocket.onMatchFound((data) => {
+      searching.current = false
       setRoomCode(data.roomCode)
       setOpponent(data.opponent)
       setIsHost(data.isHost)
@@ -66,12 +74,14 @@ function AduCepatGame() {
     })
 
     const unsubQueue = gameSocket.onQueueStatus((data) => {
-      setQueueMsg(data.message)
+      if (searching.current && data.inQueue) setQueueMsg(data.message)
     })
 
-    const unsubTimeout = gameSocket.onQueueTimeout((data) => {
+    const unsubTimeout = gameSocket.onQueueTimeout(() => {
+      if (!searching.current) return
+      searching.current = false
+      setNoMatch(true)
       setPhase("idle")
-      setQueueMsg(data.message)
     })
 
     const unsubFinished = gameSocket.onGameFinished((data) => {
@@ -83,12 +93,21 @@ function AduCepatGame() {
     })
 
     return () => {
+      if (searching.current) gameSocket.leaveQueue({ userId: userData.supabaseId })
+      searching.current = false
       unsubFound(); unsubCount(); unsubQueue(); unsubTimeout(); unsubFinished(); unsubGagal()
     }
   }, [userData])
 
   const handleSearch = useCallback(() => {
     if (!userData?.supabaseId) return
+    if (searching.current) return
+    searching.current = true
+    setNoMatch(false)
+    setSeconds(30)
+    setQueueMsg("Menunggu satu lawan…")
+    setXpSaved(false)
+    setXpBoosted(false)
     setPhase("searching")
     setOpponent(null)
     setResults([])
@@ -102,25 +121,25 @@ function AduCepatGame() {
   }, [userData])
 
   const handleCancel = useCallback(() => {
+    searching.current = false
     if (userData?.supabaseId) {
       gameSocket.leaveQueue({ userId: userData.supabaseId })
     }
     setPhase("idle")
   }, [userData])
 
-  const handleRematch = useCallback(() => {
-    if (!userData?.supabaseId) return
-    setPhase("searching")
-    setOpponent(null)
-    setResults([])
-    setXpEarned(0)
-    gameSocket.rematch({
-      userId: userData.supabaseId,
-      userName: userData.fullName || "Pemain",
-      avatarUrl: userData.avatar,
-      gameType: "KUIS_BATTLE",
-    })
-  }, [userData])
+  useEffect(() => {
+    if (phase !== "searching") return
+    const end = Date.now() + 30000
+    const timer = window.setInterval(() => {
+      setSeconds(Math.max(0, Math.ceil((end - Date.now()) / 1000)))
+      if (searching.current && Date.now() > end + 2500) {
+        handleCancel()
+        setNoMatch(true)
+      }
+    }, 500)
+    return () => window.clearInterval(timer)
+  }, [phase, handleCancel])
 
   const myResult = results.find((r: any) => r.playerId === userData?.supabaseId)
 
@@ -148,7 +167,7 @@ function AduCepatGame() {
     // handled by socket event above
   }, [])
   const opponentResult = results.find((r: any) => r.playerId !== userData?.supabaseId)
-  const winner = results.length > 0 ? results.sort((a: any, b: any) => a.rank - b.rank)[0] : null
+  const winner = results.length > 0 ? results.slice().sort((a: any, b: any) => a.rank - b.rank)[0] : null
   const didWin = winner?.playerId === userData?.supabaseId
 
   const handleBack = useCallback(() => {
@@ -183,7 +202,8 @@ function AduCepatGame() {
   return (
     <div className="game-env game-fullscreen min-h-screen bg-gradient-to-b from-slate-900 via-violet-950 to-slate-900 text-white">
       <button
-        onClick={handleBack}
+        aria-label="Kembali ke Arena"
+      onClick={handleBack}
  className="fixed top-3 left-3 z-[70] w-9 h-9 rounded-xl bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border border-gray-200 dark:border-slate-700 shadow-md flex items-center justify-center text-gray-700 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800/90 active:scale-95 transition-all arena-btn"
       >
         <ArrowLeft className="w-5 h-5" />
@@ -194,63 +214,27 @@ function AduCepatGame() {
           <GamePlay roomCode={roomCode} onFinish={() => handleGameFinish()} />
         </div>
       ) : (
-        <div className="flex flex-col items-center justify-center min-h-screen px-6 pb-16">
+        <div className="flex flex-col items-center justify-center min-h-screen px-5 py-16">
           {phase === "idle" && (
-            <div className="text-center max-w-sm animate-fade-in">
-              <div className="w-20 h-20 rounded-3xl bg-gradient-to-br from-violet-500 to-purple-600 flex items-center justify-center mx-auto mb-6 shadow-2xl shadow-violet-500/30">
-                <Swords className="w-10 h-10 text-white" />
-              </div>
-              <h1 className="text-2xl font-extrabold mb-2">Adu Cepat</h1>
-              <p className="text-sm text-violet-200/70 mb-8 leading-relaxed">
-                Tantang pemain lain secara langsung! Jawab soal Bahasa Indonesia secepat dan secerdas mungkin.
-              </p>
-              <div className="space-y-3">
-                <button
-                  onClick={handleSearch}
-                  disabled={!userData?.supabaseId}
-                  className="w-full py-4 rounded-2xl bg-gradient-to-r from-violet-500 to-purple-600 text-white font-bold text-lg shadow-lg shadow-violet-500/30 hover:scale-[1.02] active:scale-95 transition-all disabled:opacity-40"
-                >
-                  <Swords className="w-5 h-5 inline mr-2" />
-                  Cari Lawan
-                </button>
-                <Link
-                  href="/arena/game/kuis-tempur"
- className="block w-full py-3.5 rounded-2xl bg-white/10 dark:bg-slate-900/10 border border-white/20 text-white/80 font-semibold text-sm text-center hover:bg-white/20 transition-all"
-                >
-                  Buat Ruangan Manual
-                </Link>
-              </div>
-              <div className="mt-6 flex items-center gap-4 text-xs text-violet-300/50">
-                <span className="flex items-center gap-1"><Zap className="w-3 h-3" /> 10 Soal</span>
-                <span className="flex items-center gap-1"><Users className="w-3 h-3" /> 1v1</span>
-                <span className="flex items-center gap-1"><Trophy className="w-3 h-3" /> Dapat XP</span>
-              </div>
-            </div>
+            <section className="grid w-full max-w-sm gap-4 text-center rounded-3xl bg-[var(--clr-surface)] text-[var(--clr-text)] p-5">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/images/arena/adu-cepat.webp" alt="" className="w-full aspect-[2/1] rounded-2xl object-cover"/>
+              <h1 className="text-2xl font-extrabold">Adu Cepat</h1>
+              <strong>Duel langsung · 2 pemain · 10 soal</strong>
+              <p role="status">{!ready ? "Menyiapkan pemain…" : !userData?.supabaseId ? "Profil pemain belum terbaca. Buka kembali Arena." : noMatch ? "Belum ada lawan. Coba lagi atau berlatih sendiri bersama Zelby." : "Kamu dan lawan menjawab soal yang sama. Baca dulu, lalu pilih jawabanmu."}</p>
+              {userData?.supabaseId ? <Button block variant="murid" onClick={handleSearch}><Swords size={19}/>{noMatch?"Cari lagi":"Cari lawan"}</Button> : <Link className={buttonClass({variant:"secondary"})} href="/arena/game">Kembali ke Arena</Link>}
+              {noMatch && <Link href="/arena/game/bermain-kata" className={buttonClass({variant:"secondary"})}>Latihan Bermain Kata</Link>}
+              <Link href="/arena/game/kuis-tempur" className={buttonClass({variant:"ghost"})}>Buat ruang Kuis Tempur</Link>
+            </section>
           )}
-
           {phase === "searching" && (
-            <div className="text-center animate-fade-in">
-              <div className="relative w-24 h-24 mx-auto mb-6">
-                <div className="absolute inset-0 rounded-full border-4 border-violet-500/20" />
-                <div className="absolute inset-0 rounded-full border-4 border-transparent border-t-violet-500 animate-spin" />
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <Search className="w-8 h-8 text-violet-400" />
-                </div>
-              </div>
-              <h2 className="text-xl font-bold mb-2">Mencari Lawan</h2>
-              <p className="text-sm text-violet-200/70 mb-2">{queueMsg}</p>
-              <div className="flex justify-center gap-1.5 mb-8">
-                <span className="w-2 h-2 rounded-full bg-violet-400 animate-bounce" style={{ animationDelay: "0ms" }} />
-                <span className="w-2 h-2 rounded-full bg-violet-400 animate-bounce" style={{ animationDelay: "150ms" }} />
-                <span className="w-2 h-2 rounded-full bg-violet-400 animate-bounce" style={{ animationDelay: "300ms" }} />
-              </div>
-              <button
-                onClick={handleCancel}
- className="px-6 py-2.5 rounded-xl bg-white/10 dark:bg-slate-900/10 border border-white/20 text-white/70 text-sm font-medium hover:bg-white/20 transition-all"
-              >
-                Batalkan
-              </button>
-            </div>
+            <section className="grid gap-4 text-center w-full max-w-sm rounded-3xl bg-[var(--clr-surface)] text-[var(--clr-text)] p-6">
+              <Search size={34} className="mx-auto"/>
+              <h2 className="text-xl font-bold">Mencari lawan</h2>
+              <p role="status">{queueMsg}</p>
+              <strong className="tabular-nums text-2xl">{seconds ? seconds+" detik" : "Memeriksa antrean…"}</strong>
+              <Button variant="secondary" onClick={handleCancel}>Batalkan pencarian</Button>
+            </section>
           )}
 
           {(phase === "found" || phase === "countdown") && opponent && (
@@ -307,10 +291,10 @@ function AduCepatGame() {
               </div>
 
               <h2 className={`text-2xl font-extrabold mb-1 ${didWin ? "text-yellow-400" : "text-white"}`}>
-                {didWin ? "Kamu Menang!" : "Kamu Kalah"}
+                {didWin ? "Kamu Menang!" : "Duel selesai"}
               </h2>
               <p className="text-sm text-violet-200/60 mb-6">
-                {didWin ? "Selamat! Kamu berhasil mengalahkan lawanmu!" : "Jangan menyerah, coba lagi!"}
+                {didWin ? "Selamat! Kamu berhasil mengalahkan lawanmu!" : "Cermati kata kunci soal sebelum memilih jawaban."}
               </p>
 
               <div className="bg-white/10 dark:bg-slate-900/10 backdrop-blur-md border border-white/10 rounded-2xl p-4 mb-4">
@@ -362,7 +346,7 @@ function AduCepatGame() {
 
               <div className="flex gap-3">
                 <button
-                  onClick={handleRematch}
+                  onClick={handleSearch}
                   className="flex-1 py-3.5 rounded-2xl bg-gradient-to-r from-violet-500 to-purple-600 text-white font-bold shadow-lg hover:scale-[1.02] active:scale-95 transition-all"
                 >
                   <RefreshCw className="w-4 h-4 inline mr-1.5" />
