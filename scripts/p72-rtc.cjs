@@ -1,0 +1,110 @@
+// Run only against the disposable loopback SFU in this workflow.
+const { chromium } = require('playwright')
+const { AccessToken } = require('livekit-server-sdk')
+const http = require('node:http')
+const { once } = require('node:events')
+const esbuild = require('esbuild')
+
+async function main() {
+  const server = http.createServer((req,res)=>res.end('<html lang="id"><body></body></html>'))
+  server.listen(0,'127.0.0.1')
+  await once(server,'listening')
+  let browser
+  try {
+    browser = await chromium.launch({executablePath:process.env.CHROME, args:[
+      '--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream',
+      '--autoplay-policy=no-user-gesture-required'
+    ]})
+    const page = await browser.newPage()
+    page.on('pageerror',e=>console.error(e.message))
+    await page.goto('http://127.0.0.1:'+server.address().port)
+    const js = esbuild.buildSync({stdin:{contents:
+      "export * from 'livekit-client';export * from './components/jumpa/visible-subscriptions.ts';",
+      resolveDir:process.cwd()},bundle:true,write:false,format:'iife',globalName:'LK'})
+    await page.addScriptTag({content:js.outputFiles[0].text})
+    const tokens = await Promise.all(['guru','peserta'].map(identity=>{
+      const t = new AccessToken(process.env.LIVEKIT_API_KEY, process.env.LIVEKIT_API_SECRET,
+        {identity,ttl:300})
+      t.addGrant({room:'p72-local',roomJoin:true,canPublish:identity==='guru',canSubscribe:true})
+      return t.toJwt()
+    }))
+    page.on('console', m=>{if(m.text().startsWith('QA ')) console.log(m.text())})
+    await page.evaluate(async ([teacher,student])=>{
+      const sleep = ms=>new Promise(resolve=>setTimeout(resolve,ms))
+      async function waitFor(fn,label) {
+        const start=performance.now()
+        while(!await fn()) {
+          if (performance.now()-start>30000) throw Error('Timed out: '+label)
+          await sleep(100)
+        }
+      }
+      const host=new LK.Room({dynacast:true})
+      const client=new LK.Room({adaptiveStream:{pixelDensity:1}})
+      const url='ws://127.0.0.1:17880'
+      const events=[]
+      for(const key of ['Reconnecting','SignalReconnecting','Reconnected']){
+        client.on(LK.RoomEvent[key],()=>{events.push(key);console.log('QA '+key)})
+      }
+      const media={}
+      client.on(LK.RoomEvent.TrackSubscribed,track=>{
+        const el=track.attach()
+        el.autoplay=true
+        document.body.append(el)
+        media[track.kind]=el
+      })
+      client.on(LK.RoomEvent.TrackUnsubscribed,track=>{
+        for(const el of track.detach()) el.remove()
+      })
+      const pubs=()=>[...client.remoteParticipants.values()].flatMap(p=>[...p.trackPublications.values()])
+      function apply(audioOnly) {
+        for(const pub of pubs()){
+          const wanted=LK.shouldReceiveTrack({kind:pub.kind,source:pub.source,visible:true,
+            screenVisible:false,audioOnly,pageVisible:true})
+          if(pub.isDesired!==wanted)pub.setSubscribed(wanted)
+        }
+      }
+      async function playing() {
+        const {video,audio}=media
+        if(!video?.isConnected || !audio?.isConnected)return false
+        const frames=video.getVideoPlaybackQuality().totalVideoFrames
+        const t=audio.currentTime
+        await sleep(550)
+        return video.isConnected && audio.isConnected &&
+          video.getVideoPlaybackQuality().totalVideoFrames>frames && audio.currentTime>t
+      }
+      await host.connect(url,teacher)
+      await host.localParticipant.setMicrophoneEnabled(true)
+      await host.localParticipant.setCameraEnabled(true,{resolution:{width:640,height:360,frameRate:15}})
+      await client.connect(url,student,{autoSubscribe:false})
+      await waitFor(()=>pubs().length===2,'two publications')
+      apply(false)
+      await waitFor(playing,'initial playback')
+      console.log('QA received real audio and video via local SFU')
+      apply(true)
+      await waitFor(()=>!media.video.isConnected && media.audio.isConnected,'audio only')
+      const t=media.audio.currentTime
+      await sleep(2000)
+      if(media.audio.currentTime<=t||pubs().some(p=>p.kind==='video'&&p.isSubscribed))throw Error('audio-only failure')
+      console.log('QA camera unsubscribed; audio continues')
+      apply(false)
+      await waitFor(playing,'camera resubscribe')
+      client.on(LK.RoomEvent.Reconnected,()=>apply(false))
+      client.on(LK.RoomEvent.TrackPublished,()=>apply(false))
+      for(const mode of ['signal-reconnect','full-reconnect']){
+        events.length=0
+        const start=performance.now()
+        await client.simulateScenario(mode)
+        await waitFor(()=>events.includes('Reconnected'),mode)
+        await waitFor(playing,'media after '+mode)
+        console.log('QA '+mode+' restored audio and video; elapsed including playback probe '+Math.round(performance.now()-start)+' ms')
+        await sleep(1500)
+      }
+      await client.disconnect()
+      await host.disconnect()
+    },tokens)
+  } finally {
+    await browser?.close()
+    server.close()
+  }
+}
+main().catch(e=>{console.error(e);process.exitCode=1})
