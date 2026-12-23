@@ -339,10 +339,7 @@
   transform: scaleX(-1);
 }
 
-.jumpa-network-notice { text-align: center; }
-.jumpa-network-notice .jumpa-status { max-width: calc(100% - 24px); font-size: 13px; }
 .jumpa-meter {
-  flex: none;
   display: flex;
   align-items: flex-end;
   gap: 3px;
@@ -1760,7 +1757,10 @@ html:not(.dark) .jumpa-panggung-room .jumpa-key[data-tone="data"][data-on="true"
   background: none;
   border: none;
 }
-.jumpa-meter {
+.jumpa-network-notice { text-align: center; }
+.jumpa-network-notice .jumpa-status { max-width: calc(100% - 24px); font-size: 13px; }
+.jumpa-data-panel {
+  flex: none;
   display: grid;
   gap: 6px;
   padding: 14px 16px;
@@ -1771,8 +1771,8 @@ html:not(.dark) .jumpa-panggung-room .jumpa-key[data-tone="data"][data-on="true"
   border: 1px solid var(--jp-line);
   background: linear-gradient(120deg, color-mix(in srgb, var(--clr-info) 9%, var(--clr-surface)), color-mix(in srgb, var(--clr-violet) 7%, var(--clr-surface)));
 }
-.jumpa-meter > div { flex-wrap: wrap; color: var(--jp-text); }
-.jumpa-meter svg { color: var(--jp-accent); }
+.jumpa-data-panel > div { flex-wrap: wrap; color: var(--jp-text); }
+.jumpa-data-panel svg { color: var(--jp-accent); }
 .jumpa-mode {
   font-weight: 600;
   margin-inline-start: auto;

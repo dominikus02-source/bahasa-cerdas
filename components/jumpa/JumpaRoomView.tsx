@@ -410,7 +410,7 @@ function MediaReadout() {
   const connected = online && state === ConnectionState.Connected;
   const mode = prefs.audioOnly ? "Audio saja" : degraded || prefs.quality === "hemat" ? "Hemat data" : prefs.quality === "hd" ? "Jernih" : "Otomatis";
   return (
-    <section className="jumpa-meter" aria-label="Koneksi dan kuota">
+    <section className="jumpa-data-panel" aria-label="Koneksi dan kuota">
       <div className="flex items-center gap-2">
         <Activity size={17} aria-hidden />
         <strong>{!online ? "Tidak ada internet" : connected ? QUALITY_TEXT[quality] : "Menyambungkan…"}</strong>

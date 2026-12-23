@@ -32,7 +32,7 @@ await page.getByRole('button',{name:'Lepas sematan'}).click()
 await page.getByRole('button',{name:'Koneksi dan kuota'}).click()
 await page.getByText('5,7',{exact:true}).waitFor()
 await page.waitForTimeout(450)
-if(await page.locator('.jumpa-meter').evaluate(el=>el.scrollHeight>el.clientHeight+1||el.getBoundingClientRect().bottom>el.nextElementSibling.getBoundingClientRect().top))throw Error('Meter overlap '+width)
+if(await page.locator('.jumpa-data-panel').evaluate(el=>el.scrollHeight>el.clientHeight+1||el.getBoundingClientRect().bottom>el.nextElementSibling.getBoundingClientRect().top))throw Error('Meter overlap '+width)
 await page.getByRole('button',{name:'Tutup Pengaturan'}).click()
 console.log('QA pin and rate '+width)
 if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth))throw Error('overflow '+width);
