@@ -92,6 +92,13 @@ async function main() {
         g.font='30px sans-serif';g.fillText('JUMPA '+frame++,50,275)
       },33)
       await host.localParticipant.publishTrack(canvas.captureStream(30).getVideoTracks()[0],{source:LK.Track.Source.Camera})
+      // Mirror media-controller subscriptions when autoSubscribe is disabled.
+      let queued
+      const schedule=()=>{
+        if(queued!==undefined)return
+        queued=setTimeout(()=>{queued=undefined;apply(false)},0)
+      }
+      for(const name of ['TrackPublished','TrackSubscribed','Connected','Reconnected'])client.on(LK.RoomEvent[name],schedule)
       await client.connect(url,student,{autoSubscribe:false})
       await waitFor(()=>pubs().length===2,'two publications')
       apply(false)
@@ -104,10 +111,10 @@ async function main() {
         samples++
         if(!await playing()) failures++
         if(samples%30===0) console.log('QA '+JSON.stringify({samples,failures,seconds:Math.round((performance.now()-started)/1000)}))
-        if([120,300,480,660].includes(samples)){
+        if([2,120,300,480,660].includes(samples)){
           events.length=0
           const t0=performance.now()
-          await client.simulateScenario(samples%240===0||samples===120||samples===660?'full-reconnect':'signal-reconnect')
+          await client.simulateScenario(samples===2||samples%240===0||samples===120||samples===660?'full-reconnect':'signal-reconnect')
           await waitFor(()=>events.includes('Reconnected'),'reconnect')
           await waitFor(playing,'playback after reconnect')
           const recovery=performance.now()-t0
