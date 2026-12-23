@@ -20,7 +20,7 @@ async function main() {
     await page.goto('http://127.0.0.1:'+server.address().port)
     const js = esbuild.buildSync({stdin:{contents:
       "export * from 'livekit-client';export * from './components/jumpa/visible-subscriptions.ts';",
-      resolveDir:process.cwd()},bundle:true,write:false,format:'iife',globalName:'LK'})
+      resolveDir:process.env.GITHUB_WORKSPACE},bundle:true,write:false,format:'iife',globalName:'LK'})
     await page.addScriptTag({content:js.outputFiles[0].text})
     const users=Number(process.argv[2])
     const t=new AccessToken(process.env.LIVEKIT_API_KEY,process.env.LIVEKIT_API_SECRET,{identity:'probe'})
