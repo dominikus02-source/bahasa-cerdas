@@ -31,7 +31,7 @@ async function main() {
     page.on('console', m=>{if(m.text().startsWith('QA ')) console.log(m.text())})
     const {EgressClient,EncodedFileOutput,EncodedFileType,EgressStatus}=require('livekit-server-sdk')
     const service=new EgressClient('http://127.0.0.1:17880',process.env.LIVEKIT_API_KEY,process.env.LIVEKIT_API_SECRET)
-    let id,start
+    let id,start,sourceStart
     async function waitForStatus(state) {
       for(let i=0;i<40;i++){
         const [entry]=await service.listEgress({egressId:id})
@@ -41,7 +41,8 @@ async function main() {
       }
       throw Error('egress timeout '+state)
     }
-    await page.exposeFunction('beginRecording',async()=>{
+    await page.exposeFunction('beginRecording',async ms=>{
+      sourceStart=ms
       const file=new EncodedFileOutput({fileType:EncodedFileType.MP4,filepath:'/out/guru.mp4'})
       id=(await service.startParticipantEgress('p72-local','guru',{file})).egressId
       const live=await waitForStatus(EgressStatus.EGRESS_ACTIVE)
@@ -53,6 +54,11 @@ async function main() {
       await service.stopEgress(id)
       const done=await waitForStatus(EgressStatus.EGRESS_COMPLETE)
       const elapsed=Number(done.endedAt-done.startedAt)/1e9
+      const file=done.fileResults[0]
+      const offset=Number(file.startedAt)/1e9-sourceStart/1000
+      const length=Number(file.duration)/1e9
+      console.log('QA source offset, target seconds '+offset+', '+length)
+      require('node:fs').writeFileSync(process.env.OUTPUT+'/session.json',JSON.stringify({offset,length,synthetic:true}))
       console.log('QA egress service duration '+elapsed)
       require('node:fs').writeFileSync(process.env.RUNNER_TEMP+'/reference',String(elapsed))
       console.log('QA egress complete '+duration)
@@ -140,9 +146,11 @@ async function main() {
           await window.saveSyntheticChunk(btoa(str))
         })
       }
-      await window.beginRecording()
       const origin=performance.now()
+      const originUTC=Date.now()
       recorder.start(1000)
+      await sleep(1800)
+      await window.beginRecording(originUTC)
       await sleep(3000)
       apply(true)
       const previous=media.video
@@ -181,12 +189,13 @@ async function main() {
         console.log('QA publisher '+mode+' playback resumed')
         await sleep(20000)
       }
+      await window.endRecording()
+      await sleep(1000)
       const stopped=new Promise(resolve=>recorder.onstop=resolve)
       recorder.stop()
       await stopped
       await pending
       console.log('QA duration at source '+(performance.now()-origin))
-      await window.endRecording()
       await client.disconnect()
       await host.disconnect()
     },tokens)

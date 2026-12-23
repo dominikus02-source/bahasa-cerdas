@@ -85,6 +85,4 @@ jobs:
           export OUTPUT="$PWD/output"
           cd "$GITHUB_WORKSPACE"
           timeout 255 node scripts/p72-rtc.cjs
-          python3 scripts/jumpa-recording-qa.py "$OUTPUT/guru.mp4" --seconds "$(cat "$RUNNER_TEMP/reference")"
-          ffmpeg -v error -i "$OUTPUT/source.webm" -c:v libx264 -preset veryfast -c:a aac "$OUTPUT/source.mp4"
-          python3 scripts/jumpa-recording-qa.py "$OUTPUT/source.mp4" --seconds "$(cat "$RUNNER_TEMP/reference")"
+          python3 scripts/p73-recovery.py
