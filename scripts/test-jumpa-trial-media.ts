@@ -8,7 +8,7 @@ import { buildJoinGrant } from "../lib/jumpa/token";
 import { parseParticipantLimit } from "../lib/jumpa/server-limits";
 import { isOpenMeeting } from "../lib/jumpa/trial-policy";
 import { observeVisibleTrack, VisibleTracks, shouldReceiveTrack } from "../components/jumpa/visible-subscriptions";
-import { classifyDevice, publishPolicy, receivePolicy } from "../components/jumpa/media-policy";
+import { incomingRate, classifyDevice, publishPolicy, receivePolicy } from "../components/jumpa/media-policy";
 import { applyServerMediaCommand } from "../components/jumpa/server-media";
 import { encodeSignal, parseServerSignal, JUMPA_TOPICS } from "../lib/jumpa/signals";
 import { mediaErrorMessage, withDefaultDeviceFallback } from "../components/jumpa/media-errors";
@@ -75,6 +75,14 @@ async function main() {
   assert.equal(receivePolicy("auto", android).pageSize, 4);
   assert.equal(receivePolicy("auto", android, true).pageSize, 2);
   assert.equal(receivePolicy("hemat", android).stripMax, 1);
+  assert.equal(incomingRate([800_000, 200_000]), 7.5);
+  assert.equal(incomingRate([0]), null);
+  assert.equal(incomingRate([Number.NaN]), null);
+  assert.equal(incomingRate([]), null);
+  const saver = publishPolicy("hemat", android, 720);
+  assert.equal(saver.capture.maxBitrate, 210_000);
+  assert.equal(saver.capture.fps, 12);
+  assert.equal(saver.audio, "speech");
 
   // 150 publications: only visible page is received; audio remains available.
   let changes = 0;

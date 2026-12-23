@@ -9,7 +9,7 @@
  *  - Codec: H.264 di iPhone/iPad (encoder hardware Safari), VP8 di Android &
  *    desktop (paling kompatibel; Chrome Android tidak selalu punya encoder
  *    H.264 hardware — sama dengan urutan default Jitsi untuk mobile).
- *  - Hemat Data: 360p/15 fps, terima lapisan terendah, audio "speech".
+ *  - Hemat Data: 360p/12 fps, terima lapisan terendah, audio "speech".
  *  - Paket ruang membatasi HD (Gratis 720p, Premium 1080p).
  */
 import type { JumpaQuality } from "./media-prefs";
@@ -96,7 +96,7 @@ export function publishPolicy(quality: JumpaQuality, device: DeviceClass, capHei
   const codec = device.ios ? "h264" : "vp8";
   const screen = screenCap >= 1080 ? L(1920, 1080, 5, 2000) : L(1280, 720, 5, 1200);
   if (quality === "hemat") {
-    return { capture: LAYERS.h360lite, layers: [LAYERS.h180lite], codec, audio: "speech", screen: L(1280, 720, 3, 600) };
+    return { capture: L(640, 360, 12, 210), layers: [L(320, 180, 10, 75)], codec, audio: "speech", screen: L(1280, 720, 3, 600) };
   }
   if (quality === "hd") {
     const top = capLayer(capHeight >= 1080 && !device.mobile ? LAYERS.h1080 : LAYERS.h720hd, capHeight);
@@ -121,14 +121,14 @@ export function receivePolicy(quality: JumpaQuality, device: DeviceClass, degrad
   if (device.mobile) {
     return {
       pageSize: hemat ? 2 : 4,
-      stripMax: hemat ? 1 : device.lowEnd ? 4 : 6,
+      stripMax: hemat ? 1 : device.lowEnd ? 2 : 4,
       remoteQuality: hemat ? "low" : device.lowEnd ? "medium" : null,
       pixelDensity: hemat ? 1 : 1.25,
     };
   }
   return {
     pageSize: hemat || device.lowEnd ? 4 : 9,
-    stripMax: hemat || device.lowEnd ? 4 : 6,
+    stripMax: hemat ? 2 : device.lowEnd ? 4 : 6,
     remoteQuality: hemat ? "low" : null,
     pixelDensity: hemat ? 1 : "screen",
   };
@@ -145,3 +145,10 @@ export const QUALITY_LABEL: Record<JumpaQuality, { title: string; hint: string }
   hemat: { title: "Hemat Data", hint: "360p, hemat kuota" },
   hd: { title: "Jernih", hint: "Lebih tajam, gunakan koneksi stabil" },
 };
+
+/** Instantaneous incoming media rate in decimal MB/min. Never infer missing data. */
+export function incomingRate(rates: number[]): number | null {
+  if (!rates.length || rates.some(n => !Number.isFinite(n) || n < 0)) return null;
+  const bps = rates.reduce((total, n) => total + n, 0);
+  return bps > 0 ? bps * 60 / 8_000_000 : null;
+}
