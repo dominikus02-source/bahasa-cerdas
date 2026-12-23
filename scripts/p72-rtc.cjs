@@ -35,7 +35,7 @@ async function main() {
     async function waitForStatus(state) {
       for(let i=0;i<40;i++){
         const [entry]=await service.listEgress({egressId:id})
-        if(entry?.status===state) return
+        if(entry?.status===state) return entry
         if(entry?.error)throw Error(entry.error)
         await new Promise(r=>setTimeout(r,1000))
       }
@@ -44,15 +44,17 @@ async function main() {
     await page.exposeFunction('beginRecording',async()=>{
       const file=new EncodedFileOutput({fileType:EncodedFileType.MP4,filepath:'/out/guru.mp4'})
       id=(await service.startParticipantEgress('p72-local','guru',{file})).egressId
-      await waitForStatus(EgressStatus.EGRESS_ACTIVE)
-      start=Date.now()
+      const live=await waitForStatus(EgressStatus.EGRESS_ACTIVE)
+      start=Date.now();console.log("QA egress start ns "+String(live.startedAt))
       console.log('QA egress active')
     })
     await page.exposeFunction('endRecording',async()=>{
       const duration=(Date.now()-start)/1000
       await service.stopEgress(id)
-      await waitForStatus(EgressStatus.EGRESS_COMPLETE)
-      require('node:fs').writeFileSync(process.env.RUNNER_TEMP+'/reference',String(duration))
+      const done=await waitForStatus(EgressStatus.EGRESS_COMPLETE)
+      const elapsed=Number(done.endedAt-done.startedAt)/1e9
+      console.log('QA egress service duration '+elapsed)
+      require('node:fs').writeFileSync(process.env.RUNNER_TEMP+'/reference',String(elapsed))
       console.log('QA egress complete '+duration)
     })
     await page.evaluate(async ([teacher,student])=>{
@@ -108,7 +110,16 @@ async function main() {
       const tone=synth.createOscillator()
       tone.connect(output);tone.start()
       await host.localParticipant.publishTrack(output.stream.getAudioTracks()[0],{source:LK.Track.Source.Microphone})
-      await host.localParticipant.setCameraEnabled(true,{resolution:{width:640,height:360,frameRate:15}})
+      const canvas=document.createElement('canvas')
+      canvas.width=640;canvas.height=360;document.body.append(canvas)
+      const g=canvas.getContext('2d')
+      let frame=0
+      setInterval(()=>{
+        g.fillStyle='#172947';g.fillRect(0,0,640,360)
+        g.fillStyle='#8abaff';g.fillRect(frame*5%540,50,100,150)
+        g.font='30px sans-serif';g.fillText('JUMPA '+frame++,50,275)
+      },33)
+      await host.localParticipant.publishTrack(canvas.captureStream(30).getVideoTracks()[0],{source:LK.Track.Source.Camera})
       await client.connect(url,student,{autoSubscribe:false})
       await waitFor(()=>pubs().length===2,'two publications')
       apply(false)
@@ -140,6 +151,17 @@ async function main() {
         await waitFor(playing,'media after '+mode)
         console.log('QA '+mode+' restored audio and video; elapsed including playback probe '+Math.round(performance.now()-start)+' ms')
         await sleep(1500)
+      }
+      await sleep(30000)
+      for (const mode of ['signal-reconnect','full-reconnect']){
+        let resumed=false
+        host.once(LK.RoomEvent.Reconnected,()=>{resumed=true})
+        console.log('QA publisher '+mode+' start')
+        await host.simulateScenario(mode)
+        await waitFor(()=>resumed,'publisher reconnect')
+        await waitFor(playing,'publisher playback')
+        console.log('QA publisher '+mode+' playback resumed')
+        await sleep(20000)
       }
       await window.endRecording()
       await client.disconnect()

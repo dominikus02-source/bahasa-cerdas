@@ -76,5 +76,5 @@ jobs:
           sleep 12
           export OUTPUT="$PWD/output"
           cd "$GITHUB_WORKSPACE"
-          timeout 155 node scripts/p72-rtc.cjs
+          timeout 255 node scripts/p72-rtc.cjs
           python3 scripts/jumpa-recording-qa.py "$OUTPUT/guru.mp4" --seconds "$(cat "$RUNNER_TEMP/reference")"
