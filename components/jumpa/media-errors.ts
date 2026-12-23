@@ -16,3 +16,27 @@ export async function withDefaultDeviceFallback<T>(selected: () => Promise<T>, f
     return fallback();
   }
 }
+
+interface CameraControl {
+  readonly isCameraEnabled: boolean;
+  setCameraEnabled: (on: boolean, options?: { deviceId: string }) => Promise<unknown>;
+}
+
+// Both the dock and Settings can request a change during a permission prompt.
+const changing = new WeakSet<CameraControl>();
+export async function changeCamera(camera: CameraControl, on: boolean): Promise<boolean> {
+  if (changing.has(camera)) return false;
+  changing.add(camera);
+  try {
+    if (camera.isCameraEnabled !== on) {
+      await withDefaultDeviceFallback(
+        () => camera.setCameraEnabled(on),
+        () => camera.setCameraEnabled(on, { deviceId: "default" }),
+      );
+    }
+    if (camera.isCameraEnabled !== on) throw new Error("Kamera belum berubah");
+    return true;
+  } finally {
+    changing.delete(camera);
+  }
+}
