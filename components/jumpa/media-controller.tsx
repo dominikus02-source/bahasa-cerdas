@@ -163,6 +163,8 @@ export function MediaProvider({ initial, device, tier, children }: { initial: Ju
   const room = useRoomContext();
   const { toast } = useJumpa();
   const [prefs, setPrefs] = useState(initial);
+  const confirmed = useRef(initial.devices);
+  const deviceQueue = useRef<Promise<void>>(Promise.resolve());
   const prefsRef = useRef(prefs);
   prefsRef.current = prefs;
   const { quality } = useConnectionQualityIndicator({ participant: room.localParticipant });
@@ -283,18 +285,39 @@ export function MediaProvider({ initial, device, tier, children }: { initial: Ju
       const next = { ...prev, ...patch, devices: { ...prev.devices, ...(patch.devices ?? {}) } };
       prefsRef.current = next;
       setPrefs(next);
-      writeMediaPrefs(patch);
+      // Keep the selector responsive, but only persist a confirmed device.
+      const { devices, ...other } = patch;
+      if (Object.keys(other).length) writeMediaPrefs(other);
+      if (devices) {
+        for (const kind of ["videoinput", "audioinput", "audiooutput"] as const) {
+          const id = devices[kind];
+          if (!id || id === prev.devices[kind]) continue;
+          const task = async () => {
+            if (prefsRef.current.devices[kind] !== id) return;
+            try {
+              if (!(await room.switchActiveDevice(kind, id))) throw new Error("Perangkat belum aktif");
+              confirmed.current = { ...confirmed.current, [kind]: id };
+              writeMediaPrefs({ devices: confirmed.current });
+            } catch {
+              const latest = prefsRef.current;
+              if (latest.devices[kind] !== id) return;
+              const restored = { ...latest, devices: { ...latest.devices, [kind]: confirmed.current[kind] } };
+              prefsRef.current = restored;
+              setPrefs(restored);
+              toast("Perangkat belum bisa digunakan. Periksa sambungan lalu pilih lagi.", "warn");
+            }
+          };
+          deviceQueue.current = deviceQueue.current.then(task, task);
+        }
+      }
       const lp = room.localParticipant;
       void (async () => {
         try {
-          for (const kind of ["videoinput", "audioinput", "audiooutput"] as const) {
-            const id = next.devices[kind];
-            if (id && id !== prev.devices[kind]) await room.switchActiveDevice(kind, id);
-          }
           if (patch.noiseSuppression !== undefined && patch.noiseSuppression !== prev.noiseSuppression) {
             const mic = lp.getTrackPublication(Track.Source.Microphone)?.track;
             if (mic && "restartTrack" in mic) {
-              await mic.restartTrack({ deviceId: next.devices.audioinput, echoCancellation: true, autoGainControl: true, noiseSuppression: next.noiseSuppression });
+              await deviceQueue.current;
+              await mic.restartTrack({ deviceId: confirmed.current.audioinput, echoCancellation: true, autoGainControl: true, noiseSuppression: next.noiseSuppression });
             }
           }
           if (patch.audioOnly !== undefined && patch.audioOnly !== prev.audioOnly) {
