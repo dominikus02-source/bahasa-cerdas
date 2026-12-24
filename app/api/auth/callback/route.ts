@@ -55,7 +55,7 @@ export async function GET(request: Request) {
         if (next === "/reset-password") {
           return NextResponse.redirect(`${requestUrl.origin}/reset-password?error=exchange_failed`);
         }
-        return NextResponse.redirect(`${requestUrl.origin}/login?error=auth`);
+        return NextResponse.redirect(new URL(tujuanBukuDariNext(next) ? `/login?${new URLSearchParams({ error: "auth", next: tujuanBukuDariNext(next)! })}` : "/login?error=auth", requestUrl.origin));
       }
       console.log("[auth/callback] exchangeCodeForSession OK | next:", next);
 

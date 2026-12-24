@@ -59,7 +59,11 @@ export async function GET(request: Request) {
 
   if (code) {
     const supabase = await createClient();
-    const { data } = await supabase.auth.exchangeCodeForSession(code);
+    const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+    const buku = tujuanBukuDariNext(next);
+    if (error && buku) {
+      return withClearedIntent(NextResponse.redirect(new URL(`/login?${new URLSearchParams({ error: "auth", next: buku })}`, origin)));
+    }
 
     // Sync Prisma User record for OAuth logins (Google, etc.)
     if (data?.user?.email) {
