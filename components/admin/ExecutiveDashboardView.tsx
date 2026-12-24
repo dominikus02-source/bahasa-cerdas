@@ -4,6 +4,7 @@ import type { ExecutiveDashboardData } from "@/lib/admin/executive";
 import type { AdminMenuPermissions } from "@/lib/admin/menu";
 import { NO_BOOK_ACCESS } from "@/lib/admin/menu";
 import Link from "next/link";
+import { useState } from "react";
 import { Activity, ArrowRight, BookOpen, Crown, Database, FileText, ShieldAlert, ShieldCheck, Users, Wallet, BarChart3 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { PaymentHealthAlert } from "@/components/admin/PaymentHealthAlert";
@@ -40,6 +41,7 @@ function Row({ label, value }: { label: string; value: string | number }) {
 }
 
 export function ExecutiveDashboardView({ data, permissions = NO_BOOK_ACCESS }: { data: ExecutiveDashboardData; permissions?: AdminMenuPermissions }) {
+  const [livePulseOpen, setLivePulseOpen] = useState(false);
   const time = new Date(data.timestamp);
   const validTime = Number.isFinite(time.getTime());
   const updated = validTime ? time.toLocaleString("id-ID", { timeZone: "Asia/Jakarta", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" }) + " WIB" : "Waktu pengambilan tidak tersedia";
@@ -62,7 +64,7 @@ export function ExecutiveDashboardView({ data, permissions = NO_BOOK_ACCESS }: {
         <h2 id="founder-kpi" className="mb-3 text-base font-semibold text-bc-text">Indikator utama</h2>
         <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3">
           <Metric label="Akun terdaftar" value={data.users.total} icon={Users} description={number(data.users.murid) + " murid · " + number(data.users.guru) + " guru; bukan pengguna aktif"} href="/admin/users" />
-          <Metric label="Premium aktif" value={data.premium.active.value} icon={Crown} description="Status akses non-founder, tidak identik dengan pembelian" href="/admin/premium" />
+          <Metric label="Premium tercatat" value={data.premium.active.value} icon={Crown} description="Flag akses lama non-founder; belum direkonsiliasi dengan hak aktif" href="/admin/premium" />
           <Metric label="Unit selesai" value={data.learning.jalurCompleted7d.value} icon={BookOpen} description="Catatan penyelesaian unit, 7 hari; bukan jumlah murid" href="/admin/analytics" />
           <Metric label="Transaksi tertunda" value={pending} icon={Wallet} description="Transaksi berstatus PENDING" href="/admin/payments" />
           <Metric label="Akses perlu dicek" value={affected} icon={ShieldAlert} description="Akun dengan indikasi ketidaksesuaian pembayaran Premium" href="#pembayaran-bermasalah" />
@@ -101,9 +103,9 @@ export function ExecutiveDashboardView({ data, permissions = NO_BOOK_ACCESS }: {
         </details>}
       </section>
 
-      <details className={panel}>
+      <details className={panel} onToggle={event => setLivePulseOpen(event.currentTarget.open)}>
         <summary className="cursor-pointer min-h-12 p-4 font-semibold text-bc-text focus-visible:ring-2 focus-visible:ring-violet-500">Pemantauan langsung</summary>
-        <div className="px-3 pb-3"><LivePulseCard /></div>
+        {livePulseOpen && <div className="px-3 pb-3"><LivePulseCard /></div>}
       </details>
 
       <details className={panel}>
@@ -124,10 +126,10 @@ export function ExecutiveDashboardView({ data, permissions = NO_BOOK_ACCESS }: {
             </section>
             <section className="min-w-0">
               <h3 className="font-semibold text-bc-text">Premium & transaksi</h3>
-              <p className="text-xs text-bc-text-2">MRR estimasi lama tidak mencakup UMUM. Nilai transaksi SUCCESS tidak sama dengan arus kas yang sudah direkonsiliasi.</p>
+              <p className="text-xs text-bc-text-2">Jumlah Premium memakai flag akses lama, belum direkonsiliasi dengan hak aktif. MRR estimasi lama tidak mencakup UMUM. Nilai transaksi SUCCESS tidak sama dengan arus kas yang sudah direkonsiliasi.</p>
               <dl>
-                <Row label="Premium murid aktif" value={number(data.premium.murid)} />
-                <Row label="Premium guru aktif" value={number(data.premium.guru)} />
+                <Row label="Premium murid tercatat" value={number(data.premium.murid)} />
+                <Row label="Premium guru tercatat" value={number(data.premium.guru)} />
                 <Row label="Trial aktif" value={number(data.premium.trialActive)} />
                 <Row label="Estimasi MRR lama" value={rupiah(data.revenue.mrr.value)} />
                 <Row label="MRR murid bulanan" value={rupiah(legacy.muridMonthly)} />

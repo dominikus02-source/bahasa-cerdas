@@ -78,6 +78,8 @@ test("founder summary discloses metric caveats without removing protected repair
   assert.ok(view.includes("bukan pengukuran aktivitas belajar"));
   assert.ok(view.includes("tidak sama dengan arus kas"));
   assert.ok(view.includes("Konversi Premium belum ditampilkan"));
+  assert.ok(view.includes('label="Premium tercatat"') && view.includes("belum direkonsiliasi dengan hak aktif"));
+  assert.ok(view.includes("livePulseOpen &&") && view.includes("onToggle={event => setLivePulseOpen(event.currentTarget.open)}"));
   assert.ok(view.includes("<PaymentHealthAlert data={data.paymentHealth}"));
   assert.ok(!view.includes("dataQualityCriticalCount: 0"));
   assert.ok(view.includes("permissions.activationReport") && view.includes("permissions.batchPrint"));
