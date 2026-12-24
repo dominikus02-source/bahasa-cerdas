@@ -1,13 +1,13 @@
 import { constants } from "node:fs";
 import { open } from "node:fs/promises";
-import { basename, join } from "node:path";
+import { recordingPath } from "@/lib/jumpa/recording-file";
 import { Readable } from "node:stream";
 import { EgressStatus } from "livekit-server-sdk";
 import { getUser } from "@/lib/supabase/server";
 import { db } from "@/lib/db";
 import { isValidRoomCode } from "@/lib/jumpa/code";
 import { jumpaDisabledResponse, jumpaError } from "@/lib/jumpa/http";
-import { egressClient, RECORDING_ROOT, recordingEnabled } from "@/lib/jumpa/recording";
+import { egressClient, recordingEnabled } from "@/lib/jumpa/recording";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -28,9 +28,13 @@ export async function GET(_request: Request, { params }: { params: Promise<{ cod
     const jobs = typeof meta?.filename === "string" ? [] : await egressClient().listEgress({ roomName: room.livekitRoomName, egressId: id });
     const job = jobs.find(j => j.egressId === id && j.roomName === room.livekitRoomName && j.status === EgressStatus.EGRESS_COMPLETE);
     const filename = typeof meta?.filename === "string" ? meta.filename : job?.fileResults[0]?.filename;
-    const name = filename ? basename(filename) : "";
-    if (!name.startsWith(room.id + "-") || !name.endsWith(".mp4")) return jumpaError(404, "NOT_FOUND", "Rekaman belum siap.");
-    const file = await open(join(RECORDING_ROOT, name), constants.O_RDONLY | constants.O_NOFOLLOW);
+    const path = recordingPath(room.id, filename);
+    if (!path) return jumpaError(404, "NOT_FOUND", "Rekaman belum siap.");
+    const file = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW).catch((err: NodeJS.ErrnoException) => {
+      if (err.code === "ENOENT") return null;
+      throw err;
+    });
+    if (!file) return jumpaError(404, "NOT_FOUND", "Berkas rekaman tidak tersedia.");
     const stat = await file.stat();
     if (!stat.isFile() || stat.size === 0) { await file.close(); return jumpaError(404, "NOT_FOUND", "Rekaman belum siap."); }
     const stream = file.createReadStream({ autoClose: true });

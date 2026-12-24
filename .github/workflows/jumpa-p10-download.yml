@@ -32,17 +32,30 @@ jobs:
           const state=global.qa={id:'owner',enabled:true,lookups:0,jobs:[],read:()=>JSON.parse(fs.readFileSync(meta,'utf8'))}
           const mocks={
             '@/lib/supabase/server':'export const getUser=async()=>global.qa.id?{id:global.qa.id}:null',
-            '@/lib/db':'export const db={jumpaRoom:{findUnique:async()=>({id:"kelas",createdById:"owner",livekitRoomName:"room"})},jumpaEvent:{findUnique:async({where})=>where.dedupeKey==="recording-ended:EG_test"?global.qa.read():null}}',
+            '@/lib/db':'export const db={jumpaRoom:{findUnique:async()=>({id:"kelas",createdById:"owner",livekitRoomName:"room"})},jumpaEvent:{findMany:async()=>[global.qa.read()].filter(Boolean),findUnique:async({where})=>where.dedupeKey==="recording-ended:EG_test"?global.qa.read():null}}',
+            '@/lib/rate-limit':'export const rateLimitRoute=async()=>null',
+            '@/lib/jumpa/service':'export const loadRoomContext=async()=>({room:{id:"kelas",createdById:"owner",livekitRoomName:"room"},decision:{ok:true}})',
+            '@/lib/jumpa/entitlement':'export const resolveJumpaTier=async()=>({tier:"PREMIUM"})',
             '@/lib/jumpa/code':'export const isValidRoomCode=()=>true',
-            '@/lib/jumpa/http':'export const jumpaDisabledResponse=()=>null;export const jumpaError=(status,code)=>Response.json({code},{status})',
-            '@/lib/jumpa/recording':'export const RECORDING_ROOT=process.env.RUNNER_TEMP;export const recordingEnabled=()=>global.qa.enabled;export const egressClient=()=>({listEgress:async()=>{global.qa.lookups++;return global.qa.jobs}})'
+            '@/lib/jumpa/http':'export const jumpaJson=body=>Response.json(body);export const jumpaDisabledResponse=()=>null;export const jumpaError=(status,code)=>Response.json({code},{status})',
+            '@/lib/jumpa/recording':'export const canManageRecording=()=>false;export const startRecording=()=>{throw Error()};export const recordingActive=()=>false;export const RECORDING_ROOT=process.env.RUNNER_TEMP;export const recordingEnabled=()=>global.qa.enabled;export const egressClient=()=>({listEgress:async()=>{global.qa.lookups++;return global.qa.jobs}})'
           }
           async function main(){
            const out=process.cwd()+'/.qa-download.cjs'
-           await build({entryPoints:['app/api/jumpa/rooms/[code]/recording/[id]/route.ts'],bundle:true,format:'cjs',platform:'node',outfile:out,external:['livekit-server-sdk'],plugins:[{name:'fixture',setup(b){
-             b.onResolve({filter:/^@\//},a=>({path:a.path,namespace:'qa'}))
+           const bundle=async(entry,out)=>build({entryPoints:[entry],bundle:true,format:'cjs',platform:'node',outfile:out,external:['livekit-server-sdk'],plugins:[{name:'fixture',setup(b){
+             b.onResolve({filter:/^@\//},a=>mocks[a.path]?{path:a.path,namespace:'qa'}:undefined)
              b.onLoad({filter:/.*/,namespace:'qa'},a=>({contents:mocks[a.path]}))
            }}]})
+           await bundle('app/api/jumpa/rooms/[code]/recording/[id]/route.ts',out)
+           const listOut=process.cwd()+'/.qa-list.cjs'
+           await bundle('app/api/jumpa/rooms/[code]/recording/route.ts',listOut)
+           async function listed(label,expected){
+             const response=await require(listOut).GET(new Request('http://localhost/'),{params:Promise.resolve({code:'abc-defg-hjk'})})
+             assert.equal(response.status,200)
+             const data=await response.json()
+             assert.deepEqual(data.recordings.map(r=>[r.id,r.ready]),expected===null?[]:[['EG_test',expected]])
+             console.log('QA list '+label+' '+expected)
+           }
            async function check(label,status){
              delete require.cache[out]
              const r=await require(out).GET(new Request('http://localhost/'),{params:Promise.resolve({code:'abc-defg-hjk',id:'EG_test'})})
@@ -54,7 +67,7 @@ jobs:
              }
              console.log('QA '+label+' '+status)
            }
-           const complete={roomId:'kelas',action:'RECORDING_COMPLETE',metadata:{filename:'/recordings/kelas-sesi.mp4'}}
+           const complete={roomId:'kelas',action:'RECORDING_COMPLETE',metadata:{egressId:'EG_test',filename:'/recordings/kelas-sesi.mp4'}}
            const save=m=>fs.writeFileSync(meta,JSON.stringify(m))
            save(complete)
            state.id=null;await check('signed-out',401)
@@ -62,14 +75,20 @@ jobs:
            state.id='owner';state.enabled=false;await check('disabled',503)
            state.enabled=true;await check('persisted-event',200);await check('reload',200)
            assert.equal(state.lookups,0)
+           await listed('saved',true)
+           state.id='guest';await listed('guest',null);state.id='owner'
            save({...complete,roomId:'another'});await check('unrelated-event',404)
            save({...complete,action:'RECORDING_FAILED'});await check('failed-event',404)
            save(null);const job={egressId:'EG_test',roomName:'room',fileResults:[{filename:'kelas-sesi.mp4'}],status:require('livekit-server-sdk').EgressStatus.EGRESS_COMPLETE}
-           state.jobs=[job];await check('egress-fallback',200)
+           state.jobs=[job];await listed('job',true);await check('egress-fallback',200)
            state.jobs=[{...job,roomName:'another'}];await check('unrelated-job',404)
            state.jobs=[];save(complete)
-           fs.truncateSync(file);await check('empty',404)
-           fs.unlinkSync(file);await check('deleted-with-stale-event',503)
+           state.jobs=[job];await listed('deduplicated',true)
+           save({...complete,metadata:{egressId:'EG_test',filename:'kelas-missing.mp4'}})
+           await listed('stale-event-priority',false);await check('deleted-with-stale-event',404)
+           state.jobs=[];await listed('missing-file',false)
+           save(complete);fs.truncateSync(file);await listed('empty',false);await check('empty',404)
+           save(null);state.jobs=[job];await listed('empty-egress',false)
           }
           main().catch(e=>{console.error(e);process.exitCode=1})
           NODE

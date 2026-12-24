@@ -1,3 +1,4 @@
+import { recordingFileReady } from "@/lib/jumpa/recording-file";
 import { getUser } from "@/lib/supabase/server";
 import { db } from "@/lib/db";
 import { rateLimitRoute } from "@/lib/rate-limit";
@@ -32,13 +33,31 @@ async function handle(request: Request, route: RouteContext, mutate: boolean) {
     if (!mutate) {
       const jobs = await egressClient().listEgress({ roomName: ctx.room.livekitRoomName });
       const saved = creator ? await db.jumpaEvent.findMany({ where: { roomId: ctx.room.id, action: "RECORDING_COMPLETE" }, orderBy: { createdAt: "desc" }, take: 100 }) : [];
-      const completed = saved.flatMap(event => {
-        const meta = event.metadata as { egressId?: unknown } | null;
-        return typeof meta?.egressId === "string" && !jobs.some(j => j.egressId === meta.egressId)
-          ? [{ id: meta.egressId, status: EgressStatus.EGRESS_COMPLETE, ready: true }] : [];
-      });
-      return jumpaJson({ enabled: true, active: jobs.some(j => recordingActive(j.status)),
-        recordings: creator ? [...jobs.map(j => ({ id: j.egressId, status: j.status, ready: j.status === EgressStatus.EGRESS_COMPLETE && j.fileResults.length > 0 })), ...completed] : [] });
+      const recordings: { id: string; status: EgressStatus; ready: boolean }[] = [];
+      if (creator) {
+        const sources = new Map<string, { status: EgressStatus; filename: unknown }>();
+        for (const job of jobs) {
+          if (job.roomName !== ctx.room.livekitRoomName) continue;
+          sources.set(job.egressId, { status: job.status, filename: job.fileResults[0]?.filename });
+        }
+        for (const event of saved) {
+          const meta = event.metadata as { egressId?: unknown; filename?: unknown } | null;
+          if (typeof meta?.egressId !== "string") continue;
+          const id = meta.egressId;
+          const job = sources.get(id);
+          // Match the download route's precedence for persisted metadata.
+          sources.set(id, {
+            status: job?.status ?? EgressStatus.EGRESS_COMPLETE,
+            filename: typeof meta.filename === "string" ? meta.filename : job?.filename,
+          });
+        }
+        for (const [id, source] of sources) {
+          const ready = source.status === EgressStatus.EGRESS_COMPLETE && /^EG_[a-zA-Z0-9]+$/.test(id)
+            && await recordingFileReady(ctx.room.id, source.filename);
+          recordings.push({ id, status: source.status, ready });
+        }
+      }
+      return jumpaJson({ enabled: true, active: jobs.some(j => recordingActive(j.status)), recordings });
     }
     if (!creator) return jumpaError(403, "FORBIDDEN", "Hanya pembuat ruang yang dapat mengelola rekaman.");
     const body: unknown = await request.json().catch(() => null);
