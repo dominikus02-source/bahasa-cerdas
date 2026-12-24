@@ -7,6 +7,17 @@ export function MateriBukuSD({ materi }: { materi: NonNullable<ReturnType<typeof
         {materi.lema ? "Kosakata pilihan" : "Coba sendiri"}
       </h2>
       <p className="text-bc-text-2">{materi.pengantar}</p>
+      {materi.tabel && (
+        <table className="w-full table-fixed border-collapse text-sm">
+          <caption className="pb-2 text-left font-semibold">{materi.tabel.judul}</caption>
+          <thead><tr>{materi.tabel.kolom.map(kolom => <th key={kolom} scope="col" className="border border-bc-line bg-bc-surface-2 px-2 py-2 text-left">{kolom}</th>)}</tr></thead>
+          <tbody>{materi.tabel.baris.map((baris, i) => (
+            <tr key={i}>{baris.map((isi, j) => j === 0
+              ? <th key={j} scope="row" className="border border-bc-line px-2 py-2 text-left font-medium">{isi}</th>
+              : <td key={j} className="border border-bc-line px-2 py-2">{isi}</td>)}</tr>
+          ))}</tbody>
+        </table>
+      )}
       {materi.lema ? (
         <ul className="space-y-2">
           {materi.lema.map(({ kata, makna, contoh }) => (

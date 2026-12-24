@@ -3,29 +3,64 @@
 import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 import { usePathname } from "next/navigation";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Search } from "lucide-react";
 import { adminMenu, activeAdminMenu, NO_BOOK_ACCESS } from "@/lib/admin/menu";
 import type { AdminMenuPermissions } from "@/lib/admin/menu";
+import { FINANCE_TABS } from "@/lib/finance/nav";
 import {
   NAV_ICON_CLASS, NAV_ICON_STROKE, NAV_ICON_ACTIVE, NAV_ICON_INACTIVE,
   NAV_LINK_BASE, NAV_LINK_ACTIVE, NAV_LINK_INACTIVE,
 } from "@/components/shell/icon-tokens";
 
 /** One navigation renderer for both shells. Only the current domain opens by default. */
-export function AdminNavMenu({ permissions = NO_BOOK_ACCESS, onNavigate }: {
+export function AdminNavMenu({ permissions = NO_BOOK_ACCESS, onNavigate, searchable = false, searchOpen = true }: {
   permissions?: AdminMenuPermissions;
   onNavigate?: () => void;
+  searchable?: boolean;
+  searchOpen?: boolean;
 }) {
   const pathname = usePathname();
   const active = activeAdminMenu(pathname, permissions);
   const activeDomain = active?.domainId ?? "ringkasan";
   const [expanded, setExpanded] = useState<string | null>(activeDomain);
   const prefix = useId();
-  useEffect(() => { setExpanded(activeDomain); }, [pathname, activeDomain]);
+  const [query, setQuery] = useState("");
+  useEffect(() => { setExpanded(activeDomain); setQuery(""); }, [pathname, activeDomain]);
+  useEffect(() => { if (!searchOpen) setQuery(""); }, [searchOpen]);
+  const domains = adminMenu(permissions);
+  const needle = searchable ? query.trim().toLocaleLowerCase("id-ID") : "";
+  const matches = needle ? domains.flatMap(domain => domain.items.flatMap(item =>
+    [item, ...(item.href === "/admin/keuangan"
+      ? FINANCE_TABS.filter(tab => tab.href !== item.href).map(tab => ({ label: tab.label, href: tab.href, icon: item.icon }))
+      : [])].filter(target =>
+      target.label.toLocaleLowerCase("id-ID").includes(needle) || domain.label.toLocaleLowerCase("id-ID").includes(needle)),
+  )) : [];
+  const searchActive = matches.find(item => item.href === pathname.replace(/\/$/, ""))?.href ?? active?.href;
 
   return (
     <nav aria-label="Menu admin" className="flex-1 overflow-y-auto py-3 px-2 min-h-0">
-      {adminMenu(permissions).map(domain => {
+      {searchable && (
+        <label className="mx-1 mb-2 flex min-h-11 items-center gap-2 rounded-bc-ctl border border-bc-line bg-bc-surface-2 px-3 text-bc-text-2 focus-within:ring-2 focus-within:ring-bc-focus">
+          <Search aria-hidden="true" className="h-4 w-4 shrink-0" />
+          <span className="sr-only">Cari menu admin</span>
+          <input type="search" value={query} onChange={event => setQuery(event.currentTarget.value)}
+            placeholder="Cari menu" className="min-h-11 w-full min-w-0 bg-transparent text-sm text-bc-text focus:outline-none" />
+        </label>
+      )}
+      {needle ? (
+        <div>
+          <p role="status" className="px-3 py-1 text-xs text-bc-text-2">{matches.length ? matches.length + " menu ditemukan" : "Tidak ada menu yang cocok"}</p>
+          {matches.map(item => {
+            const itemActive = searchActive === item.href;
+            return <Link key={item.href} href={item.href} onClick={() => { setQuery(""); onNavigate?.(); }}
+              aria-current={itemActive ? "page" : undefined}
+              className={NAV_LINK_BASE + " min-h-11 text-[13px] focus-visible:ring-2 focus-visible:ring-bc-focus " + (itemActive ? NAV_LINK_ACTIVE : NAV_LINK_INACTIVE)}>
+              <item.icon className={"w-4 h-4 shrink-0 " + (itemActive ? NAV_ICON_ACTIVE : NAV_ICON_INACTIVE)} strokeWidth={NAV_ICON_STROKE} aria-hidden="true" />
+              <span className="shell-label whitespace-normal leading-snug">{item.label}</span>
+            </Link>;
+          })}
+        </div>
+      ) : domains.map(domain => {
         const isOpen = expanded === domain.id;
         const isActive = active?.domainId === domain.id;
         const sectionId = prefix + "-" + domain.id;

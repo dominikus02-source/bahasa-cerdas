@@ -17,7 +17,7 @@ export default async function HalamanAudio({ params }: { params: Promise<{ kode:
   await wajibAnggotaBuku(kode);
   const indeks = cariKodeBukuSD(kode);
   if (!indeks) notFound();
-  const { judul, contohFelix, kamusTumbuhBesar, audio: item, materi, panduan, gim } = kontenBukuInteraktif(indeks);
+  const { status, judul, contohFelix, kamusTumbuhBesar, audio: item, materi, panduan, gim } = kontenBukuInteraktif(indeks);
   const kategori = KATEGORI_SD[indeks.kategori];
   const heading = judul ?? kategori;
   const kelas = item?.kelas ?? indeks.kelas;
@@ -43,6 +43,9 @@ export default async function HalamanAudio({ params }: { params: Promise<{ kode:
             ? `Buku hlm. ${item.halaman.umum} (kedua edisi)`
             : `Buku Umum hlm. ${item.halaman.umum} · Buku Khusus (KK) hlm. ${item.halaman.kk}`}
         </p>
+      )}
+      {status === "siap" && (
+        <p className="rounded-lg bg-bc-surface-2 p-3 text-sm">Ini latihan pendamping, bukan penilaian resmi kelas. Hasil di sini tidak otomatis menjadi nilai guru. Ikuti petunjuk guru untuk tugas yang perlu dikumpulkan.</p>
       )}
       {contohFelix ? <ContohPresentasiFelix /> : kamusTumbuhBesar ? <KamusTumbuhBesar /> : materi ? <MateriBukuSD materi={materi} /> : panduan ? <PanduanKaryaBukuSD panduan={panduan} /> : gim ? <RondeGimBukuSD key={kode} gim={gim} /> : (
         <p role="status" className="rounded-lg bg-bc-surface-2 p-4">

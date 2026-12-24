@@ -42,12 +42,13 @@ type Tab = "available" | "inProgress" | "completed"
 interface BookTask {
   id: string
   judul: string
+  jenis?: string
   groupName: string
   unitTitle: string
   tenggat: string | null
   xpReward: number | null
   coinReward: number | null
-  submission: { status: string; score: number | null } | null
+  submission: { status: string; score: number | null; praktikStatus?: "BELUM_KIRIM" | "MENUNGGU_NILAI" | "DINILAI"; hasFeedback?: boolean } | null
 }
 
 type Task = {
@@ -61,9 +62,25 @@ type Task = {
 }
 
 function bookTab(task: BookTask): Tab {
+  if (task.jenis === "PRAKTIK") {
+    if (task.submission?.praktikStatus === "DINILAI") return "completed"
+    if (task.submission?.praktikStatus === "MENUNGGU_NILAI" || task.submission?.status === "IN_PROGRESS") return "inProgress"
+    return "available"
+  }
   if (task.submission?.status === "COMPLETED") return "completed"
   if (task.submission?.status === "IN_PROGRESS") return "inProgress"
   return "available"
+}
+
+function bookPracticeLabel(task: BookTask): string | null {
+  if (task.jenis !== "PRAKTIK") return null
+  if (task.submission?.praktikStatus === "DINILAI") {
+    const score = task.submission.score
+    return (score == null ? "Nilai belum tersedia" : "Nilai " + score) +
+      (task.submission.hasFeedback ? " · Catatan guru" : "")
+  }
+  if (task.submission?.praktikStatus === "MENUNGGU_NILAI") return "Menunggu penilaian"
+  return "Belum dikirim"
 }
 
 const dateFormat = new Intl.DateTimeFormat("id-ID", {
@@ -218,7 +235,8 @@ export default function TugasPage() {
             const a = task.quiz
             const p = task.book
             const due = deadlineMs(task.due)
-            const expired = tab !== "completed" && due < now
+            const expired = tab !== "completed" && p?.submission?.praktikStatus !== "MENUNGGU_NILAI" && due < now
+            const practiceLabel = p ? bookPracticeLabel(p) : null
             const score = p ? p.submission?.score : a?.submission?.status === "GRADED" ? a.submission.score : null
             // APK stays in /arena. Results require the submission ID, not the assignment ID.
             const href = p ? `/arena/tugas/${p.id}/kerjakan` :
@@ -238,7 +256,9 @@ export default function TugasPage() {
                   </span>}
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-2 mt-3 text-xs font-semibold text-bc-aud">
-                  {tab === "completed" ? (
+                  {practiceLabel ? (
+                    <span className="inline-flex items-center gap-1">{p?.submission?.praktikStatus === "DINILAI" ? <CheckCircle size={14} /> : <Clock size={14} />}{practiceLabel}</span>
+                  ) : tab === "completed" ? (
                     <span className="inline-flex items-center gap-1"><CheckCircle size={14} />
                       {score != null ? "Nilai " + score : a?.submission?.status === "SUBMITTED" ? "Menunggu penilaian" : "Selesai"}
                     </span>

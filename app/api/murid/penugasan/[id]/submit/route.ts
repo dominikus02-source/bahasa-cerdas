@@ -4,6 +4,7 @@ import { getUser } from "@/lib/supabase/server";
 import { buildLatihan, buildKuis, gradeLatihan } from "@/lib/penugasan-content";
 import { upsertNilaiOtomatis } from "@/lib/penilaian/upsert-nilai";
 import { awardXp } from "@/lib/award-xp";
+import { practiceReadback } from "@/lib/penugasan-praktik-state";
 
 // Submit a Penugasan: grade the Latihan server-side, store the score, and push
 // it into the teacher's Nilai rekap. XP is awarded once (first completion).
@@ -21,7 +22,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       include: {
         unit: { select: { content: true, xpReward: true, coinReward: true } },
         group: { include: { members: { where: { userId: user.id }, select: { id: true } } } },
-        submissions: { where: { userId: user.id }, select: { status: true } },
+        submissions: { where: { userId: user.id }, select: { status: true, praktikUrl: true, praktikDinilai: true, praktikNilai: true, praktikCatatan: true } },
       },
     });
 
@@ -29,13 +30,32 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       return NextResponse.json({ error: "Tugas tidak ditemukan", code: "TUGAS_NOT_FOUND" }, { status: 404 });
     }
 
+    // Praktik-only completion is a readback of the student's existing work,
+    // not an auto-graded attempt. Preserve any legitimate offline teacher
+    // grade (including true zero), even if no attachment was required.
+    if (penugasan.jenis === "PRAKTIK") {
+      const submission = penugasan.submissions[0];
+      const practice = practiceReadback(submission);
+      if (practice.praktikStatus === "DINILAI") {
+        return NextResponse.json({ success: true, data: {
+          score: null, correct: 0, total: 0, praktikStatus: "DINILAI",
+          praktikNilai: practice.score, praktikCatatan: submission?.praktikCatatan,
+        } });
+      }
+      if (practice.praktikStatus !== "MENUNGGU_NILAI") {
+        return NextResponse.json({ error: "Kirim hasil praktik terlebih dahulu.", code: "PRAKTIK_REQUIRED" }, { status: 409 });
+      }
+      return NextResponse.json({ success: true, data: {
+        score: null, correct: 0, total: 0, praktikStatus: "MENUNGGU_NILAI",
+      } });
+    }
+
     let content: any = {};
     try { content = penugasan.unit.content ? JSON.parse(penugasan.unit.content) : {}; } catch { content = {}; }
 
     const isKuis = penugasan.jenis === "KUIS";
-    // PRAKTIK-only assignments have no gradeable questions — the student never saw
-    // any latihan, so grading against buildLatihan(content) here would push a false 0.
-    const questions = isKuis ? buildKuis(content) : penugasan.jenis === "PRAKTIK" ? [] : buildLatihan(content);
+    // Practice-only assignments returned above; preserve existing question grading.
+    const questions = isKuis ? buildKuis(content) : buildLatihan(content);
     const { correct, total, score } = gradeLatihan(questions, answers);
 
     const alreadyDone = penugasan.submissions[0]?.status === "COMPLETED";
@@ -48,9 +68,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
     // Best-effort side effects — never fail the submission.
     try {
-      // Push the score into the teacher's rekap nilai — skip when there were no
-      // gradeable questions (PRAKTIK-only); that nilai comes later from the
-      // teacher's manual praktikNilai review instead.
+      // Push only an actual question-based score into the teacher's rekap.
       if (total > 0) {
         await upsertNilaiOtomatis({
           userId: user.id,

@@ -9,6 +9,7 @@ import {
 } from "lucide-react"
 
 type Q = { id: string; question: string; options: string[]; tipe: "PG" | "BENAR_SALAH" | "ISIAN" }
+type SubmitResult = { score: number; correct: number; total: number; praktikStatus?: never } | { score: null; correct: 0; total: 0; praktikStatus: "MENUNGGU_NILAI" | "DINILAI"; praktikNilai?: number | null; praktikCatatan?: string | null }
 type Materi = { judul: string; isi: string[]; contoh: string[]; catatan?: string }
 type Sub = {
   status: string; score: number | null
@@ -82,7 +83,7 @@ export default function KerjakanTugasPage() {
   const [phase, setPhase] = useState<Phase>("belajar")
   const [answers, setAnswers] = useState<Record<string, string | number>>({})
   const [submitting, setSubmitting] = useState(false)
-  const [result, setResult] = useState<{ score: number; correct: number; total: number } | null>(null)
+  const [result, setResult] = useState<SubmitResult | null>(null)
   const [error, setError] = useState("")
   const [praktikUrl, setPraktikUrl] = useState<string | null>(null)
   const [praktikFileName, setPraktikFileName] = useState<string | null>(null)
@@ -137,21 +138,29 @@ export default function KerjakanTugasPage() {
   }, [assignId])
 
   const isKuis = data?.jenis === "KUIS"
+  const isPraktikOnly = data?.jenis === "PRAKTIK"
+  const practiceCanFinish = Boolean(praktikUrl || (data?.submission?.praktikDinilai && typeof data.submission.praktikNilai === "number" && Number.isFinite(data.submission.praktikNilai)))
   const hasLatihan = (data?.latihan?.length ?? 0) > 0
   const hasPraktik = !!data?.praktik
 
   const submit = async () => {
     if (submitting) return
+    if (isPraktikOnly && (!practiceCanFinish || uploading || sendingLink)) {
+      setError("Kirim hasil praktik terlebih dahulu."); return
+    }
     setSubmitting(true); setError("")
     try {
       const res = await fetch(`/api/murid/penugasan/${assignId}/submit`, {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ answers }),
       })
-      if (!res.ok) throw new Error()
-      const d = await res.json()
+      const d = await res.json().catch(() => null)
+      if (!res.ok || !d?.data) throw new Error(isPraktikOnly ? d?.error || "Status praktik belum berhasil dimuat. Coba lagi." : "")
+      if (isPraktikOnly && (d.data.score !== null || !["MENUNGGU_NILAI", "DINILAI"].includes(d.data.praktikStatus))) {
+        throw new Error("Status praktik belum berhasil dimuat. Coba lagi.")
+      }
       setResult(d.data); setPhase("done")
-    } catch {
-      setError(isKuis ? "Ulangan belum berhasil dikirim. Coba lagi." : "Tugas belum berhasil dikirim. Coba lagi.")
+    } catch (err) {
+      setError(isPraktikOnly ? (err instanceof Error && err.message ? err.message : "Status praktik belum berhasil dimuat. Coba lagi.") : isKuis ? "Ulangan belum berhasil dikirim. Coba lagi." : "Tugas belum berhasil dikirim. Coba lagi.")
     } finally { setSubmitting(false) }
   }
 
@@ -345,13 +354,28 @@ export default function KerjakanTugasPage() {
         {/* DONE */}
         {phase === "done" && result && (
           <div className="text-center py-10">
-            <div className="w-20 h-20 rounded-3xl bg-gradient-to-br from-violet-500 to-purple-600 flex items-center justify-center mx-auto mb-4"><Trophy className="w-10 h-10 text-white" /></div>
-            <h2 className="text-2xl font-black text-gray-900 dark:text-slate-100">{isKuis ? "Ulangan Selesai!" : "Tugas Selesai!"}</h2>
-            <p className="text-5xl font-black text-violet-600 dark:text-violet-400 my-3">{result.score}</p>
-            <p className="text-sm text-gray-500 dark:text-slate-400">{result.total > 0 ? `${result.correct} dari ${result.total} benar` : "Selesai"}</p>
-            <p className="text-xs text-gray-400 mt-1">Nilaimu otomatis masuk ke rekap guru.</p>
-            {!isKuis && hasPraktik && !data.submission?.praktikDinilai && (
-              <p className="text-xs text-amber-600 dark:text-amber-400 mt-2">Praktikmu menunggu penilaian guru.</p>
+            <div className="w-20 h-20 rounded-3xl bg-gradient-to-br from-violet-500 to-purple-600 flex items-center justify-center mx-auto mb-4">{result.praktikStatus === "MENUNGGU_NILAI" ? <Clock className="w-10 h-10 text-white" /> : result.praktikStatus === "DINILAI" ? <CheckCircle2 className="w-10 h-10 text-white" /> : <Trophy className="w-10 h-10 text-white" />}</div>
+            {result.praktikStatus ? (
+              <>
+                <h2 className="text-2xl font-black text-gray-900 dark:text-slate-100">{result.praktikStatus === "DINILAI" ? "Praktik sudah dinilai" : "Hasil praktik terkirim"}</h2>
+                {result.praktikStatus === "DINILAI" ? (
+                  <>
+                    <p className="text-sm text-gray-500 dark:text-slate-400 mt-2">Nilai dari guru</p>
+                    <p className="text-5xl font-black text-violet-600 dark:text-violet-400 my-3">{result.praktikNilai ?? "—"}</p>
+                    {result.praktikCatatan && <p className="text-sm text-gray-600 dark:text-slate-300">Catatan guru: {result.praktikCatatan}</p>}
+                  </>
+                ) : <p className="text-sm text-gray-500 dark:text-slate-400 mt-3">Menunggu penilaian guru. Nilai dan catatan akan tampil setelah guru menilai.</p>}
+              </>
+            ) : (
+              <>
+                <h2 className="text-2xl font-black text-gray-900 dark:text-slate-100">{isKuis ? "Ulangan Selesai!" : "Tugas Selesai!"}</h2>
+                <p className="text-5xl font-black text-violet-600 dark:text-violet-400 my-3">{result.score}</p>
+                <p className="text-sm text-gray-500 dark:text-slate-400">{result.total > 0 ? `${result.correct} dari ${result.total} benar` : "Selesai"}</p>
+                <p className="text-xs text-gray-400 mt-1">Nilaimu otomatis masuk ke rekap guru.</p>
+                {!isKuis && hasPraktik && !data.submission?.praktikDinilai && (
+                  <p className="text-xs text-amber-600 dark:text-amber-400 mt-2">Praktikmu menunggu penilaian guru.</p>
+                )}
+              </>
             )}
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3 mt-6">
               <Link href="/arena/tugas" className="inline-flex items-center justify-center px-6 py-3 bg-violet-600 text-white rounded-xl text-sm font-bold">Kembali ke Tugas</Link>
@@ -369,14 +393,16 @@ export default function KerjakanTugasPage() {
           <div className="max-w-2xl mx-auto">
             <button
               onClick={() => { if (nextPhase) setPhase(nextPhase); else submit() }}
-              disabled={submitting}
+              disabled={submitting || (isPraktikOnly && (!practiceCanFinish || uploading || sendingLink))}
               className="w-full py-3.5 bg-violet-600 text-white rounded-xl font-bold text-sm flex items-center justify-center gap-2 active:scale-[0.98] transition-transform disabled:opacity-60"
             >
-              {submitting ? <><Loader2 className="w-4 h-4 animate-spin" /> Mengirim...</>
+              {submitting ? <><Loader2 className="w-4 h-4 animate-spin" /> {isPraktikOnly ? "Memeriksa..." : "Mengirim..."}</>
                 : nextPhase ? <>Lanjut ke {stepLabel[nextPhase]} <ArrowRight className="w-4 h-4" /></>
                 : isKuis ? <>Selesaikan Ulangan <ArrowRight className="w-4 h-4" /></>
+                : isPraktikOnly ? <>Lihat status praktik <ArrowRight className="w-4 h-4" /></>
                 : <>Selesaikan Tugas <ArrowRight className="w-4 h-4" /></>}
             </button>
+            {isPraktikOnly && !practiceCanFinish && <p className="mt-1 text-xs text-gray-500 dark:text-slate-400 text-center">Kirim berkas atau tautan hasil praktik dahulu.</p>}
           </div>
         </div>
       )}

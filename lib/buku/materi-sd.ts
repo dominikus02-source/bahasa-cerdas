@@ -7,7 +7,10 @@ type MateriSD = {
   pengantar: string;
   jenis: Extract<KodeBukuSD["kategori"], "latihan" | "panduan">;
   edisi: KodeBukuSD["edisi"];
-} & ({ lema: readonly Lema[]; soal?: never } | { soal: readonly Soal[]; lema?: never });
+} & (
+  { lema: readonly Lema[]; soal?: never; tabel?: never }
+  | { soal: readonly Soal[]; lema?: never; tabel?: { judul: string; kolom: readonly string[]; baris: readonly (readonly string[])[] } }
+);
 
 export const MATERI_SD: Readonly<Record<string, MateriSD>> = {
   "BC-K1-B1-13": {
@@ -51,13 +54,18 @@ export const MATERI_SD: Readonly<Record<string, MateriSD>> = {
     ],
   },
   "BC-K4-B1-06": {
-    judul: "Bandingkan dua catatan harian",
-    pengantar: "Latihan tambahan Bab 1. Senin, Dira menyiram bibit dan menandai kotak jadwal. Rabu, Dira mengukur tinggi bibit, lalu menulis angkanya di buku.",
+    judul: "Bandingkan catatan dan tabel",
+    pengantar: "Latihan pendamping Bab 1 dengan contoh rekaan, bukan kuis asli dalam buku. Dira merawat bibit di kelas. Ia menyiram bibit pada Senin dan Rabu. Pada Jumat, Dira mengajak temannya ikut merawat. Bacalah juga tabel catatan tinggi bibit.",
     jenis: "latihan", edisi: "UK",
+    tabel: {
+      judul: "Catatan tinggi bibit Dira",
+      kolom: ["Hari", "Tinggi"],
+      baris: [["Senin", "8 cm"], ["Rabu", "10 cm"], ["Jumat", "11 cm"]],
+    },
     soal: [
-      { tanya: "Apa yang sama dari kedua catatan Dira?", pilihan: ["Keduanya menceritakan cara membeli bibit.", "Keduanya mencatat kegiatan merawat bibit.", "Keduanya mencatat tinggi bibit."], benar: 1, alasan: "Pada Senin, Dira menyiram bibit. Pada Rabu, ia mengukur tingginya. Kedua tindakan itu bagian dari merawat dan mengamati bibit." },
-      { tanya: "Apa yang baru dilakukan Dira pada Rabu?", pilihan: ["Menyiram bibit.", "Menandai kotak jadwal.", "Mengukur tinggi bibit."], benar: 2, alasan: "Tindakan mengukur dan mencatat angka hanya muncul pada catatan Rabu." },
-      { tanya: "Kalimat mana yang berisi fakta dari catatan hari Senin?", pilihan: ["Dira menandai kotak jadwal pada Senin.", "Bibit Dira paling subur.", "Kegiatan Rabu pasti paling mudah."], benar: 0, alasan: "Menandai kotak jadwal tertulis pada catatan Senin. Dua pilihan lain tidak didukung teks." },
+      { tanya: "Apa kegiatan Dira yang sama pada Senin dan Rabu menurut bacaan?", pilihan: ["Mengajak teman.", "Menyiram bibit.", "Membeli bibit."], benar: 1, alasan: "Bacaan menyebut bahwa Dira menyiram bibit pada kedua hari itu." },
+      { tanya: "Pada hari apa tinggi bibit mencapai 10 cm menurut tabel?", pilihan: ["Senin", "Rabu", "Jumat"], benar: 1, alasan: "Baris Rabu pada tabel mencatat tinggi 10 cm." },
+      { tanya: "Kesimpulan mana yang didukung oleh bacaan dan tabel?", pilihan: ["Dira merawat bibit beberapa hari dan tinggi bibit bertambah.", "Dira membeli bibit baru setiap hari.", "Bibit tidak tumbuh meskipun dirawat."], benar: 0, alasan: "Bacaan menceritakan perawatan selama beberapa hari; tabel memperlihatkan catatan tinggi dari 8 cm menjadi 11 cm." },
     ],
   },
   "BC-K5-B1-07": {
