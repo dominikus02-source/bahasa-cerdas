@@ -1,3 +1,4 @@
+import LessonPage from "@/app/arena/jalur-cerdas/[unitId]/lesson/page";
 import { PembacaPptFounder } from "@/app/(dashboard)/guru/materi-ajar/rak-founder/[kode]/ppt/[nomor]/pembaca-ppt";
 /**
  * FIXTURE QA VISUAL LOKAL — data PALSU berlabel "QA".
@@ -56,6 +57,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const path = q.path && /^\/[a-z0-9\-/]*$/.test(q.path) ? q.path : null;
   const controls = <QaControls theme={theme} app={app} font={font} />;
 
+  if (view === "jalur-correction") {
+    return <>{controls}<Suspense fallback={null}><LessonPage params={Promise.resolve({ unitId: "unit-qa" })} /></Suspense></>;
+  }
   if (view === "guru-founder" || view === "guru") {
     const isFounder = view === "guru-founder";
     const user = { fullName: isFounder ? "QA Founder Palsu" : "QA Guru Palsu", avatar: null, email: isFounder ? founderEmail : "qa-guru@example.invalid", isFounder, isPremium: false, badgeKind: null, level: 12 };

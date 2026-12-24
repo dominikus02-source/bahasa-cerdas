@@ -27,7 +27,8 @@ type MentorResult = {
 type Access = "loading" | "free" | "ready" | "error";
 
 function Practice({ skill }: { skill?: string | null }) {
-  const { title, question, hint, check } = mentorPractice(skill);
+  const { title, question, hint, check, transfer } = mentorPractice(skill);
+  const [picked, setPicked] = useState<number | null>(null);
   return (
     <Card as="section" variant="tint" className="min-w-0 self-start space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -45,7 +46,20 @@ function Practice({ skill }: { skill?: string | null }) {
         <summary className="cursor-pointer py-3 font-semibold">Periksa jawabanku sendiri</summary>
         <p className="pb-2 text-bc-text-2">{check}</p>
       </details>
-      <p className="text-sm text-bc-text-2">Latihan mandiri ini tidak memakai kuota analisis.</p>
+      <div className="space-y-3 border-t border-bc-line pt-4">
+        <h3 className="font-bold">Coba contoh lain</h3>
+        <p>{transfer.prompt}</p>
+        {transfer.options.map((option, index) => (
+          <Button key={option} type="button" variant={picked === index ? "soft" : "secondary"}
+            block className="!h-auto min-h-11 !justify-start !whitespace-normal py-3 text-left"
+            aria-pressed={picked === index} onClick={() => setPicked(index)}>{option}</Button>
+        ))}
+        {picked !== null && <div role="status" className="rounded-bc-sm bg-bc-surface p-3">
+          <p className="font-semibold">{picked === transfer.answer ? "Tepat!" : "Coba periksa lagi."}</p>
+          <p className="mt-1 text-sm">{transfer.reason}</p>
+        </div>}
+        <p className="text-xs text-bc-text-2">Latihan mandiri ini tidak dicatat sebagai nilai dan tidak memakai kuota AI.</p>
+      </div>
     </Card>
   );
 }

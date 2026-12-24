@@ -47,7 +47,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       const action = buildPersonalizedAction(profile, "LEARNER_STATE");
       return NextResponse.json({
         mode: "MURID",
-        followup: summarizeClassFollowup(new Map([[muridId, states]]), Date.now()),
+        followup: summarizeClassFollowup(new Map([[muridId, states]]), Date.now(), true),
         skills: profile.perSkill
           .filter((s) => s.attempts > 0 || s.category !== "INSUFFICIENT_EVIDENCE")
           .map((s) => ({
