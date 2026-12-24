@@ -60,7 +60,7 @@ jobs:
           trap 'kill "$listener" || true' EXIT
           conf=$(printf 'rtc:\n  use_external_ip: false\n  udp_port: 7882\n  tcp_port: 7881\n  enable_loopback_candidate: true\n  interfaces:\n    includes: [host1, host2, lo]\nwebhook:\n  api_key: jumpaQA\n  urls:\n    - http://127.0.0.1:8099/callback\n')
           export NODE_IP=10.218.1.1
-          # Two local guest networks, no default routes or external participants.
+          # Two local guest networks with isolated DNS and a local gateway.
           for i in 1 2; do
             sudo ip netns add "guest$i"
             sudo ip link add "host$i" type veth peer name "edge$i"
@@ -70,7 +70,9 @@ jobs:
             sudo ip -n "guest$i" link set lo up
             sudo ip -n "guest$i" addr add "10.218.$i.2/30" dev "edge$i"
             sudo ip -n "guest$i" link set "edge$i" up
-            sudo ip -n "guest$i" route add "10.218.$((3-i)).0/30" via "10.218.$i.1"
+            sudo ip -n "guest$i" route add default via "10.218.$i.1"
+            sudo mkdir -p "/etc/netns/guest$i"
+            printf 'nameserver 127.0.0.1\noptions timeout:1 attempts:1\n' | sudo tee "/etc/netns/guest$i/resolv.conf" >/dev/null
             sudo ip netns exec "guest$i" tc qdisc add dev "edge$i" root netem delay "$((i*15))ms" 2ms
           done
 
@@ -90,7 +92,7 @@ jobs:
           async def receive():
               room=rtc.Room()
               started=time.monotonic()
-              await room.connect("ws://10.218.1.1:7880",sys.stdin.readline().strip())
+              await room.connect("ws://10.218.1.1:7880",sys.stdin.readline().strip(),options=rtc.RoomOptions(auto_subscribe=True,rtc_config=rtc.RtcConfiguration(ice_servers=[])))
               try:
                   for _ in range(100):
                       tracks={p.track.kind:p.track for r in room.remote_participants.values() for p in r.track_publications.values() if p.track}
@@ -268,4 +270,4 @@ jobs:
       - name: Diagnose media failures
         if: failure()
         run: |
-          for n in qlk qeg; do docker logs --tail 50 "$n" 2>&1 | grep -Ei 'egress|track|ice|error|warn|fail|panic|fatal|invalid|flag|denied' | grep -vE 'stun|credential|secret|token' | cut -c1-250 || true; done
+          for n in qlk qeg; do docker logs --tail 50 "$n" 2>&1 | grep -Ei 'egress|track|ice|error|warn|fail|panic|fatal|invalid|flag|denied' | grep -vE 'stun|credential|secret|token' | cut -c1-600 || true; done
