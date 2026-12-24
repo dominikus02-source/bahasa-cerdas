@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { Menu as MenuIcon, X, LogOut } from "lucide-react";
 import { leaveAccount } from "@/lib/auth/leave-account";
 import { AdminNavMenu } from "@/components/admin/AdminNavMenu";
+import { AdminBrandIcon } from "@/components/admin/AdminBrandIcon";
 import { activeAdminMenu, ADMIN_QUICK_TABS, NO_BOOK_ACCESS, type AdminMenuPermissions } from "@/lib/admin/menu";
 import {
   NAV_ICON_CLASS, NAV_ICON_STROKE, NAV_ICON_INACTIVE,
@@ -62,13 +63,16 @@ export default function AdminMobileNav({ permissions = NO_BOOK_ACCESS }: { permi
         onClose={() => { setDrawer(false); if (!window.matchMedia("(min-width: 768px)").matches) trigger.current?.focus(); }}
         onClick={event => { if (event.target === event.currentTarget) closeDrawer(); }}
         className="fixed inset-y-0 left-0 right-auto m-0 h-[100dvh] max-h-none w-[85%] max-w-sm p-0 open:flex flex-col text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-900 shadow-2xl backdrop:bg-black/40">
-        <div className="p-4 border-b border-slate-100 dark:border-slate-800 bg-gradient-to-r from-red-500 to-red-700 flex items-center justify-between">
-          <div>
-            <p id="admin-menu-title" className="font-bold text-white text-sm">Menu Admin</p>
-            <p className="text-[11px] text-red-100">BahasaCerdas</p>
+        <div className="p-3 border-b border-bc-line bg-bc-surface-2 flex items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <AdminBrandIcon />
+            <div className="min-w-0">
+              <p id="admin-menu-title" className="font-bold text-bc-text text-sm">Menu Admin</p>
+              <p className="text-xs text-bc-text-2">BahasaCerdas</p>
+            </div>
           </div>
           <button type="button" autoFocus onClick={closeDrawer} aria-label="Tutup menu"
-            className="w-11 h-11 rounded-lg bg-white/20 flex items-center justify-center text-white focus-visible:ring-2 focus-visible:ring-white">
+            className="w-11 h-11 shrink-0 rounded-bc-ctl border border-bc-line bg-bc-surface flex items-center justify-center text-bc-text focus-visible:ring-2 focus-visible:ring-violet-500">
             <X className="w-5 h-5" aria-hidden="true" />
           </button>
         </div>

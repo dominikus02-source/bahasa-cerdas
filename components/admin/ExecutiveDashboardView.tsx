@@ -11,25 +11,37 @@ import type { LucideIcon } from "lucide-react";
 import { PaymentHealthAlert } from "@/components/admin/PaymentHealthAlert";
 import { LivePulseCard } from "@/components/admin/LivePulseCard";
 
-const panel = "min-w-0 rounded-2xl border border-slate-200 bg-white dark:bg-slate-800/90 dark:border-slate-700";
+const panel = "min-w-0 rounded-bc-card border border-bc-line bg-bc-surface";
 const number = (v: number) => v.toLocaleString("id-ID");
 const rupiah = (v: number) => new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(v);
 
-function Metric({ label, value, description, href, icon: Icon }: { label: string; value: number | null; description: string; href: string; icon: LucideIcon }) {
-  return <Link href={href} className={panel + " p-3 sm:p-4 transition-colors hover:border-violet-400 focus-visible:ring-2 focus-visible:ring-violet-500"}>
-    <Icon aria-hidden="true" className="h-5 w-5 text-violet-600 dark:text-violet-300 mb-3" />
-    <p className="text-xl sm:text-2xl font-bold tabular-nums break-words text-bc-text">{value === null ? "—" : number(value)}</p>
-    <p className="mt-1 text-sm font-semibold text-bc-text leading-tight">{label}</p>
-    <p className="mt-1 text-xs text-bc-text-2 leading-relaxed">{description}</p>
+function Metric({ label, value, description, href, icon: Icon, wide = false, alert = false }: {
+  label: string; value: number | null; description: string; href: string; icon: LucideIcon; wide?: boolean; alert?: boolean;
+}) {
+  return <Link data-admin-kpi={label} href={href}
+    className={panel + " min-h-[82px] p-2.5 sm:p-3 hover:border-violet-400 focus-visible:ring-2 focus-visible:ring-violet-500 transition-colors motion-reduce:transition-none " + (wide ? "col-span-2 xl:col-span-1" : "")}>
+    <div className="flex min-w-0 items-center gap-1.5">
+      <span className={"flex h-7 w-7 shrink-0 items-center justify-center rounded-bc-sm " + (alert ? "bg-bc-danger-soft text-bc-danger" : wide ? "bg-bc-info-soft text-bc-info" : "bg-bc-violet-soft text-bc-violet")}>
+        <Icon aria-hidden="true" className="h-4 w-4" />
+      </span>
+      <p className="min-w-0 text-xs font-semibold text-bc-text leading-tight">{label}</p>
+    </div>
+    <div className="mt-1 flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
+      <p className="text-xl sm:text-2xl font-bold tabular-nums break-words text-bc-text leading-none">{value === null ? "—" : number(value)}</p>
+      <p className="text-[11px] text-bc-text-2 leading-tight">{description}</p>
+    </div>
   </Link>;
 }
 
 function Action({ title, text, href, icon: Icon }: { title: string; text: string; href: string; icon: LucideIcon }) {
-  return <Link href={href} className="flex min-h-14 min-w-0 items-center gap-3 rounded-xl px-3 py-3 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/40 focus-visible:ring-2 focus-visible:ring-violet-500">
-    <Icon className="w-5 h-5 shrink-0 text-violet-600 dark:text-violet-300" aria-hidden="true" />
+  return <Link data-admin-action href={href}
+    className="flex min-h-[52px] min-w-0 items-center gap-2.5 rounded-bc-sm px-2 py-1.5 hover:bg-bc-surface-2 focus-visible:ring-2 focus-visible:ring-violet-500">
+    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-bc-sm bg-bc-violet-soft text-bc-violet">
+      <Icon className="w-4 h-4" aria-hidden="true" />
+    </span>
     <div className="min-w-0 flex-1">
-      <p className="font-semibold text-sm text-bc-text">{title}</p>
-      <p className="text-xs text-bc-text-2 mt-0.5 break-words">{text}</p>
+      <p className="font-semibold text-sm text-bc-text leading-tight">{title}</p>
+      <p className="text-xs text-bc-text-2 leading-snug mt-0.5">{text}</p>
     </div>
     <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0 text-bc-text-2" />
   </Link>;
@@ -78,49 +90,52 @@ export function ExecutiveDashboardView({ data, permissions = NO_BOOK_ACCESS }: {
   const [legacyOpen, setLegacyOpen] = useState(false);
   const time = new Date(data.timestamp);
   const validTime = Number.isFinite(time.getTime());
-  const updated = validTime ? time.toLocaleString("id-ID", { timeZone: "Asia/Jakarta", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" }) + " WIB" : "Waktu pengambilan tidak tersedia";
+  const updated = validTime ? time.toLocaleString("id-ID", { timeZone: "Asia/Jakarta", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) + " WIB" : "Waktu pengambilan tidak tersedia";
   const affected = data.paymentMismatchCount;
   const pending = data.pendingTransactions;
-  const affectedText = affected === null ? "Pemeriksaan belum tersedia" : affected > 0 ? number(affected) + " akun perlu diperiksa" : "Tidak ada indikasi mismatch pada pemeriksaan ini";
+  const affectedText = affected === null ? "Pemeriksaan belum tersedia" : affected > 0 ? number(affected) + " akun perlu diperiksa" : "Tidak ada indikasi ketidaksesuaian";
   return (
-    <div className="space-y-5 min-w-0">
-      <header className="space-y-2">
-        <p className="text-xs font-semibold tracking-wide text-violet-600 dark:text-violet-300">PT BAHASA CERDAS INDONESIA</p>
-        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <h1 className="text-2xl sm:text-3xl font-bold text-bc-text">Ringkasan Founder</h1>
-          <Link href="/admin/agent" className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-violet-700 dark:text-violet-300 rounded-lg px-2 focus-visible:ring-2 focus-visible:ring-violet-500">BC Agent <ArrowRight size={14} aria-hidden="true" /></Link>
+    <div className="space-y-4 sm:space-y-5 min-w-0">
+      <header className="space-y-1">
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-[10px] sm:text-xs font-semibold tracking-wide text-bc-violet leading-tight">PT BAHASA CERDAS INDONESIA</p>
+          <Link href="/admin/agent" className="inline-flex min-h-11 shrink-0 items-center gap-1 text-xs sm:text-sm font-semibold text-bc-violet border border-bc-line bg-bc-surface rounded-bc-ctl px-2.5 focus-visible:ring-2 focus-visible:ring-violet-500">BC Agent <ArrowRight size={14} aria-hidden="true" /></Link>
         </div>
-        <p className="text-sm text-bc-text-2">Pantau pembelajaran, pengguna, transaksi, dan tindakan yang memerlukan perhatian.</p>
-        <p className="text-xs text-bc-text-2">Data diambil: {updated}. Muat ulang untuk memperbarui ringkasan.</p>
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-bc-text">Ringkasan Founder</h1>
+        <p className="text-sm text-bc-text-2">Pantau akun, belajar, dan transaksi.</p>
+        <p className="text-[11px] text-bc-text-2">Data diambil: {updated} · muat ulang untuk memperbarui.</p>
       </header>
 
-      <section aria-labelledby="founder-kpi">
-        <h2 id="founder-kpi" className="mb-3 text-base font-semibold text-bc-text">Indikator utama</h2>
-        <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3">
-          <Metric label="Akun terdaftar" value={data.users.total} icon={Users} description={number(data.users.murid) + " murid · " + number(data.users.guru) + " guru; bukan pengguna aktif"} href="/admin/users" />
-          <Metric label="Premium tercatat" value={data.premiumRecorded} icon={Crown} description="Flag akses lama non-founder; belum direkonsiliasi dengan hak aktif" href="/admin/premium" />
-          <Metric label="Unit selesai" value={data.completedUnits7d} icon={BookOpen} description="Catatan penyelesaian unit, 7 hari; bukan jumlah murid" href="/admin/analytics" />
-          <Metric label="Transaksi tertunda" value={pending} icon={Wallet} description="Transaksi berstatus PENDING" href="/admin/payments" />
-          <Metric label="Akses perlu dicek" value={affected} icon={ShieldAlert} description={affected === null ? "Pemeriksaan belum tersedia; buka rincian untuk mencoba lagi" : "Akun dengan indikasi ketidaksesuaian pembayaran Premium"} href="#pembayaran-bermasalah" />
+      <section aria-labelledby="founder-kpi" data-admin-kpi-section>
+        <h2 id="founder-kpi" className="mb-2 text-base font-semibold text-bc-text">Indikator utama</h2>
+        <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-2 sm:gap-3">
+          <Metric wide label="Akun terdaftar" value={data.users.total} icon={Users} description={number(data.users.murid) + " murid · " + number(data.users.guru) + " guru"} href="/admin/users" />
+          <Metric label="Premium tercatat" value={data.premiumRecorded} icon={Crown} description="Flag akses lama" href="/admin/premium" />
+          <Metric label="Unit selesai" value={data.completedUnits7d} icon={BookOpen} description="7 hari" href="/admin/analytics" />
+          <Metric label="Transaksi tertunda" value={pending} icon={Wallet} description="Berstatus PENDING" href="/admin/payments" />
+          <Metric label="Akses perlu dicek" value={affected} icon={ShieldAlert} alert={affected !== null && affected > 0} description={affected === null ? "Belum tersedia" : "Indikasi selisih"} href="#pembayaran-bermasalah" />
         </div>
+        <p data-admin-kpi-scope className="mt-2 text-[11px] sm:text-xs leading-relaxed text-bc-text-2">
+          Akun terdaftar bukan pengguna aktif; unit selesai bukan jumlah murid. Premium memakai flag akses lama non-founder, belum direkonsiliasi dengan hak aktif. Akses perlu dicek bukan hasil audit menyeluruh.
+        </p>
       </section>
 
-      <section aria-labelledby="founder-actions" className={panel + " p-3 sm:p-4"}>
-        <div className="mb-3">
+      <section aria-labelledby="founder-actions" className={panel + " p-2.5 sm:p-4"}>
+        <div className="px-1 mb-1.5 sm:mb-2">
           <h2 id="founder-actions" className="text-base font-semibold text-bc-text">Yang perlu diperiksa</h2>
-          <p className="text-xs text-bc-text-2 mt-1">Langsung ke modul tujuan. Tanda “periksa” bukan klaim ada masalah.</p>
+          <p className="text-xs text-bc-text-2 mt-1">Buka modul terkait; pemeriksaan bukan berarti ada masalah.</p>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2">
-          <Action title="Pembayaran & akses Premium" text={affectedText} href="#pembayaran-bermasalah" icon={ShieldAlert} />
-          <Action title="Transaksi tertunda" text={number(pending) + " transaksi tertunda · tinjau status"} href="/admin/payments" icon={Wallet} />
-          <Action title="Payout Guru" text="Periksa antrian dan persetujuan" href="/admin/teacher-payouts" icon={Wallet} />
-          <Action title="Persetujuan Wali" text="Tinjau permintaan dan perlindungan murid" href="/admin/guardian-consent" icon={ShieldCheck} />
-          <Action title="Konten & Bank Soal" text="Tinjau materi pembelajaran" href="/admin/bank-soal" icon={FileText} />
-          {permissions.activationReport && <Action title="Aktivasi Buku" text="Lihat rekap aktivasi yang diizinkan" href="/admin/buku-interaktif/aktivasi" icon={BookOpen} />}
-          {permissions.batchPrint && <Action title="Batch Cetak" text="Kelola batch sesuai kewenangan" href="/admin/buku-interaktif" icon={BookOpen} />}
-          <Action title="Sistem & layanan" text="Buka pemantauan operasional" href="/admin/monitoring" icon={Activity} />
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-x-2 gap-y-0.5">
+          <Action title="Verifikasi akses Premium" text={affectedText} href="#pembayaran-bermasalah" icon={ShieldAlert} />
+          <Action title="Tinjau transaksi" text={number(pending) + " tertunda"} href="/admin/payments" icon={Wallet} />
+          <Action title="Payout Guru" text="Antrian & persetujuan" href="/admin/teacher-payouts" icon={Wallet} />
+          <Action title="Persetujuan Wali" text="Perlindungan murid" href="/admin/guardian-consent" icon={ShieldCheck} />
+          <Action title="Bank Soal" text="Tinjau konten" href="/admin/bank-soal" icon={FileText} />
+          {permissions.activationReport && <Action title="Aktivasi Buku" text="Rekap aktivasi" href="/admin/buku-interaktif/aktivasi" icon={BookOpen} />}
+          {permissions.batchPrint && <Action title="Batch Cetak" text="Kelola batch" href="/admin/buku-interaktif" icon={BookOpen} />}
+          <Action title="Pantau sistem" text="Status layanan" href="/admin/monitoring" icon={Activity} />
           <Action title="Integritas data" text="Belum diperiksa di ringkasan ini" href="/admin/data-center" icon={Database} />
-          <Action title="Analitik pembelajaran" text="Periksa hasil dan tren belajar" href="/admin/analytics" icon={BarChart3} />
+          <Action title="Analitik pembelajaran" text="Hasil & tren belajar" href="/admin/analytics" icon={BarChart3} />
         </div>
       </section>
 

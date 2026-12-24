@@ -18,10 +18,30 @@ try {
   for (const c of cases) {
     const page = await browser.newPage({ serviceWorkers:"block", viewport:{ width:c.width, height:c.height } });
     const errors = [];
+    const devDiagnostics = [];
     let presenceRequests = 0;
     let legacyRequests = 0;
     let paymentRequests = 0;
+    let expected503Logged = false;
     page.on("pageerror", e => errors.push(e.message));
+    page.on("console", message => {
+      const value = message.text();
+      const location = message.location().url || "";
+      // Known QA-only conditions, never disable CSP or hide Next dev indicators.
+      if ((value.includes("eval() is not supported in this environment") && value.includes("React will never use eval() in production mode")) ||
+          value.includes("Service Worker registration blocked by Playwright")) {
+        devDiagnostics.push(value.slice(0,220));
+        return;
+      }
+      if (c.width === 320 && location.includes("/api/admin/executive-details?kind=legacy") && value.includes("503") && !expected503Logged) {
+        expected503Logged = true;
+        devDiagnostics.push("Expected synthetic legacy 503");
+        return;
+      }
+      if (message.type() === "error" || /hydration|hydrated|validateDOMNesting|cannot be a descendant|did not match/i.test(value)) {
+        errors.push("console: " + value.slice(0,240) + " @ " + location);
+      }
+    });
     await page.route("**/api/**", route => {
       const pathname = new URL(route.request().url()).pathname;
       if (pathname === "/api/analytics/live") presenceRequests++;
@@ -58,6 +78,18 @@ try {
     assert.equal(legacyRequests,0,"closed legacy detail must not fetch");
     assert.equal(paymentRequests,0,"closed payment detail must not fetch");
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= document.documentElement.clientWidth+1), true, "summary overflow");
+    assert.equal(await page.locator("[data-admin-kpi]").count(),5);
+    assert.equal(await page.locator("[data-admin-kpi-scope]").filter({hasText:/belum direkonsiliasi dengan hak aktif/}).count(),1);
+    if (c.height >= 720 && c.width <= 360) {
+      const fit = await page.evaluate(() => {
+        const cards = [...document.querySelectorAll("[data-admin-kpi]")].map(el => el.getBoundingClientRect());
+        const bottomNav = document.querySelector(".bc-mobile-nav")?.getBoundingClientRect();
+        return { bottom: Math.max(...cards.map(r => r.bottom)), navTop: bottomNav?.top ?? innerHeight, count: cards.length };
+      });
+      console.log("Compact KPI viewport",c.width,JSON.stringify(fit));
+      assert.equal(fit.count,5);
+      assert.ok(fit.bottom <= fit.navTop + 1, "all five KPIs must be visible before mobile bottom nav");
+    }
     await page.screenshot({ path:out+"/"+c.width+"-"+c.theme+"-summary.png", fullPage:true });
 
     const mobile = c.width < 768;
@@ -66,7 +98,13 @@ try {
       await trigger.click();
       await page.getByRole("dialog", { name:"Menu Admin" }).waitFor();
     }
-    const nav = mobile ? page.getByRole("dialog").getByRole("navigation", { name:"Menu admin" }) : page.locator("aside").getByRole("navigation", {name:"Menu admin"});
+    const shell = mobile ? page.getByRole("dialog") : page.locator("aside");
+    const mark = shell.locator("[data-admin-brand] img:visible");
+    await mark.waitFor();
+    assert.equal(await mark.count(),1,"one theme-appropriate official mark");
+    assert.ok((await mark.getAttribute("src")).endsWith(c.theme==="dark" ? "/brand/bc2026-icon.png" : "/brand/bc2026-icon-dark.png"),"official theme logo");
+    assert.ok(await mark.evaluate(async img => { await img.decode(); return img.naturalWidth > 0; }),"local logo decoded");
+    const nav = shell.getByRole("navigation", {name:"Menu admin"});
     assert.equal(await nav.locator("[aria-current='page']").count(),1);
     assert.equal(await nav.getByRole("link",{name:c.current,exact:true}).getAttribute("aria-current"), "page");
     const ringkas=nav.getByRole("button",{name:"Ringkasan",exact:true});
@@ -115,7 +153,8 @@ try {
     assert.equal(await page.getByRole("link",{name:"Buka analitik pembelajaran",exact:true}).getAttribute("href"),"/admin/analytics");
     assert.equal(await page.getByRole("table").count(),0,"legacy malformed cohort table must not render");
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= document.documentElement.clientWidth+1),true,"details overflow");
-    assert.deepEqual(errors,[], c.width+" page errors");
+    if (devDiagnostics.length) console.log("Known QA-only diagnostics",c.width,JSON.stringify([...new Set(devDiagnostics)]));
+    assert.deepEqual(errors,[], c.width+" page/console errors");
     await page.close();
     console.log("Admin founder visual PASS",c.width,c.height,c.theme,c.books,c.current);
   }

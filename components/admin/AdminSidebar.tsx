@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState, useEffect, useCallback } from "react";
 import { LogOut, ChevronRight, Bell, BellRing, X } from "lucide-react";
 import { AdminNavMenu } from "@/components/admin/AdminNavMenu";
+import { AdminBrandIcon } from "@/components/admin/AdminBrandIcon";
 import { NO_BOOK_ACCESS, type AdminMenuPermissions } from "@/lib/admin/menu";
 import { leaveAccount } from "@/lib/auth/leave-account";
 import { ACTION_ICON_CLASS } from "@/components/shell/icon-tokens";
@@ -53,12 +54,12 @@ export function AdminSidebar({ user, permissions = NO_BOOK_ACCESS }: Props) {
   return (
     <div className="min-h-0 flex-1 flex flex-col bg-white dark:bg-slate-900/80">
       {/* ── Brand ── */}
-      <div className="p-5 border-b border-slate-100 dark:border-slate-800">
-        <Link href="/admin/executive" className="flex items-center gap-2 min-w-0">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-red-500 to-red-700 flex items-center justify-center text-white font-bold text-sm shrink-0">BC</div>
+      <div className="px-3 py-4 border-b border-bc-line bg-bc-surface">
+        <Link href="/admin/executive" className="flex items-center gap-2.5 min-w-0 focus-visible:ring-2 focus-visible:ring-violet-500 rounded-bc-sm">
+          <AdminBrandIcon />
           <div className="min-w-0">
-            <p className="shell-label font-bold text-slate-900 text-sm truncate dark:text-white">Panel Admin</p>
-            <p className="shell-label text-[11px] text-bc-text-2">Founder</p>
+            <p className="shell-label font-bold text-bc-text text-sm truncate">Panel Admin</p>
+            <p className="shell-label text-[11px] font-medium text-bc-text-2">BahasaCerdas · Founder</p>
           </div>
         </Link>
       </div>
@@ -67,7 +68,7 @@ export function AdminSidebar({ user, permissions = NO_BOOK_ACCESS }: Props) {
       <div className="shell-user px-4 py-3 border-b border-slate-100 bg-slate-50 dark:border-slate-800 dark:bg-slate-800/60">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-full bg-gradient-to-br from-red-400 to-red-600 flex items-center justify-center text-white font-bold text-sm shrink-0">
+            <div className="w-9 h-9 rounded-full bg-bc-violet-soft ring-1 ring-bc-line flex items-center justify-center text-bc-violet font-bold text-sm shrink-0">
               {user.fullName.slice(0, 2).toUpperCase()}
             </div>
             <p className="shell-label text-sm font-semibold text-slate-900 truncate dark:text-slate-100">{user.fullName}</p>
