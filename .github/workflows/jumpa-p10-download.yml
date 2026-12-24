@@ -7,7 +7,7 @@ permissions:
 jobs:
   download:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 13
     steps:
       - uses: actions/checkout@v4
         with:
@@ -27,11 +27,72 @@ jobs:
           npx --no-install prisma generate
           npx --no-install prisma db push --skip-generate
           echo "DATABASE_URL=$DATABASE_URL" >> "$GITHUB_ENV"
-      - name: Test download handler with synthetic silent video and fixture event store
+      - name: Test download handler with LiveKit silent video and fixture event store
         run: |
           set -euo pipefail
           command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
-          ffmpeg -loglevel error -f lavfi -i testsrc2=size=160x90:rate=5 -t 1 -an -c:v mpeg4 "$RUNNER_TEMP/kelas-sesi.mp4"
+          python3 -m venv "$RUNNER_TEMP/rtc"
+          source "$RUNNER_TEMP/rtc/bin/activate"
+          pip -q install livekit livekit-api
+          export LIVEKIT_API_KEY=jumpaQA
+          export LIVEKIT_API_SECRET=$(openssl rand -hex 32)
+          echo "::add-mask::$LIVEKIT_API_SECRET"
+          export LIVEKIT_URL=ws://127.0.0.1:7880
+          mkdir "$RUNNER_TEMP/recordings"
+          chmod 777 "$RUNNER_TEMP/recordings"
+          docker run -d --name qredis --network host redis:7-alpine redis-server --bind 127.0.0.1
+          docker run -d --name qlk --network host -e "LIVEKIT_KEYS=$LIVEKIT_API_KEY: $LIVEKIT_API_SECRET" livekit/livekit-server:v1.13.10 --redis-host 127.0.0.1:6379 --bind 127.0.0.1 --node-ip 127.0.0.1 --dev
+          cfg=$(printf 'api_key: %s\napi_secret: %s\nws_url: %s\ninsecure: true\nredis:\n  address: 127.0.0.1:6379\ncpu_cost:\n  track_composite_cpu_cost: 1.0\n' "$LIVEKIT_API_KEY" "$LIVEKIT_API_SECRET" "$LIVEKIT_URL")
+          docker run -d --name qeg --network host -e "EGRESS_CONFIG_BODY=$cfg" -v "$RUNNER_TEMP/recordings:/recordings" livekit/egress:v1.15.0
+          sleep 6
+          docker ps --format '{{.Names}} {{.Status}}'
+          timeout 150 python -u <<'PY'
+          from livekit import api,rtc
+          import asyncio,os
+          async def run():
+              room=rtc.Room()
+              client=api.LiveKitAPI()
+              token=api.AccessToken().with_identity("guru-qa").with_grants(api.VideoGrants(room_join=True,room="qa-silent")).to_jwt()
+              await room.connect(os.environ["LIVEKIT_URL"],token)
+              source=rtc.VideoSource(320,180)
+              track=rtc.LocalVideoTrack.create_video_track("papan",source)
+              pub=await room.local_participant.publish_track(track,rtc.TrackPublishOptions(source=rtc.TrackSource.SOURCE_CAMERA,simulcast=False))
+              async def publish():
+                  n=0
+                  while True:
+                      pixels=bytearray([n%240,100,180,255])*(320*180)
+                      source.capture_frame(rtc.VideoFrame(320,180,rtc.VideoBufferType.RGBA,pixels))
+                      n+=4
+                      await asyncio.sleep(.05)
+              task=asyncio.create_task(publish())
+              try:
+                  await asyncio.sleep(2)
+                  job=await client.egress.start_track_composite_egress(api.TrackCompositeEgressRequest(room_name=room.name,video_track_id=pub.sid,file_outputs=[api.EncodedFileOutput(file_type=api.EncodedFileType.MP4,filepath="/recordings/kelas-sesi.mp4")]))
+                  async def wait_for(status):
+                      for _ in range(50):
+                          info=(await client.egress.list_egress(api.ListEgressRequest(egress_id=job.egress_id))).items[0]
+                          if info.status==status: return info
+                          if info.status>=4: raise RuntimeError(info.error)
+                          await asyncio.sleep(1)
+                      raise TimeoutError()
+                  await wait_for(api.EgressStatus.EGRESS_ACTIVE)
+                  print("Egress active",job.egress_id)
+                  await asyncio.sleep(12)
+                  await client.egress.stop_egress(api.StopEgressRequest(egress_id=job.egress_id))
+                  done=await wait_for(api.EgressStatus.EGRESS_COMPLETE)
+                  print("Egress complete",done.file_results[0].size)
+              finally:
+                  task.cancel()
+                  await room.disconnect()
+                  await client.aclose()
+          asyncio.run(run())
+          PY
+          cp "$RUNNER_TEMP/recordings/kelas-sesi.mp4" "$RUNNER_TEMP/"
+          file="$RUNNER_TEMP/kelas-sesi.mp4"
+          ffprobe -v error -show_streams -of json "$file" | jq -e '[.streams[]|{codec_name,width,height,duration,nb_frames}]|.,(length==1 and .[0].codec_name=="h264" and (.[0].duration|tonumber)>=10 and (.[0].nb_frames|tonumber)>80)'
+          ffmpeg -v error -xerror -i "$file" -f null -
+          sha256sum "$file"
+          docker stop qeg qlk qredis
           node scripts/qa-jumpa-webhook.cjs seed
           node scripts/qa-jumpa-webhook.cjs verify
           docker stop qa-db
@@ -105,3 +166,7 @@ jobs:
           }
           main().catch(e=>{console.error(e);process.exitCode=1})
           NODE
+      - name: Diagnose media failures
+        if: failure()
+        run: |
+          for n in qlk qeg; do docker logs --tail 20 "$n" 2>&1 | grep -Ei 'error|warn|fail|panic|fatal|invalid|flag|denied' | cut -c1-250 || true; done
