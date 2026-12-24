@@ -1,4 +1,6 @@
 import { db } from "@/lib/db";
+import type { Prisma } from "@prisma/client";
+type NilaiDb = Pick<Prisma.TransactionClient, "nilai" | "nilaiKategori">;
 
 export type SumberType =
   | "MANUAL"
@@ -50,18 +52,19 @@ interface UpsertResult {
   error?: string;
 }
 
-export async function ensureKategori(groupId: string, nama: string, bobot = 100) {
-  const existing = await db.nilaiKategori.findFirst({
+export async function ensureKategori(groupId: string, nama: string, bobot = 100, client: NilaiDb = db) {
+  const existing = await client.nilaiKategori.findFirst({
     where: { groupId, nama },
   });
   if (existing) return existing;
-  return db.nilaiKategori.create({
+  return client.nilaiKategori.create({
     data: { groupId, nama, bobot },
   });
 }
 
 export async function upsertNilaiOtomatis(
-  params: UpsertNilaiParams
+  params: UpsertNilaiParams,
+  client: NilaiDb = db
 ): Promise<UpsertResult> {
   const {
     userId, groupId, kategoriNama, kategoriBobot = 100,
@@ -75,13 +78,13 @@ export async function upsertNilaiOtomatis(
   // Ensure category exists
   let kategori;
   try {
-    kategori = await ensureKategori(groupId, kategoriNama, kategoriBobot);
+    kategori = await ensureKategori(groupId, kategoriNama, kategoriBobot, client);
   } catch (e: any) {
     return { status: "error", error: `Kategori error: ${e.message}` };
   }
 
   // Find existing nilai by userId + kategoriId + sumberType + sumberId
-  const existing = await db.nilai.findFirst({
+  const existing = await client.nilai.findFirst({
     where: { userId, kategoriId: kategori.id, sumberType, sumberId },
   });
 
@@ -96,7 +99,7 @@ export async function upsertNilaiOtomatis(
 
   // If existing and allowUpdateAuto is true, update
   if (existing && allowUpdateAuto) {
-    const updated = await db.nilai.update({
+    const updated = await client.nilai.update({
       where: { id: existing.id },
       data: { skor: finalSkor, keterangan, groupId },
     });
@@ -109,7 +112,7 @@ export async function upsertNilaiOtomatis(
   }
 
   // Create new
-  const created = await db.nilai.create({
+  const created = await client.nilai.create({
     data: {
       userId, groupId, kategoriId: kategori.id,
       skor: finalSkor, sumberType, sumberId,

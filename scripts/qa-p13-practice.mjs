@@ -13,7 +13,7 @@ try{
   for(const [width,height,theme] of [[320,720,"light"],[1280,900,"dark"]]){
     const page=await browser.newPage({serviceWorkers:"block",viewport:{width,height}});
     const errors=[];page.on("pageerror",error=>errors.push(error.message));
-    let submission=null,submitCount=0,linkCount=0;
+    let submission=null,submitCount=0,linkCount=0,workMode="normal";
     const workUrl="https://example.invalid/qa-work";
     const listRows=[
       {id:"legacy",jenis:"PRAKTIK",judul:"Praktik lama QA",unitTitle:"QA",groupName:"Kelas QA",tenggat:null,xpReward:50,coinReward:10,submission:{status:"COMPLETED",score:100}},
@@ -26,9 +26,19 @@ try{
         return route.fulfill({json:{data:{id:"qa-1",jenis:"PRAKTIK",judul:"Praktik QA",unitTitle:"Bab QA",praktik:{petunjuk:"Tulis deskripsi QA.",tips:[]},submission}}});
       }
       if(path==="/api/murid/penugasan/qa-1/praktik"){
-        assert.equal(req.method(),"POST");assert.equal(req.postDataJSON().url,workUrl);linkCount++;
+        assert.equal(req.method(),"POST");linkCount++;
+        if(workMode==="changed"){
+          assert.equal(req.postDataJSON().url,"https://example.invalid/different-work");
+          return route.fulfill({status:409,json:{success:false,code:"PRAKTIK_ALREADY_GRADED",error:"Hasil praktik ini sudah dinilai. Hubungi guru sebelum mengganti karya.",data:submission}});
+        }
+        assert.equal(req.postDataJSON().url,workUrl);
+        if(workMode==="lost"){
+          submission={status:"IN_PROGRESS",score:null,praktikUrl:workUrl,praktikDinilai:true,praktikNilai:0,praktikCatatan:"Catatan QA"};
+          workMode="retry";return route.abort();
+        }
+        if(workMode==="retry")return route.fulfill({json:{success:true,unchanged:true,data:submission}});
         submission={status:"IN_PROGRESS",score:null,praktikUrl:workUrl,praktikDinilai:false,praktikNilai:null};
-        return route.fulfill({json:{success:true}});
+        return route.fulfill({json:{success:true,unchanged:false,data:submission}});
       }
       if(path==="/api/murid/penugasan/qa-1/submit"){
         submitCount++;
@@ -74,6 +84,35 @@ try{
     assert.equal(await page.getByText("Nilaimu otomatis masuk ke rekap guru.",{exact:true}).count(),0);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1),true);
     await page.screenshot({path:out+"/"+width+"-graded-zero.png",fullPage:true});
+
+    // The prior link save got committed, but browser lost its response.
+    // The teacher already graded it 0 before the exact retry. Canonical readback
+    // must show the grade immediately without a completion call or another upload.
+    submission=null;workMode="lost";
+    await page.goto(task,{waitUntil:"domcontentloaded"});
+    await page.getByLabel("Tempel link karya").fill(workUrl);
+    await page.getByRole("button",{name:"Simpan Link",exact:true}).click();
+    await page.getByText("Tautan belum berhasil disimpan. Coba lagi.",{exact:true}).waitFor();
+    assert.equal(await page.getByLabel("Tempel link karya").inputValue(),workUrl);
+    await page.getByRole("button",{name:"Simpan Link",exact:true}).click();
+    await page.getByText("Sudah dinilai: 0",{exact:true}).waitFor();
+    await page.getByText("Catatan guru: Catatan QA",{exact:true}).waitFor();
+    assert.equal(await page.getByText("Menunggu dinilai",{exact:true}).count(),0);
+    assert.equal(await page.getByRole("button",{name:"Simpan Link",exact:true}).count(),0);
+    assert.equal(linkCount,3);
+    assert.equal(submitCount,2);
+    // Stale page opened before teacher grading tries a materially changed URL.
+    const gradedSnapshot={...submission};
+    submission={...submission,praktikDinilai:false,praktikNilai:null,praktikCatatan:null};
+    await page.reload({waitUntil:"domcontentloaded"});
+    await page.getByLabel("Tempel link karya").fill("https://example.invalid/different-work");
+    submission=gradedSnapshot;workMode="changed";
+    await page.getByRole("button",{name:"Simpan Link",exact:true}).click();
+    await page.getByText("Hasil praktik ini sudah dinilai. Hubungi guru sebelum mengganti karya.",{exact:true}).waitFor();
+    await page.getByText("Sudah dinilai: 0",{exact:true}).waitFor();
+    assert.equal(await page.getByLabel("Tempel link karya").count(),0);
+    assert.equal(linkCount,4);
+    await page.screenshot({path:out+"/"+width+"-graded-retry.png",fullPage:true});
 
     await page.goto(fixture("/arena/tugas",theme),{waitUntil:"domcontentloaded"});
     await page.getByText("Praktik lama QA",{exact:true}).waitFor();

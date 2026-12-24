@@ -53,6 +53,8 @@ jobs:
         run: node scripts/qa-admin-founder.mjs
       - name: P13 practice-only student UI (synthetic link and readback)
         run: node scripts/qa-p13-practice.mjs
+      - name: P13 teacher practice review and sync (synthetic UI)
+        run: node scripts/qa-p13-teacher-practice-review.mjs
       - name: P13 QR companion components (dev-only synthetic self-check)
         run: node scripts/qa-p13-qr-companion.mjs
       - name: Guardian consent Android portrait and landscape
@@ -154,6 +156,15 @@ jobs:
         run: node --test scripts/test-p12-practice-grade.mjs
       - name: P13 practice-only truthful route and student UI regression
         run: node --test scripts/test-p13-practice-submit.mjs
+
+      - name: P13 student work retry preserves teacher grade
+        run: node --test scripts/test-p13-student-work-retry.mjs
+
+      - name: P13 teacher practice truthful readback
+        run: node --test scripts/test-p13-teacher-practice-readback.mjs
+
+      - name: P13 school rights shadow only (synthetic facts, no real grants)
+        run: node --test scripts/p13-school-rights/*.test.mjs
 
       - name: Admin founder navigation and truthful summary regression
         run: |
@@ -421,6 +432,11 @@ jobs:
         env:
           BC_P12_GRADE_DB_TEST: "1"
         run: node scripts/test-p12-practice-grade-db.mjs
+
+      - name: P13 Praktik two independent PostgreSQL connections
+        env:
+          BC_P13_PRAKTIK_RACE_TEST: "1"
+        run: node scripts/test-p13-praktik-race-db.mjs
 
       - name: P13 school practice flow PostgreSQL (throwaway DB, transaction rollback)
         env:

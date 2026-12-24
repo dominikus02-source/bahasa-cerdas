@@ -18,6 +18,7 @@ import { FOUNDER_DASHBOARD_EMAILS } from "@/lib/auth/founder-access";
 import { levelFromXp } from "@/lib/gamification/levels";
 import { rankFromLevel } from "@/lib/gamification/ranks";
 import LoginPage from "@/app/(auth)/login/page";
+import { PracticeReviewQa } from "../PracticeReviewQa";
 import { QaControls } from "../QaControls";
 import { QaPathname } from "../QaPathname";
 import { QaClientPage } from "../QaClientPage";
@@ -65,6 +66,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
 
 
   // Development-only component fixture; does not grant/verify any book access.
+  if (view === "practice-review") {
+    return <>{controls}<PracticeReviewQa /></>;
+  }
   if (view === "qr-companion") {
     const kode = q.kode;
     if (!kode || !["BC-K4-B1-06", "BC-K4-B1-09", "BC-K4-B1-12"].includes(kode)) notFound();

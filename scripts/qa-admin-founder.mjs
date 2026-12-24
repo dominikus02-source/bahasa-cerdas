@@ -92,6 +92,12 @@ try {
     assert.equal(await page.locator(".bc-founder-accounts").evaluate(el => getComputedStyle(el).backgroundImage.includes("gradient")),true);
     assert.equal(await page.locator(".bc-founder-accounts").evaluate(el => getComputedStyle(el).fontFamily.includes("BC Founder Manrope")),true);
     assert.equal(await page.getByRole("heading",{name:"Jelajahi modul",exact:true}).count(),1);
+    const attention = page.locator('section[aria-labelledby="founder-actions"]');
+    assert.equal(await attention.locator("[data-admin-action]").count(),4);
+    const attentionGrid = attention.locator(".grid");
+    const browseGrid = page.locator('section[aria-labelledby="founder-browse"] .grid');
+    assert.equal(await attentionGrid.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(" ").length), c.width>=640?2:1, "balanced attention grid");
+    assert.equal(await browseGrid.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(" ").length), c.width>=1280?3:c.width>=640?2:1, "browse grid retained");
     assert.equal(await page.locator("[data-admin-action]").filter({hasText:"Aktivasi Buku"}).count(), c.books==="report"||c.books==="both"?1:0);
     assert.equal(await page.locator("[data-admin-action]").filter({hasText:"Batch Cetak"}).count(), c.books==="batch"||c.books==="both"?1:0);
     assert.equal(await page.locator("[data-admin-kpi-scope]").filter({hasText:/belum direkonsiliasi dengan hak aktif/}).count(),1);
@@ -165,7 +171,22 @@ try {
       if(c.width===740) {
         await content.click();
         if(await content.getAttribute("aria-expanded")!=="true") await content.click();
-        assert.equal(await nav.evaluate(el => el.scrollHeight>el.clientHeight && el.clientHeight>0),true,"short landscape sheet scrolls its nav");
+        const scroll = nav.locator("[data-admin-menu-scroll]");
+        const before = await search.boundingBox();
+        assert.equal(await scroll.evaluate(el => {
+          if (el.scrollHeight<=el.clientHeight || el.clientHeight<=0) return false;
+          el.scrollTop=el.scrollHeight;
+          return el.scrollTop>0;
+        }),true,"short landscape sheet scrolls its menu");
+        const after = await search.boundingBox();
+        const dialogBox = await shell.boundingBox();
+        assert.ok(before && after && dialogBox && Math.abs(before.y-after.y)<=1 &&
+          after.y>=dialogBox.y && after.y+after.height<=dialogBox.y+dialogBox.height &&
+          after.height>=44, "search stays fixed and visible while long menu scrolls");
+        await page.screenshot({ path:out+"/"+c.width+"-"+c.theme+"-menu-scrolled.png" });
+        await search.fill("buku kas");
+        assert.equal(await nav.getByRole("link",{name:"Buku Kas",exact:true}).getAttribute("href"),"/admin/keuangan/buku-kas");
+        assert.equal(await scroll.evaluate(el=>el.scrollTop),0,"new search results return to top");
       }
       await search.fill("bc agent");
       await page.screenshot({ path:out+"/"+c.width+"-"+c.theme+"-search.png" });

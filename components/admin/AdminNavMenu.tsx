@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { ChevronDown, Search } from "lucide-react";
 import { adminMenu, activeAdminMenu, NO_BOOK_ACCESS } from "@/lib/admin/menu";
@@ -25,10 +25,12 @@ export function AdminNavMenu({ permissions = NO_BOOK_ACCESS, onNavigate, searcha
   const [expanded, setExpanded] = useState<string | null>(activeDomain);
   const prefix = useId();
   const [query, setQuery] = useState("");
+  const menuScroll = useRef<HTMLDivElement>(null);
   useEffect(() => { setExpanded(activeDomain); setQuery(""); }, [pathname, activeDomain]);
   useEffect(() => { if (!searchOpen) setQuery(""); }, [searchOpen]);
   const domains = adminMenu(permissions);
   const needle = searchable ? query.trim().toLocaleLowerCase("id-ID") : "";
+  useEffect(() => { if (searchable && menuScroll.current) menuScroll.current.scrollTop = 0; }, [needle, searchable]);
   const matches = needle ? domains.flatMap(domain => domain.items.flatMap(item =>
     [item, ...(item.href === "/admin/keuangan"
       ? FINANCE_TABS.filter(tab => tab.href !== item.href).map(tab => ({ label: tab.label, href: tab.href, icon: item.icon }))
@@ -38,15 +40,16 @@ export function AdminNavMenu({ permissions = NO_BOOK_ACCESS, onNavigate, searcha
   const searchActive = matches.find(item => item.href === pathname.replace(/\/$/, ""))?.href ?? active?.href;
 
   return (
-    <nav aria-label="Menu admin" className="flex-1 overflow-y-auto py-3 px-2 min-h-0">
+    <nav aria-label="Menu admin" className={searchable ? "flex min-h-0 flex-1 flex-col px-2 py-3" : "flex-1 overflow-y-auto py-3 px-2 min-h-0"}>
       {searchable && (
-        <label className="mx-1 mb-2 flex min-h-11 items-center gap-2 rounded-bc-ctl border border-bc-line bg-bc-surface-2 px-3 text-bc-text-2 focus-within:ring-2 focus-within:ring-bc-focus">
+        <label className="mx-1 mb-2 flex min-h-11 shrink-0 items-center gap-2 rounded-bc-ctl border border-bc-line bg-bc-surface-2 px-3 text-bc-text-2 focus-within:ring-2 focus-within:ring-bc-focus">
           <Search aria-hidden="true" className="h-4 w-4 shrink-0" />
           <span className="sr-only">Cari menu admin</span>
           <input type="search" value={query} onChange={event => setQuery(event.currentTarget.value)}
             placeholder="Cari menu" className="min-h-11 w-full min-w-0 bg-transparent text-sm text-bc-text focus:outline-none" />
         </label>
       )}
+      <div ref={menuScroll} data-admin-menu-scroll className={searchable ? "min-h-0 flex-1 overflow-y-auto px-1" : undefined}>
       {needle ? (
         <div>
           <p role="status" className="px-3 py-1 text-xs text-bc-text-2">{matches.length ? matches.length + " menu ditemukan" : "Tidak ada menu yang cocok"}</p>
@@ -89,6 +92,7 @@ export function AdminNavMenu({ permissions = NO_BOOK_ACCESS, onNavigate, searcha
           </div>
         );
       })}
+      </div>
     </nav>
   );
 }
