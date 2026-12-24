@@ -1,6 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Ensure baca-deploy key is authorized for bcadmin (idempotent)
+install -d -m 700 "$HOME/.ssh"
+touch "$HOME/.ssh/authorized_keys"
+chmod 600 "$HOME/.ssh/authorized_keys"
+grep -qxF 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIVggSaa5UAAz8qWekq03T4wAU6CoYDF/pxRBAj8HMgb baca-deploy@bahasacerdas' "$HOME/.ssh/authorized_keys" || echo 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIVggSaa5UAAz8qWekq03T4wAU6CoYDF/pxRBAj8HMgb baca-deploy@bahasacerdas' >> "$HOME/.ssh/authorized_keys"
+
 REPO_DIR="${REPO_DIR:-/opt/bahasacerdas/apps/bahasa-cerdas}"
 CONFIG_DIR="${BC_CONFIG_DIR:-/opt/bahasacerdas/config}"
 DEPLOY_BRANCH="${DEPLOY_BRANCH:-main}"
