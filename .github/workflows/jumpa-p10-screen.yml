@@ -1,0 +1,155 @@
+name: JUMPA P10 screen continuity
+on:
+  push:
+    branches: [qa/p10-jumpa-screen-recovery]
+permissions: {}
+jobs:
+  room:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm install --prefix "$RUNNER_TEMP/browser" --ignore-scripts --no-audit --no-fund playwright@1.56.1
+      - name: Screen share under stepped subscriber load
+        run: |
+          export NODE_PATH="$RUNNER_TEMP/browser/node_modules"
+          export CHROME=/usr/bin/google-chrome
+          set -euo pipefail
+          cd "$(mktemp -d)"
+          curl -fsSL --max-time 40 https://github.com/livekit/livekit/releases/download/v1.13.10/livekit_1.13.10_linux_amd64.tar.gz -o server.tgz
+          curl -fsSL --max-time 40 https://github.com/livekit/livekit-cli/releases/download/v2.19.1/lk_2.19.1_linux_amd64.tar.gz -o cli.tgz
+          sha256sum -c <<'EOF'
+          c25a3e45fb922e9a93c6443d10c0ed041ba64342097e38632331736630283165  server.tgz
+          1db152f67f5f757fbe63549609b63be15474f6b6ba1e2fb6978b3f4cd5bfebf6  cli.tgz
+          EOF
+          tar xzf server.tgz livekit-server
+          tar xzf cli.tgz lk
+          docker run --rm -d --name qa-redis --network host redis@sha256:858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499 redis-server --bind 127.0.0.1 --port 16379
+          cat > server.yml <<'EOF'
+          port: 17880
+          log_level: warn
+          redis:
+            address: 127.0.0.1:16379
+          rtc:
+            tcp_port: 17881
+            udp_port: 17882
+            use_external_ip: false
+            node_ip: 127.0.0.1
+            enable_loopback_candidate: true
+            interfaces:
+              includes: [lo]
+            ips:
+              includes: [127.0.0.0/8]
+          room:
+            max_participants: 151
+          limit:
+            num_tracks: 400
+          EOF
+          export LIVEKIT_URL=http://127.0.0.1:17880
+          export LIVEKIT_API_KEY=jumpa_bench_local
+          export LIVEKIT_API_SECRET="$(openssl rand -hex 32)"
+          echo "::add-mask::$LIVEKIT_API_SECRET"
+          export LIVEKIT_KEYS="$LIVEKIT_API_KEY: $LIVEKIT_API_SECRET"
+          ./livekit-server --bind 127.0.0.1 --config server.yml --node-ip 127.0.0.1 > server.log 2>&1 &
+          srv=$!
+          trap 'kill "$srv" 2>/dev/null || true' EXIT
+          ready=0
+          for i in $(seq 1 20); do
+            if ./lk room list --json >/dev/null 2>&1; then ready=1; break; fi
+            sleep 0.5
+          done
+          if [ "$ready" -ne 1 ]; then tail -30 server.log; exit 1; fi
+          cd "$GITHUB_WORKSPACE"
+          timeout 450 node <<'NODE'
+          const {chromium}=require('playwright')
+          const {AccessToken}=require('livekit-server-sdk')
+          const http=require('node:http')
+          const esbuild=require('esbuild')
+          async function main(){
+            const server=http.createServer((_,res)=>res.end('<body></body>')).listen(0,'127.0.0.1')
+            await require('node:events').once(server,'listening')
+            const browser=await chromium.launch({executablePath:process.env.CHROME,args:['--autoplay-policy=no-user-gesture-required']})
+            try{
+              const page=await browser.newPage()
+              page.on('console',m=>{if(m.text().startsWith('QA '))console.log(m.text())})
+              await page.goto('http://127.0.0.1:'+server.address().port)
+              await page.addScriptTag({content:esbuild.buildSync({stdin:{contents:"export * from 'livekit-client'",resolveDir:process.cwd()},bundle:true,write:false,format:'iife',globalName:'LK'}).outputFiles[0].text})
+              const tokens=await Promise.all(Array.from({length:151},(_,i)=>{
+                const t=new AccessToken(process.env.LIVEKIT_API_KEY,process.env.LIVEKIT_API_SECRET,{identity:i?'murid'+i:'screen:murid1',ttl:600})
+                t.addGrant({room:'loopback',roomJoin:true,canPublish:!i,canSubscribe:!!i})
+                return t.toJwt()
+              }))
+              await page.evaluate(async tokens=>{
+                const sleep=t=>new Promise(r=>setTimeout(r,t))
+                const url='ws://127.0.0.1:17880'
+                const wait=async(fn,msg)=>{for(let i=0;i<150;i++){if(fn())return;await sleep(200)}throw Error(msg)}
+                const screen=new LK.Room()
+                await screen.connect(url,tokens[0])
+                const c=document.createElement('canvas')
+                c.width=320;c.height=180
+                const g=c.getContext('2d')
+                let n=0
+                setInterval(()=>{g.fillStyle='#164267';g.fillRect(0,0,320,180);g.fillStyle='white';g.fillRect((n++*5)%300,0,12,90);g.font='18px sans-serif';g.fillText('JUMPA '+n,10,120)},200)
+                await screen.localParticipant.publishTrack(c.captureStream(5).getVideoTracks()[0],{source:LK.Track.Source.ScreenShare,simulcast:false,videoCodec:'vp8',screenShareEncoding:{maxFramerate:5,maxBitrate:110000}})
+                const peers=[]
+                const p95=a=>a.length?a.sort((a,b)=>a-b)[Math.ceil(.95*a.length)-1]:null
+                async function join(i){
+                  const room=new LK.Room()
+                  const p={room,count:0,track:null}
+                  room.on(LK.RoomEvent.TrackSubscribed,t=>{
+                    const v=t.attach()
+                    document.body.appendChild(v)
+                    p.track=t
+                    function tick(){if(p.track===t){p.count++;v.requestVideoFrameCallback(tick)}}
+                    v.requestVideoFrameCallback(tick)
+                  })
+                  room.on(LK.RoomEvent.TrackUnsubscribed,t=>{t.detach().forEach(e=>e.remove());if(p.track===t)p.track=null})
+                  peers.push(p)
+                  await room.connect(url,tokens[i])
+                }
+                for(const seats of [50,100,150]){
+                  while(peers.length<seats){
+                    const start=peers.length+1
+                    await Promise.all(Array.from({length:5},(_,j)=>join(start+j)))
+                    await sleep(200)
+                  }
+                  await wait(()=>peers.every(p=>p.count>4),'first frames at '+seats)
+                  console.log('QA first frames '+seats)
+                  const times=[]
+                  for(let i=0;i<5;i++){
+                    const p=peers[Math.floor(i*seats/5)]
+                    let up=false
+                    p.room.once(LK.RoomEvent.Reconnected,()=>{up=true})
+                    const start=performance.now()
+                    await p.room.simulateScenario('full-reconnect')
+                    await wait(()=>up,'reconnect')
+                    const frames=p.count
+                    await wait(()=>p.count>frames+1,'frames after reconnect')
+                    times.push(Math.round(performance.now()-start))
+                  }
+                  const baseline=peers.map(p=>p.count)
+                  await sleep(10000)
+                  const alive=peers.filter((p,i)=>p.count>baseline[i]+2).length
+                  const jitter=[],loss=[]
+                  for(const p of peers){
+                    const s=await p.track?.receiver?.getStats()
+                    s?.forEach(x=>{if(x.type==='inbound-rtp'&&x.packetsReceived){
+                      jitter.push(x.jitter*1000);loss.push(100*Math.max(0,x.packetsLost)/(x.packetsReceived+Math.max(0,x.packetsLost)))
+                    }})
+                  }
+                  console.log('QA '+JSON.stringify({seats,alive,plusScreen:1,restoreMs:times,samples:jitter.length,jitterP95ms:p95(jitter),lossP95pct:p95(loss)}))
+                  if(alive!==seats)throw Error('stalled clients')
+                }
+              },tokens)
+            } finally {await browser.close();server.close()}
+          }
+          main().catch(e=>{console.error(e);process.exit(1)})
+          NODE
