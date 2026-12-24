@@ -104,6 +104,11 @@ export default function JumpaHome({ data, displayName, dashboardHref }: { data: 
         <Link href="/jumpa/riwayat" className="ui-btn ui-btn--ghost"><History size={18} /> Riwayat</Link>
         {data.effective === "GURU" && <><Link href="/guru/kelasku" className="ui-btn ui-btn--ghost"><GraduationCap size={18} /> KelasKu</Link><Link href="/jumpa/jadwal" className="ui-btn ui-btn--ghost"><CalendarPlus size={18} /> Jadwal kelas</Link></>}
       </div>
+      <p className="text-center text-sm text-bc-text-3">
+        <Link href="/aplikasi" className="font-semibold text-bc-text-2 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bc-focus">
+          Unduh aplikasi JUMPA
+        </Link>
+      </p>
     </main>
   );
 }
