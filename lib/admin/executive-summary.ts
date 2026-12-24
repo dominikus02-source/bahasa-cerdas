@@ -9,6 +9,7 @@ export interface ExecutiveCoreSummary {
   completedUnits7d: number;
   pendingTransactions: number;
   paymentMismatchCount: number | null;
+  paymentMismatchState?: "not-checked";
 }
 
 export interface ExecutiveLegacyDetails {
@@ -28,35 +29,35 @@ export interface ExecutiveLegacyDetails {
 type CoreClient = Pick<typeof db, "user" | "userUnitProgress" | "transaksi">;
 type DetailClient = Pick<typeof db, "user" | "xPTransaction" | "transaksi" | "userUnitProgress" | "progresKompetensi" | "studentKarya" | "aIUsage">;
 
-async function countPaymentMismatch(now: Date, client: CoreClient): Promise<number | null> {
-  try {
-    // Exact old scope. Custom metadata durations are not safely bounded by
-    // date, so do not silently truncate. Fetch only predicate inputs + user id.
-    const rows = await client.transaksi.findMany({
-      where: { status: "SUCCESS", type: { in: ["MURID_PREMIUM", "PREMIUM_UPGRADE"] } },
-      select: { userId: true, reference: true, metadata: true, createdAt: true,
-        user: { select: { isPremium: true, premiumUntil: true } } },
-    });
-    return new Set(rows.filter(t => isExecutivePaymentMismatch(t, now)).map(t => t.userId)).size;
-  } catch (error) {
-    console.error("[Executive summary] Payment mismatch check unavailable", error);
-    return null; // Unknown is never reported as zero.
-  }
+export interface ExecutivePaymentMismatchSummary {
+  timestamp: string;
+  totalAffected: number;
 }
 
-/** Seven query calls, no legacy cohorts, names, emails, or full payment payload. */
+/** Explicitly requested summary. Preserve exact repair predicate and full
+ * historical scope. Failure propagates to a retryable GET 503; no identities returned. */
+export async function getExecutivePaymentMismatchSummary(now = new Date(), client: Pick<typeof db, "transaksi"> = db): Promise<ExecutivePaymentMismatchSummary> {
+  const rows = await client.transaksi.findMany({
+    where: { status: "SUCCESS", type: { in: ["MURID_PREMIUM", "PREMIUM_UPGRADE"] } },
+    select: { userId: true, reference: true, metadata: true, createdAt: true,
+      user: { select: { isPremium: true, premiumUntil: true } } },
+  });
+  return { timestamp: now.toISOString(), totalAffected: new Set(rows.filter(t => isExecutivePaymentMismatch(t, now)).map(t => t.userId)).size };
+}
+
+/** Six count calls only; no historical payment scan on initial render. */
 export async function getExecutiveCoreSummary(now = new Date(), client: CoreClient = db): Promise<ExecutiveCoreSummary> {
   const weekAgo = wibDaysAgo(7, now);
-  const [total, murid, guru, premiumRecorded, completedUnits7d, pendingTransactions, paymentMismatchCount] = await Promise.all([
+  const [total, murid, guru, premiumRecorded, completedUnits7d, pendingTransactions] = await Promise.all([
     client.user.count(),
     client.user.count({ where: { role: "MURID" } }),
     client.user.count({ where: { role: "GURU" } }),
     client.user.count({ where: { isPremium: true, premiumUntil: { gt: now }, isFounder: false } }),
     client.userUnitProgress.count({ where: { completed: true, completedAt: { gte: weekAgo } } }),
     client.transaksi.count({ where: { status: "PENDING" } }),
-    countPaymentMismatch(now, client),
   ]);
-  return { timestamp: now.toISOString(), users: { total, murid, guru }, premiumRecorded, completedUnits7d, pendingTransactions, paymentMismatchCount };
+  return { timestamp: now.toISOString(), users: { total, murid, guru }, premiumRecorded, completedUnits7d, pendingTransactions,
+    paymentMismatchCount: null, paymentMismatchState: "not-checked" };
 }
 
 /** Aggregate-only legacy details, loaded by explicit disclosure. Same existing

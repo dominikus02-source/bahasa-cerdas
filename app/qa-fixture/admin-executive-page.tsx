@@ -41,6 +41,7 @@ export default function QaExecutivePage({ permissions }: { permissions?: AdminMe
     premiumRecorded: QA_EXECUTIVE_DATA.premium.active.value,
     completedUnits7d: QA_EXECUTIVE_DATA.learning.jalurCompleted7d.value,
     pendingTransactions: QA_EXECUTIVE_DATA.revenue.transactionsPending,
-    paymentMismatchCount: QA_EXECUTIVE_DATA.paymentHealth.summary.totalAffected,
+    paymentMismatchCount: null,
+    paymentMismatchState: "not-checked",
   }} permissions={permissions} />;
 }

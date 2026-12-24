@@ -200,7 +200,7 @@ async function adminGET(req: NextRequest) {
     if (!range) return NextResponse.json({ error: "Pilih rentang tanggal WIB yang valid, maksimal 365 hari." }, { status: 400 });
     const ids = await filterUserIds(searchParams);
 
-    const cacheKey = `admin:analytics:v2:${startOfTodayWIB().toISOString()}:${range.label}:${searchParams.toString()}`;
+    const cacheKey = `admin:analytics:v3:${startOfTodayWIB().toISOString()}:${range.label}:${searchParams.toString()}`;
     const cached = await cache.get<unknown>(cacheKey);
     if (cached) return NextResponse.json(cached);
 

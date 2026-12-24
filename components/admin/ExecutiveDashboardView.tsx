@@ -1,15 +1,15 @@
 "use client";
 
-import type { ExecutiveDashboardData } from "@/lib/admin/executive";
 import type { AdminMenuPermissions } from "@/lib/admin/menu";
 import { NO_BOOK_ACCESS } from "@/lib/admin/menu";
 import Link from "next/link";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { ExecutiveCoreSummary, ExecutiveLegacyDetails } from "@/lib/admin/executive-summary";
 import { Activity, ArrowRight, BookOpen, Crown, Database, FileText, ShieldAlert, ShieldCheck, Users, Wallet, BarChart3 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { PaymentHealthAlert } from "@/components/admin/PaymentHealthAlert";
 import { LivePulseCard } from "@/components/admin/LivePulseCard";
+import { createExecutivePaymentCheck, INITIAL_PAYMENT_CHECK, type PaymentCheckState } from "@/lib/admin/executive-payment-state";
 
 const panel = "min-w-0 rounded-bc-hero border border-bc-line bg-bc-surface";
 const number = (v: number) => v.toLocaleString("id-ID");
@@ -49,7 +49,7 @@ function Row({ label, value }: { label: string; value: string | number }) {
   </div>;
 }
 
-function DeferredReport<T>({ kind, children }: { kind: "legacy" | "payment"; children: (data: T) => ReactNode }) {
+function DeferredReport<T>({ kind, children }: { kind: "legacy"; children: (data: T) => ReactNode }) {
   const [state, setState] = useState<{ status: "loading" } | { status: "error" } | { status: "ready"; data: T }>({ status: "loading" });
   const [attempt, retry] = useState(0);
   useEffect(() => {
@@ -82,14 +82,25 @@ function DeferredReport<T>({ kind, children }: { kind: "legacy" | "payment"; chi
 
 export function ExecutiveDashboardView({ data, permissions = NO_BOOK_ACCESS }: { data: ExecutiveCoreSummary; permissions?: AdminMenuPermissions }) {
   const [livePulseOpen, setLivePulseOpen] = useState(false);
-  const [paymentOpen, setPaymentOpen] = useState(false);
+  const [payment, setPayment] = useState<PaymentCheckState>(INITIAL_PAYMENT_CHECK);
+  const paymentController = useRef<ReturnType<typeof createExecutivePaymentCheck> | null>(null);
+  useEffect(() => {
+    const controller = createExecutivePaymentCheck(fetch, setPayment);
+    paymentController.current = controller;
+    return () => { controller.dispose(); paymentController.current = null; };
+  }, []);
   const [legacyOpen, setLegacyOpen] = useState(false);
   const time = new Date(data.timestamp);
   const validTime = Number.isFinite(time.getTime());
   const updated = validTime ? time.toLocaleString("id-ID", { timeZone: "Asia/Jakarta", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) + " WIB" : "Waktu pengambilan tidak tersedia";
-  const affected = data.paymentMismatchCount;
+  const affected = payment.assessment.count;
   const pending = data.pendingTransactions;
-  const affectedText = affected === null ? "Pemeriksaan belum tersedia" : affected > 0 ? number(affected) + " akun perlu diperiksa" : "Tidak ada indikasi ketidaksesuaian";
+  const checkStatus = payment.assessment.status;
+  const checkLabel = checkStatus === "not-checked" ? "Belum diperiksa" : checkStatus === "loading" ? "Memeriksa…" : checkStatus === "error" ? "Belum tersedia" : affected === 0 ? "Tidak terindikasi" : "Indikasi selisih";
+  const affectedText = checkStatus === "not-checked" ? "Pemeriksaan belum dilakukan"
+    : checkStatus === "loading" ? "Pemeriksaan berjalan"
+    : checkStatus === "error" ? "Pemeriksaan belum tersedia"
+    : affected !== null && affected > 0 ? number(affected) + " akun perlu diperiksa" : "Tidak ada indikasi pada cakupan ini";
   return (
     <div className="bc-founder-dashboard min-w-0 space-y-4 sm:space-y-5">
       <header className="space-y-1">
@@ -119,7 +130,7 @@ export function ExecutiveDashboardView({ data, permissions = NO_BOOK_ACCESS }: {
             <Metric label="Premium tercatat" value={data.premiumRecorded} icon={Crown} description="Flag akses lama" href="/admin/premium" />
             <Metric label="Unit selesai" value={data.completedUnits7d} icon={BookOpen} description="7 hari" href="/admin/analytics" />
             <Metric label="Transaksi tertunda" value={pending} icon={Wallet} description="Berstatus PENDING" href="/admin/payments" />
-            <Metric label="Akses perlu dicek" value={affected} icon={ShieldAlert} alert={affected !== null && affected > 0} description={affected === null ? "Belum tersedia" : "Indikasi selisih"} href="#pembayaran-bermasalah" />
+            <Metric label="Akses perlu dicek" value={affected} icon={ShieldAlert} alert={affected !== null && affected > 0} description={checkLabel} href="#pembayaran-bermasalah" />
           </div>
         </div>
         <p data-admin-kpi-scope className="mt-2 text-[11px] sm:text-xs leading-relaxed text-bc-text-2">
@@ -157,14 +168,30 @@ export function ExecutiveDashboardView({ data, permissions = NO_BOOK_ACCESS }: {
           <h2 id="founder-payment" className="text-base font-semibold text-bc-text">Kepercayaan pembayaran</h2>
           <Link href="/admin/payments" className="inline-flex min-h-11 items-center gap-1 text-sm text-violet-700 dark:text-violet-300 font-semibold focus-visible:ring-2 focus-visible:ring-violet-500">Buka Pembayaran <ArrowRight size={14} aria-hidden="true" /></Link>
         </div>
-        <p className="text-sm text-bc-text-2">{affected === null ? "Pemeriksaan pembayaran belum tersedia. Buka rincian untuk mencoba lagi." : affected > 0 ? number(affected) + " akun terindikasi tidak sesuai periode akses; verifikasi transaksi sebelum memperbaiki." : "Belum ditemukan ketidaksesuaian pada cakupan pemeriksaan ini. Bukan jaminan seluruh sistem sehat."}</p>
-        <details className="mt-3" onToggle={event => setPaymentOpen(event.currentTarget.open)}>
+        <div role="status" className="space-y-1">
+          <p className="text-sm text-bc-text-2">{checkStatus === "not-checked" ? "Pemeriksaan pembayaran belum dilakukan."
+            : checkStatus === "loading" ? "Memeriksa periode akses dari transaksi tercatat…"
+            : checkStatus === "error" ? "Hasil pemeriksaan belum tersedia. Coba lagi."
+            : affected !== null && affected > 0 ? number(affected) + " akun terindikasi tidak sesuai periode akses; verifikasi transaksi sebelum memperbaiki."
+            : "Belum ditemukan ketidaksesuaian pada cakupan pemeriksaan ini. Bukan jaminan seluruh sistem sehat."}</p>
+          {payment.assessment.checkedAt && <p className="text-xs text-bc-text-2">Pemeriksaan: {new Date(payment.assessment.checkedAt).toLocaleString("id-ID", { timeZone:"Asia/Jakarta" })} WIB.</p>}
+        </div>
+        <button type="button" onClick={() => paymentController.current?.checkSummary()} disabled={payment.busy || payment.detailOpen}
+          className="mt-2 min-h-11 px-3 rounded-bc-ctl border border-bc-line text-sm font-semibold text-bc-text focus-visible:ring-2 focus-visible:ring-bc-focus disabled:opacity-50">
+          {checkStatus === "error" ? "Coba lagi periksa akses" : checkStatus === "ready" ? "Periksa ulang akses" : "Periksa akses"}
+        </button>
+        {payment.detailOpen && <p className="mt-1 text-xs text-bc-text-2">Ringkasan mengikuti pemeriksaan rincian yang terbuka. Setelah perbaikan, tutup rincian untuk memeriksa ulang.</p>}
+        <details className="mt-3" onToggle={event => event.currentTarget.open ? paymentController.current?.openDetail() : paymentController.current?.closeDetail()}>
           <summary className="cursor-pointer min-h-11 py-2 text-sm font-semibold text-bc-text focus-visible:ring-2 focus-visible:ring-violet-500">Rincian dan tindakan perbaikan akses</summary>
-          {/* Preserve the existing founder-only repair workflow and typed confirmation. */}
-          {paymentOpen && <DeferredReport<ExecutiveDashboardData["paymentHealth"]> kind="payment">{report => report.summary.totalAffected > 0
-            ? <PaymentHealthAlert data={report} />
-            : <p className="py-3 text-sm text-bc-text-2">Tidak ditemukan indikasi ketidaksesuaian pada pemeriksaan terbaru.</p>
-          }</DeferredReport>}
+          {/* Existing repair workflow remains accessible only from the explicit detail. */}
+          {payment.detailOpen && payment.detail.status === "loading" && <p role="status" className="py-3 text-sm text-bc-text-2">Memuat rincian…</p>}
+          {payment.detailOpen && payment.detail.status === "error" && <div role="alert" className="py-3 space-y-2">
+            <p className="text-sm text-bc-text-2">Rincian belum bisa dimuat. Ringkasan utama tetap tersedia.</p>
+            <button type="button" onClick={() => paymentController.current?.retryDetail()} className="min-h-11 px-3 rounded-bc-ctl border border-bc-line font-semibold text-sm text-bc-text">Coba lagi rincian pembayaran</button>
+          </div>}
+          {payment.detailOpen && payment.detail.status === "ready" && (payment.detail.data.summary.totalAffected > 0
+            ? <PaymentHealthAlert data={payment.detail.data} />
+            : <p className="py-3 text-sm text-bc-text-2">Tidak ditemukan indikasi ketidaksesuaian pada pemeriksaan terbaru.</p>)}
         </details>
       </section>
 
@@ -221,7 +248,7 @@ export function ExecutiveDashboardView({ data, permissions = NO_BOOK_ACCESS }: {
           </div>
           <section>
             <h3 className="font-semibold text-bc-text">Retensi belajar</h3>
-            <p className="text-xs text-bc-text-2 mb-2">Tabel kelompok XP lama tidak ditampilkan karena tanggal dan kematangan kohort belum tervalidasi. Gunakan analitik pembelajaran berbasis bukti yang tersedia di modul terpisah.</p>
+            <p className="text-xs text-bc-text-2 mb-2">Tabel kelompok XP lama tidak ditampilkan. Analitik pembelajaran terpisah menggunakan profil pemain yang telah mencapai hari pengamatan, bukan seluruh akun terdaftar.</p>
             <Link className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-violet-700 dark:text-violet-300" href="/admin/analytics">Buka analitik pembelajaran <ArrowRight size={14} aria-hidden="true" /></Link>
           </section>
         </div>

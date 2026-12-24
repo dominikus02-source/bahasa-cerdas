@@ -605,7 +605,7 @@ export default function AdminAnalyticsPage() {
             <p className="mt-1 text-xs leading-relaxed text-bc-text-2">
               Pengguna unik yang mengerjakan jawaban bernilai, menyelesaikan unit atau simulasi,
               mengumpulkan tugas, atau membuat karya, tepat pada hari ke-N (WIB).
-              Hanya profil dari rentang pilihan yang sudah melewati hari tersebut dihitung.
+              Penyebut hanya profil pemain dari rentang pilihan yang telah melewati hari tersebut, bukan seluruh akun terdaftar. Data mencakup populasi sesuai penyaring; akun uji belum dipisahkan secara eksplisit. Praktik memerlukan waktu kirim dan referensi karya HTTP(S) yang tercatat. Penyelesaian praktik lama tanpa bukti pengiriman tidak dihitung sebagai aktivitas belajar.
               Pilih 90 hari untuk melihat D30 bila sampel belum cukup.
             </p>
             <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -613,7 +613,7 @@ export default function AdminAnalyticsPage() {
                 <Card key={label} variant="surface" className="min-w-0 space-y-1">
                   <p className="text-sm font-semibold text-bc-text">{label}</p>
                   <p className="text-2xl font-extrabold tabular-nums text-bc-text">{metric?.rate == null ? "—" : `${metric.rate.toLocaleString("id-ID")}%`}</p>
-                  <p className="text-xs text-bc-text-2">{metric?.eligible ? `${fmt(metric.returned)} dari ${fmt(metric.eligible)} profil` : "Belum ada profil yang mencapai hari ini"}</p>
+                  <p className="text-xs text-bc-text-2">{metric ? (metric.eligible > 0 ? `${metric.returned.toLocaleString("id-ID")} dari ${metric.eligible.toLocaleString("id-ID")} profil matang` : "Belum ada profil yang mencapai hari ini") : "Data belum tersedia"}</p>
                 </Card>
               ))}
             </div>
@@ -634,11 +634,11 @@ export default function AdminAnalyticsPage() {
               <Card variant="surface" className="min-w-0 space-y-1">
                 <p className="text-sm font-semibold text-bc-text">Pengguna yang belajar</p>
                 <p className="text-2xl font-extrabold tabular-nums text-bc-text">{data.engagement.learners === undefined ? "—" : fmt(data.engagement.learners)}</p>
-                <p className="text-xs text-bc-text-2">Pengguna unik dengan aktivitas belajar tercatat.</p>
+                <p className="text-xs text-bc-text-2">Pengguna unik dengan hasil belajar tercatat; cakupan ini tidak sama dengan kohort profil.</p>
               </Card>
               <Card variant="surface" className="min-w-0 space-y-1">
                 <p className="text-sm font-semibold text-bc-text">Hari belajar per pengguna</p>
-                <p className="text-2xl font-extrabold tabular-nums text-bc-text">{data.engagement.learners ? ((data.engagement.learningDays ?? 0) / data.engagement.learners).toLocaleString("id-ID", { maximumFractionDigits: 1 }) : "—"}</p>
+                <p className="text-2xl font-extrabold tabular-nums text-bc-text">{data.engagement.learners && typeof data.engagement.learningDays === "number" ? (data.engagement.learningDays / data.engagement.learners).toLocaleString("id-ID", { maximumFractionDigits: 1 }) : "—"}</p>
                 <p className="text-xs text-bc-text-2">Rata-rata hari WIB dengan aktivitas belajar, tanpa hitungan ganda.</p>
               </Card>
             </div>
@@ -767,7 +767,7 @@ export default function AdminAnalyticsPage() {
           <SectionCard
             id="cohort"
             title="Retensi per minggu pembuatan profil"
-            subtitle="10 minggu terakhir hingga tanggal pengamatan. Setiap kolom menunjukkan hari yang tepat sejak profil dibuat (WIB). Pembagi hanya profil yang telah melewati hari tersebut."
+            subtitle="10 minggu terakhir hingga tanggal pengamatan, berbeda dari ringkasan rentang pilihan. Setiap kolom menunjukkan hari yang tepat sejak profil dibuat (WIB). Pembagi hanya profil yang telah melewati hari tersebut."
             icon={<Users size={18} />}
           >
             {data.cohort.length === 0 ? (
@@ -794,7 +794,7 @@ export default function AdminAnalyticsPage() {
                           <td key={i} className="py-2 px-3">
                             <div className="rounded-bc-xs bg-bc-surface-2 px-2 py-1.5 text-center text-bc-text">
                               <div className="font-bold tabular-nums">{v?.rate == null ? "—" : `${v.rate.toLocaleString("id-ID")}%`}</div>
-                              <div className="mt-1 whitespace-nowrap text-bc-text-2">{v?.eligible ? `${v.returned}/${v.eligible}` : "Belum terukur"}</div>
+                              <div className="mt-1 whitespace-nowrap text-bc-text-2">{v ? (v.eligible > 0 ? `${v.returned.toLocaleString("id-ID")}/${v.eligible.toLocaleString("id-ID")}` : "Belum matang") : "Data belum tersedia"}</div>
                             </div>
                           </td>
                         ))}
