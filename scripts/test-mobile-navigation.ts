@@ -106,8 +106,8 @@ function main() {
     () => (muridMobileNav.match(/label: "/g) || []).filter((s, i, arr) => i < 4).length >= 4 && muridMobileNav.includes('label: "Beranda"') && muridMobileNav.includes('label: "Arena"') && muridMobileNav.includes('label: "Karya"') && muridMobileNav.includes('label: "Profil"'));
   test("GuruMobileNav tabs = 4 (Beranda/Literasi/Gim/Profil) + Menu",
     () => ["Beranda", "Literasi", "Gim", "Profil"].every((l) => guruNav.includes(`label: "${l}"`)));
-  test("AdminMobileNav tabs = 4 (Tower/Konten/Pengguna/Finance) + Menu",
-    () => ["Tower", "Konten", "Pengguna", "Finance"].every((l) => adminMobileNav.includes(`label: "${l}"`)));
+  test("AdminMobileNav tabs = 4 (Ringkas/Konten/Pengguna/Keuangan) + Menu",
+    () => adminMobileNav.includes("ADMIN_QUICK_TABS") && ["Ringkas", "Konten", "Pengguna", "Keuangan"].every((l) => read("lib/admin/menu.ts").includes(`label: "${l}"`)));
   test("BottomNav APK = 6 items (termasuk Premium)", () => (arenaBottomNav.match(/href: "\//g) || []).length === 6);
 
   // 9. Active route detection
@@ -115,7 +115,7 @@ function main() {
   test("MuridMobileNav usePathname + isActive",
     () => muridMobileNav.includes("usePathname") && muridMobileNav.includes("const isActive"));
   test("GuruMobileNav usePathname + active state", () => guruNav.includes("usePathname") && guruNav.includes("const active"));
-  test("AdminMobileNav usePathname + isActive", () => adminMobileNav.includes("usePathname") && adminMobileNav.includes("const isActive"));
+  test("AdminMobileNav usePathname + isActive", () => adminMobileNav.includes("usePathname") && adminMobileNav.includes("activeAdminMenu"));
 
   // 10. Mobile route consistency
   console.log("\n── 10. Mobile route consistency ──");
@@ -139,7 +139,7 @@ function main() {
   test("STUDENT_NAV canonical tetap SATU (nav-config.ts), tidak ada nav student kedua",
     () => navConfig.includes("STUDENT_NAV") && !arenaLayout.includes("navItems"));
   test("AdminMobileNav memakai nav items yang konsisten dengan AdminSidebar",
-    () => adminMobileNav.includes("Control Tower") && adminMobileNav.includes("Pengguna"));
+    () => adminMobileNav.includes("AdminNavMenu") && read("components/admin/AdminSidebar.tsx").includes("AdminNavMenu"));
 
   // 13. Student navigation
   console.log("\n── 13. Student navigation ──");
@@ -206,7 +206,7 @@ function main() {
   // 20. TypeScript-safe
   console.log("\n── 20. TypeScript-safe ──");
   test("AdminMobileNav baru memakai tipe (LucideIcon) tanpa any",
-    () => adminMobileNav.includes("LucideIcon") && !adminMobileNav.includes(": any"));
+    () => read("lib/admin/menu.ts").includes("LucideIcon") && !adminMobileNav.includes(": any"));
   test("komponen nav adalah .tsx (bukan JS) & memakai next/link",
     () => muridMobileNav.includes("next/link") && guruNav.includes("next/link") && adminMobileNav.includes("next/link"));
 

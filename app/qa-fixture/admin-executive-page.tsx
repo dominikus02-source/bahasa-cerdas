@@ -2,6 +2,7 @@
 
 import { ExecutiveDashboardView } from "@/components/admin/ExecutiveDashboardView";
 import type { ExecutiveDashboardData } from "@/lib/admin/executive";
+import type { AdminMenuPermissions } from "@/lib/admin/menu";
 
 const metric = (value: number, trend = 0) => ({ value, trend });
 
@@ -33,6 +34,6 @@ export const QA_EXECUTIVE_DATA: ExecutiveDashboardData = {
   paymentHealth: { summary: { totalAffected: 0, totalRevenueAtRisk: 0, affectedByRole: { murid: 0, guru: 0 } }, affectedUsers: [] },
 };
 
-export default function QaExecutivePage() {
-  return <ExecutiveDashboardView data={QA_EXECUTIVE_DATA} />;
+export default function QaExecutivePage({ permissions }: { permissions?: AdminMenuPermissions } = {}) {
+  return <ExecutiveDashboardView data={QA_EXECUTIVE_DATA} permissions={permissions} />;
 }
