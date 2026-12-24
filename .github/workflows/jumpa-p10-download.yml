@@ -47,6 +47,7 @@ jobs:
           class Handler(BaseHTTPRequestHandler):
               def do_POST(self):
                   body=self.rfile.read(int(self.headers['Content-Length'])).decode()
+                  print('callback',json.loads(body).get('event'),json.loads(body).get('egressInfo',{}).get('status'))
                   if json.loads(body).get('event')=='egress_ended':
                       path=os.environ['RUNNER_TEMP']+'/egress.json'
                       with open(path+'.tmp','w') as f: json.dump(dict(auth=self.headers['Authorization'],body=body),f)
@@ -75,7 +76,7 @@ jobs:
               await room.connect(os.environ["LIVEKIT_URL"],token)
               source=rtc.VideoSource(320,180)
               track=rtc.LocalVideoTrack.create_video_track("papan",source)
-              pub=await room.local_participant.publish_track(track,rtc.TrackPublishOptions(source=rtc.TrackSource.SOURCE_CAMERA,simulcast=False))
+              pub=await room.local_participant.publish_track(track,rtc.TrackPublishOptions(source=rtc.TrackSource.SOURCE_CAMERA,simulcast=False,video_codec=rtc.VideoCodec.H264))
               sound=rtc.AudioSource(48000,1,queue_size_ms=100)
               audio=rtc.LocalAudioTrack.create_audio_track("kertas",sound)
               ap=await room.local_participant.publish_track(audio,rtc.TrackPublishOptions(source=rtc.TrackSource.SOURCE_MICROPHONE))
@@ -90,6 +91,9 @@ jobs:
                   n=0
                   while True:
                       pixels=bytearray([n%240,100,180,255])*(320*180)
+                      for row in range(16,164):
+                          x=4*(row*320+(n%276))
+                          pixels[x:x+144]=bytes([220,210,10,255])*36
                       source.capture_frame(rtc.VideoFrame(320,180,rtc.VideoBufferType.RGBA,pixels))
                       n+=4
                       await asyncio.sleep(.05)
@@ -105,7 +109,7 @@ jobs:
                   async def wait_for(status):
                       for _ in range(75):
                           info=(await client.egress.list_egress(api.ListEgressRequest(egress_id=job.egress_id))).items[0]
-                          if _%10==0: print("recording state",info.status, "publisher error",task.exception() if task.done() else "-")
+                          if _%10==0: print("media bytes",sum(e.stat().st_size for e in os.scandir(os.environ["RUNNER_TEMP"]+"/recordings")), "recording state",info.status, "publisher error",task.exception() if task.done() else "-", "audio error",audio_task.exception() if audio_task.done() else "-")
                           if info.status==status: return info
                           if info.status>=4: raise RuntimeError(info.error)
                           await asyncio.sleep(1)
