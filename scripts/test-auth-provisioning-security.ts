@@ -104,6 +104,13 @@ const orig = (Module as any)._load;
 (Module as any)._load = function (name: string, parent: unknown, isMain: boolean) {
   if (name === "@/lib/db") return { db };
   if (name === "@supabase/supabase-js") return { createClient: () => admin };
+  // React 18 exposes cache only in the RSC runtime, not tsx's Node runtime.
+  // Each gate invocation below represents a fresh request; deliberately do not
+  // persist a cached identity across synthetic requests. Scope this adapter to
+  // the real server auth module so the rest of the security fixture is unchanged.
+  if (name === "react" && (parent as { filename?: string })?.filename?.endsWith("/lib/supabase/server.ts")) {
+    return { ...orig(name, parent, isMain), cache: (fn: (...args: any[]) => unknown) => fn };
+  }
   if (name === "@supabase/ssr") return { createServerClient: () => serverClient };
   if (name === "next/headers") return { cookies: async () => ({ get: () => undefined, getAll: () => [] }), headers: async () => new Headers({ "x-pathname": "/b/BC-K4-B1-08" }) };
   if (name === "@/lib/supabase/server" || name.endsWith("/lib/supabase/server.ts")) return { createClient: async () => serverClient, getUser: async () => bookGateReal ? actualBookAuth.getUser() : null };
