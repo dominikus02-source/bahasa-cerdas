@@ -54,6 +54,8 @@ jobs:
         run: node scripts/qa-admin-founder.mjs
       - name: P13 practice-only student UI (synthetic link and readback)
         run: node scripts/qa-p13-practice.mjs
+      - name: P15 classroom membership UX (synthetic fixture)
+        run: node scripts/qa-p15-membership-ux.mjs
       - name: P13 teacher practice review and sync (synthetic UI)
         run: node scripts/qa-p13-teacher-practice-review.mjs
       - name: P13 QR companion components (dev-only synthetic self-check)
@@ -163,6 +165,12 @@ jobs:
 
       - name: P13 teacher practice truthful readback
         run: node --test scripts/test-p13-teacher-practice-readback.mjs
+
+      - name: P15 class join and roster consent (synthetic handler regression)
+        run: node --test scripts/test-p15-class-join-consent.mjs
+
+      - name: P15 membership denial versus empty and stale-response regression
+        run: node --test scripts/test-p15-membership-list-ux.mjs
 
       - name: P13 school rights shadow only (synthetic facts, no real grants)
         run: node --test scripts/p13-school-rights/*.test.mjs

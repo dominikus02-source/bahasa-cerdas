@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
+import { loadClassMemberships, type MembershipSummary } from "@/lib/classroom/membership-list";
 import { useBerandaHref } from "@/lib/arena-scope";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -28,8 +29,12 @@ export default function GabungKelasPage() {
   const [joining, setJoining] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState<Group | null>(null);
-  const [myGroups, setMyGroups] = useState<any[]>([]);
+  const [myGroups, setMyGroups] = useState<MembershipSummary[]>([]);
   const [loading, setLoading] = useState(true);
+  const [groupsError, setGroupsError] = useState("");
+  const groupsRequest = useRef(0);
+  const joinRequest = useRef(0);
+  const redirectTimer = useRef<ReturnType<typeof setTimeout>|null>(null);
 
   // Deep-link: pre-fill code from ?kode= query param (Q1.1)
   useEffect(() => {
@@ -40,24 +45,30 @@ export default function GabungKelasPage() {
     }
   }, [searchParams]);
 
-  useEffect(() => {
-    const fetchGroups = async () => {
-      try {
-        const res = await fetch("/api/group/memberships");
-        const data = await res.json();
-        setMyGroups(data.memberships || []);
-      } catch (e) {
-        console.error(e);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchGroups();
+  const fetchGroups = useCallback(async () => {
+    const request = ++groupsRequest.current;
+    setLoading(true);
+    setGroupsError("");
+    const result = await loadClassMemberships();
+    if (request !== groupsRequest.current) return;
+    if (result.ok) {
+      setMyGroups(result.memberships);
+    } else {
+      setMyGroups([]);
+      setGroupsError(result.error);
+    }
+    setLoading(false);
   }, []);
+
+  useEffect(() => {
+    void fetchGroups();
+    return () => { groupsRequest.current += 1; joinRequest.current += 1; if(redirectTimer.current!==null)clearTimeout(redirectTimer.current); };
+  }, [fetchGroups]);
 
   const handleJoin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!code.trim()) return;
+    if (!code.trim() || joining) return;
+    const request=++joinRequest.current;
     setJoining(true);
     setError("");
     setSuccess(null);
@@ -68,8 +79,19 @@ export default function GabungKelasPage() {
         body: JSON.stringify({ accessCode: code.trim() }),
       });
       const data = await res.json();
-      if (data.error) {
-        setError(data.error);
+      if(request!==joinRequest.current)return;
+      if(res.status===403 && data?.code==="STUDENT_CONSENT_REQUIRED"){
+        const message=typeof data.error==="string"&&data.error.trim()?data.error:"Persetujuan orang tua atau wali diperlukan.";
+        // An explicit refusal supersedes any older membership GET already in flight.
+        groupsRequest.current += 1;
+        setMyGroups([]);
+        setGroupsError(message);
+        setLoading(false);
+        setError(message);
+        return;
+      }
+      if (!res.ok || data?.error || typeof data?.group?.id!=="string" || typeof data.group.name!=="string" || typeof data.group.grade!=="string") {
+        setError(typeof data?.error==="string"&&data.error.trim()?data.error:"Belum berhasil bergabung. Coba lagi.");
       } else {
         setSuccess(data.group);
         setCode("");
@@ -77,12 +99,12 @@ export default function GabungKelasPage() {
         trackProductEvent("gcs_student_joined", {
           classId: data.group?.id ?? "",
         });
-        setTimeout(() => router.push(berandaHref), 3000);
+        redirectTimer.current=setTimeout(() => {if(request===joinRequest.current)router.push(berandaHref);}, 3000);
       }
     } catch (e) {
-      setError("Terjadi kesalahan");
+      if(request===joinRequest.current)setError("Terjadi kesalahan");
     } finally {
-      setJoining(false);
+      if(request===joinRequest.current)setJoining(false);
     }
   };
 
@@ -107,8 +129,9 @@ export default function GabungKelasPage() {
         <Card className="p-6 border-0 shadow-lg rounded-2xl">
           <form onSubmit={handleJoin} className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-foreground mb-2">Kode Akses Kelas</label>
+              <label htmlFor="class-access-code" className="block text-sm font-medium text-foreground mb-2">Kode Akses Kelas</label>
               <input
+                id="class-access-code"
                 value={code}
                 onChange={(e) => setCode(e.target.value.toUpperCase())}
                 className="w-full h-14 px-5 rounded-xl border-2 border-border bg-bc-surface focus:border-bc-violet focus:outline-none text-center font-mono text-xl font-bold tracking-widest uppercase"
@@ -122,7 +145,7 @@ export default function GabungKelasPage() {
             </div>
 
             {error && (
-              <div className="p-3 bg-bc-danger-soft border border-bc-danger/25 rounded-xl text-sm text-bc-danger text-center">
+              <div role="alert" className="p-3 bg-bc-danger-soft border border-bc-danger/25 rounded-xl text-sm text-bc-danger text-center">
                 {error}
               </div>
             )}
@@ -162,7 +185,20 @@ export default function GabungKelasPage() {
           </form>
         </Card>
 
-        {myGroups.length > 0 && (
+        {loading ? (
+          <p role="status" className="text-sm text-muted-foreground">Memuat kelas saya...</p>
+        ) : groupsError ? (
+          <Card className="p-4 border border-bc-danger/25">
+            <p role="alert" className="text-sm text-bc-danger">{groupsError}</p>
+            <Button type="button" variant="outline" className="mt-3" onClick={() => void fetchGroups()}>
+              Coba Lagi
+            </Button>
+          </Card>
+        ) : myGroups.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Belum ada kelas yang diikuti.</p>
+        ) : null}
+
+        {!loading && !groupsError && myGroups.length > 0 && (
           <div>
             <h3 className="font-bold text-foreground mb-3 text-sm">Kelas Saya</h3>
             <div className="space-y-2">
