@@ -6,7 +6,7 @@ import { guestLearningHref } from "@/lib/auth/guest-learning";
 import { Button, buttonClass } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { isAuthEmail } from "@/lib/auth/registration-form";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
@@ -20,7 +20,13 @@ import styles from "./login.module.css";
 import { SwRegister } from "@/components/SwRegister";
 import { InstallGuide } from "@/components/InstallGuide";
 
+// The SSR form cannot be submitted until its React handlers are attached.
+const subscribeReady = () => () => {};
+const clientReady = () => true;
+const serverReady = () => false;
+
 export default function LoginPage() {
+  const formReady = useSyncExternalStore(subscribeReady, clientReady, serverReady);
   // /login adalah sumber tunggal UI dan logika autentikasi. /arena/login
   // hanya memberi konteks navigasi agar aplikasi Android tetap di dalam scope.
   const pathname = usePathname() ?? "/login";
@@ -258,7 +264,7 @@ export default function LoginPage() {
 
             <button
               onClick={handleGoogleLogin}
-              disabled={googleLoading || loading}
+              disabled={!formReady || googleLoading || loading}
               className="flex min-h-11 w-full items-center justify-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-slate-600 dark:hover:bg-slate-800"
             >
               {googleLoading ? (
@@ -283,13 +289,14 @@ export default function LoginPage() {
               </div>
             </div>
 
-            <form onSubmit={handleLogin} noValidate className="space-y-4">
+            <form method="post" onSubmit={handleLogin} noValidate aria-busy={!formReady} className="space-y-4">
               <div>
                 <label htmlFor="email" className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-200">
                   Email
                 </label>
                 <Input
                   id="email"
+                  disabled={!formReady}
                   ref={emailInput}
                   variant="bc"
                   type="email"
@@ -320,7 +327,7 @@ export default function LoginPage() {
                   <label htmlFor="password" className="block text-sm font-semibold text-slate-700 dark:text-slate-200">
                     Kata Sandi
                   </label>
-                  <Button type="button" variant="quiet" size="sm" disabled={recoveryLoading || recoveryCooldown > 0 || loading} onClick={async () => {
+                  <Button type="button" variant="quiet" size="sm" disabled={!formReady || recoveryLoading || recoveryCooldown > 0 || loading} onClick={async () => {
                     const emailVal = email.trim();
                      if (!isAuthEmail(emailVal)) {
                        setEmailInvalid(true);
@@ -357,6 +364,7 @@ export default function LoginPage() {
                   <Input
                     id="password"
                     name="password"
+                    disabled={!formReady}
                     variant="bc"
                     type={showPassword ? "text" : "password"}
                     value={password}
@@ -368,6 +376,7 @@ export default function LoginPage() {
                   />
                   <button
                     type="button"
+                    disabled={!formReady}
                     onClick={() => setShowPassword(!showPassword)}
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 transition-colors hover:text-slate-600 dark:hover:text-slate-300"
                     aria-label={showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
@@ -379,7 +388,7 @@ export default function LoginPage() {
 
               <button
                 type="submit"
-                disabled={loading || googleLoading || cooldownSeconds > 0}
+                disabled={!formReady || loading || googleLoading || cooldownSeconds > 0}
                 className={`flex h-12 w-full items-center justify-center rounded-xl px-3 text-base font-bold text-white shadow-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bc-focus disabled:cursor-not-allowed disabled:opacity-60 ${isArenaEntry ? "bg-[var(--bc-login-blue)] hover:bg-[var(--bc-login-blue-hover)] dark:bg-indigo-600 dark:hover:bg-indigo-700" : styles.submit}`}
               >
                 {loading ? (
