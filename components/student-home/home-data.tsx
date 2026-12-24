@@ -5,6 +5,7 @@ import type { PlayerProfileResponse } from "@/lib/gamification/client-types";
 import type { LearnerSkillState } from "@/lib/learner-state/types";
 
 export interface MeUser {
+  id?: string;
   displayName?: string;
   fullName?: string;
   avatar?: string;

@@ -1,5 +1,6 @@
 "use client";
 
+import { focusTask, validFocus } from "@/lib/learning-focus";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { hitungKata } from "@/lib/artikel/hitung-kata";
@@ -50,6 +51,7 @@ const TYPE_STYLES: Record<string, { border: string; bg: string; text: string; gr
 function TulisKaryaForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const focus = validFocus(searchParams.get("fokus"));
   const typeParam = searchParams.get("type");
   const [openTypeMenu, setOpenTypeMenu] = useState(false);
   const [title, setTitle] = useState("");
@@ -169,6 +171,10 @@ function TulisKaryaForm() {
           <p className="text-sm text-bc-text-3">Baca ulang tulisanmu sebelum menerbitkannya.</p>
         </div>
       </div>
+
+      {focus && <p className="mb-4 rounded-bc-sm bg-bc-surface-2 p-4 text-sm leading-relaxed text-bc-text">
+        <strong>Latihan mandiri · </strong>{focusTask(focus).write}
+      </p>}
 
       {/* Pilih jenis karya */}
       <section className="mb-3">

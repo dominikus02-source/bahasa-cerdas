@@ -1,3 +1,4 @@
+import { focusTask, validFocus } from "@/lib/learning-focus";
 import { getUser } from "@/lib/supabase/server";
 import { getBcHints } from "@/lib/ai-bc/context";
 import { NEUTRAL_PERSONA, STUDENT_PERSONA } from "@/src/ai/bc/personas";
@@ -28,7 +29,8 @@ export const metadata = {
  * netral + saran umum — sama dengan persona yang dipilih server untuk chat
  * (getPersonaForUser → NEUTRAL_PERSONA), tanpa konteks kelas/sekolah.
  */
-export default async function ArenaAiPage() {
+export default async function ArenaAiPage({ searchParams }: { searchParams: Promise<{ fokus?: string | string[] }> }) {
+  const focus = validFocus((await searchParams).fokus);
   const user = await getUser();
   const umum = user ? isUmum(user.role) : false;
   // roleOverride="student": hints murid dipaksa, walau user-nya guru.
@@ -52,6 +54,7 @@ export default async function ArenaAiPage() {
   return (
     <AiBcArenaWorkspace
       userName={userName}
+      initialDraft={focus ? focusTask(focus).prompt : ""}
       personaTitle={STUDENT_PERSONA.title}
       greeting={STUDENT_PERSONA.greeting}
       hints={hints}

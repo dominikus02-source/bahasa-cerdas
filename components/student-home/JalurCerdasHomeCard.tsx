@@ -1,65 +1,72 @@
 "use client";
 
-import { buttonClass } from "@/components/ui/button";
 import Link from "next/link";
-import { ArrowRight, CheckCircle2, Sparkles, Target, Zap } from "lucide-react";
+import { useEffect, useState } from "react";
+import { buttonClass } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { JalurCerdasIcon } from "@/components/shared/FeatureIcons";
+import { SKILLS, type SkillId } from "@/lib/question-metadata/taxonomy";
+import { focusTask, validFocus } from "@/lib/learning-focus";
+import { useHomeData } from "./home-data";
 
 export function JalurCerdasHomeCard() {
+  const { myDay, me } = useHomeData();
+  const suggested = validFocus(myDay?.personalization?.targetSkill) ?? validFocus(myDay?.targetSkill);
+  const storageKey = me?.id ? "bc:focus:" + me.id : null;
+  return <FocusCard key={storageKey} storageKey={storageKey} suggested={suggested} />;
+}
+
+function FocusCard({ storageKey, suggested }: { storageKey: string | null; suggested: SkillId | null }) {
+  const [choice, setChoice] = useState<SkillId | null>(null);
+  const [temporary, setTemporary] = useState(false);
+  useEffect(() => {
+    if (!storageKey) return;
+    try { setChoice(validFocus(localStorage.getItem(storageKey))); }
+    catch { setTemporary(true); }
+  }, [storageKey]);
+  const skill = choice ?? suggested ?? "READING";
+  const task = focusTask(skill);
   return (
-    <section aria-label="Jalur Cerdas" className="h-full">
-      <Link
-        href="/arena/jalur-cerdas"
-        className="group px-card bc-tint-blue flex h-full flex-col p-5 transition-transform duration-200 hover:-translate-y-0.5 sm:p-6"
-      >
-        <div className="flex min-w-0 items-start gap-4">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center">
-            <JalurCerdasIcon size={48} />
-          </div>
-
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-bc-info">
-                Jalur belajar utama
-              </span>
-              <span className="inline-flex items-center gap-1 rounded-full bg-bc-success-soft px-2 py-0.5 text-[10px] font-extrabold text-bc-success">
-                <CheckCircle2 size={11} />
-                Bertahap
-              </span>
-            </div>
-
-            <h2 className="mt-1 text-xl font-extrabold tracking-tight text-[var(--px-text)]">
-              Jalur Cerdas
-            </h2>
-            <p className="mt-1 text-sm leading-relaxed text-[var(--px-text-dim)]">
-              Belajar Bahasa Indonesia selangkah demi selangkah, dari dasar sampai makin mahir.
-              Tinggal lanjutkan unit berikutnya.
-            </p>
-          </div>
-        </div>
-
-        <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-xs font-semibold text-[var(--px-text-dim)]">
-          <li className="inline-flex items-center gap-1.5">
-            <Target size={13} className="text-bc-info" />
-            Latihan terarah
-          </li>
-          <li className="inline-flex items-center gap-1.5">
-            <Zap size={13} className="text-bc-warning-strong" />
-            Dapatkan XP
-          </li>
-          <li className="inline-flex items-center gap-1.5">
-            <Sparkles size={13} className="text-bc-violet" />
-            Progres tersimpan
-          </li>
-        </ul>
-
-        <div className="mt-auto pt-5">
-          <span className={buttonClass({ variant: "secondary", className: "w-full font-extrabold sm:w-auto" })}>
-            Lanjutkan Jalur Cerdas
-            <ArrowRight size={16} strokeWidth={2.5} className="transition-transform group-hover:translate-x-0.5" />
-          </span>
-        </div>
+    <Card as="section" aria-label="Jalur Cerdas" variant="surface" accent className="h-full min-w-0">
+      <div className="flex items-center gap-3">
+        <JalurCerdasIcon size={44} />
+        <h2 className="text-xl font-extrabold text-bc-text">Jalur Cerdas</h2>
+      </div>
+      <p className="mt-3 text-sm leading-relaxed text-bc-text-2">
+        Pilih satu unit di peta. Setelah berlatih, coba terapkan hasilnya pada bacaan baru.
+      </p>
+      <Link href="/arena/jalur-cerdas" className={buttonClass({ variant: "secondary", className: "mt-3 w-full sm:w-auto" })}>
+        Buka Jalur Cerdas
       </Link>
-    </section>
+      <div className="mt-5 border-t border-bc-border pt-4">
+        <label className="block text-sm font-semibold text-bc-text">
+          Fokus latihan mandiri
+          <select className="mt-2 block min-h-11 w-full rounded-bc-sm border border-bc-border bg-bc-surface px-3 text-base text-bc-text"
+            value={choice ?? ""} onChange={event => {
+              const next = validFocus(event.target.value);
+              setChoice(next);
+              if (!storageKey) return;
+              try {
+                if (next) localStorage.setItem(storageKey, next);
+                else localStorage.removeItem(storageKey);
+                setTemporary(false);
+              } catch { setTemporary(true); }
+            }}>
+            <option value="">{suggested ? "Saran untukmu" : "Mulai di sini"} · {SKILLS[suggested ?? "READING"]}</option>
+            {Object.entries(SKILLS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+          </select>
+        </label>
+        <div aria-live="polite" className="mt-3 space-y-2 text-sm leading-relaxed text-bc-text-2">
+          {choice && <p className="text-xs">{temporary || !storageKey ? "Pilihan berlaku selama halaman ini terbuka." : "Pilihanmu tersimpan di perangkat ini."}</p>}
+          <p>{task.read}</p>
+          <p>{task.write}</p>
+        </div>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Link prefetch={false} href="/artikel" className={buttonClass({ variant: "soft" })}>Baca di AKSARA</Link>
+          <Link prefetch={false} href={`/arena/ai?fokus=${skill}`} className={buttonClass({ variant: "ghost" })}>Tanya NARA</Link>
+          <Link prefetch={false} href={`/murid/karya/tulis?type=${task.type}&fokus=${skill}`} className={buttonClass({ variant: "ghost" })}>Tulis di KARYA</Link>
+        </div>
+      </div>
+    </Card>
   );
 }
