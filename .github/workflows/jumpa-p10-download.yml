@@ -41,7 +41,24 @@ jobs:
           mkdir "$RUNNER_TEMP/recordings"
           chmod 777 "$RUNNER_TEMP/recordings"
           docker run -d --name qredis --network host redis:7-alpine redis-server --bind 127.0.0.1
-          docker run -d --name qlk --network host -e "LIVEKIT_KEYS=$LIVEKIT_API_KEY: $LIVEKIT_API_SECRET" livekit/livekit-server:v1.13.10 --redis-host 127.0.0.1:6379 --bind 127.0.0.1 --node-ip 127.0.0.1 --dev
+          python -u - <<'CAPTURE' &
+          from http.server import BaseHTTPRequestHandler,HTTPServer
+          import os,json
+          class Handler(BaseHTTPRequestHandler):
+              def do_POST(self):
+                  body=self.rfile.read(int(self.headers['Content-Length'])).decode()
+                  if json.loads(body).get('event')=='egress_ended':
+                      path=os.environ['RUNNER_TEMP']+'/egress.json'
+                      with open(path+'.tmp','w') as f: json.dump(dict(auth=self.headers['Authorization'],body=body),f)
+                      os.replace(path+'.tmp',path)
+                  self.send_response(200)
+                  self.end_headers()
+          HTTPServer(('127.0.0.1',8099),Handler).serve_forever()
+          CAPTURE
+          listener=$!
+          trap 'kill "$listener" || true' EXIT
+          conf=$(printf 'webhook:\n  api_key: jumpaQA\n  urls:\n    - http://127.0.0.1:8099/callback\n')
+          docker run -d --name qlk --network host -e "LIVEKIT_CONFIG=$conf" -e "LIVEKIT_KEYS=$LIVEKIT_API_KEY: $LIVEKIT_API_SECRET" livekit/livekit-server:v1.13.10 --redis-host 127.0.0.1:6379 --bind 127.0.0.1 --node-ip 127.0.0.1 --dev
           cfg=$(printf 'api_key: %s\napi_secret: %s\nws_url: %s\ninsecure: true\nredis:\n  address: 127.0.0.1:6379\ncpu_cost:\n  track_composite_cpu_cost: 1.0\n' "$LIVEKIT_API_KEY" "$LIVEKIT_API_SECRET" "$LIVEKIT_URL")
           docker run -d --name qeg --network host -e "EGRESS_CONFIG_BODY=$cfg" -v "$RUNNER_TEMP/recordings:/recordings" livekit/egress:v1.15.0
           sleep 6
@@ -77,7 +94,23 @@ jobs:
                       raise TimeoutError()
                   await wait_for(api.EgressStatus.EGRESS_ACTIVE)
                   print("Egress active",job.egress_id)
-                  await asyncio.sleep(12)
+                  viewer=rtc.Room()
+                  guest=api.AccessToken().with_identity("murid-qa").with_grants(api.VideoGrants(room_join=True,room="qa-silent",can_publish=False)).to_jwt()
+                  for attempt in range(2):
+                      viewer=rtc.Room()
+                      await viewer.connect(os.environ["LIVEKIT_URL"],guest)
+                      for _ in range(80):
+                          tracks=[p.track for r in viewer.remote_participants.values() for p in r.track_publications.values() if p.track]
+                          if tracks:break
+                          await asyncio.sleep(.1)
+                      assert tracks
+                      stream=rtc.VideoStream(tracks[0])
+                      frame=await asyncio.wait_for(stream.__anext__(),8)
+                      print("Viewer video",attempt,frame.frame.width,frame.frame.height)
+                      await stream.aclose()
+                      await asyncio.sleep(4)
+                      await viewer.disconnect()
+                      await asyncio.sleep(2)
                   await client.egress.stop_egress(api.StopEgressRequest(egress_id=job.egress_id))
                   done=await wait_for(api.EgressStatus.EGRESS_COMPLETE)
                   print("Egress complete",done.file_results[0].size)
@@ -92,6 +125,9 @@ jobs:
           ffprobe -v error -show_streams -of json "$file" | jq -e '[.streams[]|{codec_name,width,height,duration,nb_frames}]|.,(length==1 and .[0].codec_name=="h264" and (.[0].duration|tonumber)>=10 and (.[0].nb_frames|tonumber)>80)'
           ffmpeg -v error -xerror -i "$file" -f null -
           sha256sum "$file"
+          for i in $(seq 1 20); do test -s "$RUNNER_TEMP/egress.json" && break; sleep 1; done
+          test -s "$RUNNER_TEMP/egress.json"
+          export QA_LIVE_WEBHOOK=1
           docker stop qeg qlk qredis
           node scripts/qa-jumpa-webhook.cjs seed
           node scripts/qa-jumpa-webhook.cjs verify
