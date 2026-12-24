@@ -29,6 +29,9 @@ let exchangeFails = false;
 let consent: { status: string; verifiedUntil: Date } | null = null;
 let claimsFail = false;
 let bookGateReal = false;
+let authorization: string | null = null;
+let bearerSub: string | null = null;
+const syntheticBearer = "header.payload.signature";
 
 const db = {
   studentGuardianConsent: { findUnique: async () => consent },
@@ -97,7 +100,9 @@ const serverClient = { auth: {
   signOut: async () => { events.push("session-signout"); return { error: null }; },
   getUser: async () => ({ data: { user: sessionUser }, error: null }),
   exchangeCodeForSession: async () => ({ data: { user: exchangeFails ? null : sessionUser }, error: exchangeFails ? { message: "synthetic expired" } : null }),
-  getClaims: async () => ({ data: { claims: { sub: sessionUser?.id, email: sessionUser?.email } }, error: claimsFail ? { message: "synthetic stale" } : null }),
+  getClaims: async (token?: string) => token !== undefined
+    ? { data: { claims: { sub: token === syntheticBearer ? bearerSub : null } }, error: token === syntheticBearer && bearerSub ? null : { message: "synthetic bearer rejected" } }
+    : { data: { claims: { sub: sessionUser?.id, email: sessionUser?.email } }, error: claimsFail ? { message: "synthetic stale" } : null },
 } };
 
 const orig = (Module as any)._load;
@@ -112,7 +117,7 @@ const orig = (Module as any)._load;
     return { ...orig(name, parent, isMain), cache: (fn: (...args: any[]) => unknown) => fn };
   }
   if (name === "@supabase/ssr") return { createServerClient: () => serverClient };
-  if (name === "next/headers") return { cookies: async () => ({ get: () => undefined, getAll: () => [] }), headers: async () => new Headers({ "x-pathname": "/b/BC-K4-B1-08" }) };
+  if (name === "next/headers") return { cookies: async () => ({ get: () => undefined, getAll: () => [] }), headers: async () => new Headers({ "x-pathname": "/b/BC-K4-B1-08", ...(authorization ? { authorization } : {}) }) };
   if (name === "@/lib/supabase/server" || name.endsWith("/lib/supabase/server.ts")) return { createClient: async () => serverClient, getUser: async () => bookGateReal ? actualBookAuth.getUser() : null };
   if (name === "@/lib/redis") return { default: null, __esModule: true };
   if (name === "@/lib/rate-limit") return { rateLimitRoute: async () => null };
@@ -137,7 +142,7 @@ const apiCallback = require("../app/api/auth/callback/route");
 const { ROLE_INTENT_COOKIE, signRoleIntent } = require("../lib/auth/role-intent");
 const post = (url: string, body: object) =>
   new NextRequest(`https://app.test${url}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-const reset = () => { dbUsers = []; authUsers = []; profiles = {}; failDbCreate = false; signupAutoConfirms = false; sessionUser = null; events.length = 0; exchangeFails = false; consent = null; claimsFail = false; bookGateReal = false; };
+const reset = () => { dbUsers = []; authUsers = []; profiles = {}; failDbCreate = false; signupAutoConfirms = false; sessionUser = null; events.length = 0; exchangeFails = false; consent = null; claimsFail = false; bookGateReal = false; authorization = null; bearerSub = null; };
 const form = (o: Record<string, string>) => { const f = new FormData(); for (const [k, v] of Object.entries(o)) f.set(k, v); return f; };
 
 let failed = 0;
@@ -328,6 +333,33 @@ async function main() {
       dbUsers[0].role = role;
       expect((await wajibAnggotaBuku("BC-K4-B1-08"))?.role === role, "existing member role denied: "+role);
     }
+  });
+  await check("P12 + native Bearer: actual membership guard enforces verified subject, cookie priority, consent and MFA", async () => {
+    reset(); bookGateReal = true;
+    dbUsers.push(
+      { id: "qr-bearer", supabaseId: "native-sub", email: "native@x.test", role: "MURID", fullName: "Synthetic native" },
+      { id: "qr-cookie", supabaseId: "cookie-sub", email: "cookie@x.test", role: "GURU", fullName: "Synthetic cookie" },
+    );
+    authorization = "Bearer malformed"; await gateDenied();
+    authorization = "Bearer forged.jwt.signature"; bearerSub = "native-sub"; await gateDenied();
+    authorization = "Bearer " + syntheticBearer;
+    bearerSub = "unknown-sub"; await gateDenied();
+    bearerSub = "native-sub";
+    consent = { status: "REVOKED", verifiedUntil: new Date(Date.now() + 60_000) }; await gateDenied();
+    consent = { status: "GRANTED", verifiedUntil: new Date(Date.now() - 60_000) }; await gateDenied();
+    consent = { status: "GRANTED", verifiedUntil: new Date(Date.now() + 60_000) };
+    expect((await wajibAnggotaBuku("BC-K4-B1-08"))?.id === "qr-bearer", "verified Bearer member not resolved");
+    sessionUser = { id: "cookie-sub", email: "cookie@x.test" };
+    expect((await wajibAnggotaBuku("BC-K4-B1-08"))?.id === "qr-cookie", "Bearer overrode verified cookie");
+    claimsFail = true;
+    expect((await wajibAnggotaBuku("BC-K4-B1-08"))?.id === "qr-bearer", "verified Bearer did not fallback from stale cookie");
+    sessionUser = null; claimsFail = false;
+    dbUsers[0].email = "removed@account.invalid"; await gateDenied();
+    dbUsers[0].email = "native@x.test";
+    (dbUsers[0] as U & { isFounder?: boolean }).isFounder = true;
+    let rejected: any;
+    try { await wajibAnggotaBuku("BC-K4-B1-08"); } catch (e) { rejected = e; }
+    expect(rejected?.digest?.includes("/auth/verifikasi-founder"), "Bearer bypassed founder MFA");
   });
   await check("P12 registration keeps QR in email callback without provisioning", async () => {
     reset();

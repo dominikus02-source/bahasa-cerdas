@@ -203,6 +203,11 @@ jobs:
       - name: Auth routing regression
         run: npx tsx scripts/test-auth-routing.ts
 
+      - name: Native Bearer auth and application download regression
+        run: |
+          npm run test:supabase-bearer-auth
+          npm run test:aplikasi-unduh
+
       - name: Student account verification regression
         run: |
           npx tsx scripts/test-student-provisioning-verification.ts
