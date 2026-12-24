@@ -23,6 +23,8 @@ try {
     let presenceRequests = 0;
     let legacyRequests = 0;
     let paymentRequests = 0;
+    let paymentSummaryRequests = 0;
+    let expectedPayment503Logged = false;
     let expected503Logged = false;
     page.on("pageerror", e => errors.push(e.message));
     page.on("console", message => {
@@ -39,6 +41,11 @@ try {
         devDiagnostics.push("Expected synthetic legacy 503");
         return;
       }
+      if (c.width === 320 && location.includes("/api/admin/executive-details?kind=payment-summary") && value.includes("503") && !expectedPayment503Logged) {
+        expectedPayment503Logged = true;
+        devDiagnostics.push("Expected synthetic payment-summary 503");
+        return;
+      }
       if (message.type() === "error" || /hydration|hydrated|validateDOMNesting|cannot be a descendant|did not match/i.test(value)) {
         errors.push("console: " + value.slice(0,240) + " @ " + location);
       }
@@ -50,7 +57,12 @@ try {
         const kind = new URL(route.request().url()).searchParams.get("kind");
         if (kind === "payment") {
           paymentRequests++;
-          return route.fulfill({ json:{data:{summary:{totalAffected:0,totalRevenueAtRisk:0,affectedByRole:{murid:0,guru:0}},affectedUsers:[]}} });
+          return route.fulfill({ json:{checkedAt:"2026-12-24T05:00:00.000Z",data:{summary:{totalAffected:0,totalRevenueAtRisk:0,affectedByRole:{murid:0,guru:0}},affectedUsers:[]}} });
+        }
+        if(kind==="payment-summary"){
+          paymentSummaryRequests++;
+          if(c.width===320 && paymentSummaryRequests===1) return route.fulfill({status:503,json:{error:"QA unavailable"}});
+          return route.fulfill({json:{data:{timestamp:"2026-12-24T04:00:00.000Z",totalAffected:0}}});
         }
         assert.equal(kind,"legacy");
         legacyRequests++;
@@ -78,6 +90,7 @@ try {
     assert.equal(presenceRequests,0,"closed Live Pulse must not fetch");
     assert.equal(legacyRequests,0,"closed legacy detail must not fetch");
     assert.equal(paymentRequests,0,"closed payment detail must not fetch");
+    assert.equal(paymentSummaryRequests,0,"unchecked aggregate must not fetch");
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= document.documentElement.clientWidth+1), true, "summary overflow");
     assert.equal(await page.locator("[data-admin-kpi]").count(),5);
     assert.deepEqual(await page.locator("[data-admin-kpi]").evaluateAll(cards => cards.map(el => [
@@ -87,7 +100,7 @@ try {
       ["Premium tercatat", ["Premium tercatat", "36", "Flag akses lama"]],
       ["Unit selesai", ["Unit selesai", "88", "7 hari"]],
       ["Transaksi tertunda", ["Transaksi tertunda", "2", "Berstatus PENDING"]],
-      ["Akses perlu dicek", ["Akses perlu dicek", "0", "Indikasi selisih"]],
+      ["Akses perlu dicek", ["Akses perlu dicek", "—", "Belum diperiksa"]],
     ], "display fixture values verbatim with honest metric scopes");
     assert.equal(await page.locator(".bc-founder-accounts").evaluate(el => getComputedStyle(el).backgroundImage.includes("gradient")),true);
     assert.equal(await page.locator(".bc-founder-accounts").evaluate(el => getComputedStyle(el).fontFamily.includes("BC Founder Manrope")),true);
@@ -228,12 +241,31 @@ try {
       assert.equal(presenceRequests,countAfterClose,"closing the disclosure must stop presence polling");
     }
     if (c.width === 320) {
+      const kpi=page.locator('[data-admin-kpi="Akses perlu dicek"]');
+      await page.getByRole("button",{name:"Periksa akses",exact:true}).click();
+      await page.getByText("Hasil pemeriksaan belum tersedia. Coba lagi.",{exact:true}).waitFor();
+      assert.equal(await kpi.locator("p").nth(1).textContent(),"—");
+      await page.getByRole("button",{name:"Coba lagi periksa akses",exact:true}).click();
+      await kpi.getByText("Tidak terindikasi",{exact:true}).waitFor();
+      assert.equal(await kpi.locator("p").nth(1).textContent(),"0");
+      assert.equal(paymentSummaryRequests,2);
+      assert.equal(paymentRequests,0);
       const paymentSummary = page.getByText("Rincian dan tindakan perbaikan akses", {exact:true});
       await paymentSummary.click();
       await page.getByText("Tidak ditemukan indikasi ketidaksesuaian pada pemeriksaan terbaru.", {exact:true}).waitFor();
       assert.equal(paymentRequests,1);
+      assert.equal(paymentSummaryRequests,2,"detail must not initiate aggregate scan");
+      assert.equal(await page.getByRole("button",{name:"Periksa ulang akses",exact:true}).isDisabled(),true);
       await paymentSummary.click();
       assert.equal(legacyRequests,0);
+    } else if(c.width===360) {
+      const paymentSummary=page.getByText("Rincian dan tindakan perbaikan akses",{exact:true});
+      await paymentSummary.click();
+      await page.getByText("Tidak ditemukan indikasi ketidaksesuaian pada pemeriksaan terbaru.",{exact:true}).waitFor();
+      assert.equal(paymentRequests,1);
+      assert.equal(paymentSummaryRequests,0,"detail-only path uses one scan");
+      assert.equal(await page.locator('[data-admin-kpi="Akses perlu dicek"] p').nth(1).textContent(),"0");
+      await paymentSummary.click();
     }
     await page.getByText("Analitik dan laporan investor (rincian)", {exact:true}).click();
     if (c.width === 320) {

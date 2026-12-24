@@ -27,10 +27,20 @@ function learningEvents(from: Date, until: Date, ids: string[] | null) {
       WHERE "createdAt" >= ${from} AND "createdAt" < ${until} AND ${scope}
     UNION ALL SELECT "userId", "submittedAt" FROM "QuizSubmission"
       WHERE "submittedAt" >= ${from} AND "submittedAt" < ${until} AND ${scope}
-    UNION ALL SELECT "userId", "completedAt" FROM "PenugasanSubmission"
-      WHERE "completedAt" >= ${from} AND "completedAt" < ${until} AND "submittedAt" IS NULL AND ${scope}
-    UNION ALL SELECT "userId", "submittedAt" FROM "PenugasanSubmission"
-      WHERE "submittedAt" >= ${from} AND "submittedAt" < ${until} AND ${scope}
+    -- PRAKTIK-only legacy auto-completion (including old empty score 100)
+    -- is not submission evidence. Keep the old non-practice fallback exactly.
+    UNION ALL SELECT s."userId", s."completedAt" FROM "PenugasanSubmission" s
+      JOIN "Penugasan" p ON p.id = s."penugasanId"
+      WHERE p.jenis <> 'PRAKTIK'
+        AND s."completedAt" >= ${from} AND s."completedAt" < ${until}
+        AND s."submittedAt" IS NULL AND ${scope}
+    -- A recorded HTTP(S)-scheme work reference and submittedAt is evidence
+    -- of a practice handoff, not verification of the URL or content itself.
+    -- Offline teacher grades (even true zero) do not establish learner activity.
+    UNION ALL SELECT s."userId", s."submittedAt" FROM "PenugasanSubmission" s
+      JOIN "Penugasan" p ON p.id = s."penugasanId"
+      WHERE s."submittedAt" >= ${from} AND s."submittedAt" < ${until} AND ${scope}
+        AND (p.jenis <> 'PRAKTIK' OR s."praktikUrl" ~* '^[[:space:]]*https?:/*[^[:space:]/?#]+')
     UNION ALL SELECT "userId", "finishedAt" FROM "ProgresKompetensi"
       WHERE "status" = 'COMPLETED' AND "finishedAt" >= ${from} AND "finishedAt" < ${until} AND ${scope}
   `;
@@ -95,5 +105,8 @@ export async function computeLearningEngagement(db: QueryDb, since: Date, until:
       FROM (${learningEvents(since, until, ids)}) e
     ) learner_days
   `);
-  return { learners: row?.learners ?? 0, learningDays: row?.learningDays ?? 0 };
+  // COUNT always returns a row, even for no events. Missing query output is
+  // unavailable, not a measured zero.
+  if (!row) throw new Error("Learning engagement unavailable");
+  return { learners: row.learners, learningDays: row.learningDays };
 }
