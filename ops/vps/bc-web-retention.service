@@ -1,0 +1,10 @@
+[Unit]
+Description=BahasaCerdas web release retention and build cache cleanup
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -u %h/.local/lib/bc-web-retention/retention.py --apply
+TimeoutStartSec=20min
+Nice=15
+IOSchedulingClass=idle
+NoNewPrivileges=true
+UMask=0077

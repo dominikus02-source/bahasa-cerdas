@@ -162,7 +162,7 @@ export async function GET(req: Request) {
           unitId: p.unit.id,
           penugasanId: p.id,
           completed: up?.completed || false,
-          score: up?.score || sub?.score || 0,
+          score: up?.completed ? up.score : sub?.score ?? null,
           status: sub?.status || (up?.completed ? "COMPLETED" : "ASSIGNED"),
         }
       }),

@@ -1,0 +1,8 @@
+[Unit]
+Description=Check BahasaCerdas web retention every hour
+[Timer]
+OnCalendar=hourly
+RandomizedDelaySec=3min
+Persistent=true
+[Install]
+WantedBy=timers.target
