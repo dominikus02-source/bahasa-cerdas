@@ -31,6 +31,7 @@ jobs:
             sudo ip link set "host$i" netns lab
             sudo ip -n lab addr add "10.218.$i.1/30" dev "host$i"
             sudo ip -n lab link set "host$i" up
+            sudo ip netns exec lab tc qdisc add dev "host$i" root tbf rate 100mbit burst 256kb latency 50ms
             sudo ip -n "guest$i" link set lo up
             sudo ip -n "guest$i" addr add "10.218.$i.2/30" dev "edge$i"
             sudo ip -n "guest$i" link set "edge$i" up
@@ -86,7 +87,7 @@ jobs:
                       for k in keys[-2:]:
                           await rooms.pop(k).disconnect()
                           await join(k)
-                      await aio.sleep(8)
+                      await aio.sleep(45)
                       for i in range(0,len(keys),4):
                           await aio.gather(*(frame(k) for k in keys[i:i+4]))
                       stats=[]
@@ -103,9 +104,10 @@ jobs:
                               for v in data.values():yield from collect(v,key)
                       metrics=[]
                       for st in stats:
-                          received=max(collect(st,'packetsReceived'),default=0)
-                          lost=max(collect(st,'packetsLost'),default=0)
-                          jitter=max(collect(st,'jitter'),default=-1)
+                          incoming=[x['inboundRtp'] for x in st if 'inboundRtp' in x]
+                          received=max(collect(incoming,'packetsReceived'),default=0)
+                          lost=max(collect(incoming,'packetsLost'),default=0)
+                          jitter=max(collect(incoming,'jitter'),default=-1)
                           rtt=max(collect(st,'currentRoundTripTime'),default=-1)
                           metrics.append([received,lost,jitter,rtt])
                       print(json.dumps(dict(checked=len(rooms),rejoined=2,samples=metrics)),flush=True)
@@ -121,13 +123,25 @@ jobs:
               src=rtc.VideoSource(160,90)
               track=rtc.LocalVideoTrack.create_video_track('papan',src)
               await host.local_participant.publish_track(track,rtc.TrackPublishOptions(source=rtc.TrackSource.SOURCE_CAMERA,simulcast=False,video_codec=rtc.VideoCodec.H264))
-              cpus=[]; memory=[]
+              cpus=[]; memory=[]; tx=[]; server=[]
+              lk_proc=psutil.Process(int(os.environ["LK_PID"]))
+              def counters():
+                  links=psutil.net_io_counters(pernic=True)
+                  return time.monotonic(),[links[n].bytes_sent for n in ("host1","host2")]
               async def feed():
                   n=0
+                  last,prev=counters()
+                  lk_proc.cpu_percent()
                   while True:
                       src.capture_frame(rtc.VideoFrame(160,90,rtc.VideoBufferType.RGBA,bytearray([n%240,100,180,255])*(160*90)))
                       if n%40==0:
-                          cpus.append(psutil.cpu_percent());memory.append(psutil.virtual_memory().percent)
+                          now,curr=counters()
+                          if now-last>.8:
+                              cpus.append(psutil.cpu_percent())
+                              memory.append(psutil.virtual_memory().percent)
+                              server.append(lk_proc.cpu_percent()/len(os.sched_getaffinity(0)))
+                              tx.append(max((b-a)*8/(now-last)/1e6 for a,b in zip(prev,curr)))
+                          last,prev=now,curr
                       n+=8
                       await aio.sleep(.2)
               task=aio.create_task(feed())
@@ -141,7 +155,7 @@ jobs:
                       edges.append(p)
                       send(p,{str(k):jwt('murid-'+str(i)+'-'+str(k)) for k in range(75)})
                   for target in [50,100,150]:
-                      cpus.clear();memory.clear()
+                      cpus.clear();memory.clear();tx.clear();server.clear()
                       for i,p in enumerate(edges):send(p,target//2-i)
                       joined=await aio.gather(*(result(p) for p in edges))
                       assert sum(j['joined'] for j in joined)==target-1
@@ -155,6 +169,8 @@ jobs:
                       rtts=[t*1000 for n,l,j,t in pts if t>=0]
                       print('CLASS',target,'guest frames',len(pts),'rejoins',sum(r['rejoined'] for r in rows),'CPU p95',p95(cpus),'RAM max',max(memory),flush=True)
                       for name,xs in [('loss %',losses),('jitter ms',jitters),('RTT ms',rtts)]:print(name,'n',len(xs),'p95',p95(xs) if xs else 'NA',flush=True)
+                      print('LiveKit CPU p95 % of host',round(p95(server),2),'busier TX p95 Mbps of 100',round(p95(tx),3),'samples',len(tx),flush=True)
+                      assert len(tx)>=40 and p95(tx)<=60
                       assert p95(cpus)<=70 and max(memory)<=80
                       assert len(losses)==len(pts) and p95(losses)<=1
                       assert len(jitters)==len(pts) and p95(jitters)<=30
@@ -168,5 +184,6 @@ jobs:
                   await aio.gather(*(p.wait() for p in edges))
           aio.run(guest() if len(sys.argv)>1 else lab())
           PY
-          timeout 530 sudo --preserve-env=LIVEKIT_API_SECRET,LIVEKIT_API_KEY,LIVEKIT_URL,RUNNER_TEMP ip netns exec lab runuser -u "$USER" -- "$VIRTUAL_ENV/bin/python" -u "$RUNNER_TEMP/capacity.py"
+          export LK_PID=$(docker inspect -f '{{.State.Pid}}' qlk)
+          timeout 530 sudo --preserve-env=LK_PID,LIVEKIT_API_SECRET,LIVEKIT_API_KEY,LIVEKIT_URL,RUNNER_TEMP ip netns exec lab runuser -u "$USER" -- "$VIRTUAL_ENV/bin/python" -u "$RUNNER_TEMP/capacity.py"
           docker stop qlk qredis
