@@ -79,20 +79,22 @@ jobs:
                       command=json.loads(line)
                       if not command:break
                       keys=list(cfg)[:command]
-                      for i in range(len(rooms),command,4):
-                          await aio.gather(*(join(k) for k in keys[i:i+4]))
+                      for i in range(len(rooms),command,1):
+                          await aio.gather(*(join(k) for k in keys[i:i+1]))
+                          await aio.sleep(.35)
                       print(json.dumps(dict(joined=len(rooms))),flush=True)
                       for k in keys[-2:]:
                           await rooms.pop(k).disconnect()
                           await join(k)
                       await aio.sleep(8)
-                      await aio.gather(*(frame(k) for k in keys))
+                      for i in range(0,len(keys),4):
+                          await aio.gather(*(frame(k) for k in keys[i:i+4]))
                       stats=[]
                       for k in keys:
                           session=await rooms[k].get_rtc_stats()
-                          st=[MessageToDict(v) for v in session.subscriber_stats]
+                          st=[MessageToDict(v,always_print_fields_with_no_presence=True) for v in (list(session.subscriber_stats)+list(session.publisher_stats))]
                           stats.append(st)
-                      print("RTC fields",sorted({k for v in stats[0] for k in v}),file=sys.stderr)
+                      print('RTC fields',sorted({k for v in stats[0] for k in v}),file=sys.stderr)
                       def collect(data,key):
                           if isinstance(data,list):
                               for v in data: yield from collect(v,key)
