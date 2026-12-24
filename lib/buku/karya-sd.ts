@@ -24,13 +24,14 @@ export const PANDUAN_KARYA_SD: Readonly<Record<string, PanduanKaryaSD>> = {
     "judul": "Deskripsi Diriku",
     "pengantar": "Pakai panduan ini untuk menyunting deskripsi yang sudah kamu tulis di buku.",
     "langkah": [
-      "Lingkari satu kalimat yang masih terlalu umum.",
-      "Tambahkan satu rincian yang dapat dibayangkan pembaca, misalnya apa yang kamu lakukan saat menekuni hobimu.",
-      "Baca ulang. Pilih hanya rincian yang nyaman kamu bagikan."
+      "Periksa dua paragraf: paragraf pertama menggambarkan rupa, paragraf kedua sifat dan kebiasaan. Tambahkan rincian yang nyaman kamu bagikan.",
+      "Tandai sedikitnya lima kata sifat yang berbeda dan dua kata berimbuhan ber-. Jika belum cukup, sunting tulisanmu.",
+      "Periksa huruf kapital pada awal kalimat, nama orang, dan nama tempat. Akhiri setiap kalimat deskripsi dengan tanda titik.",
+      "Baca ulang pelan-pelan. Pastikan setiap paragraf punya satu gagasan utama dan tidak memuat informasi pribadi yang tidak ingin kamu bagikan."
     ],
     "contoh": "Ganti “Aku suka menggambar” dengan “Aku paling suka menggambar sepeda. Bagian yang paling lama kugambar adalah jari-jari rodanya.”",
     "apresiasi": "Jika guru mengadakan sesi berbagi di kelas, pilih satu karya yang rincian kalimatnya paling membantumu membayangkan sesuatu. Sebutkan bagian itu dan alasannya, misalnya: “Aku suka rincian jari-jari roda karena gambarnya langsung terbayang.”",
-    "catatan": "Ini latihan kelas, bukan unggahan publik. Jangan menambahkan alamat, nomor telepon, atau foto."
+    "catatan": "Ini panduan latihan pribadi; jawaban tidak diunggah dan tidak menjadi nilai otomatis. Jika guru memberi tugas, ikuti petunjuk pengumpulan kelas. Jangan menambahkan alamat, nomor telepon, atau foto."
   },
   "BC-K4-B1-13": {
     "judul": "Kapsul Waktu",

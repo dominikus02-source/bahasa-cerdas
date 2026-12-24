@@ -9,6 +9,7 @@ const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH 
 const cases = [
   { width:320, height:720, theme:"light", books:"none", path:"/admin/executive", current:"Dasbor Founder" },
   { width:360, height:800, theme:"dark", books:"report", path:"/admin/buku-interaktif/aktivasi", current:"Aktivasi Buku" },
+  { width:360, height:800, theme:"light", books:"both", path:"/admin/executive", current:"Dasbor Founder" },
   { width:740, height:360, theme:"light", books:"batch", path:"/admin/buku-interaktif", current:"Batch Cetak" },
   { width:768, height:1024, theme:"dark", books:"both", path:"/admin/buku-interaktif/aktivasi", current:"Aktivasi Buku" },
   { width:1280, height:900, theme:"light", books:"both", path:"/admin/payments", current:"Pusat Keuangan" },
@@ -79,6 +80,20 @@ try {
     assert.equal(paymentRequests,0,"closed payment detail must not fetch");
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= document.documentElement.clientWidth+1), true, "summary overflow");
     assert.equal(await page.locator("[data-admin-kpi]").count(),5);
+    assert.deepEqual(await page.locator("[data-admin-kpi]").evaluateAll(cards => cards.map(el => [
+      el.getAttribute("data-admin-kpi"), [...el.querySelectorAll("p")].map(p=>p.textContent.trim())
+    ])), [
+      ["Akun terdaftar", ["Akun terdaftar", "1.280", "1.100 murid · 180 guru", "Jumlah akun, bukan pengguna aktif."]],
+      ["Premium tercatat", ["Premium tercatat", "36", "Flag akses lama"]],
+      ["Unit selesai", ["Unit selesai", "88", "7 hari"]],
+      ["Transaksi tertunda", ["Transaksi tertunda", "2", "Berstatus PENDING"]],
+      ["Akses perlu dicek", ["Akses perlu dicek", "0", "Indikasi selisih"]],
+    ], "display fixture values verbatim with honest metric scopes");
+    assert.equal(await page.locator(".bc-founder-accounts").evaluate(el => getComputedStyle(el).backgroundImage.includes("gradient")),true);
+    assert.equal(await page.locator(".bc-founder-accounts").evaluate(el => getComputedStyle(el).fontFamily.includes("BC Founder Manrope")),true);
+    assert.equal(await page.getByRole("heading",{name:"Jelajahi modul",exact:true}).count(),1);
+    assert.equal(await page.locator("[data-admin-action]").filter({hasText:"Aktivasi Buku"}).count(), c.books==="report"||c.books==="both"?1:0);
+    assert.equal(await page.locator("[data-admin-action]").filter({hasText:"Batch Cetak"}).count(), c.books==="batch"||c.books==="both"?1:0);
     assert.equal(await page.locator("[data-admin-kpi-scope]").filter({hasText:/belum direkonsiliasi dengan hak aktif/}).count(),1);
     if (c.height >= 720 && c.width <= 360) {
       const fit = await page.evaluate(() => {
@@ -117,9 +132,65 @@ try {
     assert.equal(await nav.getByRole("link",{name:"Batch Cetak",exact:true}).count(),c.books==="batch"||c.books==="both"?1:0);
     await page.screenshot({ path:out+"/"+c.width+"-"+c.theme+"-menu.png" });
     if (mobile) {
+      const search = nav.getByRole("searchbox",{name:"Cari menu admin",exact:true});
+      const hasReport = c.books==="report"||c.books==="both";
+      const hasBatch = c.books==="batch"||c.books==="both";
+      for (const [query, label, href, enabled] of [
+        ["  AKTIVASI BUKU  ", "Aktivasi Buku", "/admin/buku-interaktif/aktivasi",hasReport],
+        ["batch cetak","Batch Cetak","/admin/buku-interaktif",hasBatch],
+        ["bc agent","BC Agent","/admin/agent",true],
+        ["buku kas","Buku Kas","/admin/keuangan/buku-kas",true],
+        ["persetujuan wali","Persetujuan Wali","/admin/guardian-consent",true],
+      ]) {
+        await search.fill(query);
+        const links = nav.getByRole("link");
+        assert.equal(await links.count(), enabled?1:0, "filtered search cannot reveal restricted items");
+        if(enabled) {
+          const link=nav.getByRole("link",{name:label,exact:true});
+          assert.equal(await link.getAttribute("href"),href);
+          const box=await link.boundingBox();
+          assert.ok(box && box.height>=44 && box.width>=44,"search target at least 44px");
+          await search.focus();
+          await page.keyboard.press("Tab");
+          assert.equal(await link.evaluate(el=>document.activeElement===el),true,"keyboard reaches search result");
+        } else assert.equal(await nav.getByRole("status").innerText(),"Tidak ada menu yang cocok");
+      }
+      await search.fill("Konten & Buku");
+      assert.equal(await nav.getByRole("link").count(),5+Number(hasReport)+Number(hasBatch),"domain search has exact authorized entries");
+      await search.fill("zzzz-no-admin-route");
+      assert.equal(await nav.getByRole("link").count(),0);
+      assert.equal(await nav.getByRole("status").innerText(),"Tidak ada menu yang cocok");
+      await search.fill("");
+      assert.equal(await nav.getByRole("button",{name:"Konten & Buku",exact:true}).isVisible(),true,"clear returns section navigation");
+      if(c.width===740) {
+        await content.click();
+        if(await content.getAttribute("aria-expanded")!=="true") await content.click();
+        assert.equal(await nav.evaluate(el => el.scrollHeight>el.clientHeight && el.clientHeight>0),true,"short landscape sheet scrolls its nav");
+      }
+      await search.fill("bc agent");
+      await page.screenshot({ path:out+"/"+c.width+"-"+c.theme+"-search.png" });
+      const close=page.getByRole("button",{name:"Tutup menu",exact:true});
+      for (const control of [search,close]) {
+        const box=await control.boundingBox();
+        assert.ok(box && box.width>=44 && box.height>=44,"dialog controls at least 44px");
+      }
+      await search.focus();
       await page.keyboard.press("Escape");
       await page.getByRole("dialog").waitFor({state:"hidden"});
       assert.equal(await trigger.evaluate(el=>document.activeElement===el),true,"focus restored");
+      await trigger.click();
+      await page.getByRole("dialog",{name:"Menu Admin"}).waitFor();
+      assert.equal(await search.inputValue(),"","reopening resets search");
+      await page.getByRole("button",{name:"Tutup menu",exact:true}).click();
+      await page.getByRole("dialog").waitFor({state:"hidden"});
+      const targets = page.getByRole("navigation",{name:"Akses cepat admin"}).locator("a,button");
+      for (const target of await targets.all()) {
+        const box=await target.boundingBox();
+        assert.ok(box && box.width>=44 && box.height>=44,"bottom nav target at least 44px");
+      }
+      await page.emulateMedia({reducedMotion:"reduce"});
+      assert.equal(await trigger.evaluate(el => getComputedStyle(el).transitionDuration), "0s", "reduced motion disables press animation");
+      await page.emulateMedia({reducedMotion:"no-preference"});
     }
     if (c.width === 320) {
       const summary = page.getByText("Pemantauan langsung", {exact:true});

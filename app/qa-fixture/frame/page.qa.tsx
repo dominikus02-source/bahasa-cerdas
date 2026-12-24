@@ -22,6 +22,11 @@ import { QaControls } from "../QaControls";
 import { QaPathname } from "../QaPathname";
 import { QaClientPage } from "../QaClientPage";
 import { AdminSidebar } from "@/components/admin/AdminSidebar";
+import { MateriBukuSD } from "@/app/b/materi-sd";
+import { RondeGimBukuSD } from "@/app/b/gim-sd";
+import { PanduanKaryaBukuSD } from "@/app/b/karya-sd";
+import { cariKodeBukuSD } from "@/lib/buku/indeks-sd";
+import { kontenBukuInteraktif } from "@/lib/buku/status-sd";
 import QaExecutivePage from "../admin-executive-page";
 import AdminMobileNav from "@/components/admin/AdminMobileNav";
 import { BackHome } from "@/components/shared/BackHome";
@@ -58,6 +63,19 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const path = q.path && /^\/[a-z0-9\-/]*$/.test(q.path) ? q.path : null;
   const controls = <QaControls theme={theme} app={app} font={font} />;
 
+
+  // Development-only component fixture; does not grant/verify any book access.
+  if (view === "qr-companion") {
+    const kode = q.kode;
+    if (!kode || !["BC-K4-B1-06", "BC-K4-B1-09", "BC-K4-B1-12"].includes(kode)) notFound();
+    const indeks = cariKodeBukuSD(kode);
+    if (!indeks) notFound();
+    const { materi, gim, panduan } = kontenBukuInteraktif(indeks);
+    return <>{controls}<main className="mx-auto max-w-2xl space-y-4 p-4 text-bc-text">
+      <h1 className="text-xl font-semibold">QA pendamping buku {kode}</h1>
+      {materi ? <MateriBukuSD materi={materi} /> : gim ? <RondeGimBukuSD gim={gim} /> : panduan ? <PanduanKaryaBukuSD panduan={panduan} /> : null}
+    </main></>;
+  }
   if (view === "jalur-correction") {
     return <>{controls}<Suspense fallback={null}><LessonPage params={Promise.resolve({ unitId: "unit-qa" })} /></Suspense></>;
   }
@@ -131,11 +149,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         batchPrint: q.books === "batch" || q.books === "both",
       };
       return (<>{controls}<QaPathname pathname={path ?? pathname}><ShellLayout
-        rootClassName="bg-slate-50 dark:bg-slate-950" /* warna-izin: replika fixture QA dari app/(dashboard)/admin/layout.tsx */
+        rootClassName="bg-bc-bg"
         mainClassName="bc-admin min-w-0 flex-1 px-4 md:px-6 py-6 pb-24 md:pb-8 mx-auto max-w-[1440px] w-full"
         sidebar={<AdminSidebar user={{ fullName: user.fullName, avatar: user.avatar }} permissions={permissions} />}
         header={
-          <header className="shrink-0 sticky top-0 z-30 flex items-center justify-between gap-2 px-4 md:px-6 h-14 bg-white/80 backdrop-blur-xl border-b border-gray-100/50 dark:bg-slate-900/80 dark:border-slate-800" /* warna-izin: replika fixture QA dari app/(dashboard)/admin/layout.tsx */>
+          <header className="bc-founder-header sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-2 border-b border-bc-line bg-bc-surface px-4 md:px-6">
             <div className="flex items-center gap-2 min-w-0"><BackHome href="/admin" /></div>
             <div className="flex items-center gap-2"><FounderDashboardSwitcher user={user} compact /><ThemeToggle /></div>
           </header>

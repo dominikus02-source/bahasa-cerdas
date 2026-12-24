@@ -23,7 +23,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   return (
     <ShellLayout
-      rootClassName="bg-slate-50 dark:bg-slate-950"
+      rootClassName="bg-bc-bg"
       mainClassName="bc-admin min-w-0 flex-1 px-4 md:px-6 py-6 pb-24 md:pb-8 mx-auto max-w-[1440px] w-full"
       sidebar={
         <>
@@ -34,7 +34,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         </>
       }
       header={
-        <header className="shrink-0 sticky top-0 z-30 flex items-center justify-between gap-2 px-4 md:px-6 h-14 bg-white/80 backdrop-blur-xl border-b border-gray-100/50 dark:bg-slate-900/80 dark:border-slate-800">
+        <header className="bc-founder-header sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-2 border-b border-bc-line bg-bc-surface px-4 md:px-6">
           <div className="flex items-center gap-2 min-w-0">
             <BackHome href="/admin" />
             <span className="hidden md:inline-flex items-center gap-1.5 text-sm font-bold text-bc-text truncate">

@@ -52,7 +52,7 @@ export function AdminSidebar({ user, permissions = NO_BOOK_ACCESS }: Props) {
   };
 
   return (
-    <div className="min-h-0 flex-1 flex flex-col bg-white dark:bg-slate-900/80">
+    <div className="bc-founder-sidebar flex min-h-0 flex-1 flex-col bg-bc-surface">
       {/* ── Brand ── */}
       <div className="px-3 py-4 border-b border-bc-line bg-bc-surface">
         <Link href="/admin/executive" className="flex items-center gap-2.5 min-w-0 focus-visible:ring-2 focus-visible:ring-violet-500 rounded-bc-sm">

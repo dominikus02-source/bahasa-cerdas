@@ -11,31 +11,27 @@ import type { LucideIcon } from "lucide-react";
 import { PaymentHealthAlert } from "@/components/admin/PaymentHealthAlert";
 import { LivePulseCard } from "@/components/admin/LivePulseCard";
 
-const panel = "min-w-0 rounded-bc-card border border-bc-line bg-bc-surface";
+const panel = "min-w-0 rounded-bc-hero border border-bc-line bg-bc-surface";
 const number = (v: number) => v.toLocaleString("id-ID");
 const rupiah = (v: number) => new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(v);
 
-function Metric({ label, value, description, href, icon: Icon, wide = false, alert = false }: {
-  label: string; value: number | null; description: string; href: string; icon: LucideIcon; wide?: boolean; alert?: boolean;
+function Metric({ label, value, description, href, icon: Icon, alert = false }: {
+  label: string; value: number | null; description: string; href: string; icon: LucideIcon; alert?: boolean;
 }) {
   return <Link data-admin-kpi={label} href={href}
-    className={panel + " min-h-[82px] p-2.5 sm:p-3 hover:border-violet-400 focus-visible:ring-2 focus-visible:ring-violet-500 transition-colors motion-reduce:transition-none " + (wide ? "col-span-2 xl:col-span-1" : "")}>
-    <div className="flex min-w-0 items-center gap-1.5">
-      <span className={"flex h-7 w-7 shrink-0 items-center justify-center rounded-bc-sm " + (alert ? "bg-bc-danger-soft text-bc-danger" : wide ? "bg-bc-info-soft text-bc-info" : "bg-bc-violet-soft text-bc-violet")}>
-        <Icon aria-hidden="true" className="h-4 w-4" />
-      </span>
-      <p className="min-w-0 text-xs font-semibold text-bc-text leading-tight">{label}</p>
+    className="min-w-0 min-h-[84px] rounded-bc-tile border border-bc-line bg-bc-surface px-2.5 py-2 sm:px-3 hover:border-bc-violet focus-visible:ring-2 focus-visible:ring-bc-focus">
+    <div className="flex min-w-0 items-center justify-between gap-1.5">
+      <p className="min-w-0 text-xs font-semibold leading-tight text-bc-text-2">{label}</p>
+      <Icon aria-hidden="true" className={"h-4 w-4 shrink-0 " + (alert ? "text-bc-danger" : "text-bc-violet")} />
     </div>
-    <div className="mt-1 flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
-      <p className="text-xl sm:text-2xl font-bold tabular-nums break-words text-bc-text leading-none">{value === null ? "—" : number(value)}</p>
-      <p className="text-[11px] text-bc-text-2 leading-tight">{description}</p>
-    </div>
+    <p className="mt-1 text-2xl font-extrabold leading-none tabular-nums break-words text-bc-text">{value === null ? "—" : number(value)}</p>
+    <p className="mt-1 text-[11px] leading-tight text-bc-text-2">{description}</p>
   </Link>;
 }
 
 function Action({ title, text, href, icon: Icon }: { title: string; text: string; href: string; icon: LucideIcon }) {
   return <Link data-admin-action href={href}
-    className="flex min-h-[52px] min-w-0 items-center gap-2.5 rounded-bc-sm px-2 py-1.5 hover:bg-bc-surface-2 focus-visible:ring-2 focus-visible:ring-violet-500">
+    className="flex min-h-[52px] min-w-0 items-center gap-2.5 rounded-bc-ctl px-2 py-1.5 hover:bg-bc-surface-2 focus-visible:ring-2 focus-visible:ring-bc-focus">
     <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-bc-sm bg-bc-violet-soft text-bc-violet">
       <Icon className="w-4 h-4" aria-hidden="true" />
     </span>
@@ -95,25 +91,36 @@ export function ExecutiveDashboardView({ data, permissions = NO_BOOK_ACCESS }: {
   const pending = data.pendingTransactions;
   const affectedText = affected === null ? "Pemeriksaan belum tersedia" : affected > 0 ? number(affected) + " akun perlu diperiksa" : "Tidak ada indikasi ketidaksesuaian";
   return (
-    <div className="space-y-4 sm:space-y-5 min-w-0">
+    <div className="bc-founder-dashboard min-w-0 space-y-4 sm:space-y-5">
       <header className="space-y-1">
         <div className="flex items-center justify-between gap-2">
           <p className="text-[10px] sm:text-xs font-semibold tracking-wide text-bc-violet leading-tight">PT BAHASA CERDAS INDONESIA</p>
           <Link href="/admin/agent" className="inline-flex min-h-11 shrink-0 items-center gap-1 text-xs sm:text-sm font-semibold text-bc-violet border border-bc-line bg-bc-surface rounded-bc-ctl px-2.5 focus-visible:ring-2 focus-visible:ring-violet-500">BC Agent <ArrowRight size={14} aria-hidden="true" /></Link>
         </div>
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-bc-text">Ringkasan Founder</h1>
+        <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-bc-text">Ringkasan Founder</h1>
         <p className="text-sm text-bc-text-2">Pantau akun, belajar, dan transaksi.</p>
         <p className="text-[11px] text-bc-text-2">Data diambil: {updated} · muat ulang untuk memperbarui.</p>
       </header>
 
       <section aria-labelledby="founder-kpi" data-admin-kpi-section>
         <h2 id="founder-kpi" className="mb-2 text-base font-semibold text-bc-text">Indikator utama</h2>
-        <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-2 sm:gap-3">
-          <Metric wide label="Akun terdaftar" value={data.users.total} icon={Users} description={number(data.users.murid) + " murid · " + number(data.users.guru) + " guru"} href="/admin/users" />
-          <Metric label="Premium tercatat" value={data.premiumRecorded} icon={Crown} description="Flag akses lama" href="/admin/premium" />
-          <Metric label="Unit selesai" value={data.completedUnits7d} icon={BookOpen} description="7 hari" href="/admin/analytics" />
-          <Metric label="Transaksi tertunda" value={pending} icon={Wallet} description="Berstatus PENDING" href="/admin/payments" />
-          <Metric label="Akses perlu dicek" value={affected} icon={ShieldAlert} alert={affected !== null && affected > 0} description={affected === null ? "Belum tersedia" : "Indikasi selisih"} href="#pembayaran-bermasalah" />
+        <div className="grid gap-2.5 lg:grid-cols-2">
+          <Link data-admin-kpi="Akun terdaftar" href="/admin/users"
+            className="bc-founder-accounts flex min-w-0 flex-col justify-center gap-1 rounded-bc-hero p-3.5 sm:p-4 focus-visible:ring-2 focus-visible:ring-bc-focus">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-sm font-bold">Akun terdaftar</p>
+              <Users aria-hidden="true" className="h-5 w-5 shrink-0" />
+            </div>
+            <p className="break-words text-4xl font-extrabold leading-none tracking-tight tabular-nums">{number(data.users.total)}</p>
+            <p className="text-xs">{number(data.users.murid)} murid · {number(data.users.guru)} guru</p>
+            <p className="text-[11px]">Jumlah akun, bukan pengguna aktif.</p>
+          </Link>
+          <div className="grid min-w-0 grid-cols-2 gap-2">
+            <Metric label="Premium tercatat" value={data.premiumRecorded} icon={Crown} description="Flag akses lama" href="/admin/premium" />
+            <Metric label="Unit selesai" value={data.completedUnits7d} icon={BookOpen} description="7 hari" href="/admin/analytics" />
+            <Metric label="Transaksi tertunda" value={pending} icon={Wallet} description="Berstatus PENDING" href="/admin/payments" />
+            <Metric label="Akses perlu dicek" value={affected} icon={ShieldAlert} alert={affected !== null && affected > 0} description={affected === null ? "Belum tersedia" : "Indikasi selisih"} href="#pembayaran-bermasalah" />
+          </div>
         </div>
         <p data-admin-kpi-scope className="mt-2 text-[11px] sm:text-xs leading-relaxed text-bc-text-2">
           Akun terdaftar bukan pengguna aktif; unit selesai bukan jumlah murid. Premium memakai flag akses lama non-founder, belum direkonsiliasi dengan hak aktif. Akses perlu dicek bukan hasil audit menyeluruh.
@@ -130,6 +137,12 @@ export function ExecutiveDashboardView({ data, permissions = NO_BOOK_ACCESS }: {
           <Action title="Tinjau transaksi" text={number(pending) + " tertunda"} href="/admin/payments" icon={Wallet} />
           <Action title="Payout Guru" text="Antrian & persetujuan" href="/admin/teacher-payouts" icon={Wallet} />
           <Action title="Persetujuan Wali" text="Perlindungan murid" href="/admin/guardian-consent" icon={ShieldCheck} />
+        </div>
+      </section>
+
+      <section aria-labelledby="founder-browse" className={panel + " p-2.5 sm:p-4"}>
+        <h2 id="founder-browse" className="mb-1.5 px-1 text-base font-bold text-bc-text sm:mb-2">Jelajahi modul</h2>
+        <div className="grid grid-cols-1 gap-x-2 gap-y-0.5 sm:grid-cols-2 xl:grid-cols-3">
           <Action title="Bank Soal" text="Tinjau konten" href="/admin/bank-soal" icon={FileText} />
           {permissions.activationReport && <Action title="Aktivasi Buku" text="Rekap aktivasi" href="/admin/buku-interaktif/aktivasi" icon={BookOpen} />}
           {permissions.batchPrint && <Action title="Batch Cetak" text="Kelola batch" href="/admin/buku-interaktif" icon={BookOpen} />}

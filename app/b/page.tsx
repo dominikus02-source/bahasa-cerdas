@@ -37,6 +37,7 @@ export default async function CariAudio({ searchParams }: {
     <>
       <h1 className="text-bc-h1 font-semibold">Buku Interaktif SD</h1>
       <p className="text-bc-text-2">Pindai QR atau ketik kode di dekat aktivitas pada buku Terang Kata.</p>
+      <p className="rounded-lg bg-bc-surface-2 p-3 text-sm">Ini kegiatan pendamping buku. Hasil latihan atau gim di sini tidak otomatis menjadi nilai guru. Jika guru memberi tugas resmi, ikuti petunjuk pengumpulan kelas.</p>
       <form action="/b" method="get" className="grid gap-3">
         <label htmlFor="kode" className="font-semibold">Kode dari buku</label>
         <input id="kode" name="kode" autoComplete="off" maxLength={26} required

@@ -112,6 +112,18 @@ export const GIM_BUKU_SD: Readonly<Record<string, GimBukuSD>> = {
         ],
         "benar": 0,
         "alasan": "Nama jenis tempat tanpa nama diri ditulis dengan huruf kecil."
+      },
+      {
+        "tanya": "Kalimat “Keluarga Mira bekerja sama merapikan rak buku.” memakai kata berimbuhan dari ber- dan kerja dengan tepat.",
+        "pilihan": ["Benar", "Salah"],
+        "benar": 0,
+        "alasan": "Bentuk yang tepat adalah bekerja, bukan berkerja. Imbuhan ber- pada kata kerja berubah menjadi be-."
+      },
+      {
+        "tanya": "Dalam kalimat “Fani bersepeda ke taman.”, kata bersepeda berarti mempunyai sepeda, bukan mengendarainya.",
+        "pilihan": ["Benar", "Salah"],
+        "benar": 1,
+        "alasan": "Pada kalimat ini ber- dan sepeda membentuk bersepeda, yaitu melakukan kegiatan mengendarai sepeda."
       }
     ]
   }
