@@ -41,7 +41,7 @@ export default async function GuestLearningPage({
           title="Konfirmasi email setelah belajar"
         >
           Buka tautan konfirmasi dari BahasaCerdas. Kalau belum terlihat, cek folder Spam.
-          Setelah itu, masuk untuk membuka kelas, menyimpan nilai, dan memakai fitur akun.
+          Setelah itu, masuk untuk melanjutkan pendaftaran. Akun murid dapat membuka kelas dan menyimpan nilai setelah pemeriksaan dan persetujuan orang tua atau wali selesai.
         </Alert>
         <Link className={buttonClass({ variant: "secondary", size: "md", className: "mt-3" })} href={loginHref}>
           Sudah konfirmasi? Masuk

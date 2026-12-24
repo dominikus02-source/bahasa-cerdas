@@ -1,31 +1,16 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
+import { createClient } from "@supabase/supabase-js";
+import { changeRecoveredPassword, establishRecovery, readRecoveryTokens } from "@/lib/auth/recovery-session";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Eye, EyeOff, KeyRound, CheckCircle, AlertCircle, ArrowLeft } from "lucide-react";
 
-/**
- * Reset Kata Sandi Page
- *
- * Reached via recovery link: /reset-password#access_token=...&type=recovery
- *
- * Flow:
- * 1. User arrives with hash fragment containing recovery token
- * 2. Supabase client processes PKCE exchange automatically
- * 3. onAuthStateChange fires with "PASSWORD_RECOVERY" event
- * 4. We show the password reset form
- * 5. User submits new password
- * 6. supabase.auth.updateUser({ password }) updates it
- * 7. Success state → redirect to /login
- *
- * If recovery link is invalid/expired:
- * - onAuthStateChange never fires PASSWORD_RECOVERY
- * - Timeout after 10s shows "link tidak valid" error
- */
+// The server sends an implicit recovery link. Keep it in an isolated, in-memory
+// auth client rather than the shared PKCE login client/cookies.
 export default function ResetPasswordPage() {
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -37,109 +22,88 @@ export default function ResetPasswordPage() {
   const [recoveryFailed, setRecoveryFailed] = useState(false);
   const router = useRouter();
 
+  const [signoutWarning, setSignoutWarning] = useState(false);
+  const recovery = useRef<{
+    auth: ReturnType<typeof createClient>["auth"];
+    ready: Promise<string | null>;
+  } | null>(null);
+  const userId = useRef<string | null>(null);
+  const submitting = useRef(false);
+
   useEffect(() => {
-    // Check for exchange failure from callback
-    const params = new URLSearchParams(window.location.search);
-    if (params.has("error") || new URLSearchParams(window.location.hash.slice(1)).has("error")) {
-      setRecoveryFailed(true);
-      return;
-    }
-
-    // The server's resetPasswordForEmail uses implicit recovery, while the
-    // shared SSR browser client uses PKCE for Google/password login. Import the
-    // recovery session explicitly so the SDK does not reject a flow mismatch.
-    const fragment = new URLSearchParams(window.location.hash.slice(1));
-    const accessToken = fragment.get("access_token");
-    const refreshToken = fragment.get("refresh_token");
-    const hasRecoveryTokens = fragment.get("type") === "recovery" && !!accessToken && !!refreshToken;
-    if (fragment.has("access_token") || fragment.has("refresh_token")) {
-      window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
-      if (!hasRecoveryTokens) { setRecoveryFailed(true); return; }
-    }
-    const supabase = createClient();
-    let cancelled = false;
-    let verifiedRecovery = false;
-    if (hasRecoveryTokens) {
-      void supabase.auth.setSession({ access_token: accessToken!, refresh_token: refreshToken! }).then(({ error }) => {
-        if (cancelled) return;
-        if (error) setRecoveryFailed(true);
-        else void supabase.auth.getUser().then(({ data, error: verifyError }) => {
-          if (cancelled) return;
-          if (verifyError || !data.user) setRecoveryFailed(true);
-          else { verifiedRecovery = true; setRecoveryReady(true); }
-        }).catch(() => { if (!cancelled) setRecoveryFailed(true); });
-      }).catch(() => { if (!cancelled) setRecoveryFailed(true); });
-    }
-
-    // Listen for auth state changes — the recovery link triggers
-    // PASSWORD_RECOVERY event after PKCE exchange completes.
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (event, session) => {
-        if (event === "PASSWORD_RECOVERY" && session) {
-          void supabase.auth.getUser().then(({ data, error: authError }) => {
-            if (cancelled) return;
-            if (authError || !data.user) setRecoveryFailed(true);
-            else { verifiedRecovery = true; setRecoveryReady(true); }
-          }).catch(() => { if (!cancelled) setRecoveryFailed(true); });
-        }
+    // Save the one recovery operation across React's development effect replay.
+    // Remove fragment credentials before creating any client or navigating.
+    if (!recovery.current) {
+      const tokens = readRecoveryTokens(window.location.search, window.location.hash);
+      if (window.location.hash) {
+        window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
       }
-    );
+      const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+      const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+      if (!tokens || !url || !key) { setRecoveryFailed(true); return; }
+      try {
+        const { auth } = createClient(url, key, {
+          auth: {
+            flowType: "implicit",
+            storageKey: "bc-password-recovery-isolated",
+            persistSession: false,
+            autoRefreshToken: false,
+            detectSessionInUrl: false,
+          },
+        });
+        recovery.current = { auth, ready: establishRecovery(auth, tokens) };
+      } catch { setRecoveryFailed(true); return; }
+    }
 
-    // Also check if session already exists (e.g., page refresh after successful recovery)
-    // A regular signed-in session is not evidence of password recovery.
-
-    // Timeout: if recovery session not established in 15s, link is likely invalid
-    const timeout = setTimeout(() => {
+    let active = true;
+    const timeout = window.setTimeout(() => {
+      active = false;
       setRecoveryFailed(true);
     }, 15_000);
-
-    return () => {
-      cancelled = true;
-      subscription.unsubscribe();
-      clearTimeout(timeout);
-    };
+    void recovery.current.ready.then(id => {
+      if (!active) return;
+      window.clearTimeout(timeout);
+      if (!id) { setRecoveryFailed(true); return; }
+      userId.current = id;
+      setRecoveryReady(true);
+    });
+    return () => { active = false; window.clearTimeout(timeout); };
   }, []);
 
   const handleReset = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!recoveryReady || recoveryFailed || !recovery.current || !userId.current || submitting.current || success) return;
     if (password.length < 8) {
-      setError("Kata Sandi minimal 8 karakter");
+      setError("Kata sandi minimal 8 karakter");
       return;
     }
     if (password !== confirm) {
-      setError("Kata Sandi tidak cocok");
+      setError("Kata sandi tidak cocok");
       return;
     }
 
+    submitting.current = true;
     setLoading(true);
     setError("");
-
     try {
-      const supabase = createClient();
-      const { data: verified, error: verifyError } = await supabase.auth.getUser();
-      if (verifyError || !verified.user) {
+      const outcome = await changeRecoveredPassword(recovery.current.auth, userId.current, password);
+      if (outcome === "invalid") {
+        userId.current = null;
         setRecoveryReady(false);
         setRecoveryFailed(true);
-        return;
-      }
-      const { error } = await supabase.auth.updateUser({ password });
-      if (error) {
-        if (error.code === "session_not_found" || error.status === 403) {
-          setRecoveryReady(false);
-          setRecoveryFailed(true);
-        } else {
-          setError("Gagal mengubah kata sandi. Silakan coba lagi atau minta tautan baru.");
-        }
+      } else if (outcome === "failed") {
+        setError("Gagal mengubah kata sandi. Silakan coba lagi atau minta tautan baru.");
       } else {
-        await supabase.auth.signOut({ scope: "global" });
+        userId.current = null;
+        setSignoutWarning(outcome === "changed-signout-failed");
         setSuccess(true);
-        // Redirect to login after 2s success state
-        setTimeout(() => router.push("/login?reset=success"), 2000);
+        setPassword("");
+        setConfirm("");
       }
-    } catch {
-      setError("Terjadi kesalahan. Coba lagi.");
+    } finally {
+      setLoading(false);
+      submitting.current = false;
     }
-    setLoading(false);
   };
 
   // ── EXPIRED / INVALID RECOVERY LINK ──
@@ -167,7 +131,7 @@ export default function ResetPasswordPage() {
               </p>
               <div className="space-y-2">
                 <Button
-                  onClick={() => router.push("/login")}
+                  onClick={() => router.push("/login?reset=request")}
                   variant="primary" className="w-full h-12"
                 >
                   Minta Tautan Reset Baru
@@ -221,10 +185,11 @@ export default function ResetPasswordPage() {
               </div>
               <h1 className="text-2xl font-bold text-bc-text mb-2">Kata Sandi Berhasil Diubah!</h1>
               <p className="text-sm text-bc-text-2 mb-6">
-                Silakan login kembali dengan kata sandi baru.
+                Silakan masuk kembali dengan kata sandi baru.
               </p>
+              {signoutWarning && <p role="status" className="text-xs text-bc-text-2 mb-4">Jika masih masuk di perangkat lain, keluar dari perangkat tersebut.</p>}
               <Button
-                onClick={() => router.push("/login")}
+                onClick={() => router.replace("/login?reset=success")}
                 variant="primary" className="w-full h-12"
               >
                 Masuk ke BahasaCerdas
@@ -252,18 +217,19 @@ export default function ResetPasswordPage() {
 
           <form onSubmit={handleReset} className="space-y-4">
             {error && (
-              <div className="rounded-xl bg-bc-danger-soft border border-bc-danger p-3 text-sm text-bc-danger flex items-start gap-2">
+              <div role="alert" className="rounded-xl bg-bc-danger-soft border border-bc-danger p-3 text-sm text-bc-danger flex items-start gap-2">
                 <AlertCircle size={16} className="mt-0.5 shrink-0" />
                 {error}
               </div>
             )}
 
             <div>
-              <label className="block text-sm font-semibold text-bc-text mb-1.5">
+              <label htmlFor="recovery-password" className="block text-sm font-semibold text-bc-text mb-1.5">
                 Kata Sandi Baru
               </label>
               <div className="relative">
                 <Input variant="bc"
+                  id="recovery-password"
                   type={showPassword ? "text" : "password"}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
@@ -287,10 +253,11 @@ export default function ResetPasswordPage() {
 
             <p id="password-hint" className="text-sm text-bc-text-2">Gunakan minimal 8 karakter. Gabungkan kata, angka, dan simbol agar lebih kuat.</p>
             <div>
-              <label className="block text-sm font-semibold text-bc-text mb-1.5">
+              <label htmlFor="recovery-confirm" className="block text-sm font-semibold text-bc-text mb-1.5">
                 Konfirmasi Kata Sandi
               </label>
               <Input variant="bc"
+                id="recovery-confirm"
                 type={showPassword ? "text" : "password"}
                 value={confirm}
                 onChange={(e) => setConfirm(e.target.value)}

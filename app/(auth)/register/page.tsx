@@ -457,7 +457,7 @@ export default function RegisterPage() {
                 )}
                 <Alert tone="info" className="text-left">
                   Buka tautan konfirmasi di email. Jika belum terlihat, cek folder Spam.
-                  {role === "MURID" && " Untuk memakai akun murid, selesaikan persetujuan orang tua atau wali jika diminta."}
+                  {role === "MURID" && " Setelah email dikonfirmasi, pilih Murid dan ikuti petunjuk pemeriksaan akun bersama orang tua atau wali."}
                 </Alert>
                 {role === "MURID" && (
                   <Link href={guestLearningHref(next, isMobileApp, true)} className={buttonClass({ block: true })}>
@@ -575,6 +575,10 @@ export default function RegisterPage() {
 
                     {isStudentRole && (
                       <div className="space-y-3">
+                        <div className="rounded-xl bg-bc-field p-3 text-sm text-bc-text-2">
+                          <p>Ingin langsung belajar? Latihan tamu tersedia tanpa akun. Akun murid memerlukan pemeriksaan usia dan persetujuan orang tua atau wali sebelum digunakan.</p>
+                          <Link href={guestLearningHref(next, isMobileApp)} className="mt-2 block font-bold text-bc-accent-strong">Coba latihan tanpa akun</Link>
+                        </div>
                         {googleRegisterButton(true)}
                         <p className="text-center text-sm text-bc-text-2">atau daftar dengan email</p>
                       </div>

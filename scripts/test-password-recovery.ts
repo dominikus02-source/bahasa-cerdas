@@ -11,7 +11,7 @@ async function main() {
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "test-public-key";
   delete process.env.UPSTASH_REDIS_REST_URL;
   delete process.env.KV_REST_API_URL;
-  assert.equal(recoveryRedirect(), "https://bahasacerdas.com/reset-password");
+  assert.equal(recoveryRedirect(), "https://www.bahasacerdas.com/reset-password");
   assert.throws(() => recoveryRedirect({ APP_URL: "http://evil.example", NODE_ENV: "production" }));
   const originalFetch = globalThis.fetch;
   let providerStatus = 200;
@@ -20,7 +20,7 @@ async function main() {
     calls++;
     const url = new URL(String(input));
     assert.equal(url.pathname, "/auth/v1/recover");
-    assert.equal(url.searchParams.get("redirect_to"), "https://bahasacerdas.com/reset-password");
+    assert.equal(url.searchParams.get("redirect_to"), "https://www.bahasacerdas.com/reset-password");
     return new Response(JSON.stringify(providerStatus === 200 ? {} : { msg: "Error sending recovery email", code: "unexpected_failure" }), {
       status: providerStatus, headers: { "Content-Type": "application/json" },
     });

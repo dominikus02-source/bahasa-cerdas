@@ -78,7 +78,10 @@ export async function POST(req: Request) {
     role: selection.role,
     kategoriUmum: selection.kategoriUmum,
   });
-  if (!provisioned) return NextResponse.json(STUDENT_VERIFICATION_REQUIRED, { status: 403 });
+  if (!provisioned) return NextResponse.json({
+    ...STUDENT_VERIFICATION_REQUIRED,
+    reference: authUser.id,
+  }, { status: 403, headers: { "Cache-Control": "private, no-store" } });
   return res;
 }
 

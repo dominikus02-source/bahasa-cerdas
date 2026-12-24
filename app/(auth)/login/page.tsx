@@ -56,6 +56,7 @@ export default function LoginPage() {
   const [isInstalled, setIsInstalled] = useState(true);
   const registerHref = isArenaEntry ? "/arena/register" : "/register";
   const [recoveryMessage, setRecoveryMessage] = useState("");
+  const [recoveryHint, setRecoveryHint] = useState(false);
   const [recoveryLoading, setRecoveryLoading] = useState(false);
   const [recoveryCooldown, setRecoveryCooldown] = useState(0);
 
@@ -96,6 +97,10 @@ export default function LoginPage() {
     if (nextParam) setNext(nextParam);
 
     if (params.get("reset") === "success") setRecoveryMessage("Kata sandi berhasil diubah. Silakan masuk.");
+    if (params.get("reset") === "request") {
+      setRecoveryHint(true);
+      emailInput.current?.focus();
+    }
     const authError = params.get("error");
     if (authError) {
       setError(authErrorMessage(authError) ?? "");
@@ -119,6 +124,7 @@ export default function LoginPage() {
     resumeAbort.current?.abort(); // explicit login wins over an in-flight cold-start probe
     if (cooldownSeconds > 0 || loading || googleLoading) return;
     setRecoveryMessage("");
+    setRecoveryHint(false);
     if (!isAuthEmail(email)) {
       setEmailInvalid(true);
       setError("Masukkan alamat email yang dipakai saat mendaftar, bukan nama pengguna.");
@@ -251,6 +257,7 @@ export default function LoginPage() {
               )}
             </div>
 
+            {recoveryHint && <Alert tone="info" className="mb-4">Masukkan email akunmu, lalu pilih Lupa kata sandi untuk meminta tautan baru.</Alert>}
             {recoveryMessage && <Alert tone="success" className="mb-4">{recoveryMessage}</Alert>}
             {error && (
               <Alert tone="danger" className="mb-4">{error}</Alert>
@@ -328,6 +335,7 @@ export default function LoginPage() {
                     Kata Sandi
                   </label>
                   <Button type="button" variant="quiet" size="sm" disabled={!formReady || recoveryLoading || recoveryCooldown > 0 || loading} onClick={async () => {
+                    setRecoveryHint(false);
                     const emailVal = email.trim();
                      if (!isAuthEmail(emailVal)) {
                        setEmailInvalid(true);

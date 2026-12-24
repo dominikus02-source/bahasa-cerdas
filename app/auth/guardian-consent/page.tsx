@@ -16,7 +16,7 @@ type Consent = {
   verifiedUntil: string;
   status: keyof typeof labels;
 };
-type ConsentList = { noticeVersion: string; notice: string; privacyUrl: string; students: Consent[] };
+type ConsentList = { noticeVersion: string; notice: string; privacyUrl: string; guardianReference?: string | null; students: Consent[] };
 
 async function loadConsent() {
   const response = await fetch(endpoint, { cache: "no-store" });
@@ -101,14 +101,36 @@ export default function GuardianConsentPage() {
                 {(props) => <Input {...props} variant="bc" name="password" type="password" autoComplete="current-password" required />}
               </Field>
               <Button type="submit" variant="primary" disabled={busy}>Masuk sebagai wali</Button>
+              <p className="text-sm text-bc-text-2">Belum punya akun? <Link href="/register" className="font-semibold text-bc-accent-strong">Daftar dengan peran yang sesuai</Link>, lalu kembali ke halaman ini.</p>
             </form>
           </Card>
         )}
         {list && (
           <>
+            <Card variant="surface" className="space-y-3 p-5">
+              <h2 className="text-lg font-semibold">Gunakan akun wali sendiri</h2>
+              <p className="text-sm text-bc-text-2">Jika ini akun murid, gunakan perangkat lain atau ganti akun. Hubungi tim BahasaCerdas melalui halo@bahasacerdas.com. Penautan dilakukan setelah usia dan hubungan wali diperiksa. Bagikan kode akun hanya kepada tim resmi. Orang tua atau wali tetap memberikan keputusan sendiri.</p>
+              {list.guardianReference ? <div className="rounded-xl bg-bc-field p-3">
+                <p className="text-xs font-semibold">Kode akun wali (untuk pemeriksaan resmi)</p>
+                <p className="mt-1 break-all select-all font-mono text-xs">{list.guardianReference}</p>
+              </div> : <p className="text-sm">Konfirmasi email akun wali sebelum meminta penautan.</p>}
+              <Button type="button" variant="secondary" disabled={busy} onClick={async () => {
+                setBusy(true);
+                setError("");
+                setMessage("");
+                try {
+                  const res = await fetch("/api/auth/logout", { method: "POST" });
+                  if (!res.ok) throw new Error("Gagal keluar. Coba lagi.");
+                  window.location.reload();
+                } catch {
+                  setError("Gagal keluar. Coba lagi.");
+                  setBusy(false);
+                }
+              }}>Ganti akun</Button>
+            </Card>
             <p className="text-bc-text-2">{list.notice}</p>
             <Link className="inline-block underline" href={list.privacyUrl}>Pemberitahuan Privasi</Link>
-            {list.students.length === 0 && <p>Belum ada akun murid yang terhubung dengan akun wali ini.</p>}
+            {list.students.length === 0 && <p>Belum ada akun murid yang ditautkan ke akun wali ini. Setelah tim BahasaCerdas memeriksa dan menautkan akun, muat ulang halaman ini untuk memberikan keputusan.</p>}
             {list.students.map((student) => {
               const expired = Date.parse(student.verifiedUntil) <= Date.now();
               return (

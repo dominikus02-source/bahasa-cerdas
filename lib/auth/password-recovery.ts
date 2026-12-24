@@ -5,12 +5,14 @@ export const RECOVERY_SUCCESS = "Jika email terdaftar, tautan reset kata sandi t
 export const RECOVERY_FAILURE = "Gagal mengirim email pemulihan. Silakan coba lagi beberapa saat lagi atau hubungi dukungan.";
 
 export function recoveryRedirect(env = process.env): string {
-  const base = env.APP_URL || env.NEXT_PUBLIC_SITE_URL || env.SUPABASE_SITE_URL || (env.NODE_ENV === "production" ? "https://bahasacerdas.com" : "http://localhost:3000");
+  const base = env.APP_URL || env.NEXT_PUBLIC_SITE_URL || env.SUPABASE_SITE_URL || (env.NODE_ENV === "production" ? "https://www.bahasacerdas.com" : "http://localhost:3000");
   if (!base) throw new Error("APP_URL belum diatur");
   const url = new URL(base);
   if (url.protocol !== "https:" && !(env.NODE_ENV !== "production" && ["localhost", "127.0.0.1"].includes(url.hostname))) {
     throw new Error("APP_URL harus HTTPS");
   }
+  // Production canonical host avoids a second redirect after GoTrue verification.
+  if (url.hostname === "bahasacerdas.com") url.hostname = "www.bahasacerdas.com";
   return `${url.origin}/reset-password`;
 }
 
