@@ -129,7 +129,15 @@
   position: absolute;
   inset: 0;
   overflow: hidden;
-  background: #16301f center / cover no-repeat;
+  background: #16301f;
+}
+
+.sk-world {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  will-change: transform;
 }
 
 .sk-map {
@@ -137,39 +145,134 @@
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  object-position: center center;
+  object-fit: fill;
 }
 
-@media (max-width: 719px) {
-  .sk-map { object-position: center 42%; }
+.sk-grade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 214, 140, 0.08), rgba(40, 70, 36, 0.12));
+  z-index: 2;
+}
+
+.sk-water {
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(214, 246, 255, 0.28), rgba(214, 246, 255, 0) 70%);
+  animation: sk-flow 3.6s ease-in-out infinite;
+  filter: blur(6px);
+}
+
+.sk-occluder {
+  position: absolute;
+  pointer-events: none;
+  background-repeat: no-repeat;
+}
+
+.sk-prop {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  height: auto;
+  pointer-events: none;
+  filter: drop-shadow(0 10px 6px rgba(28, 42, 18, 0.28));
+}
+
+.sk-sway {
+  transform-origin: 50% 100%;
+  animation: sk-sway 3.4s ease-in-out infinite;
 }
 
 .sk-actor {
   position: absolute;
   transform: translate(-50%, -100%);
-  width: clamp(54px, 12vw, 92px);
+  width: 7.2%;
   pointer-events: none;
-  filter: drop-shadow(0 8px 6px rgba(0, 0, 0, 0.35));
 }
 
 .sk-actor img {
+  position: relative;
+  z-index: 1;
   width: 100%;
   height: auto;
   display: block;
+  filter: drop-shadow(0 2px 1px rgba(255, 236, 196, 0.25));
+}
+
+.sk-shadow {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  z-index: 0;
+  width: 78%;
+  height: 16px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: rgba(18, 24, 8, 0.62);
+  filter: blur(1px);
+}
+
+.sk-live img {
+  animation: sk-breathe 2.6s ease-in-out infinite;
 }
 
 .sk-actor-player {
-  width: clamp(62px, 13vw, 104px);
-  z-index: 5;
+  width: 8.2%;
 }
 
 .sk-actor-enemy {
-  width: clamp(64px, 14vw, 110px);
+  width: 8.6%;
 }
 
 .sk-actor-prop {
-  width: clamp(36px, 8vw, 58px);
+  width: 4.8%;
+}
+
+.sk-motes {
+  position: absolute;
+  inset: 0;
+  z-index: 1200;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.sk-motes i {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(255, 244, 196, 0.7);
+  animation: sk-mote 7s linear infinite;
+}
+
+.sk-motes i:nth-child(1) { left: 18%; top: 30%; animation-delay: 0s; }
+.sk-motes i:nth-child(2) { left: 42%; top: 48%; animation-delay: 1.2s; }
+.sk-motes i:nth-child(3) { left: 63%; top: 36%; animation-delay: 2.1s; }
+.sk-motes i:nth-child(4) { left: 28%; top: 66%; animation-delay: 0.6s; }
+.sk-motes i:nth-child(5) { left: 74%; top: 58%; animation-delay: 1.8s; }
+.sk-motes i:nth-child(6) { left: 52%; top: 22%; animation-delay: 2.8s; }
+
+@keyframes sk-flow {
+  0%, 100% { opacity: 0.35; transform: translateX(-4%); }
+  50% { opacity: 0.7; transform: translateX(4%); }
+}
+
+@keyframes sk-sway {
+  0%, 100% { transform: translate(-50%, -100%) rotate(-1.4deg); }
+  50% { transform: translate(-50%, -100%) rotate(1.6deg); }
+}
+
+@keyframes sk-breathe {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+
+@keyframes sk-mote {
+  0% { transform: translateY(12px); opacity: 0; }
+  20% { opacity: 0.8; }
+  100% { transform: translateY(-46px); opacity: 0; }
 }
 
 .sk-name {
@@ -365,6 +468,20 @@
   width: 100%;
   height: auto;
   display: block;
+  animation: sk-breathe 2.8s ease-in-out infinite;
+}
+
+.sk-fighter::after {
+  content: "";
+  position: absolute;
+  left: 22%;
+  right: 22%;
+  bottom: 2%;
+  height: 8%;
+  border-radius: 50%;
+  background: rgba(20, 16, 8, 0.38);
+  filter: blur(2px);
+  z-index: -1;
 }
 
 .sk-fighter.is-hit {
@@ -490,5 +607,10 @@
 @media (prefers-reduced-motion: reduce) {
   .sk-fighter.is-hit,
   .sk-fighter.is-lunge,
-  .sk-flash.on { animation: none; }
+  .sk-fighter img,
+  .sk-flash.on,
+  .sk-water,
+  .sk-sway,
+  .sk-live img,
+  .sk-motes i { animation: none; }
 }

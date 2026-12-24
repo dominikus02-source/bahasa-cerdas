@@ -1,11 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ASSET, ENEMIES, MAPS, NPCS, TITLE_BLURB, type Facing, type NpcId } from "./content";
+import { ASSET, ENEMIES, IDLE_FRAMES, MAPS, NPCS, OCCLUDERS, TITLE_BLURB, WALK_FRAMES, WATERS, type Facing, type NpcId } from "./content";
 import {
   applyDialogueResult,
   buyRamuan,
-  clampMove,
   clearSave,
   collectPickup,
   createInitialState,
@@ -19,6 +18,7 @@ import {
   saveState,
   startBattle,
   travel,
+  tryMove,
   drinkRamuan,
   visibleActors,
   type BattleState,
@@ -30,10 +30,18 @@ type Mode = "title" | "explore" | "dialogue" | "shop" | "battle" | "ending";
 
 const SPEED = 0.22;
 
-function playerSprite(facing: Facing): string {
-  if (facing === "up") return `${ASSET}/arga-back.webp`;
-  if (facing === "left" || facing === "right") return `${ASSET}/arga-side.webp`;
-  return `${ASSET}/arga-front.webp`;
+function worldBox(stageW: number, stageH: number) {
+  const aspect = 16 / 9;
+  if (stageH > stageW) {
+    const h = stageH * 1.24;
+    return { w: h * aspect, h };
+  }
+  const w = Math.max(stageW * 1.32, stageH * aspect * 1.18);
+  return { w, h: w / aspect };
+}
+
+function clamp(value: number, min: number, max: number) {
+  return Math.min(max, Math.max(min, value));
 }
 
 export default function SuryakertaGame() {
@@ -49,6 +57,7 @@ export default function SuryakertaGame() {
   const [foeAnim, setFoeAnim] = useState<"idle" | "hit">("idle");
   const [toast, setToast] = useState<string | null>(null);
   const [armedMaha, setArmedMaha] = useState(false);
+  const [stage, setStage] = useState({ w: 390, h: 700 });
   const keys = useRef<Record<string, boolean>>({});
   const stick = useRef({ x: 0, y: 0 });
   const stateRef = useRef(state);
@@ -60,6 +69,13 @@ export default function SuryakertaGame() {
   const linesRef = useRef(lines);
   const lineIndexRef = useRef(lineIndex);
   const armedMahaRef = useRef(armedMaha);
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const worldRef = useRef<HTMLDivElement | null>(null);
+  const heroImgRef = useRef<HTMLImageElement | null>(null);
+  const camRef = useRef({ x: 0, y: 0 });
+  const stageSize = useRef({ w: 390, h: 700 });
+  const walkClock = useRef(0);
+  const movingRef = useRef(false);
 
   stateRef.current = state;
   modeRef.current = mode;
@@ -118,14 +134,41 @@ export default function SuryakertaGame() {
         if (keys.current.arrowup || keys.current.w) dy -= 1;
         if (keys.current.arrowdown || keys.current.s) dy += 1;
         const mag = Math.hypot(dx, dy);
+        movingRef.current = mag > 0.15;
         if (mag > 0.15) {
           const nx = dx / mag;
           const ny = dy / mag;
           const facing: Facing = Math.abs(nx) > Math.abs(ny) ? (nx < 0 ? "left" : "right") : ny < 0 ? "up" : "down";
+          walkClock.current += dt;
           setState((prev) => {
-            const moved = clampMove(prev.x + nx * SPEED * dt, prev.y + ny * SPEED * dt);
+            const moved = tryMove(prev.map, prev.x, prev.y, prev.x + nx * SPEED * dt, prev.y + ny * SPEED * dt);
             return { ...prev, x: moved.x, y: moved.y, facing };
           });
+        } else {
+          walkClock.current = 0;
+        }
+        const hero = heroImgRef.current;
+        if (hero) {
+          const facing = stateRef.current.facing;
+          if (movingRef.current) {
+            const frames = WALK_FRAMES[facing];
+            hero.src = frames[Math.floor(walkClock.current / 0.12) % frames.length];
+          } else {
+            hero.src = IDLE_FRAMES[facing];
+          }
+          hero.style.transform = facing === "left" ? "scaleX(-1)" : "";
+        }
+        const world = worldRef.current;
+        const stage = stageSize.current;
+        if (world) {
+          const box = worldBox(stage.w, stage.h);
+          const targetX = clamp(stateRef.current.x * box.w - stage.w / 2, 0, Math.max(0, box.w - stage.w));
+          const targetY = clamp(stateRef.current.y * box.h - stage.h / 2, 0, Math.max(0, box.h - stage.h));
+          camRef.current.x += (targetX - camRef.current.x) * Math.min(1, dt * 6);
+          camRef.current.y += (targetY - camRef.current.y) * Math.min(1, dt * 6);
+          world.style.width = `${box.w}px`;
+          world.style.height = `${box.h}px`;
+          world.style.transform = `translate(${-camRef.current.x}px, ${-camRef.current.y}px)`;
         }
       }
       frame = requestAnimationFrame(tick);
@@ -265,8 +308,23 @@ export default function SuryakertaGame() {
     move(event.nativeEvent);
   };
 
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    const measure = () => {
+      const next = { w: stage.clientWidth, h: stage.clientHeight };
+      stageSize.current = next;
+      setStage(next);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(stage);
+    return () => observer.disconnect();
+  }, [mode]);
+
   const near = mode === "explore" ? nearestActor(state) : null;
   const map = MAPS[state.map];
+  const box = worldBox(stage.w, stage.h);
   return (
     <div className="sk-root game-fullscreen">
       {mode === "title" && (
@@ -302,27 +360,74 @@ export default function SuryakertaGame() {
       )}
 
       {mode !== "title" && mode !== "battle" && (
-        <div className="sk-stage">
-          <img className="sk-map" src={map.image} alt={map.name} />
-          {visibleActors(state).map((actor) => (
+        <div className="sk-stage" ref={stageRef}>
+          <div className="sk-world" ref={worldRef} style={{ width: box.w, height: box.h }}>
+            <img className="sk-map" src={map.image} alt={map.name} />
+            <div className="sk-grade" />
+            {WATERS.filter((water) => water.map === state.map).map((water, index) => (
+              <div
+                key={`air-${index}`}
+                className="sk-water"
+                style={{
+                  left: `${water.x * 100}%`,
+                  top: `${water.y * 100}%`,
+                  width: `${water.w * 100}%`,
+                  height: `${water.h * 100}%`,
+                }}
+              />
+            ))}
+            {OCCLUDERS.filter((item) => item.map === state.map).map((item) => (
+              item.sprite ? (
+                <img
+                  key={item.id}
+                  className={`sk-prop ${item.sway ? "sk-sway" : ""}`}
+                  src={item.sprite}
+                  alt=""
+                  style={{
+                    left: `${(item.x + item.w / 2) * 100}%`,
+                    top: `${item.base * 100}%`,
+                    width: `${item.w * 100}%`,
+                    zIndex: Math.round(item.base * 1000),
+                  }}
+                />
+              ) : (
+                <div
+                  key={item.id}
+                  className="sk-occluder"
+                  style={{
+                    left: `${item.x * 100}%`,
+                    top: `${item.y * 100}%`,
+                    width: `${item.w * 100}%`,
+                    height: `${item.h * 100}%`,
+                    zIndex: Math.round(item.base * 1000),
+                    backgroundImage: `url(${map.image})`,
+                    backgroundSize: `${box.w}px ${box.h}px`,
+                    backgroundPosition: `${-item.x * box.w}px ${-item.y * box.h}px`,
+                  }}
+                />
+              )
+            ))}
+            {visibleActors(state).map((actor) => (
+              <div
+                key={actor.id}
+                className={`sk-actor ${actor.kind === "enemy" ? "sk-actor-enemy" : ""} ${actor.kind === "pickup" ? "sk-actor-prop" : ""} ${actor.kind === "npc" || actor.kind === "enemy" ? "sk-live" : ""}`}
+                style={{ left: `${actor.x * 100}%`, top: `${actor.y * 100}%`, zIndex: Math.round(actor.y * 1000), animationDelay: `${(actor.x * 1.7) % 1.4}s` }}
+              >
+                <i className="sk-shadow" />
+                {actor.sprite ? <img src={actor.sprite} alt="" /> : null}
+                {actor.kind !== "pickup" && <span className="sk-name">{actor.label}</span>}
+              </div>
+            ))}
             <div
-              key={actor.id}
-              className={`sk-actor ${actor.kind === "enemy" ? "sk-actor-enemy" : ""} ${actor.kind === "pickup" ? "sk-actor-prop" : ""}`}
-              style={{ left: `${actor.x * 100}%`, top: `${actor.y * 100}%` }}
+              className="sk-actor sk-actor-player sk-live"
+              style={{ left: `${state.x * 100}%`, top: `${state.y * 100}%`, zIndex: Math.round(state.y * 1000) + 1 }}
             >
-              {actor.sprite ? <img src={actor.sprite} alt="" /> : null}
-              {actor.kind !== "pickup" && <span className="sk-name">{actor.label}</span>}
+              <i className="sk-shadow" />
+              <img ref={heroImgRef} src={IDLE_FRAMES[state.facing]} alt="Arga" />
             </div>
-          ))}
-          <div
-            className="sk-actor sk-actor-player"
-            style={{ left: `${state.x * 100}%`, top: `${state.y * 100}%` }}
-          >
-            <img
-              src={playerSprite(state.facing)}
-              alt="Arga"
-              style={{ transform: state.facing === "left" ? "scaleX(-1)" : undefined }}
-            />
+            <div className="sk-motes" aria-hidden>
+              <i /><i /><i /><i /><i /><i />
+            </div>
           </div>
         </div>
       )}

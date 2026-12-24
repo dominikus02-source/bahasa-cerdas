@@ -4,11 +4,15 @@
 
 import {
   ACTORS,
+  BRIDGES,
   CHALLENGES,
   ENEMIES,
   MAPS,
   NPCS,
   SAVE_KEY,
+  SOLIDS,
+  WATERS,
+  type Area,
   type Challenge,
   type DialogueLine,
   type EnemyId,
@@ -88,11 +92,33 @@ export function nearestActor(state: GameState, radius = 0.11) {
   return best;
 }
 
+function inside(area: Area, x: number, y: number): boolean {
+  return x >= area.x && x <= area.x + area.w && y >= area.y && y <= area.y + area.h;
+}
+
+export function blocked(map: MapId, x: number, y: number): boolean {
+  if (x < 0.07 || x > 0.93 || y < 0.3 || y > 0.9) return true;
+  if (SOLIDS.some((solid) => solid.map === map && inside(solid, x, y))) return true;
+  const onBridge = BRIDGES.some((bridge) => bridge.map === map && inside(bridge, x, y));
+  if (!onBridge && WATERS.some((water) => water.map === map && inside(water, x, y))) return true;
+  return false;
+}
+
 export function clampMove(x: number, y: number): { x: number; y: number } {
   return {
     x: Math.min(0.94, Math.max(0.06, x)),
     y: Math.min(0.9, Math.max(0.28, y)),
   };
+}
+
+export function tryMove(map: MapId, x: number, y: number, nx: number, ny: number): { x: number; y: number } {
+  const next = clampMove(nx, ny);
+  if (!blocked(map, next.x, next.y)) return next;
+  const slideX = clampMove(next.x, y);
+  if (!blocked(map, slideX.x, slideX.y)) return slideX;
+  const slideY = clampMove(x, next.y);
+  if (!blocked(map, slideY.x, slideY.y)) return slideY;
+  return { x, y };
 }
 
 export function questText(state: GameState): string {
@@ -266,7 +292,7 @@ export function travel(state: GameState, exitId: string): GameState {
     return { ...state, map: "rimba", x: spawn.x, y: spawn.y, facing: "right" };
   }
   const spawn = MAPS.desa.spawn;
-  return { ...state, map: "desa", x: 0.84, y: 0.58, facing: "left" };
+  return { ...state, map: "desa", x: 0.8, y: 0.66, facing: "left" };
 }
 
 export interface BattleState {

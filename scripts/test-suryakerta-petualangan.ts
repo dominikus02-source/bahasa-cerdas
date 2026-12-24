@@ -5,8 +5,10 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { CHALLENGES, ENEMIES } from "../src/game/suryakerta-petualangan/content";
+import { ACTORS, MAPS } from "../src/game/suryakerta-petualangan/content";
 import {
   applyDialogueResult,
+  blocked,
   collectPickup,
   createInitialState,
   dialogueFor,
@@ -14,6 +16,7 @@ import {
   questText,
   resolveAnswer,
   startBattle,
+  tryMove,
   visibleActors,
 } from "../src/game/suryakerta-petualangan/engine";
 
@@ -44,6 +47,12 @@ const assets = [
   "map-rimba.webp",
   "battle-bg.webp",
   "arga-front.webp",
+  "arga-idle-down.webp",
+  "arga-walk-down-1.webp",
+  "arga-walk-up-1.webp",
+  "arga-walk-side-1.webp",
+  "prop-pohon.webp",
+  "prop-rumah.webp",
   "arga-battle.webp",
   "enemy-korog.webp",
   "boss-raja-korog.webp",
@@ -97,6 +106,18 @@ check("tiga Korog terhitung", korogWins(state) === 3);
 state = applyDialogueResult(state, "ki");
 check("misi Raja Korog terbuka", state.quest === 2);
 check("Raja muncul setelah misi kedua", visibleActors({ ...state, map: "rimba" }).some((a) => a.id === "raja"));
+
+check("titik awal desa bisa diinjak", !blocked("desa", MAPS.desa.spawn.x, MAPS.desa.spawn.y));
+check("titik awal rimba bisa diinjak", !blocked("rimba", MAPS.rimba.spawn.x, MAPS.rimba.spawn.y));
+check("rumah desa menahan langkah", blocked("desa", 0.38, 0.28));
+check("depan rumah tetap bisa diinjak", !blocked("desa", 0.38, 0.46));
+check("sungai desa tidak bisa diseberangi", blocked("desa", 0.08, 0.62));
+check("jembatan desa bisa dilewati", !blocked("desa", 0.32, 0.7));
+const stuck = tryMove("desa", 0.38, 0.44, 0.38, 0.32);
+check("langkah ke rumah ditolak", stuck.y >= 0.4);
+for (const actor of ACTORS) {
+  check(`pijakan ${actor.id} tidak di dalam rintangan`, !blocked(actor.map, actor.x, actor.y));
+}
 
 if (failed) {
   console.error(`\n${failed} gagal`);
