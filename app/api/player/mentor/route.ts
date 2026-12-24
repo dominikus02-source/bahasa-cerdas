@@ -19,6 +19,8 @@ import { consumeUsage, FeatureLimitError } from "@/lib/premium-economy/usage";
 import { checkAgentRateLimit } from "@/src/ai/core/rate-limit";
 import { buildMentorContext, buildMentorSystemPrompt, buildMentorUserPrompt, buildDeterministicFallback } from "@/lib/ai-gateway/mentor-context";
 import { z } from "zod";
+import { getLearnerState } from "@/lib/learner-state/service";
+import { learningGuidance } from "@/lib/learning-guidance";
 
 // Output schema for validation
 const MentorOutputSchema = z.object({
@@ -39,6 +41,23 @@ const RATE_LIMIT_CONFIG = {
   maxRequests: 10,
   windowSeconds: 60,
 };
+
+// Preview deterministic: only own assessed evidence and no AI/usage consumption.
+export async function GET(req: NextRequest) {
+  try {
+    const user = await getUser();
+    if (!user) return NextResponse.json({ error: "Masuk terlebih dahulu" }, { status: 401 });
+    if (user.role !== "MURID" && !user.isFounder && user.role !== "ADMIN") {
+      return NextResponse.json({ error: "Fitur ini hanya untuk murid" }, { status: 403 });
+    }
+    const limited = await checkAgentRateLimit(req, "mentor-preview", false, user.id);
+    if (limited) return limited;
+    const data = learningGuidance(await getLearnerState(user.id));
+    return NextResponse.json({ data }, { headers: { "Cache-Control": "private, no-store" } });
+  } catch {
+    return NextResponse.json({ error: "Hasil latihan belum bisa dimuat" }, { status: 503, headers: { "Cache-Control": "private, no-store" } });
+  }
+}
 
 export async function POST(req: NextRequest) {
   const startTime = Date.now();

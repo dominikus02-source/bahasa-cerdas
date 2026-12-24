@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, BookOpen, CheckCircle2, ClipboardCopy, FileText, GraduationCap, Megaphone, Plus, QrCode, Search, Trash2, Users, UserMinus, X, Pin, Pencil, RotateCw, Loader2, MessageCircle } from "lucide-react";
+import { RECENT_EVIDENCE_DAYS, type ClassFollowupSummary, type LearningFollowup } from "@/lib/teacher/learning-followup";
 import { DIAGNOSTIC_CONFIDENT_MIN_ATTEMPTS } from "@/lib/diagnostic/config";
 import { Card } from "@/components/ui/card";
 import { Select } from "@/components/ui/select";
@@ -49,7 +50,9 @@ export default function KelasKuPage() {
   const [detailLoading, setDetailLoading] = useState(false);
   const [taskQuery, setTaskQuery] = useState("");
   const [taskFilter, setTaskFilter] = useState("all");
-  const detailRequest = useRef(0);
+  const detailRequest = useRef<AbortController | null>(null);
+  const activeDetailGroup = useRef<string | null>(null);
+  const selectedGroupId = activeGroup?.id;
   const [tab, setTab] = useState<TabId>("aktivitas");
 
   const [showCreate, setShowCreate] = useState(false);
@@ -165,21 +168,38 @@ export default function KelasKuPage() {
     deepLinked.current = true;
     const want = new URLSearchParams(window.location.search).get("kelas");
     const g = want ? groups.find((x) => x.id === want) : null;
-    if (g) { setDetailLoading(true); setActiveGroup(g); setTab("aktivitas"); }
+    if (g) {
+      activeDetailGroup.current = g.id;
+      setDetailLoading(true);
+      setActiveGroup(g);
+      setTab("aktivitas");
+    }
   }, [groups]);
 
-  const loadDetail = useCallback(async (groupId: string) => {
-    const request = ++detailRequest.current;
-    setDetailLoading(true);
+  const loadDetail = useCallback(async (groupId: string, background = false) => {
+    // Ignore a completed action from a class that the teacher has since closed.
+    if (activeDetailGroup.current !== groupId || (background && detailRequest.current)) return;
+    detailRequest.current?.abort();
+    const request = new AbortController();
+    detailRequest.current = request;
+    const current = () => !request.signal.aborted && detailRequest.current === request && activeDetailGroup.current === groupId;
+    if (!background) setDetailLoading(true);
     try {
-      const res = await fetch(`/api/guru/kelasku/${groupId}`);
-      if (!res.ok) throw new Error();
+      const res = await fetch(`/api/guru/kelasku/${groupId}`, { signal: request.signal, cache: "no-store" });
+      if (!res.ok) {
+        // A class that is no longer accessible must not leave its data on screen.
+        if (current() && [401, 403, 404].includes(res.status)) setDetail(null);
+        throw new Error();
+      }
       const data = await res.json();
-      if (request === detailRequest.current) setDetail(data);
+      if (current()) setDetail(data);
     } catch {
-      if (request === detailRequest.current) setToast("Detail kelas tidak bisa dimuat. Coba lagi.");
+      if (current() && !background) setToast("Detail kelas tidak bisa dimuat. Coba lagi.");
     } finally {
-      if (request === detailRequest.current) setDetailLoading(false);
+      if (current()) {
+        detailRequest.current = null;
+        setDetailLoading(false);
+      }
     }
   }, []);
 
@@ -198,6 +218,10 @@ export default function KelasKuPage() {
 
   const openGroup = (g: Group, destination: TabId = "aktivitas") => {
     lastTrigger.current = `${g.id}-${destination}`;
+    activeDetailGroup.current = g.id;
+    detailRequest.current?.abort();
+    detailRequest.current = null;
+    setDetail(null);
     setDetailLoading(true);
     setActiveGroup(g);
     setTab(destination);
@@ -208,18 +232,24 @@ export default function KelasKuPage() {
   };
 
   const closeGroup = () => {
-    detailRequest.current++;
+    activeDetailGroup.current = null;
+    detailRequest.current?.abort();
+    detailRequest.current = null;
     setActiveGroup(null);
     setDetail(null);
     if (pollRef.current) { clearInterval(pollRef.current); pollRef.current = null; }
   };
 
   useEffect(() => {
-    if (!activeGroup) return;
-    loadDetail(activeGroup.id);
-    pollRef.current = setInterval(() => loadDetail(activeGroup.id), 20000);
-    return () => { if (pollRef.current) { clearInterval(pollRef.current); pollRef.current = null; } };
-  }, [activeGroup, loadDetail]);
+    if (!selectedGroupId) return;
+    loadDetail(selectedGroupId);
+    pollRef.current = setInterval(() => loadDetail(selectedGroupId, true), 20000);
+    return () => {
+      if (pollRef.current) { clearInterval(pollRef.current); pollRef.current = null; }
+      detailRequest.current?.abort();
+      detailRequest.current = null;
+    };
+  }, [selectedGroupId, loadDetail]);
 
   useEffect(() => {
     if (!activeGroup) { setPenilaianStats(null); return; }
@@ -1102,7 +1132,8 @@ type LearningInsight = {
   mode: "KELAS" | "MURID";
   muridDenganEvidence?: number;
   totalMurid?: number;
-  skills: { skill: string; label: string; attempts: number; accuracy: number | null; category: string }[];
+  followup?: ClassFollowupSummary;
+  skills: { skill: string; label: string; attempts: number; accuracy: number | null; category: string; learnersMeasured?: number }[];
 };
 
 function ClassInsight({ groupId, members }: { groupId: string; members: DetailData["members"] }) {
@@ -1123,13 +1154,18 @@ function ClassInsight({ groupId, members }: { groupId: string; members: DetailDa
         </Select>
       </label>
       {member && <p className="font-semibold">{member.fullName}</p>}
-      <InsightResults key={member?.id ?? ""} groupId={groupId} muridId={member?.id} />
+      <InsightResults key={member?.id ?? ""} groupId={groupId} muridId={member?.id} members={members} onSelect={setSelected} />
       <p className="text-xs text-bc-text-2">Data mencakup latihan di seluruh BahasaCerdas, termasuk di luar kelas ini. Guru tetap menentukan nilai.</p>
     </Card>
   );
 }
 
-function InsightResults({ groupId, muridId }: { groupId: string; muridId?: string }) {
+function InsightResults({ groupId, muridId, members, onSelect }: {
+  groupId: string;
+  muridId?: string;
+  members: DetailData["members"];
+  onSelect: (id: string) => void;
+}) {
   const [data, setData] = useState<LearningInsight | null>(null);
   const [failed, setFailed] = useState(false);
   const [retry, setRetry] = useState(0);
@@ -1155,7 +1191,7 @@ function InsightResults({ groupId, muridId }: { groupId: string; muridId?: strin
     </div>
   );
   if (!data) return <p role="status">Memuat hasil latihan…</p>;
-  if (!data.skills.length) return <p role="status">Belum ada hasil. Ajak murid mencoba latihan singkat di Jalur Cerdas.</p>;
+  const personalSignal = data.mode === "MURID" ? data.followup?.followups[0] : undefined;
 
   // The class endpoint returns percentages, the individual endpoint returns ratios.
   const rows = data.skills.map((skill) => {
@@ -1169,7 +1205,17 @@ function InsightResults({ groupId, muridId }: { groupId: string; muridId?: strin
   return (
     <div className="space-y-4">
       {data.mode === "KELAS" ? (
-        <p className="text-xs text-bc-text-2">Ringkasan memakai hasil {data.muridDenganEvidence} dari {data.totalMurid} murid. Rata-rata dihitung per keterampilan.</p>
+        <>
+          <p className="text-xs text-bc-text-2">Ada bukti latihan dari {data.muridDenganEvidence} murid. Rata-rata per keterampilan memakai murid dengan minimal {DIAGNOSTIC_CONFIDENT_MIN_ATTEMPTS} jawaban.</p>
+          {data.followup && <FollowupPanel summary={data.followup} total={data.totalMurid ?? members.length} members={members} onSelect={onSelect} />}
+          <h5 className="font-semibold">Ringkasan keterampilan</h5>
+        </>
+      ) : personalSignal ? (
+        <div className="rounded-bc-sm bg-bc-surface-2 p-3 space-y-1">
+          <p className="font-semibold">Saran pendampingan</p>
+          <FollowupMessage signal={personalSignal} />
+          <Button type="button" variant="secondary" onClick={() => onSelect("")}>Kembali ke ringkasan kelas</Button>
+        </div>
       ) : (
         <div className="rounded-xl bg-bc-surface-2 p-3">
           <p className="font-semibold">Saran pendampingan{focus ? " · " + focus.label : ""}</p>
@@ -1181,12 +1227,13 @@ function InsightResults({ groupId, muridId }: { groupId: string; muridId?: strin
           </p>
         </div>
       )}
+      {!rows.length && <p role="status" className="text-bc-text-2">Belum ada hasil yang terukur.</p>}
       <ul className="space-y-3">
         {rows.map((row) => (
           <li key={row.skill} className="space-y-1">
             <div className="flex flex-wrap items-baseline justify-between gap-x-2">
               <span className="font-semibold">{row.label}</span>
-              <span className="text-xs tabular-nums text-bc-text-2">{row.attempts} jawaban</span>
+              <span className="text-xs tabular-nums text-bc-text-2">{row.attempts} jawaban{row.learnersMeasured != null ? ` · ${row.learnersMeasured} murid terukur` : ""}</span>
             </div>
             <p className="text-xs text-bc-text-2">{row.percent == null ? CATEGORY_LABEL.BELUM_CUKUP_DATA : `${row.percent}% · ${CATEGORY_LABEL[row.category]}`}</p>
             {row.percent != null && (
@@ -1197,6 +1244,67 @@ function InsightResults({ groupId, muridId }: { groupId: string; muridId?: strin
           </li>
         ))}
       </ul>
+    </div>
+  );
+}
+
+function FollowupMessage({ signal }: { signal: LearningFollowup }) {
+  const evidence = signal.attempts != null
+    ? `${signal.correct} dari ${signal.attempts} jawaban terakhir benar` : null;
+  return (
+    <>
+      {evidence && <p className="font-medium">{signal.label} · {evidence}</p>}
+      <p className="text-bc-text-2">
+        {signal.reason === "RECENT_DIFFICULTY" ? "Bahas satu contoh bersama. Tanyakan cara murid menemukan jawabannya, lalu coba soal sejenis."
+          : signal.reason === "DECLINING" ? "Hasil terakhir menurun dibanding jawaban sebelumnya. Tinjau kesulitan yang dialami dan coba latihan ulang."
+          : signal.reason === "STALE_EVIDENCE" ? `Belum ada latihan terukur dalam ${RECENT_EVIDENCE_DAYS} hari terakhir. Ajak murid mencoba satu latihan; tanyakan kendalanya.`
+          : "Belum ada hasil latihan terukur. Ajak murid mencoba satu latihan di Jalur Cerdas."}
+      </p>
+      {signal.lastPracticedAt && <p className="text-xs text-bc-text-2">
+        Latihan terakhir {new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", dateStyle: "medium" }).format(new Date(signal.lastPracticedAt))}
+      </p>}
+    </>
+  );
+}
+
+function FollowupPanel({ summary, total, members, onSelect }: {
+  summary: ClassFollowupSummary;
+  total: number;
+  members: DetailData["members"];
+  onSelect: (id: string) => void;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const byId = new Map(members.map((member) => [member.id, member]));
+  const signals = summary.followups.filter((signal) => byId.has(signal.learnerId));
+  const visible = expanded ? signals : signals.slice(0, 5);
+  return (
+    <div className="space-y-3 border-y border-bc-line py-4">
+      <div>
+        <h5 className="font-semibold">Pendampingan latihan</h5>
+        <p className="mt-1 text-xs text-bc-text-2">
+          {summary.examined} dari {total} anggota diperiksa. {summary.learnersWithRecentEvidence} memiliki hasil dalam {RECENT_EVIDENCE_DAYS} hari terakhir.
+          {summary.examined < total ? " Ringkasan terbatas pada anggota yang diperiksa. Detail murid lain tetap bisa dibuka." : ""}
+        </p>
+      </div>
+      {summary.examined === 0
+        ? <p className="text-bc-text-2">Belum ada anggota kelas.</p>
+        : signals.length === 0
+          ? <p className="text-bc-text-2">Belum ada saran tindak lanjut dari bukti yang tersedia.</p>
+          : <p className="text-xs text-bc-text-2">{signals.length} saran. Tinjau bersama murid secara pribadi.</p>}
+      {visible.map((signal) => (
+        <div key={signal.learnerId} className="rounded-bc-sm bg-bc-surface-2 p-3 space-y-1">
+          <p className="font-semibold">{byId.get(signal.learnerId)?.fullName}</p>
+          <FollowupMessage signal={signal} />
+          <Button type="button" variant="secondary" className="w-full sm:w-auto" onClick={() => onSelect(signal.learnerId)}>
+            Lihat latihan
+          </Button>
+        </div>
+      ))}
+      {signals.length > 5 && (
+        <Button type="button" variant="secondary" aria-expanded={expanded} className="w-full" onClick={() => setExpanded(!expanded)}>
+          {expanded ? "Tampilkan lebih sedikit" : `Lihat semua ${signals.length} saran`}
+        </Button>
+      )}
     </div>
   );
 }

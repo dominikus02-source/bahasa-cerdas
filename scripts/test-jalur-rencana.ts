@@ -42,3 +42,13 @@ assert.equal(start.xp, 0);
 assert.equal(start.pekan.some(d => d.tercapai), false);
 assert.deepEqual(rencanaBelajar(levels, [today], [wrong("b")], now).latihanUlang, []);
 console.log("Jalur Cerdas: OK");
+
+const old = done("a", "2026-12-10T00:00:00Z");
+const graded = { activityId: "a", isCorrect: true, answeredAt: new Date("2026-12-11T00:00:00Z") };
+const spaced = rencanaBelajar(levels, [old], [graded], now);
+assert.equal(spaced.ulang, "a");
+assert.ok((spaced.tinjau.get("a") ?? 0) >= 7);
+assert.equal(spaced.salah.has("a"), false);
+assert.equal(rencanaBelajar(levels, [old], [{ ...graded, answeredAt: now }], now).ulang, undefined);
+assert.equal(rencanaBelajar(levels, [old], [], now).ulang, undefined);
+assert.equal(rencanaBelajar(levels, [old], [{ ...graded, answeredAt: new Date(now.getTime() + 1) }], now).ulang, undefined);

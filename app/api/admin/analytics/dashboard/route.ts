@@ -4,6 +4,7 @@ import { getUser } from "@/lib/supabase/server";
 import { db } from "@/lib/db";
 import cache from "@/lib/redis";
 import { withAdmin } from "@/lib/admin/guard";
+import { computeLearningRetention, computeLearningEngagement } from "@/lib/admin/learning-retention";
 
 // ════════════════════════════════════════════════════════════════════
 // LEARNING ANALYTICS DASHBOARD — /admin/analytics
@@ -54,31 +55,37 @@ interface RangeParams {
   label: string;
 }
 
-function parseRange(searchParams: URLSearchParams): RangeParams {
+function parseRange(searchParams: URLSearchParams): RangeParams | null {
   const range = searchParams.get("range") || "30";
   const now = new Date();
+  let until = now;
   let days = 30;
-
-  if (range === "today") days = 1;
-  else if (range === "semester") days = 180;
-  else if (range === "custom") {
-    const start = searchParams.get("start");
-    const end = searchParams.get("end");
-    if (start) {
-      const s = new Date(start);
-      const e = end ? new Date(end) : now;
-      if (!isNaN(s.getTime()) && !isNaN(e.getTime()) && e > s) {
-        days = Math.max(1, Math.min(365, Math.round((e.getTime() - s.getTime()) / DAY_MS)));
-      }
-    }
+  let since: Date;
+  if (range === "custom") {
+    const start = searchParams.get("start") ?? "";
+    const end = searchParams.get("end") ?? new Date(now.getTime() + WIB_OFFSET_MS).toISOString().slice(0, 10);
+    const parseWib = (date: string) => {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return NaN;
+      const ms = Date.parse(date + "T00:00:00Z");
+      return Number.isFinite(ms) && new Date(ms).toISOString().slice(0, 10) === date ? ms - WIB_OFFSET_MS : NaN;
+    };
+    const startMs = parseWib(start);
+    const endMs = parseWib(end) + DAY_MS;
+    if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || endMs <= startMs || endMs - startMs > 365 * DAY_MS || startMs >= now.getTime()) return null;
+    until = new Date(Math.min(now.getTime(), endMs));
+    since = new Date(startMs);
+    days = Math.max(1, Math.ceil((until.getTime() - since.getTime()) / DAY_MS));
   } else {
-    const n = parseInt(range, 10);
-    if (Number.isFinite(n) && n > 0) days = Math.min(365, n);
+    if (range === "today" || range === "1") days = 1;
+    else if (range === "semester") days = 180;
+    else {
+      const n = parseInt(range, 10);
+      if (Number.isFinite(n) && n > 0) days = Math.min(365, n);
+    }
+    since = days === 1 ? startOfTodayWIB() : new Date(now.getTime() - days * DAY_MS);
   }
-
-  const since = new Date(now.getTime() - days * DAY_MS);
-  const prevSince = new Date(since.getTime() - days * DAY_MS);
-  return { since, prevSince, until: now, days, label: `${days}d` };
+  const prevSince = new Date(since.getTime() - (until.getTime() - since.getTime()));
+  return { since, prevSince, until, days, label: `${days}d` };
 }
 
 async function filterUserIds(searchParams: URLSearchParams): Promise<string[] | null> {
@@ -109,7 +116,6 @@ async function filterUserIds(searchParams: URLSearchParams): Promise<string[] | 
   const users = await db.user.findMany({
     where,
     select: { id: true },
-    take: 10000,
   });
   return users.map((u) => u.id);
 }
@@ -158,7 +164,7 @@ const STAGE_SQL = {
   `,
   kembali: (since: Date, until: Date, ids: string[] | null) => Prisma.sql`
     SELECT "userId" FROM (
-      SELECT "userId", COUNT(DISTINCT DATE(ts AT TIME ZONE 'Asia/Jakarta')) AS d
+      SELECT "userId", COUNT(DISTINCT (ts + interval '7 hours')::date) AS d
       FROM (${activityUnion(since, ids)}) a
       WHERE a.ts >= ${since} AND a.ts < ${until}
       GROUP BY "userId"
@@ -191,9 +197,10 @@ async function adminGET(req: NextRequest) {
 
     const { searchParams } = new URL(req.url);
     const range = parseRange(searchParams);
+    if (!range) return NextResponse.json({ error: "Pilih rentang tanggal WIB yang valid, maksimal 365 hari." }, { status: 400 });
     const ids = await filterUserIds(searchParams);
 
-    const cacheKey = `admin:analytics:v1:${range.label}:${searchParams.toString()}`;
+    const cacheKey = `admin:analytics:v2:${startOfTodayWIB().toISOString()}:${range.label}:${searchParams.toString()}`;
     const cached = await cache.get<unknown>(cacheKey);
     if (cached) return NextResponse.json(cached);
 
@@ -260,17 +267,26 @@ async function adminGET(req: NextRequest) {
     }
 
     // ── RETENTION (DAU/WAU/MAU, stickiness, D1/D7/D30) ───────────────
-    const retention = await computeRetention(since, idsAll);
+    const learning = await computeLearningRetention(db, since, until, idsAll);
+    const retention = { ...await computeRetention(idsAll), learning: learning.summary,
+      // Preserve older tabs during a rolling release. New UI reads learning.
+      retentionD1: learning.summary.d1.rate,
+      retentionD7: learning.summary.d7.rate,
+      retentionD30: learning.summary.d30.rate,
+    };
 
     // ── ENGAGEMENT ───────────────────────────────────────────────────
-    const engagement = await computeEngagement(since, until, idsAll);
+    const engagement = { ...await computeEngagement(since, until, idsAll), ...await computeLearningEngagement(db, since, until, idsAll) };
 
     // ── HEATMAP (30 hari WIB) ────────────────────────────────────────
     const heatSince = new Date(Date.now() - 30 * DAY_MS);
     const heatmap = await computeHeatmap(heatSince, idsAll);
 
     // ── COHORT RETENTION (mingguan, PlayerProfile = "pertama aktif") ─
-    const cohort = await computeCohort(idsAll);
+    const cohort = learning.cohorts.map(({ week, users, w1, w2, w3, w4 }) => ({ week, users,
+      w1: w1.rate ?? 0, w2: w2.rate ?? 0, w3: w3.rate ?? 0, w4: w4.rate ?? 0,
+      learning: { w1, w2, w3, w4 },
+    }));
 
     // ── DISTRIBUSI XP & RANK ─────────────────────────────────────────
     const xpDist = await computeXpDist(idsAll);
@@ -308,7 +324,7 @@ async function adminGET(req: NextRequest) {
       success: true,
       generatedAt: new Date().toISOString(),
       range: { days: range.days, since: since.toISOString(), until: until.toISOString() },
-      filterApplied: !!idsAll && idsAll.length > 0,
+      filterApplied: idsAll !== null,
       funnel,
       dropoff,
       retention,
@@ -335,19 +351,24 @@ async function adminGET(req: NextRequest) {
 
 // ────────────────────────────────────────────────────────────────────
 
-async function computeRetention(since: Date, ids: string[] | null) {
+async function computeRetention(ids: string[] | null) {
   const todayStart = startOfTodayWIB();
   const now = new Date();
   const window = new Date(now.getTime() - 90 * DAY_MS);
-  const start = since < window ? since : window;
+  const start = window;
 
-  // Ringkasan per-user (jendela 90 hari / minimal rentang).
+  // Ringkasan per-user (jendela 90 hari).
   const rows = await db.$queryRaw<
     { userId: string; days: number; lastTs: Date }[]
   >(Prisma.sql`
-    SELECT "userId", COUNT(DISTINCT DATE(ts AT TIME ZONE 'Asia/Jakarta'))::int AS days, MAX(ts) AS "lastTs"
-    FROM (${activityUnion(start, ids)}) a
-    WHERE a.ts >= ${start}
+    SELECT "userId", COUNT(DISTINCT (ts + interval '7 hours')::date)::int AS days, MAX(ts) AS "lastTs"
+    FROM (
+      ${activityUnion(start, ids)}
+      UNION ALL SELECT "id", "lastActiveAt" FROM "User"
+      WHERE "lastActiveAt" >= ${start} AND "lastActiveAt" < ${now}
+      AND ${ids === null ? Prisma.sql`TRUE` : ids.length ? Prisma.sql`"id" = ANY(${ids})` : Prisma.sql`FALSE`}
+    ) a
+    WHERE a.ts >= ${start} AND a.ts < ${now}
     GROUP BY "userId"
   `);
 
@@ -365,49 +386,17 @@ async function computeRetention(since: Date, ids: string[] | null) {
   }
   if (rows.length) avgActiveDays = Math.round((rows.reduce((s, r) => s + r.days, 0) / rows.length) * 10) / 10;
 
-  // Login tambahan dari heartbeat (User.lastActiveAt) — di luar union.
-  const [loginToday, login7, login30] = await Promise.all([
-    db.user.count({ where: { lastActiveAt: { gte: todayStart }, ...(ids && ids.length ? { id: { in: ids } } : {}) } }),
-    db.user.count({ where: { lastActiveAt: { gte: wauDate }, ...(ids && ids.length ? { id: { in: ids } } : {}) } }),
-    db.user.count({ where: { lastActiveAt: { gte: mauDate }, ...(ids && ids.length ? { id: { in: ids } } : {}) } }),
-  ]);
-
-  dau = Math.max(dau, loginToday);
-  wau = Math.max(wau, login7);
-  mau = Math.max(mau, login30);
-
-  // Retention D1/D7/D30 — kohor = profil pemain yang dibuat dalam rentang,
-  // "kembali" = ada aktivitas (lastActiveAt) ≥ N hari setelah profil dibuat.
-  const cohortRows = await db.$queryRaw<
-    { total: number; d1: number; d7: number; d30: number }[]
-  >(Prisma.sql`
-    SELECT COUNT(*)::int AS total,
-      COUNT(*) FILTER (WHERE "lastActiveAt" IS NOT NULL AND "lastActiveAt" >= "createdAt" + interval '1 day')::int AS d1,
-      COUNT(*) FILTER (WHERE "lastActiveAt" IS NOT NULL AND "lastActiveAt" >= "createdAt" + interval '7 days')::int AS d7,
-      COUNT(*) FILTER (WHERE "lastActiveAt" IS NOT NULL AND "lastActiveAt" >= "createdAt" + interval '30 days')::int AS d30
-    FROM "PlayerProfile"
-    WHERE "createdAt" >= ${since} ${ids === null ? Prisma.sql`` : Prisma.sql`AND ${idsSql(ids)}`}
-  `);
-  const cohort0 = cohortRows[0] ?? { total: 0, d1: 0, d7: 0, d30: 0 };
-
   const streakRows = await db.$queryRaw<{ avg: number; max: number }[]>(Prisma.sql`
     SELECT COALESCE(AVG("streak"), 0)::int AS avg, COALESCE(MAX("streak"), 0)::int AS max
     FROM "PlayerProfile"
     WHERE ${idsSql(ids)}
   `);
 
-  const r1 = cohort0.total > 0 ? Math.round((cohort0.d1 / cohort0.total) * 100) : 0;
-  const r7 = cohort0.total > 0 ? Math.round((cohort0.d7 / cohort0.total) * 100) : 0;
-  const r30 = cohort0.total > 0 ? Math.round((cohort0.d30 / cohort0.total) * 100) : 0;
-
   return {
     dau,
     wau,
     mau,
     stickiness: mau > 0 ? Math.round((dau / mau) * 1000) / 10 : 0,
-    retentionD1: r1,
-    retentionD7: r7,
-    retentionD30: r30,
     avgStreak: streakRows[0]?.avg ?? 0,
     maxStreak: streakRows[0]?.max ?? 0,
     avgActiveDays,
@@ -421,24 +410,24 @@ async function computeEngagement(since: Date, until: Date, ids: string[] | null)
       db.xPTransaction.aggregate({
         _sum: { amount: true },
         _count: true,
-        where: { createdAt: { gte: since, lt: until }, ...(ids && ids.length ? { userId: { in: ids } } : {}) },
+        where: { createdAt: { gte: since, lt: until }, ...(ids !== null ? { userId: { in: ids } } : {}) },
       }),
-      db.dailyQuest.count({ where: { completed: true, updatedAt: { gte: since, lt: until }, ...(ids && ids.length ? { userId: { in: ids } } : {}) } }),
-      db.userBadge.count({ where: { awardedAt: { gte: since, lt: until }, ...(ids && ids.length ? { userId: { in: ids } } : {}) } }),
-      db.userAchievement.count({ where: { completed: true, updatedAt: { gte: since, lt: until }, ...(ids && ids.length ? { userId: { in: ids } } : {}) } }),
-      db.coinTransaction.count({ where: { reason: "RANK_UP", createdAt: { gte: since, lt: until }, ...(ids && ids.length ? { userId: { in: ids } } : {}) } }),
-      db.gameResult.count({ where: { createdAt: { gte: since, lt: until }, ...(ids && ids.length ? { userId: { in: ids } } : {}) } }),
-      db.userUnitProgress.count({ where: { completed: true, completedAt: { gte: since, lt: until }, ...(ids && ids.length ? { userId: { in: ids } } : {}) } }),
-      db.studentKarya.count({ where: { createdAt: { gte: since, lt: until }, ...(ids && ids.length ? { userId: { in: ids } } : {}) } }),
-      db.progresKompetensi.count({ where: { finishedAt: { gte: since, lt: until }, status: "COMPLETED", ...(ids && ids.length ? { userId: { in: ids } } : {}) } }),
-      db.playerActivity.count({ where: { createdAt: { gte: since, lt: until }, ...(ids && ids.length ? { userId: { in: ids } } : {}) } }),
+      db.dailyQuest.count({ where: { completed: true, updatedAt: { gte: since, lt: until }, ...(ids !== null ? { userId: { in: ids } } : {}) } }),
+      db.userBadge.count({ where: { awardedAt: { gte: since, lt: until }, ...(ids !== null ? { userId: { in: ids } } : {}) } }),
+      db.userAchievement.count({ where: { completed: true, updatedAt: { gte: since, lt: until }, ...(ids !== null ? { userId: { in: ids } } : {}) } }),
+      db.coinTransaction.count({ where: { reason: "RANK_UP", createdAt: { gte: since, lt: until }, ...(ids !== null ? { userId: { in: ids } } : {}) } }),
+      db.gameResult.count({ where: { createdAt: { gte: since, lt: until }, ...(ids !== null ? { userId: { in: ids } } : {}) } }),
+      db.userUnitProgress.count({ where: { completed: true, completedAt: { gte: since, lt: until }, ...(ids !== null ? { userId: { in: ids } } : {}) } }),
+      db.studentKarya.count({ where: { createdAt: { gte: since, lt: until }, ...(ids !== null ? { userId: { in: ids } } : {}) } }),
+      db.progresKompetensi.count({ where: { finishedAt: { gte: since, lt: until }, status: "COMPLETED", ...(ids !== null ? { userId: { in: ids } } : {}) } }),
+      db.playerActivity.count({ where: { createdAt: { gte: since, lt: until }, ...(ids !== null ? { userId: { in: ids } } : {}) } }),
     ]);
 
   const lvlUp = await db.userBadge.count({
     where: {
       awardedAt: { gte: since, lt: until },
       badge: { code: { startsWith: "lvl-" } },
-      ...(ids && ids.length ? { userId: { in: ids } } : {}),
+      ...(ids !== null ? { userId: { in: ids } } : {}),
     },
   });
 
@@ -463,40 +452,14 @@ async function computeHeatmap(since: Date, ids: string[] | null) {
   const rows = await db.$queryRaw<
     { dow: number; hour: number; users: number }[]
   >(Prisma.sql`
-    SELECT EXTRACT(DOW FROM ts AT TIME ZONE 'Asia/Jakarta')::int AS dow,
-           EXTRACT(HOUR FROM ts AT TIME ZONE 'Asia/Jakarta')::int AS hour,
+    SELECT EXTRACT(DOW FROM ts + interval '7 hours')::int AS dow,
+           EXTRACT(HOUR FROM ts + interval '7 hours')::int AS hour,
            COUNT(DISTINCT "userId")::int AS users
     FROM (${activityUnion(since, ids)}) a
     WHERE a.ts >= ${since}
     GROUP BY 1, 2
   `);
   return rows;
-}
-
-async function computeCohort(ids: string[] | null) {
-  const rows = await db.$queryRaw<
-    { week: string; users: number; w1: number; w2: number; w3: number; w4: number }[]
-  >(Prisma.sql`
-    SELECT to_char(DATE_TRUNC('week', "createdAt" AT TIME ZONE 'Asia/Jakarta') AT TIME ZONE 'Asia/Jakarta', 'YYYY-MM-DD') AS week,
-           COUNT(*)::int AS users,
-           COUNT(*) FILTER (WHERE "lastActiveAt" IS NOT NULL AND "lastActiveAt" >= "createdAt" + interval '7 days')::int AS w1,
-           COUNT(*) FILTER (WHERE "lastActiveAt" IS NOT NULL AND "lastActiveAt" >= "createdAt" + interval '14 days')::int AS w2,
-           COUNT(*) FILTER (WHERE "lastActiveAt" IS NOT NULL AND "lastActiveAt" >= "createdAt" + interval '21 days')::int AS w3,
-           COUNT(*) FILTER (WHERE "lastActiveAt" IS NOT NULL AND "lastActiveAt" >= "createdAt" + interval '28 days')::int AS w4
-    FROM "PlayerProfile"
-    WHERE ${idsSql(ids)}
-    GROUP BY 1
-    ORDER BY 1 DESC
-    LIMIT 10
-  `);
-  return rows.map((r) => ({
-    week: r.week,
-    users: r.users,
-    w1: r.users > 0 ? Math.round((r.w1 / r.users) * 100) : 0,
-    w2: r.users > 0 ? Math.round((r.w2 / r.users) * 100) : 0,
-    w3: r.users > 0 ? Math.round((r.w3 / r.users) * 100) : 0,
-    w4: r.users > 0 ? Math.round((r.w4 / r.users) * 100) : 0,
-  }));
 }
 
 async function computeXpDist(ids: string[] | null) {
@@ -557,7 +520,7 @@ async function computeSkills(ids: string[] | null) {
 }
 
 async function computeContent(since: Date, until: Date, ids: string[] | null) {
-  const uIds = ids && ids.length ? { userId: { in: ids } } : {};
+  const uIds = ids !== null ? { userId: { in: ids } } : {};
   const todayStart = startOfTodayWIB();
   const weekStart = new Date(Date.now() - 7 * DAY_MS);
   const monthStart = new Date(Date.now() - 30 * DAY_MS);
@@ -753,7 +716,7 @@ async function computeTopJourneys(since: Date, until: Date, ids: string[] | null
 
 interface InsightCtx {
   funnel: { stage: string; label: string; users: number; conversion: number; change: number | null }[];
-  retention: { dau: number; wau: number; mau: number; stickiness: number; retentionD1: number; retentionD7: number; retentionD30: number; avgStreak: number };
+  retention: { dau: number; wau: number; mau: number; stickiness: number; learning: { d7: { rate: number | null; eligible: number } }; avgStreak: number };
   engagement: { xpEarned: number; rankUps: number; karyaCreated: number; ukbiCompleted: number; gamesPlayed: number };
   content: { topTheme: string | null; karyaWeek: number; likes: number };
   topGames: { label: string; players: number; avgXp: number }[];
@@ -780,13 +743,12 @@ function buildInsights(ctx: InsightCtx) {
   if (ctx.retention.mau > 0 && ctx.retention.stickiness < 10) {
     out.push({ tone: "bad", text: `Stickiness ${ctx.retention.stickiness}% — sebagian besar pengguna aktif bulanan tidak kembali setiap hari.` });
   } else if (ctx.retention.mau > 0 && ctx.retention.stickiness >= 25) {
-    out.push({ tone: "good", text: `Stickiness ${ctx.retention.stickiness}% — pengguna aktif bulanan kembali hampir setiap hari.` });
+    out.push({ tone: "good", text: `Stickiness ${ctx.retention.stickiness}% — rasio pengguna aktif hari ini terhadap 30 hari terakhir cukup tinggi.` });
   }
 
-  if (ctx.retention.retentionD7 > 0 && ctx.retention.retentionD7 < 20) {
-    out.push({ tone: "bad", text: `Retensi D7 hanya ${ctx.retention.retentionD7}% — banyak pemain baru berhenti dalam seminggu pertama.` });
-  } else if (ctx.retention.retentionD7 >= 40) {
-    out.push({ tone: "good", text: `Retensi D7 ${ctx.retention.retentionD7}% — pemain baru kembali di hari ketujuh.` });
+  const d7 = ctx.retention.learning.d7;
+  if (d7.rate !== null && d7.eligible >= 10) {
+    out.push({ tone: "neutral", text: `Retensi belajar D7 ${d7.rate}% dari ${d7.eligible} profil yang telah melewati hari ke-7. Ajak murid melanjutkan latihan dan tinjau kembali hasilnya.` });
   }
 
   if (ctx.content.topTheme) {
