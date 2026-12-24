@@ -5,6 +5,7 @@ import { Alert } from "@/components/ui/alert";
 import { buttonClass } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { guestLearningLoginHref } from "@/lib/auth/guest-learning";
+import { pendingStudentRoleHref } from "@/lib/auth/pending-student-registration";
 import GuestPractice from "./practice";
 
 export const metadata: Metadata = {
@@ -19,6 +20,7 @@ export default async function GuestLearningPage({
 }) {
   const query = await searchParams;
   const pending = query.cek_email === "1";
+  const pendingGuardian = query.menunggu_wali === "1";
   const loginHref = guestLearningLoginHref(
     typeof query.next === "string" ? query.next : undefined,
     query.bc_app === "1",
@@ -46,6 +48,12 @@ export default async function GuestLearningPage({
         <Link className={buttonClass({ variant: "secondary", size: "md", className: "mt-3" })} href={loginHref}>
           Sudah konfirmasi? Masuk
         </Link>
+      </aside>}
+
+      {pendingGuardian && <aside aria-label="Lanjutkan pendaftaran">
+        <Link className={buttonClass({ variant: "secondary", size: "md" })} href={pendingStudentRoleHref(
+          typeof query.next === "string" ? query.next : undefined, query.bc_app === "1"
+        )}>Kembali ke pendaftaran</Link>
       </aside>}
 
       <GuestPractice />

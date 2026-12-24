@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { guestLearningHref } from "@/lib/auth/guest-learning";
+import { isSafeNext } from "@/lib/auth/redirect";
 import { BookOpen, Check, Compass, GraduationCap, Loader2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { tujuanBukuDariNext } from "@/lib/buku/akses";
@@ -79,7 +80,7 @@ export default function PilihPeranPage() {
     const params = new URLSearchParams(window.location.search);
     const nextParam = params.get("next") || "";
     setMobile(params.get("bc_app") === "1" || "BahasaCerdasMobile" in window);
-    if (nextParam) setNext(nextParam);
+    if (nextParam && isSafeNext(nextParam)) setNext(nextParam);
     const buku = tujuanBukuDariNext(nextParam);
     const halamanMasuk = buku ? `/login?${new URLSearchParams({ next: buku })}` : "/login";
 
@@ -100,6 +101,10 @@ export default function PilihPeranPage() {
         if (status.provisioned && status.redirect) {
           window.location.href = buku ?? status.redirect;
           return;
+        }
+        if (status.pendingStudent === true && typeof status.reference === "string") {
+          setRole("MURID");
+          setVerificationReference(status.reference);
         }
       } catch {
         // Stay on the page; submission will surface any session problem.
@@ -191,13 +196,13 @@ export default function PilihPeranPage() {
             <ol className="list-decimal space-y-2 pl-5 text-sm">
               <li>Tunjukkan kode akun di bawah kepada orang tua atau wali. Mereka dapat membuka <Link href="/auth/guardian-consent" target="_blank" rel="noopener noreferrer" className="font-semibold text-bc-accent-strong">halaman persetujuan wali</Link> di perangkat sendiri.</li>
               <li>Orang tua atau wali menghubungi tim BahasaCerdas melalui halo@bahasacerdas.com untuk pemeriksaan dan penautan akun. Bagikan kode hanya kepada tim resmi, bukan di grup publik. Jangan mengirim kata sandi.</li>
-              <li>Setelah akun ditautkan, orang tua atau wali dapat menyetujui di halaman wali. Kembali ke sini dan pilih Periksa persetujuan.</li>
+              <li>Setelah akun ditautkan, orang tua atau wali dapat menyetujui di halaman wali. Kembali dengan akun yang sama dan pilih Periksa persetujuan. Kamu bisa meneruskan pendaftaran nanti.</li>
             </ol>
             {verificationReference && <div className="rounded-xl bg-bc-field p-3">
               <p className="text-xs font-semibold">Kode akun murid (untuk pemeriksaan resmi)</p>
               <p className="mt-1 break-all select-all font-mono text-xs">{verificationReference}</p>
             </div>}
-            <Link href={guestLearningHref(next, mobile)} className="flex min-h-12 w-full items-center justify-center rounded-xl bg-bc-brand px-4 py-3 font-bold text-bc-on-brand">Coba latihan tanpa akun</Link>
+            <Link href={`${guestLearningHref(next, mobile)}${guestLearningHref(next, mobile).includes("?") ? "&" : "?"}menunggu_wali=1`} className="flex min-h-12 w-full items-center justify-center rounded-xl bg-bc-brand px-4 py-3 font-bold text-bc-on-brand">Coba latihan tanpa akun</Link>
             <button type="button" onClick={handleContinue} disabled={saving} className="flex min-h-12 w-full items-center justify-center rounded-xl border border-bc-line px-4 py-3 font-semibold disabled:opacity-60">{saving ? "Memeriksa…" : "Periksa persetujuan"}</button>
             <button type="button" onClick={() => { setVerificationReference(null); setRole(null); setError(""); }} disabled={saving} className="text-sm font-semibold text-bc-text-2">Kembali jika salah memilih peran</button>
           </section>

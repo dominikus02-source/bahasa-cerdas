@@ -14,6 +14,7 @@ import { Eye, EyeOff, Smartphone } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { resumeLoginSession } from "@/lib/auth/resume-login-session";
 import { loginWithBrowserPassword } from "@/lib/auth/browser-password-login";
+import { pendingStudentRoleHref } from "@/lib/auth/pending-student-registration";
 import { isSafeNext, resolvePostAuthDestinationForUser } from "@/lib/auth/redirect";
 import { BRAND_ICON, BRAND_ICON_DARK } from "@/lib/brand";
 import styles from "./login.module.css";
@@ -144,6 +145,10 @@ export default function LoginPage() {
     try {
       const result = await loginWithBrowserPassword({ email, password });
       if (!result.ok) {
+        if (result.needsStudentApproval) {
+          window.location.replace(pendingStudentRoleHref(next || (isArenaEntry ? "/arena" : ""), isMobileApp));
+          return;
+        }
         if (result.requiresFounderMfa) {
           window.location.replace("/auth/verifikasi-founder");
           return;
