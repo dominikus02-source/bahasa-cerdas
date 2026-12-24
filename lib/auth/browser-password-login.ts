@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/client";
+import { hasPendingStudentRegistration } from "@/lib/auth/pending-student-registration";
 
 export type BrowserSessionUser = {
   role: string;
@@ -7,7 +8,7 @@ export type BrowserSessionUser = {
 
 export type BrowserPasswordLoginResult =
   | { ok: true; user: BrowserSessionUser }
-  | { ok: false; error: string; requiresFounderMfa?: true; retryAfterSeconds?: number };
+  | { ok: false; error: string; requiresFounderMfa?: true; needsStudentApproval?: true; retryAfterSeconds?: number };
 
 type BrowserPasswordLoginFailure = {
   error: string;
@@ -110,6 +111,9 @@ export async function loginWithBrowserPassword(input: {
     }
     if (response.status === 403 && payload && typeof payload === "object" && "code" in payload && payload.code === "STUDENT_CONSENT_REQUIRED") {
       return { ok: false, error: "Akun murid ini memerlukan persetujuan orang tua atau wali. Hubungi guru untuk bantuan verifikasi." };
+    }
+    if (response.status === 404 && await hasPendingStudentRegistration()) {
+      return { ok: false, needsStudentApproval: true, error: "Akun sementara menunggu persetujuan wali." };
     }
     if (!response.ok || !payload || typeof payload !== "object") {
       return { ok: false, error: "Sesi berhasil dibuat, tetapi data akun belum dapat dimuat. Coba lagi sebentar." };

@@ -2,6 +2,9 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
+import { guestLearningHref } from "@/lib/auth/guest-learning";
+import { isSafeNext } from "@/lib/auth/redirect";
 import { BookOpen, Check, Compass, GraduationCap, Loader2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { tujuanBukuDariNext } from "@/lib/buku/akses";
@@ -67,6 +70,8 @@ export default function PilihPeranPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [next, setNext] = useState("");
+  const [mobile, setMobile] = useState(false);
+  const [verificationReference, setVerificationReference] = useState<string | null>(null);
   const umumAvailable = useRoleUmumAvailable();
   const cards = ROLE_CARDS.filter((r) => r.key !== "UMUM" || umumAvailable);
   const canContinue = !!role;
@@ -74,7 +79,8 @@ export default function PilihPeranPage() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const nextParam = params.get("next") || "";
-    if (nextParam) setNext(nextParam);
+    setMobile(params.get("bc_app") === "1" || "BahasaCerdasMobile" in window);
+    if (nextParam && isSafeNext(nextParam)) setNext(nextParam);
     const buku = tujuanBukuDariNext(nextParam);
     const halamanMasuk = buku ? `/login?${new URLSearchParams({ next: buku })}` : "/login";
 
@@ -95,6 +101,10 @@ export default function PilihPeranPage() {
         if (status.provisioned && status.redirect) {
           window.location.href = buku ?? status.redirect;
           return;
+        }
+        if (status.pendingStudent === true && typeof status.reference === "string") {
+          setRole("MURID");
+          setVerificationReference(status.reference);
         }
       } catch {
         // Stay on the page; submission will surface any session problem.
@@ -121,6 +131,11 @@ export default function PilihPeranPage() {
         const buku = tujuanBukuDariNext(next);
         if (res.status === 401 && buku) {
           window.location.replace(`/login?${new URLSearchParams({ next: buku })}`);
+          return;
+        }
+        if (res.status === 403 && data.code === "STUDENT_VERIFICATION_REQUIRED" && role === "MURID") {
+          setVerificationReference(typeof data.reference === "string" ? data.reference : "");
+          setSaving(false);
           return;
         }
         setError(data.error || "Gagal menyimpan peran. Silakan coba lagi.");
@@ -164,7 +179,7 @@ export default function PilihPeranPage() {
           Selamat datang di BahasaCerdas
         </h1>
         <p className="mt-2 text-center text-sm text-slate-600 dark:text-slate-300">
-          Bagaimana kamu akan menggunakan BahasaCerdas?
+          {verificationReference !== null ? "Pendaftaran diterima. Akun sementara menunggu persetujuan wali." : "Bagaimana kamu akan menggunakan BahasaCerdas?"}
         </p>
 
         {error && (
@@ -174,6 +189,24 @@ export default function PilihPeranPage() {
           </div>
         )}
 
+        {verificationReference !== null ? (
+          <section className="mt-6 w-full space-y-4 rounded-2xl border border-bc-line bg-bc-surface p-5 text-bc-text" aria-label="Langkah persetujuan murid">
+            <h2 className="text-xl font-bold">Akun sementara sudah terdaftar</h2>
+            <p className="text-sm text-bc-text-2">Email sudah dikonfirmasi. Kamu bisa mulai latihan tamu sekarang tanpa menyimpan nilai. Untuk mengaktifkan akun belajar dan kelas, tim BahasaCerdas perlu memeriksa usia dan hubungan wali, lalu orang tua atau wali memberikan persetujuan.</p>
+            <ol className="list-decimal space-y-2 pl-5 text-sm">
+              <li>Tunjukkan kode akun di bawah kepada orang tua atau wali. Mereka dapat membuka <Link href="/auth/guardian-consent" target="_blank" rel="noopener noreferrer" className="font-semibold text-bc-accent-strong">halaman persetujuan wali</Link> di perangkat sendiri.</li>
+              <li>Orang tua atau wali menghubungi tim BahasaCerdas melalui halo@bahasacerdas.com untuk pemeriksaan dan penautan akun. Bagikan kode hanya kepada tim resmi, bukan di grup publik. Jangan mengirim kata sandi.</li>
+              <li>Setelah akun ditautkan, orang tua atau wali dapat menyetujui di halaman wali. Kembali dengan akun yang sama dan pilih Periksa persetujuan. Kamu bisa meneruskan pendaftaran nanti.</li>
+            </ol>
+            {verificationReference && <div className="rounded-xl bg-bc-field p-3">
+              <p className="text-xs font-semibold">Kode akun murid (untuk pemeriksaan resmi)</p>
+              <p className="mt-1 break-all select-all font-mono text-xs">{verificationReference}</p>
+            </div>}
+            <Link href={`${guestLearningHref(next, mobile)}${guestLearningHref(next, mobile).includes("?") ? "&" : "?"}menunggu_wali=1`} className="flex min-h-12 w-full items-center justify-center rounded-xl bg-bc-brand px-4 py-3 font-bold text-bc-on-brand">Coba latihan tanpa akun</Link>
+            <button type="button" onClick={handleContinue} disabled={saving} className="flex min-h-12 w-full items-center justify-center rounded-xl border border-bc-line px-4 py-3 font-semibold disabled:opacity-60">{saving ? "Memeriksa…" : "Periksa persetujuan"}</button>
+            <button type="button" onClick={() => { setVerificationReference(null); setRole(null); setError(""); }} disabled={saving} className="text-sm font-semibold text-bc-text-2">Kembali jika salah memilih peran</button>
+          </section>
+        ) : <>
         <div
           className={`mt-6 grid w-full grid-cols-1 gap-3 sm:gap-4 ${cards.length === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}
           role="radiogroup"
@@ -190,7 +223,8 @@ export default function PilihPeranPage() {
                 role="radio"
                 aria-checked={active}
                 data-role={r.key}
-                onClick={() => setRole(r.key)}
+                onClick={() => { setRole(r.key); setError(""); }}
+                disabled={saving}
                 className={`relative flex w-full items-start gap-4 rounded-2xl border-2 p-5 text-left transition-all active:scale-[0.99] ${
                   active
                     ? accent.border
@@ -233,6 +267,9 @@ export default function PilihPeranPage() {
         <p className="mt-3 text-center text-xs text-slate-400 dark:text-slate-500">
           Pilihan ini menentukan pengalamanmu di BahasaCerdas.
         </p>
+        <Link href={guestLearningHref(next, mobile)} className="mt-4 text-sm font-semibold text-bc-accent-strong">Coba latihan tanpa akun</Link>
+        <Link href="/auth/guardian-consent" className="mt-3 text-sm font-semibold text-bc-text-2">Saya orang tua atau wali</Link>
+        </>}
       </div>
     </div>
   );

@@ -6,12 +6,13 @@ import { POST } from "../app/api/auth/forgot-password/route";
 import { recoveryRedirect, RECOVERY_FAILURE, RECOVERY_SUCCESS } from "../lib/auth/password-recovery";
 
 async function main() {
+  assert.equal(typeof WebSocket, "function", "Run the provider fixture with Node >=22 or --experimental-websocket");
   process.env.APP_URL = "https://bahasacerdas.com";
   process.env.NEXT_PUBLIC_SUPABASE_URL = "https://example.supabase.co";
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "test-public-key";
   delete process.env.UPSTASH_REDIS_REST_URL;
   delete process.env.KV_REST_API_URL;
-  assert.equal(recoveryRedirect(), "https://bahasacerdas.com/reset-password");
+  assert.equal(recoveryRedirect(), "https://www.bahasacerdas.com/reset-password");
   assert.throws(() => recoveryRedirect({ APP_URL: "http://evil.example", NODE_ENV: "production" }));
   const originalFetch = globalThis.fetch;
   let providerStatus = 200;
@@ -20,7 +21,7 @@ async function main() {
     calls++;
     const url = new URL(String(input));
     assert.equal(url.pathname, "/auth/v1/recover");
-    assert.equal(url.searchParams.get("redirect_to"), "https://bahasacerdas.com/reset-password");
+    assert.equal(url.searchParams.get("redirect_to"), "https://www.bahasacerdas.com/reset-password");
     return new Response(JSON.stringify(providerStatus === 200 ? {} : { msg: "Error sending recovery email", code: "unexpected_failure" }), {
       status: providerStatus, headers: { "Content-Type": "application/json" },
     });
@@ -30,6 +31,7 @@ async function main() {
   }));
   try {
     const success = await request("teacher@example.com");
+    assert.equal(calls, 1, "recovery must reach mocked GoTrue exactly once");
     assert.equal(success.status, 200);
     assert.deepEqual(await success.json(), { message: RECOVERY_SUCCESS });
     const unknown = await request("unknown@example.com", "192.0.2.2");

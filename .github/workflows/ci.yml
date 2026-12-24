@@ -117,6 +117,11 @@ jobs:
 
       - name: Login cold-start session policy tests
         run: npx tsx scripts/test-resume-login-session.ts
+      - name: Password recovery route and isolated session tests
+        run: |
+          node --experimental-websocket -e 'if (typeof WebSocket !== "function") throw new Error("WebSocket runtime missing")'
+          node --experimental-websocket --import tsx scripts/test-password-recovery.ts
+          npm run test:password-reset
 
       - name: Logout clears session and skips login resume
         run: npx tsx scripts/test-logout-clears-session.ts
