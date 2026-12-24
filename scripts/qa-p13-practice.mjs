@@ -68,7 +68,9 @@ try{
     await page.getByRole("button",{name:"Lihat status praktik",exact:true}).click();
     await page.getByRole("heading",{name:"Praktik sudah dinilai",exact:true}).waitFor();
     assert.equal(await page.getByText("Nilai dari guru",{exact:true}).isVisible(),true);
-    assert.equal(await page.getByText("0",{exact:true}).isVisible(),true);
+    const gradeValue=page.getByText("Nilai dari guru",{exact:true}).locator("xpath=following-sibling::p[1]");
+    assert.equal(await gradeValue.isVisible(),true);
+    assert.equal((await gradeValue.innerText()).trim(),"0");
     assert.equal(await page.getByText("Nilaimu otomatis masuk ke rekap guru.",{exact:true}).count(),0);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1),true);
     await page.screenshot({path:out+"/"+width+"-graded-zero.png",fullPage:true});

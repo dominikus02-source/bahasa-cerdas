@@ -91,7 +91,7 @@ try {
     async function snapshot(){
       return JSON.stringify(await Promise.all([
         db.penugasanSubmission.findMany({where:{penugasanId:assignmentId}}),
-        db.nilai.findMany({where:{groupId},orderBy:{id:"asc"}}),
+        db.nilai.findMany({where:{groupId:group},orderBy:{id:"asc"}}),
         db.notifikasi.findMany({where:{userId:{in:[pupil,foreignPupil]}},orderBy:{id:"asc"}}),
         db.user.findUnique({where:{id:pupil},select:{xp:true,coins:true}}),
       ]));
