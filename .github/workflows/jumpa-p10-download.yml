@@ -151,13 +151,20 @@ jobs:
                       source.capture_frame(rtc.VideoFrame(320,180,rtc.VideoBufferType.RGBA,pixels))
                       n+=4
                       await asyncio.sleep(.05)
-              task=None
+              task=asyncio.create_task(publish())
+              audio_task=asyncio.create_task(send_audio())
+              observer=rtc.Room()
+              observer_token=api.AccessToken().with_identity("observer").with_grants(api.VideoGrants(room_join=True,room="qa-silent",can_publish=False)).to_jwt()
               try:
+                  await observer.connect(os.environ["LIVEKIT_URL"],observer_token)
+                  await asyncio.sleep(4)
                   job=await client.egress.start_track_composite_egress(api.TrackCompositeEgressRequest(room_name=room.name,video_track_id=pub.sid,audio_track_id=ap.sid,file_outputs=[api.EncodedFileOutput(file_type=api.EncodedFileType.MP4,filepath="/recordings/kelas-sesi.mp4")]))
-                  # Start the classroom feeds together after Egress joins, on a new key frame.
-                  await asyncio.sleep(1)
-                  task=asyncio.create_task(publish())
-                  audio_task=asyncio.create_task(send_audio())
+                  # Re-subscribe the monitoring client at recording start to request a decodable frame.
+                  feeds=[p for r in observer.remote_participants.values() for p in r.track_publications.values() if p.kind==rtc.TrackKind.KIND_VIDEO]
+                  assert feeds
+                  for feed in feeds: feed.set_subscribed(False)
+                  await asyncio.sleep(.25)
+                  for feed in feeds: feed.set_subscribed(True)
                   async def wait_for(status):
                       for _ in range(75):
                           info=(await client.egress.list_egress(api.ListEgressRequest(egress_id=job.egress_id))).items[0]
@@ -181,6 +188,7 @@ jobs:
               finally:
                   if audio_task: audio_task.cancel()
                   if task: task.cancel()
+                  await observer.disconnect()
                   await room.disconnect()
                   await client.aclose()
           asyncio.run(run())
