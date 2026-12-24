@@ -79,6 +79,19 @@ test("actual gradebook keeps practice assignment identity and zero independently
   assert.equal(progress.pending.praktikStatus,"MENUNGGU_NILAI");assert.equal(progress.pending.score,null);
   assert.equal(progress.offline.completed,true);assert.equal(progress.offline.score,0);
   assert.equal(progress.quiz.completed,true);assert.equal(progress.quiz.score,99,"preserve historical quiz semantics");
+  db.userUnitProgress.findMany=async()=>[{userId:pupil.id,unitId:unit.id,completed:true,score:0}];
+  const zero=await GET({url:"http://localhost/qa?groupId=class"});
+  assert.equal(zero.body.data.students[0].progress.find(p=>p.penugasanId==="quiz").score,0);
   assert.equal(data.students[0].scores[0].skor,0);assert.equal(data.students[0].overall,0);
   assert.deepEqual(asJson(data.penugasans.map(a=>[a.id,a.jenis])),[["old","PRAKTIK"],["pending","PRAKTIK"],["offline","PRAKTIK"],["quiz","KUIS"]]);
+});
+
+test("gradebook display and CSV preserve zero and distinguish assignments on one unit",()=>{
+  const {assignmentProgress,assignmentValue,gradebookCsv}=load("../lib/penilaian/gradebook-csv.ts");
+  const records=[{penugasanId:"praktik",unitId:"same",completed:true,score:98},{penugasanId:"quiz",unitId:"same",completed:true,score:0}];
+  const zero=assignmentValue(assignmentProgress(records,"quiz"));
+  assert.equal(zero,0);
+  assert.equal(assignmentValue(assignmentProgress(records,"other")),"—");
+  assert.equal(assignmentValue({completed:true,score:null}),"✓");
+  assert.equal(gradebookCsv(["Nama",'Bab "A", B'],[['A, B',zero],[" =1+1",null]]),'\uFEFF"Nama","Bab ""A"", B"\r\n"A, B",0\r\n"\' =1+1",""');
 });
