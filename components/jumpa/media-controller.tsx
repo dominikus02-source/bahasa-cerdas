@@ -164,6 +164,14 @@ export function MediaProvider({ initial, device, tier, children }: { initial: Ju
   const room = useRoomContext();
   const { toast } = useJumpa();
   const [prefs, setPrefs] = useState(initial);
+  const confirmed = useRef(initial.devices);
+  const confirmedNoise = useRef(initial.noiseSuppression);
+  const active = useRef(false);
+  useEffect(() => {
+    active.current = true;
+    return () => { active.current = false; };
+  }, []);
+  const deviceQueue = useRef<Promise<void>>(Promise.resolve());
   const prefsRef = useRef(prefs);
   prefsRef.current = prefs;
   const { quality } = useConnectionQualityIndicator({ participant: room.localParticipant });
@@ -284,20 +292,59 @@ export function MediaProvider({ initial, device, tier, children }: { initial: Ju
       const next = { ...prev, ...patch, devices: { ...prev.devices, ...(patch.devices ?? {}) } };
       prefsRef.current = next;
       setPrefs(next);
-      writeMediaPrefs(patch);
+      // Keep the selector responsive, but only persist a confirmed device.
+      const { devices, noiseSuppression, ...other } = patch;
+      if (Object.keys(other).length) writeMediaPrefs(other);
+      if (devices) {
+        for (const kind of ["videoinput", "audioinput", "audiooutput"] as const) {
+          const id = devices[kind];
+          if (!id || id === prev.devices[kind]) continue;
+          const task = async () => {
+            if (!active.current || prefsRef.current.devices[kind] !== id) return;
+            try {
+              if (!(await room.switchActiveDevice(kind, id))) throw new Error("Perangkat belum aktif");
+              if (!active.current) return;
+              confirmed.current = { ...confirmed.current, [kind]: id };
+              writeMediaPrefs({ devices: confirmed.current });
+            } catch {
+              const latest = prefsRef.current;
+              if (!active.current || latest.devices[kind] !== id) return;
+              const restored = { ...latest, devices: { ...latest.devices, [kind]: confirmed.current[kind] } };
+              prefsRef.current = restored;
+              setPrefs(restored);
+              toast("Perangkat belum bisa digunakan. Periksa sambungan lalu pilih lagi.", "warn");
+            }
+          };
+          deviceQueue.current = deviceQueue.current.then(task, task);
+        }
+      }
       const lp = room.localParticipant;
+      // Resolve the active microphone inside the same queue as device changes.
+      if (noiseSuppression !== undefined && noiseSuppression !== prev.noiseSuppression) {
+        const applyNoise = async () => {
+          if (!active.current || prefsRef.current.noiseSuppression !== noiseSuppression) return;
+          try {
+            const mic = lp.getTrackPublication(Track.Source.Microphone)?.track;
+            if (lp.isMicrophoneEnabled && mic && "restartTrack" in mic) {
+              await mic.restartTrack({ deviceId: confirmed.current.audioinput, echoCancellation: true, autoGainControl: true, noiseSuppression });
+            }
+            if (!active.current) return;
+            room.options.audioCaptureDefaults = { ...room.options.audioCaptureDefaults, noiseSuppression };
+            confirmedNoise.current = noiseSuppression;
+            writeMediaPrefs({ noiseSuppression });
+          } catch {
+            const latest = prefsRef.current;
+            if (!active.current || latest.noiseSuppression !== noiseSuppression) return;
+            const restored = { ...latest, noiseSuppression: confirmedNoise.current };
+            prefsRef.current = restored;
+            setPrefs(restored);
+            toast("Peredam bising belum berubah. Coba lagi.", "warn");
+          }
+        };
+        deviceQueue.current = deviceQueue.current.then(applyNoise, applyNoise);
+      }
       void (async () => {
         try {
-          for (const kind of ["videoinput", "audioinput", "audiooutput"] as const) {
-            const id = next.devices[kind];
-            if (id && id !== prev.devices[kind]) await room.switchActiveDevice(kind, id);
-          }
-          if (patch.noiseSuppression !== undefined && patch.noiseSuppression !== prev.noiseSuppression) {
-            const mic = lp.getTrackPublication(Track.Source.Microphone)?.track;
-            if (mic && "restartTrack" in mic) {
-              await mic.restartTrack({ deviceId: next.devices.audioinput, echoCancellation: true, autoGainControl: true, noiseSuppression: next.noiseSuppression });
-            }
-          }
           if (patch.quality !== undefined) {
             cameraQualityQueue.current = cameraQualityQueue.current.catch(() => undefined).then(() => {
               const current = prefsRef.current;
@@ -313,11 +360,6 @@ export function MediaProvider({ initial, device, tier, children }: { initial: Ju
     [room, device, tier.maxCameraHeight, tier.maxScreenHeight, toast],
   );
 
-  const mounted = useRef(false);
-  useEffect(() => {
-    mounted.current = true;
-    return () => { mounted.current = false; };
-  }, []);
   const update = useCallback(
     (patch: Partial<JumpaMediaPrefs>) => {
       if (patch.audioOnly === true && !prefsRef.current.audioOnly) {
@@ -328,14 +370,14 @@ export function MediaProvider({ initial, device, tier, children }: { initial: Ju
         delete rest.camera;
         if (Object.keys(rest).length) applyPrefs(rest);
         void changeCamera(room.localParticipant, false).then((done) => {
-          if (!mounted.current) return;
+          if (!active.current) return;
           if (!done) {
             toast("Tunggu sampai kamera selesai beralih.", "warn");
             return;
           }
           applyPrefs({ audioOnly: true, camera: false });
           toast("Audio saja aktif. Presentasi tetap terlihat.", "ok");
-        }).catch(() => mounted.current && toast("Kamera belum mati. Periksa kamera sebelum melanjutkan.", "warn"));
+        }).catch(() => active.current && toast("Kamera belum mati. Periksa kamera sebelum melanjutkan.", "warn"));
         return;
       }
       applyPrefs(patch);
