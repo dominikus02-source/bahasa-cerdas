@@ -40,8 +40,11 @@ jobs:
           export LIVEKIT_URL=ws://127.0.0.1:7880
           mkdir "$RUNNER_TEMP/recordings"
           chmod 777 "$RUNNER_TEMP/recordings"
-          docker run -d --name qredis --network host redis:7-alpine redis-server --bind 127.0.0.1
-          python -u - <<'CAPTURE' &
+          docker run -d --name qredis --network none redis:7-alpine redis-server --bind 127.0.0.1
+          sudo ip netns attach lab "$(docker inspect -f '{{.State.Pid}}' qredis)"
+          export USER=$(id -un)
+          lab=(sudo ip netns exec lab runuser -u "$USER" -- env "RUNNER_TEMP=$RUNNER_TEMP")
+          "${lab[@]}" "$VIRTUAL_ENV/bin/python" -u - <<'CAPTURE' &
           from http.server import BaseHTTPRequestHandler,HTTPServer
           import os,json
           class Handler(BaseHTTPRequestHandler):
@@ -65,8 +68,9 @@ jobs:
             sudo ip netns add "guest$i"
             sudo ip link add "host$i" type veth peer name "edge$i"
             sudo ip link set "edge$i" netns "guest$i"
-            sudo ip addr add "10.218.$i.1/30" dev "host$i"
-            sudo ip link set "host$i" up
+            sudo ip link set "host$i" netns lab
+            sudo ip -n lab addr add "10.218.$i.1/30" dev "host$i"
+            sudo ip -n lab link set "host$i" up
             sudo ip -n "guest$i" link set lo up
             sudo ip -n "guest$i" addr add "10.218.$i.2/30" dev "edge$i"
             sudo ip -n "guest$i" link set "edge$i" up
@@ -77,11 +81,11 @@ jobs:
           done
 
           export LIVEKIT_URL="ws://$NODE_IP:7880"
-          docker run -d --name qlk --network host -e "LIVEKIT_CONFIG=$conf" -e "LIVEKIT_KEYS=$LIVEKIT_API_KEY: $LIVEKIT_API_SECRET" livekit/livekit-server:v1.13.10 --redis-host 127.0.0.1:6379 --bind "$NODE_IP" --node-ip "$NODE_IP"
+          docker run -d --name qlk --network container:qredis -e "LIVEKIT_CONFIG=$conf" -e "LIVEKIT_KEYS=$LIVEKIT_API_KEY: $LIVEKIT_API_SECRET" livekit/livekit-server:v1.13.10 --redis-host 127.0.0.1:6379 --bind "$NODE_IP" --node-ip "$NODE_IP"
           cfg=$(printf 'api_key: %s\napi_secret: %s\nws_url: %s\ninsecure: true\nredis:\n  address: 127.0.0.1:6379\ncpu_cost:\n  track_composite_cpu_cost: 1.0\n' "$LIVEKIT_API_KEY" "$LIVEKIT_API_SECRET" "$LIVEKIT_URL")
-          docker run -d --name qeg --network host -e "EGRESS_CONFIG_BODY=$cfg" -v "$RUNNER_TEMP/recordings:/recordings" livekit/egress:v1.15.0
+          docker run -d --name qeg --network container:qredis -e "EGRESS_CONFIG_BODY=$cfg" -v "$RUNNER_TEMP/recordings:/recordings" livekit/egress:v1.15.0
           sleep 6
-          ss -lntu | grep -E '788[0-2]'
+          sudo ip netns exec lab ss -lntu | grep -E '788[0-2]'
           for i in 1 2; do sudo ip netns exec "guest$i" curl --noproxy '*' --max-time 4 -fsS http://10.218.1.1:7880/; done
           docker ps --format '{{.Names}} {{.Status}}'
           # Original paper rustle fixture, no user recording. Decode to 48 kHz mono.
@@ -114,7 +118,7 @@ jobs:
           asyncio.run(receive())
           GUEST
           export USER=$(id -un)
-          timeout 240 python -u <<'PY'
+          timeout 240 sudo --preserve-env=LIVEKIT_API_SECRET,LIVEKIT_API_KEY,LIVEKIT_URL,RUNNER_TEMP ip netns exec lab runuser -u "$USER" -- "$VIRTUAL_ENV/bin/python" -u - <<'PY'
           from livekit import api,rtc
           import asyncio,os
           import sys
@@ -193,7 +197,9 @@ jobs:
           test -s "$RUNNER_TEMP/egress.json"
           export LIVEKIT_URL=ws://127.0.0.1:7880
           export QA_LIVE_WEBHOOK=1
-          docker stop qeg qlk qredis
+          docker stop qeg qlk
+          sudo ip netns delete lab
+          docker stop qredis
           node scripts/qa-jumpa-webhook.cjs seed
           node scripts/qa-jumpa-webhook.cjs verify
           docker stop qa-db
