@@ -27,7 +27,7 @@ jobs:
           npx --no-install prisma generate
           npx --no-install prisma db push --skip-generate
           echo "DATABASE_URL=$DATABASE_URL" >> "$GITHUB_ENV"
-      - name: Test download handler with LiveKit silent video and fixture event store
+      - name: Test download handler with LiveKit audio and video and fixture event store
         run: |
           set -euo pipefail
           command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
@@ -63,6 +63,8 @@ jobs:
           docker run -d --name qeg --network host -e "EGRESS_CONFIG_BODY=$cfg" -v "$RUNNER_TEMP/recordings:/recordings" livekit/egress:v1.15.0
           sleep 6
           docker ps --format '{{.Names}} {{.Status}}'
+          # Original paper rustle fixture, no user recording. Decode to 48 kHz mono.
+          echo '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' | base64 -d | ffmpeg -v error -i pipe:0 -ac 1 -ar 48000 -f s16le "$RUNNER_TEMP/qa.pcm"
           timeout 210 python -u <<'PY'
           from livekit import api,rtc
           import asyncio,os
@@ -74,6 +76,16 @@ jobs:
               source=rtc.VideoSource(320,180)
               track=rtc.LocalVideoTrack.create_video_track("papan",source)
               pub=await room.local_participant.publish_track(track,rtc.TrackPublishOptions(source=rtc.TrackSource.SOURCE_CAMERA,simulcast=False))
+              sound=rtc.AudioSource(48000,1,queue_size_ms=100)
+              audio=rtc.LocalAudioTrack.create_audio_track("kertas",sound)
+              ap=await room.local_participant.publish_track(audio,rtc.TrackPublishOptions(source=rtc.TrackSource.SOURCE_MICROPHONE))
+              pcm=open(os.environ["RUNNER_TEMP"]+"/qa.pcm","rb").read()
+              assert len(pcm)>=96000
+              async def send_audio():
+                  while True:
+                      for off in range(0,len(pcm)-959,960):
+                          await sound.capture_frame(rtc.AudioFrame(pcm[off:off+960],48000,1,480))
+              audio_task=asyncio.create_task(send_audio())
               async def publish():
                   n=0
                   while True:
@@ -89,7 +101,7 @@ jobs:
                   await observer.connect(os.environ["LIVEKIT_URL"],observer_token)
                   await asyncio.sleep(3)
                   print("Publisher",pub.sid,room.connection_state,task.done())
-                  job=await client.egress.start_track_composite_egress(api.TrackCompositeEgressRequest(room_name=room.name,video_track_id=pub.sid,file_outputs=[api.EncodedFileOutput(file_type=api.EncodedFileType.MP4,filepath="/recordings/kelas-sesi.mp4")]))
+                  job=await client.egress.start_track_composite_egress(api.TrackCompositeEgressRequest(room_name=room.name,video_track_id=pub.sid,audio_track_id=ap.sid,file_outputs=[api.EncodedFileOutput(file_type=api.EncodedFileType.MP4,filepath="/recordings/kelas-sesi.mp4")]))
                   async def wait_for(status):
                       for _ in range(75):
                           info=(await client.egress.list_egress(api.ListEgressRequest(egress_id=job.egress_id))).items[0]
@@ -106,7 +118,7 @@ jobs:
                       viewer=rtc.Room()
                       await viewer.connect(os.environ["LIVEKIT_URL"],guest)
                       for _ in range(80):
-                          tracks=[p.track for r in viewer.remote_participants.values() for p in r.track_publications.values() if p.track]
+                          tracks=[p.track for r in viewer.remote_participants.values() for p in r.track_publications.values() if p.track and p.track.kind==rtc.TrackKind.KIND_VIDEO]
                           if tracks:break
                           await asyncio.sleep(.1)
                       assert tracks
@@ -121,6 +133,7 @@ jobs:
                   done=await wait_for(api.EgressStatus.EGRESS_COMPLETE)
                   print("Egress complete",done.file_results[0].size)
               finally:
+                  audio_task.cancel()
                   task.cancel()
                   await observer.disconnect()
                   await room.disconnect()
@@ -129,7 +142,8 @@ jobs:
           PY
           cp "$RUNNER_TEMP/recordings/kelas-sesi.mp4" "$RUNNER_TEMP/"
           file="$RUNNER_TEMP/kelas-sesi.mp4"
-          ffprobe -v error -show_streams -of json "$file" | jq -e '[.streams[]|{codec_name,width,height,duration,nb_frames}]|.,(length==1 and .[0].codec_name=="h264" and (.[0].duration|tonumber)>=10 and (.[0].nb_frames|tonumber)>80)'
+          ffprobe -v error -show_streams -of json "$file" | jq -e '[.streams[]|{codec_name,width,height,duration,nb_frames}]|., (map(select(.codec_name=="h264"))[0] as $v | map(select(.codec_name=="aac"))[0] as $a | length==2 and $v!=null and $a!=null and ($v.duration|tonumber)>=10 and ($v.nb_frames|tonumber)>80 and (((($v.duration|tonumber)-($a.duration|tonumber))|fabs)<0.5))'
+          ffmpeg -v error -i "$file" -map 0:a -ac 1 -ar 16000 -f s16le - | python -c 'import sys,array,math; a=array.array("h",sys.stdin.buffer.read()); levels=[round(math.sqrt(sum(v*v for v in a[i:i+16000])/16000),1) for i in range(0,len(a)-15999,16000)]; print("RMS per second",levels); assert len(levels)>=10 and min(levels[1:-1])>10'
           ffmpeg -v error -xerror -i "$file" -f null -
           sha256sum "$file"
           for i in $(seq 1 20); do test -s "$RUNNER_TEMP/egress.json" && break; sleep 1; done
