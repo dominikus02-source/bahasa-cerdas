@@ -315,7 +315,8 @@ export async function updateSession(request: NextRequest, nonce?: string) {
       return supabaseResponse;
     }
 
-    const response = NextResponse.redirect(new URL(loginPath, request.url));
+    const buku = request.method === "GET" && (pathname === "/b" || pathname.startsWith("/b/")) ? pathname + request.nextUrl.search : null;
+    const response = NextResponse.redirect(new URL(buku ? loginUrlWithNext(buku, loginPath) : loginPath, request.url));
     request.cookies.getAll()
       .filter((c) => c.name.startsWith("sb-") || c.name.startsWith("supabase-"))
       .forEach((c) => response.cookies.set(c.name, "", { maxAge: 0, path: "/" }));

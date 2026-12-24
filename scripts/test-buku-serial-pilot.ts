@@ -96,6 +96,56 @@ async function main() {
   assert.equal((await klaimPilot(guru, kodeKk, undefined, kk))?.kodeBuku, kk);
   assert.deepEqual(new Set(await kodeBukuPilotAktif(guru)), new Set([...lima, kk]));
   console.log("LULUS: lima SKU tersimpan tanpa duplikasi; KK menambah akses tanpa menghapus Umum.");
+  // Isolated loopback-only fixture: synthetic records stand in for future
+  // nonpilot data and invalid/unreleased data. Never use actual user/account IDs.
+  const scopeAccount = "fixture-p12-scope";
+  const jauh = new Date("2099-01-31T06:00:00Z");
+  const jauhEnd = satuBulanWib(jauh);
+  const unreleased = (await buatBatchSerial("pilot-admin", input("PREMIUM_1_BULAN"), key, true))!;
+  for (const id of [nonPilot.id, unreleased.id]) {
+    assert.equal(await db.$executeRaw`UPDATE bc_book_serial.code
+      SET claimed_by=${scopeAccount}, claimed_at=now(), bonus_from=${jauh}, bonus_until=${jauhEnd}
+      WHERE batch_id=${id}::uuid AND label=1`, 1);
+  }
+  assert.deepEqual(await kodeBukuPilotAktif(scopeAccount), []);
+  // A voided label may not be a claim; schema should reject such a row.
+  await assert.rejects(db.$executeRaw`UPDATE bc_book_serial.code
+    SET claimed_by=${scopeAccount}, claimed_at=now(), bonus_from=${jauh}, bonus_until=${jauhEnd}
+    WHERE batch_id=${batch.id}::uuid AND label=10`);
+  const scopeBatch = (await buatBatchSerial("pilot-admin", input("PREMIUM_1_BULAN"), key, true))!;
+  const scopeCsv = bukaCsvBatch(scopeBatch.id, (await ambilPaketSerial(scopeBatch.id, true))!, key);
+  const scopeCodes = scopeCsv.trim().split("\r\n").slice(1).map(s => s.split(",")[2]);
+  assert.equal(await rilisPilot(scopeBatch.id, []), "OK");
+  const scoped = await klaimPilot(scopeAccount, scopeCodes[0], undefined, BUKU_PILOT.kodeBuku);
+  assert.ok(scoped && scoped.bonusFrom && scoped.bonusUntil);
+  // Nonpilot and unreleased rows must not influence this simulated interval.
+  assert.equal(scoped.bonusFrom.toISOString(), scoped.claimedAt.toISOString());
+  assert.equal(scoped.bonusUntil.toISOString(), satuBulanWib(scoped.claimedAt).toISOString());
+  // A valid prior pilot claim remains in the queue. It is not recalculated
+  // just because a later paid period is supplied on retry.
+  assert.deepEqual(await klaimPilot(scopeAccount, scopeCodes[0], jauh), scoped);
+  const scopedNext = await klaimPilot(scopeAccount, scopeCodes[1]);
+  assert.equal(scopedNext?.bonusFrom?.toISOString(), scoped.bonusUntil.toISOString());
+  assert.equal(await klaimPilot("fixture-p12-other-guru", scopeCodes[0], undefined, BUKU_PILOT.kodeBuku), null);
+  assert.deepEqual(await kodeBukuPilotAktif("fixture-p12-other-guru"), []);
+  assert.deepEqual(await kodeBukuPilotAktif(scopeAccount), [BUKU_PILOT.kodeBuku]);
+
+  // The current serial access model is not a teacher term or live Premium grant.
+  // Backdate only a synthetic loopback fixture to expose that distinction.
+  const expiredAccount = "fixture-p12-expired";
+  const expired = await klaimPilot(expiredAccount, scopeCodes[2]);
+  assert.ok(expired);
+  const pastStart = new Date("2020-01-31T06:00:00Z");
+  const pastEnd = satuBulanWib(pastStart);
+  assert.equal(await db.$executeRaw`UPDATE bc_book_serial.code
+    SET claimed_at=${pastStart}, bonus_from=${pastStart}, bonus_until=${pastEnd}
+    WHERE batch_id=${scopeBatch.id}::uuid AND label=${expired.label}`, 1);
+  const expiredRetry = await klaimPilot(expiredAccount, scopeCodes[2]);
+  assert.equal(expiredRetry?.bonusUntil?.toISOString(), pastEnd.toISOString());
+  assert.deepEqual(await kodeBukuPilotAktif(expiredAccount), [BUKU_PILOT.kodeBuku]);
+  console.log("LULUS: antrian bonus simulasi hanya klaim pilot sah; serial tetap tercatat setelah bonus berakhir.");
+  console.log("BELUM DIIMPLEMENTASIKAN: grant perangkat ajar guru per sekolah/masa tahun ajaran/revokasi; bukan bagian dari PASS.");
+
   console.log("LULUS: pilot 10 label, rilis, label rusak ditolak, klaim serentak tunggal, opsi manfaat dan perpanjangan simulasi.");
 }
 main().catch(e => { console.error(e); process.exitCode = 1; }).finally(() => db.$disconnect());

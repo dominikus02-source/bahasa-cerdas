@@ -1,0 +1,201 @@
+/** P12 rendered integration: actual Next routes, isolated local GoTrue + PostgreSQL.
+ * No SMTP, real Google, remote auth, production accounts or production DB.
+ * Run in student-verification-integration workflow after disposable services start.
+ */
+import assert from "node:assert/strict";
+import { createHmac } from "node:crypto";
+import { createServer, request } from "node:http";
+import { spawn } from "node:child_process";
+import { mkdirSync, createWriteStream } from "node:fs";
+import { setTimeout as sleep } from "node:timers/promises";
+import { createClient } from "@supabase/supabase-js";
+import { PrismaClient } from "@prisma/client";
+import { chromium } from "playwright";
+
+const databaseUrl = "postgresql://postgres:local_fixture@127.0.0.1:55432/postgres?schema=public";
+assert.equal(process.env.DATABASE_URL, databaseUrl, "Disposable fixture only");
+assert.equal(process.env.DIRECT_URL, databaseUrl, "Disposable fixture only");
+assert.ok(!process.env.DATABASE_URL_POOLED, "Unexpected pooled database");
+const web = "http://127.0.0.1:3108";
+const gotrue = "http://127.0.0.1:54999";
+const auth = "http://127.0.0.1:54998";
+const secret = "ci-only-local-gotrue-fixture-signing-key-student-verification";
+const qr = "/b/BC-K4-B1-08";
+const out = "qa-output/p12-buku";
+mkdirSync(out, { recursive: true });
+
+function jwt(role) {
+  const header = Buffer.from(JSON.stringify({ alg: "HS256", typ: "JWT" })).toString("base64url");
+  const payload = Buffer.from(JSON.stringify({ role, exp: Math.floor(Date.now() / 1000) + 3600 })).toString("base64url");
+  const content = header + "." + payload;
+  return content + "." + createHmac("sha256", secret).update(content).digest("base64url");
+}
+
+// Supabase SDK uses /auth/v1; the isolated GoTrue container serves routes
+// directly. Only loopback, auth prefix, and the fixture origin are permitted.
+const proxy = createServer((req, res) => {
+  const url = new URL(req.url ?? "/", auth);
+  if (url.origin !== auth || !url.pathname.startsWith("/auth/v1/") || url.pathname === "/auth/v1/authorize") {
+    res.writeHead(404).end(); return;
+  }
+  if (req.headers.origin && req.headers.origin !== web) { res.writeHead(403).end(); return; }
+  const cors = { "access-control-allow-origin": web, "access-control-allow-methods": "GET,POST,PUT,DELETE,OPTIONS", "access-control-allow-headers": req.headers["access-control-request-headers"] ?? "authorization,apikey,content-type,x-client-info,x-supabase-api-version", "access-control-expose-headers": "x-supabase-api-version" };
+  if (req.method === "OPTIONS") { res.writeHead(204, cors).end(); return; }
+  const target = new URL(url.pathname.slice("/auth/v1".length) + url.search, gotrue);
+  if (target.origin !== gotrue) { res.writeHead(403).end(); return; }
+  const headers = { ...req.headers, host: target.host };
+  const upstream = request(target, { method: req.method, headers }, (remote) => {
+    res.writeHead(remote.statusCode ?? 502, { ...remote.headers, ...cors });
+    remote.pipe(res);
+  });
+  upstream.on("error", () => { if (!res.headersSent) res.writeHead(502); res.end(); });
+  req.pipe(upstream);
+});
+await new Promise((resolve, reject) => {
+  proxy.once("error", reject);
+  proxy.listen(54998, "127.0.0.1", resolve);
+});
+const db = new PrismaClient();
+const admin = createClient(auth, jwt("service_role"), { auth: { autoRefreshToken: false, persistSession: false } });
+const password = "Qa-only-P12-2026!";
+const teacherEmail = "p12-qr-teacher@example.test";
+const studentEmail = "p12-qr-student@example.test";
+const guardianEmail = "p12-qr-guardian@example.test";
+let next, browser;
+const ids = [];
+const stage = (label) => console.log("PASS P12 rendered: " + label);
+
+async function created(email, role) {
+  const response = await admin.auth.admin.createUser({ email, password, email_confirm: true });
+  assert.ifError(response.error);
+  const id = response.data.user.id;
+  ids.push(id);
+  if (role) await db.user.create({ data: { supabaseId: id, email, role, fullName: "Synthetic P12", onboarded: true, emailConfirmed: true } });
+  return id;
+}
+
+async function context() {
+  const ctx = await browser.newContext({ viewport: { width: 360, height: 780 }, serviceWorkers: "block", bypassCSP: true });
+  // Local dev CSP otherwise blocks loopback provider. No production policy changed.
+  // Enforce a stronger network boundary: block every external browser request.
+  await ctx.route("**/*", async (route) => {
+    const target = new URL(route.request().url());
+    if (target.origin === web || target.origin === auth) return route.continue();
+    return route.abort();
+  });
+  return ctx;
+}
+
+async function goto(page, path) {
+  const response = await page.goto(web + path, { waitUntil: "domcontentloaded", timeout: 90000 });
+  assert.ok(response && response.status() < 500, "Route failed: " + path + " " + response?.status());
+}
+async function exactLogin(page, expected) {
+  await page.waitForURL((u) => u.pathname === "/login" && u.searchParams.get("next") === expected, { timeout: 30000 });
+}
+async function ready(page) {
+  await page.waitForURL((u) => u.pathname === qr);
+  await page.getByText("Kode:", { exact: false }).waitFor();
+  assert.ok((await page.locator("body").innerText()).includes("BC-K4-B1-08"));
+  assert.ok(!(await page.locator("body").innerText()).includes("Materi digitalnya belum tersedia"));
+}
+async function width(page, name) {
+  for (const w of [320, 360, 768]) {
+    await page.setViewportSize({ width: w, height: 800 });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), name + " overflow at " + w);
+  }
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.screenshot({ path: out + "/" + name + ".png", fullPage: true });
+}
+
+try {
+  const teacherId = await created(teacherEmail, "GURU");
+  const guardianId = await created(guardianEmail);
+  // generateLink is admin-only: creates a synthetic signup token without sending email.
+  const invitation = await admin.auth.admin.generateLink({ type: "signup", email: studentEmail, password });
+  assert.ifError(invitation.error);
+  const studentId = invitation.data.user.id;
+  const hashed = invitation.data.properties.hashed_token;
+  ids.push(studentId);
+  assert.ok(hashed);
+  await db.studentGuardianConsent.create({ data: {
+    studentAuthId: studentId, guardianAuthId: guardianId, studentLabel: "Synthetic P12",
+    reviewReference: "qa-only-p12", reviewedBy: "qa-only", verifiedUntil: new Date(Date.now() + 3600000),
+  }});
+
+  // Only local URLs and fixture keys are passed to Next; inherited production
+  // credentials are not used. CI job has no secrets, no production services.
+  const childEnv = { PATH: process.env.PATH, HOME: process.env.HOME, CI: "1", NODE_ENV: "development", NEXT_TELEMETRY_DISABLED: "1",
+    DATABASE_URL: databaseUrl, DIRECT_URL: databaseUrl,
+    NEXT_PUBLIC_SITE_URL: web, NEXT_PUBLIC_SUPABASE_URL: auth, NEXT_PUBLIC_SUPABASE_ANON_KEY: jwt("anon"),
+    SUPABASE_SERVICE_ROLE_KEY: jwt("service_role"), SUPABASE_SECRET_KEY: jwt("anon"),
+    BC_REQUIRE_STUDENT_VERIFICATION: "1", E2E_LOCAL_AUTH: "0", NEXT_PUBLIC_E2E_LOCAL_AUTH: "0",
+  };
+  next = spawn("node", ["node_modules/next/dist/bin/next", "dev", "-p", "3108", "-H", "127.0.0.1"], { env: childEnv, stdio: ["ignore", "pipe", "pipe"] });
+  const log = createWriteStream(out + "/next.log");
+  next.stdout.pipe(log, { end: false }); next.stderr.pipe(log, { end: false });
+  let alive = false;
+  for (let i = 0; i < 90 && next.exitCode === null; i++) {
+    try { if ((await fetch(web + "/login", { signal: AbortSignal.timeout(90000) })).ok) { alive = true; break; } } catch {}
+    await sleep(1000);
+  }
+  assert.ok(alive, "Local Next dev unavailable");
+  browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || "/usr/bin/google-chrome", args: ["--no-sandbox"] });
+
+  const tc = await context(); const t = await tc.newPage(); t.setDefaultTimeout(45000);
+  await goto(t, qr); await exactLogin(t, qr);
+  await t.waitForFunction(() => [...document.querySelectorAll("a")].some(a => a.textContent.trim()==="Daftar" && a.getAttribute("href")?.includes("next=%2Fb%2FBC-K4-B1-08")));
+  assert.match(await t.getByRole("link", { name: "Daftar", exact: true }).getAttribute("href"), /next=%2Fb%2FBC-K4-B1-08/);
+  await t.getByLabel("Email", { exact: true }).fill(teacherEmail);
+  await t.getByLabel("Kata Sandi", { exact: true }).fill(password);
+  await t.getByRole("button", { name: "Masuk", exact: true }).click();
+  await ready(t); await width(t, "teacher-ready"); stage("guest QR → login exact next → existing teacher (actual password)");
+  await goto(t, "/b/BC-K4-B1-03");
+  await t.getByText(/Rekaman belum tersedia/).waitFor();
+  await goto(t, "/b/BC-K1-B1-01");
+  await t.getByText(/Materi digitalnya belum tersedia/).waitFor();
+  await goto(t, "/b/BC-K4-B6-99");
+  await t.getByRole("heading", { name: "Kode belum ditemukan" }).waitFor();
+  await goto(t, "/b?kode=not-a-code");
+  await t.getByRole("alert").filter({ hasText: /Periksa penulisan kode/ }).waitFor();
+  await width(t, "index-invalid"); stage("recording pending, registered-unfilled, unknown, invalid code");
+  assert.equal((await db.user.findUnique({where:{supabaseId:teacherId}})).role,"GURU");
+  await tc.close();
+
+  const sc = await context(); const s = await sc.newPage(); s.setDefaultTimeout(45000);
+  const tokenParams = new URLSearchParams({ token_hash: hashed, type: "signup", next: qr });
+  await goto(s, "/auth/callback?" + tokenParams);
+  await s.waitForURL((u) => u.pathname === "/auth/pilih-peran" && u.searchParams.get("next") === qr, { timeout: 60000 });
+  await s.getByRole("radio", { name: /^Murid/ }).click();
+  await s.getByRole("button", { name: "LANJUTKAN" }).click();
+  await s.getByText(/Verifikasi usia dan persetujuan orang tua/).waitFor();
+  assert.equal(await db.user.findUnique({ where:{supabaseId:studentId} }), null);
+  await db.studentGuardianConsent.update({ where:{studentAuthId:studentId},data:{status:"GRANTED",decidedAt:new Date()} });
+  await s.getByRole("button", { name: "LANJUTKAN" }).click();
+  await ready(s); await width(s, "student-ready");
+  assert.equal((await db.user.findUnique({where:{supabaseId:studentId}})).role,"MURID");
+  stage("actual GoTrue token confirmation → explicit role → pending consent denied → granted consent returns to QR");
+  await db.studentGuardianConsent.update({where:{studentAuthId:studentId}, data:{status:"REVOKED",decidedAt:new Date()}});
+  await goto(s, qr); await exactLogin(s, qr);
+  assert.equal(await s.getByText("Kode:", { exact: false }).count(),0);
+  stage("same browser session denied after guardian revocation");
+  await sc.clearCookies();
+  await goto(s, qr); await exactLogin(s, qr); stage("stale/missing session returns to exact QR login");
+  await sc.close();
+
+  const fc = await context(); const f = await fc.newPage();
+  for (const route of ["/auth/callback", "/api/auth/callback"]) {
+    await goto(f, route + "?" + new URLSearchParams({ code:"invalid-synthetic-code",next:qr }));
+    await exactLogin(f, qr);
+  }
+  await fc.close();
+  stage("actual failed OAuth exchange returns safely; no Google or real email contacted");
+} finally {
+  if (browser) await browser.close();
+  if (next) { next.kill(); }
+  await db.$disconnect();
+  // Containers themselves are disposable; no real data. Remove only IDs created by fixture.
+  for (const id of ids) await admin.auth.admin.deleteUser(id).catch(() => {});
+  proxy.closeAllConnections();
+  proxy.close();
+}

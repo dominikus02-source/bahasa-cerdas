@@ -12,12 +12,17 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
     const { id } = await params;
-    const { userId, nilai, catatan } = await req.json().catch(() => ({}));
+    const { userId, nilai, catatan } = (await req.json().catch(() => null)) ?? {};
 
-    const skor = Math.max(0, Math.min(100, Math.round(Number(nilai))));
-    if (!userId || Number.isNaN(skor)) {
+    // Numeric strings remain compatible with existing clients, but null,
+    // empty strings, booleans and arrays must never become a genuine zero.
+    const numericScore = typeof nilai === "number" ? nilai
+      : typeof nilai === "string" && /^\d+(\.\d+)?$/.test(nilai.trim()) ? Number(nilai) : NaN;
+    if (typeof userId !== "string" || !userId.trim() ||
+        !Number.isFinite(numericScore) || numericScore < 0 || numericScore > 100) {
       return NextResponse.json({ error: "Nilai tidak valid." }, { status: 400 });
     }
+    const skor = Math.round(numericScore);
 
     const penugasan = await db.penugasan.findUnique({
       where: { id },
@@ -26,6 +31,15 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     if (!penugasan) return NextResponse.json({ error: "Tugas tidak ditemukan" }, { status: 404 });
     if (penugasan.group.teacherId !== user.id && user.role !== "ADMIN" && !user.isFounder) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
+
+    // A teacher may grade only current members of the assignment's class.
+    const membership = await db.groupMember.findFirst({
+      where: { groupId: penugasan.groupId, userId },
+      select: { id: true },
+    });
+    if (!membership) {
+      return NextResponse.json({ error: "Murid tidak ditemukan di kelas ini." }, { status: 404 });
     }
 
     await db.penugasanSubmission.upsert({

@@ -49,6 +49,8 @@ jobs:
         run: node scripts/qa-p8.mjs
       - name: P11 teacher follow-up and class refresh (synthetic data)
         run: node scripts/qa-p11-teacher.mjs
+      - name: Admin founder summary and shared navigation (synthetic data)
+        run: node scripts/qa-admin-founder.mjs
       - name: Guardian consent Android portrait and landscape
         run: QA_OUT=qa-output/android-visual/guardian-consent node scripts/qa-android-guardian-consent.mjs
       - name: Founder PPT reader (Android viewport, synthetic slides)
@@ -121,6 +123,7 @@ jobs:
           npx tsx scripts/test-p11-learning-guidance.ts
           npx tsx scripts/test-p11-teacher-followup.ts
           npx tsx scripts/test-learning-retention.ts
+          npx tsx scripts/test-p12-buku-pilot.ts
           npm run test:student-home
           npm run test:ai-bc-arena-ux
       - name: Typecheck
@@ -143,6 +146,13 @@ jobs:
       - name: Guru materi fileType enum regression
         run: npm run test:guru-materi-filetype
 
+      - name: P12.2 classroom practice grading (synthetic route regression)
+        run: node --test scripts/test-p12-practice-grade.mjs
+
+      - name: Admin founder navigation and truthful summary regression
+        run: |
+          npx tsx --test scripts/test-admin-founder-menu.ts
+          node --test scripts/test-admin-executive-lean.mjs
       - name: Login UX regression
         run: npm run test:login-ux
 
@@ -192,6 +202,11 @@ jobs:
 
       - name: Auth routing regression
         run: npx tsx scripts/test-auth-routing.ts
+
+      - name: Native Bearer auth and application download regression
+        run: |
+          npm run test:supabase-bearer-auth
+          npm run test:aplikasi-unduh
 
       - name: Student account verification regression
         run: |
@@ -395,6 +410,11 @@ jobs:
         run: |
           npx prisma generate
           npx tsx scripts/test-learning-retention-db.ts
+
+      - name: P12 practice grade PostgreSQL (throwaway DB, transaction rollback)
+        env:
+          BC_P12_GRADE_DB_TEST: "1"
+        run: node scripts/test-p12-practice-grade-db.mjs
 
       - name: Build
         env:

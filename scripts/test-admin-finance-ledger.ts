@@ -12,7 +12,8 @@ import { inflateRawSync } from "zlib";
 import { computeLedgerTotals, parseRupiahAmount, validateLedgerInput, normalizeLedgerInput } from "../lib/finance/ledger";
 import { isValidIsoDate, jakartaDateISO, startOfJakartaMonth } from "../lib/finance/dates";
 import { buildLedgerWorkbook, isZipXlsx } from "../lib/finance/xlsx";
-import { financeTabFromLocation, isFinanceHubPath } from "../lib/finance/nav";
+import { financeTabFromLocation, isFinanceHubPath, FINANCE_TABS } from "../lib/finance/nav";
+import { activeAdminMenu, adminMenu, ADMIN_QUICK_TABS } from "../lib/admin/menu";
 import { requiresTypedConfirm } from "../lib/admin/confirm";
 
 const RED = "\x1b[31m";
@@ -185,11 +186,15 @@ async function main() {
   assert(financeTabFromLocation("/admin/keuangan", "buku-kas") === "buku-kas", "query tab=buku-kas is honored");
 
   const mobile = read("components/admin/AdminMobileNav.tsx");
-  assert(mobile.includes('label: "Finance"') && mobile.includes('href: "/admin/keuangan"'), "bottom nav Bayaran became Finance");
-  assert(!mobile.includes('label: "Bayaran"'), "Bayaran label removed from mobile nav");
+  assert(mobile.includes("ADMIN_QUICK_TABS") && ADMIN_QUICK_TABS.some(t => t.label === "Keuangan" && t.href === "/admin/keuangan"), "bottom nav uses shared Keuangan quick tab");
+  assert(!ADMIN_QUICK_TABS.map(t => String(t.label)).includes("Bayaran"), "Bayaran label removed from mobile nav");
   const sidebar = read("components/admin/AdminSidebar.tsx");
-  assert(sidebar.includes('href: "/admin/keuangan"') && sidebar.includes("Buku Kas"), "sidebar has Keuangan + Buku Kas");
-  assert(sidebar.includes("/admin/premium") && sidebar.includes("/admin/payments"), "sidebar keeps old finance links");
+  const finance = adminMenu().find(g => g.id === "keuangan");
+  assert(sidebar.includes("<AdminNavMenu") && mobile.includes("<AdminNavMenu") && Boolean(finance?.items.some(t => t.href === "/admin/keuangan")), "desktop and mobile share Pusat Keuangan");
+  assert(FINANCE_TABS.some(t => t.id === "buku-kas" && t.href === "/admin/keuangan/buku-kas") && financeTabFromLocation("/admin/keuangan/buku-kas") === "buku-kas", "Buku Kas retained in actual finance hub");
+  const oldFinanceRoutes = ["/admin/keuangan", "/admin/premium", "/admin/payments", "/admin/teacher-payouts", "/admin/withdrawals", "/admin/keuangan/buku-kas"];
+  assert(oldFinanceRoutes.every(href => FINANCE_TABS.some(t => t.href === href && financeTabFromLocation(href) === t.id) && activeAdminMenu(href)?.href === "/admin/keuangan"), "all old finance destinations remain actual tabs with shared menu active alias");
+  assert(activeAdminMenu("/admin/teacher-risk")?.href === "/admin/teacher-risk", "Risiko Guru remains a separate finance action");
 
   const fixtures = read("app/qa-fixture/client-pages.tsx");
   assert(fixtures.includes('"/admin/keuangan"') && fixtures.includes('"/admin/keuangan/buku-kas"'), "overflow fixtures include new routes");

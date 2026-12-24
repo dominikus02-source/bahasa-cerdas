@@ -14,6 +14,7 @@ import { createClient } from "@/lib/supabase/client";
 import { loginWithBrowserPassword } from "@/lib/auth/browser-password-login";
 import { guestLearningHref } from "@/lib/auth/guest-learning";
 import { isSafeNext } from "@/lib/auth/redirect";
+import { tujuanBukuDariNext } from "@/lib/buku/akses";
 import { BRAND_ICON, BRAND_ICON_DARK, BRAND_TAGLINE } from "@/lib/brand";
 import BatikAccent from "@/components/decorations/BatikAccent";
 import { useRoleUmumAvailable } from "@/components/auth/useRoleUmumAvailable";
@@ -248,6 +249,7 @@ export default function RegisterPage() {
           password,
           fullName: fullName.trim(),
           role,
+          bukuNext: tujuanBukuDariNext(next) ?? undefined,
         }),
       });
 

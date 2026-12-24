@@ -1,7 +1,7 @@
 "use client";
 
 import { useTypedConfirm, adminConfirmHeaders } from "@/components/admin/TypedConfirm";
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { Crown, Search, Users, X, Loader2, ToggleRight } from "lucide-react";
 import { UserAnalytics, type UserAnalyticsData } from "./_components/user-analytics";
 
@@ -19,9 +19,22 @@ export default function AdminUsersPage() {
   const [acting, setActing] = useState(false);
   const [analytics, setAnalytics] = useState<UserAnalyticsData | null>(null);
   const [analyticsLoading, setAnalyticsLoading] = useState(true);
+  const [listError, setListError] = useState(false);
+  const listGeneration = useRef(0);
+  const listReady = useRef(false);
+  const actionPending = useRef(false);
+  const invalidateList = useCallback(() => {
+    ++listGeneration.current;
+    listReady.current = false;
+    setSelected(new Set());
+    setUsers([]);
+    setLoading(true);
+    setListError(false);
+    return listGeneration.current;
+  }, []);
 
   const fetchUsers = useCallback(async () => {
-    setLoading(true);
+    const generation = invalidateList();
     try {
       const params = new URLSearchParams();
       if (search) params.set("search", search);
@@ -30,14 +43,25 @@ export default function AdminUsersPage() {
       params.set("page", String(page));
       params.set("limit", "50");
 
-      const res = await fetch(`/api/admin/users?${params}`);
+      const res = await fetch(`/api/admin/users?${params}`, { cache: "no-store" });
+      if (!res.ok) throw new Error("users_failed");
       const data = await res.json();
-      setUsers(data.users || []);
+      if (generation !== listGeneration.current) return;
+      if (!Array.isArray(data.users)) throw new Error("users_invalid");
       setTotal(data.total || 0);
       setPages(data.pages || 1);
-    } catch { setUsers([]); }
-    finally { setLoading(false); }
-  }, [search, roleFilter, statusFilter, page]);
+      if (page > Math.max(1, data.pages || 1)) {
+        setPage(Math.max(1, data.pages || 1));
+        return;
+      }
+      setUsers(data.users);
+      listReady.current = true;
+    } catch {
+      if (generation === listGeneration.current) setListError(true);
+    } finally {
+      if (generation === listGeneration.current) setLoading(false);
+    }
+  }, [search, roleFilter, statusFilter, page, invalidateList]);
 
   const fetchAnalytics = useCallback(async () => {
     setAnalyticsLoading(true);
@@ -53,43 +77,62 @@ export default function AdminUsersPage() {
     }
   }, []);
 
-  useEffect(() => { fetchUsers(); }, [fetchUsers]);
+  useEffect(() => {
+    fetchUsers();
+    return () => { ++listGeneration.current; listReady.current = false; };
+  }, [fetchUsers]);
   useEffect(() => { fetchAnalytics(); }, [fetchAnalytics]);
 
   const handleBulkAction = async (action: string) => {
-    if (selected.size === 0) return;
-    if (!(await konfirmasi({ title: action === "deactivate" ? `Nonaktifkan premium ${selected.size} pengguna?` : `Ubah premium ${selected.size} pengguna?` }))) return;
-    setActing(true);
+    if (!listReady.current || actionPending.current) return;
+    const ids = users.filter(u => selected.has(u.id)).map(u => u.id);
+    if (ids.length === 0) return;
+    const generation = listGeneration.current;
+    actionPending.current = true;
     try {
+      if (!(await konfirmasi({ title: action === "deactivate" ? `Nonaktifkan premium ${ids.length} pengguna?` : `Ubah premium ${ids.length} pengguna?` }))) return;
+      // Confirmation is async; never send targets from a replaced page/filter.
+      if (!listReady.current || generation !== listGeneration.current) return;
+      setActing(true);
       await fetch("/api/admin/users", {
         method: "PATCH",
         headers: { "Content-Type": "application/json", ...adminConfirmHeaders() },
-        body: JSON.stringify({ userIds: Array.from(selected), action }),
+        body: JSON.stringify({ userIds: ids, action }),
       });
-      setSelected(new Set());
-      await Promise.all([fetchUsers(), fetchAnalytics()]);
+      // Refresh only if this request still owns the current list.
+      if (generation === listGeneration.current) await fetchUsers();
+      await fetchAnalytics();
     } catch {}
-    finally { setActing(false); }
+    finally { setActing(false); actionPending.current = false; }
   };
 
   const toggleSelect = (id: string) => {
-    const next = new Set(selected);
-    if (next.has(id)) next.delete(id); else next.add(id);
-    setSelected(next);
+    if (!listReady.current || actionPending.current || !users.some(u => u.id === id)) return;
+    setSelected(current => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
   };
 
   const toggleSelectAll = () => {
-    if (selected.size === users.length) setSelected(new Set());
-    else setSelected(new Set(users.map(u => u.id)));
+    if (!listReady.current || actionPending.current) return;
+    setSelected(current => users.every(u => current.has(u.id)) ? new Set() : new Set(users.map(u => u.id)));
   };
 
   const statusBadge = (u: any) => {
-    if (u.isFounder) return { label: "Founder", color: "text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40" };
-    if (u.role === "GURU" && u.isPremium && u.premiumUntil && new Date(u.premiumUntil) > new Date()) return { label: "Pro", color: "text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/40" };
-    if (u.role === "GURU" && u.isPremium) return { label: "Pro (kadaluarsa)", color: "text-slate-400 bg-slate-50 dark:bg-slate-800/50" };
-    if (u.role === "GURU" && u.trialEndsAt && new Date(u.trialEndsAt) > new Date()) return { label: "Trial", color: "text-sky-600 dark:text-sky-400 bg-sky-50 dark:bg-sky-950/40" };
+    if (u.subscriptionStatus === "FOUNDER") return { label: u.isFounder ? "Founder" : "Admin", color: "text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40" };
+    if (u.subscriptionStatus === "ACTIVE") return { label: "Premium aktif", color: "text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/40" };
+    if (u.subscriptionStatus === "TRIALING") return { label: "Uji coba", color: "text-sky-600 dark:text-sky-400 bg-sky-50 dark:bg-sky-950/40" };
     return { label: "Free", color: "text-slate-400 bg-slate-50 dark:bg-slate-800/50" };
   };
+
+  const planLabel = (plan: string) => ({
+    PRO: "Pro Guru", MURID_PREMIUM: "Premium Murid", UMUM_PREMIUM: "Premium Umum",
+    FOUNDER: "Founder / Admin", FREE: "Free",
+  } as Record<string, string>)[plan] ?? plan;
+  const incompatible = roleFilter === "MURID" && statusFilter === "trial" ||
+    roleFilter === "ADMIN" && !!statusFilter && statusFilter !== "founder";
 
   return (
     <div>
@@ -111,24 +154,26 @@ export default function AdminUsersPage() {
           <div className="flex flex-wrap items-center gap-3">
             <div className="relative min-w-0 w-full flex-1 sm:min-w-[200px]">
               <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-              <input type="text" placeholder="Cari nama atau email..." value={search} onChange={e => { setSearch(e.target.value); setPage(1); }}
+              <input type="text" placeholder="Cari nama atau email..." value={search} onChange={e => { invalidateList(); setSearch(e.target.value); setPage(1); }}
                 className="w-full pl-9 pr-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-violet-500/20 focus:border-violet-400" />
             </div>
 
-            <select aria-label="Filter peran" value={roleFilter} onChange={e => { setRoleFilter(e.target.value); setPage(1); }}
+            <select aria-label="Filter peran" value={roleFilter} onChange={e => { invalidateList(); setRoleFilter(e.target.value); setPage(1); }}
               className="px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-violet-500/20">
-              <option value="">Semua Role</option>
+              <option value="">Semua Peran</option>
               <option value="MURID">Murid</option>
               <option value="GURU">Guru</option>
+              <option value="UMUM">Umum</option>
+              <option value="ADMIN">Admin</option>
             </select>
 
-            <select aria-label="Filter status" value={statusFilter} onChange={e => { setStatusFilter(e.target.value); setPage(1); }}
+            <select aria-label="Filter status" value={statusFilter} onChange={e => { invalidateList(); setStatusFilter(e.target.value); setPage(1); }}
               className="px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-violet-500/20">
               <option value="">Semua Status</option>
               <option value="free">Free</option>
-              <option value="premium">Pro</option>
-              <option value="trial">Trial</option>
-              <option value="founder">Founder</option>
+              <option value="premium">Premium aktif</option>
+              <option value="trial">Uji coba</option>
+              <option value="founder">Founder / Admin</option>
             </select>
 
             {selected.size > 0 && (
@@ -151,10 +196,15 @@ export default function AdminUsersPage() {
 
         {loading ? (
           <div className="text-center py-16 text-slate-400">Memuat...</div>
+        ) : listError ? (
+          <div className="text-center py-16">
+            <p className="text-slate-500">Daftar pengguna belum dapat dimuat.</p>
+            <button onClick={fetchUsers} className="text-violet-600 text-sm mt-2">Coba lagi</button>
+          </div>
         ) : users.length === 0 ? (
           <div className="text-center py-16">
             <Users size={48} className="mx-auto text-slate-200 mb-3" />
-            <p className="text-slate-500 dark:text-slate-400">Tidak ada pengguna</p>
+            <p className="text-slate-500 dark:text-slate-400">{incompatible ? "Status ini tidak berlaku untuk peran yang dipilih." : "Tidak ada pengguna yang sesuai filter."}</p>
           </div>
         ) : (
           <>
@@ -180,9 +230,9 @@ export default function AdminUsersPage() {
                           <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${st.color}`}>{st.label}</span>
                           <span className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ${
                             u.plan === "FOUNDER" ? "bg-amber-100 text-amber-700 dark:text-amber-300"
-                            : u.plan === "PRO" ? "bg-yellow-100 text-yellow-700 dark:text-yellow-300"
+                            : ["PRO", "MURID_PREMIUM", "UMUM_PREMIUM"].includes(u.plan) ? "bg-yellow-100 text-yellow-700 dark:text-yellow-300"
                             : "bg-slate-100 dark:bg-slate-800/70 text-slate-500 dark:text-slate-400"
-                          }`}>{u.plan}</span>
+                          }`}>{planLabel(u.plan)}</span>
                           {u.simLimit > 0 && (
                             <span className={`text-[10px] ${u.simUsage >= u.simLimit ? "text-red-500 dark:text-red-400 font-semibold" : "text-slate-400"}`}>
                               Simulasi {u.simUsage}/{u.simLimit}
@@ -245,10 +295,10 @@ export default function AdminUsersPage() {
                           <div className="flex flex-col gap-0.5">
                             <span className={`text-[10px] px-2 py-0.5 rounded-full font-semibold w-fit ${
                               u.plan === "FOUNDER" ? "bg-amber-100 text-amber-700 dark:text-amber-300"
-                              : u.plan === "PRO" ? "bg-yellow-100 text-yellow-700 dark:text-yellow-300"
+                              : ["PRO", "MURID_PREMIUM", "UMUM_PREMIUM"].includes(u.plan) ? "bg-yellow-100 text-yellow-700 dark:text-yellow-300"
                               : "bg-slate-100 dark:bg-slate-800/70 text-slate-500 dark:text-slate-400"
                             }`}>
-                              {u.plan}
+                              {planLabel(u.plan)}
                             </span>
                             {u.simLimit > 0 && (
                               <span className={`text-[10px] ${u.simUsage >= u.simLimit ? "text-red-500 dark:text-red-400 font-semibold" : "text-slate-400"}`}>
@@ -271,9 +321,9 @@ export default function AdminUsersPage() {
               <div className="flex items-center justify-between px-4 py-3 border-t border-slate-100 dark:border-slate-800">
                 <span className="text-xs text-slate-400">Halaman {page} dari {pages}</span>
                 <div className="flex gap-1">
-                  <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}
+                  <button onClick={() => { invalidateList(); setPage(p => Math.max(1, p - 1)); }} disabled={page === 1}
                     className="px-3 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:bg-slate-800/50 disabled:opacity-50">Sebelumnya</button>
-                  <button onClick={() => setPage(p => Math.min(pages, p + 1))} disabled={page === pages}
+                  <button onClick={() => { invalidateList(); setPage(p => Math.min(pages, p + 1)); }} disabled={page === pages}
                     className="px-3 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:bg-slate-800/50 disabled:opacity-50">Selanjutnya</button>
                 </div>
               </div>
