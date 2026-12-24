@@ -84,10 +84,16 @@ jobs:
               task=asyncio.create_task(publish())
               try:
                   await asyncio.sleep(2)
-                  job=await client.egress.start_track_composite_egress(api.TrackCompositeEgressRequest(room_name=room.name,video_track_id=pub.sid,file_outputs=[api.EncodedFileOutput(file_type=api.EncodedFileType.MP4,filepath="/recordings/kelas-sesi.mp4")]))
+                  observer=rtc.Room()
+              observer_token=api.AccessToken().with_identity("observer").with_grants(api.VideoGrants(room_join=True,room="qa-silent",can_publish=False)).to_jwt()
+              await observer.connect(os.environ["LIVEKIT_URL"],observer_token)
+              await asyncio.sleep(3)
+              print("Publisher",pub.sid,room.connection_state,task.done())
+              job=await client.egress.start_track_composite_egress(api.TrackCompositeEgressRequest(room_name=room.name,video_track_id=pub.sid,file_outputs=[api.EncodedFileOutput(file_type=api.EncodedFileType.MP4,filepath="/recordings/kelas-sesi.mp4")]))
                   async def wait_for(status):
                       for _ in range(75):
                           info=(await client.egress.list_egress(api.ListEgressRequest(egress_id=job.egress_id))).items[0]
+                          if _%10==0: print("recording state",info.status, "publisher error",task.exception() if task.done() else "-")
                           if info.status==status: return info
                           if info.status>=4: raise RuntimeError(info.error)
                           await asyncio.sleep(1)
@@ -116,6 +122,7 @@ jobs:
                   print("Egress complete",done.file_results[0].size)
               finally:
                   task.cancel()
+                  await observer.disconnect()
                   await room.disconnect()
                   await client.aclose()
           asyncio.run(run())
@@ -205,4 +212,4 @@ jobs:
       - name: Diagnose media failures
         if: failure()
         run: |
-          for n in qlk qeg; do docker logs --tail 20 "$n" 2>&1 | grep -Ei 'error|warn|fail|panic|fatal|invalid|flag|denied' | cut -c1-250 || true; done
+          for n in qlk qeg; do docker logs --tail 50 "$n" 2>&1 | grep -Ei 'egress|track|ice|error|warn|fail|panic|fatal|invalid|flag|denied' | grep -vE 'stun|credential|secret|token' | cut -c1-250 || true; done
