@@ -61,7 +61,7 @@ jobs:
           CAPTURE
           listener=$!
           trap 'kill "$listener" || true' EXIT
-          conf=$(printf 'rtc:\n  use_external_ip: false\n  udp_port: 7882\n  tcp_port: 7881\n  enable_loopback_candidate: true\n  interfaces:\n    includes: [host1, host2, lo]\nwebhook:\n  api_key: jumpaQA\n  urls:\n    - http://127.0.0.1:8099/callback\n')
+          conf=$(printf 'rtc:\n  use_external_ip: false\n  port_range_start: 50000\n  port_range_end: 50100\n  tcp_port: 7881\n  enable_loopback_candidate: false\n  interfaces:\n    includes: [host1, host2]\nwebhook:\n  api_key: jumpaQA\n  urls:\n    - http://127.0.0.1:8099/callback\n')
           export NODE_IP=10.218.1.1
           # Two local guest networks with isolated DNS and a local gateway.
           for i in 1 2; do
@@ -80,8 +80,9 @@ jobs:
             sudo ip netns exec "guest$i" tc qdisc add dev "edge$i" root netem delay "$((i*15))ms" 2ms
           done
 
+          sudo ip -n lab route add default via 10.218.1.2 dev host1
           export LIVEKIT_URL="ws://$NODE_IP:7880"
-          docker run -d --name qlk --network container:qredis -e "LIVEKIT_CONFIG=$conf" -e "LIVEKIT_KEYS=$LIVEKIT_API_KEY: $LIVEKIT_API_SECRET" livekit/livekit-server:v1.13.10 --redis-host 127.0.0.1:6379 --bind "$NODE_IP" --node-ip "$NODE_IP"
+          docker run -d --name qlk --network container:qredis -e "LIVEKIT_CONFIG=$conf" -e "LIVEKIT_KEYS=$LIVEKIT_API_KEY: $LIVEKIT_API_SECRET" livekit/livekit-server:v1.13.10 --redis-host 127.0.0.1:6379 --bind "$NODE_IP"
           cfg=$(printf 'api_key: %s\napi_secret: %s\nws_url: %s\ninsecure: true\nredis:\n  address: 127.0.0.1:6379\ncpu_cost:\n  track_composite_cpu_cost: 1.0\n' "$LIVEKIT_API_KEY" "$LIVEKIT_API_SECRET" "$LIVEKIT_URL")
           docker run -d --name qeg --network container:qredis -e "EGRESS_CONFIG_BODY=$cfg" -v "$RUNNER_TEMP/recordings:/recordings" livekit/egress:v1.15.0
           sleep 6
@@ -118,7 +119,7 @@ jobs:
           asyncio.run(receive())
           GUEST
           export USER=$(id -un)
-          timeout 240 sudo --preserve-env=LIVEKIT_API_SECRET,LIVEKIT_API_KEY,LIVEKIT_URL,RUNNER_TEMP ip netns exec lab runuser -u "$USER" -- "$VIRTUAL_ENV/bin/python" -u - <<'PY'
+          timeout 260 sudo --preserve-env=LIVEKIT_API_SECRET,LIVEKIT_API_KEY,LIVEKIT_URL,RUNNER_TEMP ip netns exec lab runuser -u "$USER" -- "$VIRTUAL_ENV/bin/python" -u - <<'PY'
           from livekit import api,rtc
           import asyncio,os
           import sys
