@@ -19,10 +19,30 @@ try {
     const page = await browser.newPage({ serviceWorkers:"block", viewport:{ width:c.width, height:c.height } });
     const errors = [];
     let presenceRequests = 0;
+    let legacyRequests = 0;
+    let paymentRequests = 0;
     page.on("pageerror", e => errors.push(e.message));
     await page.route("**/api/**", route => {
       const pathname = new URL(route.request().url()).pathname;
       if (pathname === "/api/analytics/live") presenceRequests++;
+      if (pathname === "/api/admin/executive-details") {
+        const kind = new URL(route.request().url()).searchParams.get("kind");
+        if (kind === "payment") {
+          paymentRequests++;
+          return route.fulfill({ json:{data:{summary:{totalAffected:0,totalRevenueAtRisk:0,affectedByRole:{murid:0,guru:0}},affectedUsers:[]}} });
+        }
+        assert.equal(kind,"legacy");
+        legacyRequests++;
+        if (c.width === 320 && legacyRequests === 1) return route.fulfill({status:503,json:{error:"QA unavailable"}});
+        return route.fulfill({json:{data:{
+          timestamp:"2026-12-24T00:00:00.000Z",
+          growth:{new7d:{value:48},new30d:{value:190}},
+          active:{dau:{value:142},wau:{value:510},mau:{value:820}},
+          premium:{murid:20,guru:16,trialActive:7},
+          revenue:{mrr:{value:4200000},mrrBreakdown:{muridMonthly:1200000,muridYearly:900000,guruMonthly:1400000,guruYearly:700000},cashCollected30d:{value:1800000},cashCollectedAllTime:12000000,transactionsSuccess30d:41},
+          learning:{jalurCompleted7d:{value:88},ukbiSessions7d:64},content:{karya7d:{value:23}},ai:{generations7d:110},
+        }}});
+      }
       const json = pathname === "/api/analytics/live" ? { onlineUsers:0, onlineGuru:0, onlineMurid:0, onlineAdmin:0, onlineUmum:0, onlineLocations:[], totalKarya:0, generatedAt:"2026-12-24T00:00:00.000Z", presenceWindowSeconds:60, presenceAvailable:false } : { notifications:[], unreadCount:0 };
       return route.fulfill({ json });
     });
@@ -35,6 +55,8 @@ try {
     assert.equal(await page.getByRole("heading", {name:"Indikator utama",exact:true}).isVisible(), true);
     assert.equal(await page.getByText("Premium tercatat", {exact:true}).isVisible(), true);
     assert.equal(presenceRequests,0,"closed Live Pulse must not fetch");
+    assert.equal(legacyRequests,0,"closed legacy detail must not fetch");
+    assert.equal(paymentRequests,0,"closed payment detail must not fetch");
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= document.documentElement.clientWidth+1), true, "summary overflow");
     await page.screenshot({ path:out+"/"+c.width+"-"+c.theme+"-summary.png", fullPage:true });
 
@@ -75,8 +97,23 @@ try {
       await page.waitForTimeout(16_000); // Longer than the existing 15s polling interval.
       assert.equal(presenceRequests,countAfterClose,"closing the disclosure must stop presence polling");
     }
+    if (c.width === 320) {
+      const paymentSummary = page.getByText("Rincian dan tindakan perbaikan akses", {exact:true});
+      await paymentSummary.click();
+      await page.getByText("Tidak ditemukan indikasi ketidaksesuaian pada pemeriksaan terbaru.", {exact:true}).waitFor();
+      assert.equal(paymentRequests,1);
+      await paymentSummary.click();
+      assert.equal(legacyRequests,0);
+    }
     await page.getByText("Analitik dan laporan investor (rincian)", {exact:true}).click();
-    assert.equal(await page.getByText("Konversi Premium belum ditampilkan", {exact:false}).isVisible(),true);
+    if (c.width === 320) {
+      await page.getByText("Rincian belum bisa dimuat. Ringkasan utama tetap tersedia.", {exact:true}).waitFor();
+      assert.equal(await page.getByRole("heading",{name:"Ringkasan Founder"}).isVisible(),true);
+      await page.getByRole("button",{name:"Coba lagi",exact:true}).click();
+    }
+    await page.getByText("Konversi Premium belum ditampilkan", {exact:false}).waitFor();
+    assert.equal(await page.getByRole("link",{name:"Buka analitik pembelajaran",exact:true}).getAttribute("href"),"/admin/analytics");
+    assert.equal(await page.getByRole("table").count(),0,"legacy malformed cohort table must not render");
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= document.documentElement.clientWidth+1),true,"details overflow");
     assert.deepEqual(errors,[], c.width+" page errors");
     await page.close();

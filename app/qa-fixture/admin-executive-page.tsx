@@ -35,5 +35,12 @@ export const QA_EXECUTIVE_DATA: ExecutiveDashboardData = {
 };
 
 export default function QaExecutivePage({ permissions }: { permissions?: AdminMenuPermissions } = {}) {
-  return <ExecutiveDashboardView data={QA_EXECUTIVE_DATA} permissions={permissions} />;
+  return <ExecutiveDashboardView data={{
+    timestamp: QA_EXECUTIVE_DATA.timestamp,
+    users: QA_EXECUTIVE_DATA.users,
+    premiumRecorded: QA_EXECUTIVE_DATA.premium.active.value,
+    completedUnits7d: QA_EXECUTIVE_DATA.learning.jalurCompleted7d.value,
+    pendingTransactions: QA_EXECUTIVE_DATA.revenue.transactionsPending,
+    paymentMismatchCount: QA_EXECUTIVE_DATA.paymentHealth.summary.totalAffected,
+  }} permissions={permissions} />;
 }

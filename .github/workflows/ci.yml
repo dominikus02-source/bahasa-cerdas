@@ -146,7 +146,9 @@ jobs:
         run: npm run test:guru-materi-filetype
 
       - name: Admin founder navigation and truthful summary regression
-        run: npx tsx --test scripts/test-admin-founder-menu.ts
+        run: |
+          npx tsx --test scripts/test-admin-founder-menu.ts
+          node --test scripts/test-admin-executive-lean.mjs
       - name: Login UX regression
         run: npm run test:login-ux
 
