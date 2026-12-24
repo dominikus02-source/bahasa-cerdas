@@ -1,0 +1,44 @@
+name: JUMPA isolated admissions
+on:
+  push:
+    branches: [codex/jumpa-admission-p10]
+permissions:
+  contents: read
+jobs:
+  admissions:
+    timeout-minutes: 12
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: smoke
+          POSTGRES_PASSWORD: smoke
+          POSTGRES_DB: jumpa_capacity_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U smoke"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      DATABASE_URL: "postgresql://smoke:smoke@127.0.0.1:5432/jumpa_capacity_test"
+      DIRECT_URL: "postgresql://smoke:smoke@127.0.0.1:5432/jumpa_capacity_test"
+      NEXT_PUBLIC_SUPABASE_URL: "https://placeholder.supabase.co"
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: "placeholder-anon-key"
+      NEXT_PUBLIC_SITE_URL: "https://example.com"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - run: npx prisma db push
+      - run: npx tsx scripts/test-jumpa-capacity-db.ts

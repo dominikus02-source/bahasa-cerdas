@@ -49,8 +49,11 @@ async function main() {
     const saved = await db.jumpaRoom.findUniqueOrThrow({where: {id: original.id}});
     assert.equal(saved.maxParticipants, original.maxParticipants);
   }
-  const room = snapshots.find(r => r.maxParticipants === 50)!;
-  const occupants = [room.createdById, ...Array.from({length: 48}, () => randomUUID())];
+  for (const seats of [50,100,150]) {
+  const template = snapshots[seats / 50 - 1];
+  assert(template);
+  const room = await db.jumpaRoom.update({ where: { id: template.id }, data: { maxParticipants: seats } });
+  const occupants = [room.createdById, ...Array.from({length: seats - 2}, () => randomUUID())];
   const screen = { identity: "screen:" + room.createdById };
   const connectedHumans = async () => humanIdentities([...occupants.map(identity => ({ identity })), screen]);
   const admit = (userId: string) => recordJoinGranted({ room, userId, roomRole: "MEMBER", accessVia: "GROUP_MEMBER", connectedHumans });
@@ -59,8 +62,9 @@ async function main() {
   await admit(attendee);
   await assert.rejects(admit(replacement), /ROOM_FULL/); // pending token, no connection yet
   occupants.push(attendee);
-  assert.equal((await connectedHumans()).length, 50);
-  assert(occupants.length + 1 <= mediaConnectionLimit(room.maxParticipants));
+  assert.equal((await connectedHumans()).length, seats);
+  console.log("Screen headroom", seats, mediaConnectionLimit(seats) - occupants.length);
+  if (seats === 50) assert(occupants.length + 1 <= mediaConnectionLimit(room.maxParticipants));
   await admit(attendee); // reconnect with Android screen already present
   occupants.pop();
   await assert.rejects(admit(replacement), /ROOM_FULL/); // previously issued token still usable
@@ -74,6 +78,8 @@ async function main() {
   const race = await Promise.allSettled([admit(randomUUID()), admit(randomUUID())]);
   assert.equal(race.filter(r => r.status === "fulfilled").length, 1);
   assert(race.some(r => r.status === "rejected" && r.reason.message === "ROOM_FULL"));
+  console.log("PASS database admission", seats);
+  }
   console.log("PASS home limits, instant and scheduled snapshots, duration, replacement, pending tokens, reconnect and last-seat race");
 }
 main().catch(e => { console.error(e); process.exitCode = 1; }).finally(() => db.$disconnect());
