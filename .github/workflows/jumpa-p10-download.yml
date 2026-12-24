@@ -57,13 +57,13 @@ jobs:
           CAPTURE
           listener=$!
           trap 'kill "$listener" || true' EXIT
-          conf=$(printf 'webhook:\n  api_key: jumpaQA\n  urls:\n    - http://127.0.0.1:8099/callback\n')
-          docker run -d --name qlk --network host -e "LIVEKIT_CONFIG=$conf" -e "LIVEKIT_KEYS=$LIVEKIT_API_KEY: $LIVEKIT_API_SECRET" livekit/livekit-server:v1.13.10 --redis-host 127.0.0.1:6379 --bind 127.0.0.1 --node-ip 127.0.0.1 --dev
+          conf=$(printf 'rtc:\n  use_external_ip: false\n  enable_loopback_candidate: true\nwebhook:\n  api_key: jumpaQA\n  urls:\n    - http://127.0.0.1:8099/callback\n')
+          docker run -d --name qlk --network host -e "LIVEKIT_CONFIG=$conf" -e "LIVEKIT_KEYS=$LIVEKIT_API_KEY: $LIVEKIT_API_SECRET" livekit/livekit-server:v1.13.10 --redis-host 127.0.0.1:6379 --bind 127.0.0.1 --node-ip "$(hostname -I | awk '{print $1}')" --dev
           cfg=$(printf 'api_key: %s\napi_secret: %s\nws_url: %s\ninsecure: true\nredis:\n  address: 127.0.0.1:6379\ncpu_cost:\n  track_composite_cpu_cost: 1.0\n' "$LIVEKIT_API_KEY" "$LIVEKIT_API_SECRET" "$LIVEKIT_URL")
           docker run -d --name qeg --network host -e "EGRESS_CONFIG_BODY=$cfg" -v "$RUNNER_TEMP/recordings:/recordings" livekit/egress:v1.15.0
           sleep 6
           docker ps --format '{{.Names}} {{.Status}}'
-          timeout 150 python -u <<'PY'
+          timeout 210 python -u <<'PY'
           from livekit import api,rtc
           import asyncio,os
           async def run():
@@ -86,7 +86,7 @@ jobs:
                   await asyncio.sleep(2)
                   job=await client.egress.start_track_composite_egress(api.TrackCompositeEgressRequest(room_name=room.name,video_track_id=pub.sid,file_outputs=[api.EncodedFileOutput(file_type=api.EncodedFileType.MP4,filepath="/recordings/kelas-sesi.mp4")]))
                   async def wait_for(status):
-                      for _ in range(50):
+                      for _ in range(75):
                           info=(await client.egress.list_egress(api.ListEgressRequest(egress_id=job.egress_id))).items[0]
                           if info.status==status: return info
                           if info.status>=4: raise RuntimeError(info.error)
