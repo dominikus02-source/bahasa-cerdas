@@ -6,13 +6,31 @@ import { mkdirSync } from "node:fs";
 
 const out="qa-output/android-visual/p13-qr-companion";
 mkdirSync(out,{recursive:true});
+const CSP_REPORT_URL="http://127.0.0.1:3100/api/csp-report";
+// Only the browser's report-uri diagnostic, not application API writes.
+// The real POST endpoint logs reports and returns 204; no learning data changes.
+const isCspDiagnostic=(method,url,contentType)=>method==="POST"&&url===CSP_REPORT_URL&&contentType?.split(";")[0].trim().toLowerCase()==="application/csp-report";
+assert.equal(isCspDiagnostic("POST",CSP_REPORT_URL,"application/csp-report"),true);
+assert.equal(isCspDiagnostic("POST",CSP_REPORT_URL,"application/json"),false);
+assert.equal(isCspDiagnostic("POST",CSP_REPORT_URL+"?other=1","application/csp-report"),false);
+assert.equal(isCspDiagnostic("POST","https://example.invalid/api/csp-report","application/csp-report"),false);
+for(const method of ["POST","PATCH","PUT","DELETE"]){
+  assert.equal(isCspDiagnostic(method,"http://127.0.0.1:3100/api/murid/penugasan","application/csp-report"),false);
+  if(method!=="POST")assert.equal(isCspDiagnostic(method,CSP_REPORT_URL,"application/csp-report"),false);
+}
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH});
 try{
   const page=await browser.newPage({serviceWorkers:"block",viewport:{width:320,height:740}});
-  const errors=[],writes=[];
+  const errors=[],writes=[],cspDiagnostics=[];
   page.on("pageerror",error=>errors.push(error.message));
   await page.route("**/api/**",route=>{
-    if(route.request().method()!=="GET")writes.push(route.request().url());
+    const request=route.request();
+    const method=request.method(),url=request.url(),contentType=request.headers()["content-type"];
+    if(isCspDiagnostic(method,url,contentType)){
+      cspDiagnostics.push({method,path:"/api/csp-report",contentType});
+      return route.fulfill({status:204});
+    }
+    if(method!=="GET")writes.push({method,url});
     return route.fulfill({json:{}});
   });
   const open=async kode=>{
@@ -48,5 +66,5 @@ try{
   assert.deepEqual(writes,[],"companion components must not write results to API");
   assert.deepEqual(errors,[]);
   await page.close();
-  console.log("P13 companion browser QA PASS: table, seven self-checks, checklist; no API writes");
+  console.log("P13 companion browser QA PASS: table, seven self-checks, checklist; no learning/API writes; separate browser CSP diagnostics:",cspDiagnostics.length);
 }finally{await browser.close();}
