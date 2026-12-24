@@ -1,0 +1,170 @@
+name: JUMPA isolated two-network capacity
+on:
+  push:
+    branches: [qa/p10-jumpa-download]
+    paths: [.github/workflows/jumpa-p13-capacity.yml]
+permissions: {}
+jobs:
+  video:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 13
+    steps:
+      - name: Verify staged classroom fanout with local synthetic video
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/rtc"
+          source "$RUNNER_TEMP/rtc/bin/activate"
+          pip -q install livekit livekit-api psutil
+          export LIVEKIT_API_KEY=jumpaQA
+          export LIVEKIT_API_SECRET=$(openssl rand -hex 32)
+          echo "::add-mask::$LIVEKIT_API_SECRET"
+          docker run -d --name qredis --network none redis:7-alpine redis-server --bind 127.0.0.1
+          sudo ip netns attach lab "$(docker inspect -f '{{.State.Pid}}' qredis)"
+          export USER=$(id -un)
+          conf=$(printf 'rtc:\n  use_external_ip: false\n  port_range_start: 50000\n  port_range_end: 51000\n  tcp_port: 7881\n  enable_loopback_candidate: false\n  interfaces:\n    includes: [host1, host2]\n')
+          export NODE_IP=10.218.1.1
+          # Two local guest networks with isolated DNS and a local gateway.
+          for i in 1 2; do
+            sudo ip netns add "guest$i"
+            sudo ip link add "host$i" type veth peer name "edge$i"
+            sudo ip link set "edge$i" netns "guest$i"
+            sudo ip link set "host$i" netns lab
+            sudo ip -n lab addr add "10.218.$i.1/30" dev "host$i"
+            sudo ip -n lab link set "host$i" up
+            sudo ip -n "guest$i" link set lo up
+            sudo ip -n "guest$i" addr add "10.218.$i.2/30" dev "edge$i"
+            sudo ip -n "guest$i" link set "edge$i" up
+            sudo ip -n "guest$i" route add default via "10.218.$i.1"
+            sudo mkdir -p "/etc/netns/guest$i"
+            printf 'nameserver 127.0.0.1\noptions timeout:1 attempts:1\n' | sudo tee "/etc/netns/guest$i/resolv.conf" >/dev/null
+            sudo ip netns exec "guest$i" tc qdisc add dev "edge$i" root netem delay "$((i*15))ms" 2ms
+          done
+
+          sudo ip -n lab route add default via 10.218.1.2 dev host1
+          export LIVEKIT_URL="ws://$NODE_IP:7880"
+          docker run -d --name qlk --network container:qredis -e "LIVEKIT_CONFIG=$conf" -e "LIVEKIT_KEYS=$LIVEKIT_API_KEY: $LIVEKIT_API_SECRET" livekit/livekit-server:v1.13.10 --redis-host 127.0.0.1:6379 --bind "$NODE_IP"
+          sleep 4
+          cat > "$RUNNER_TEMP/capacity.py" <<'PY'
+          import asyncio as aio, os, sys, time, json, math, pathlib
+          from livekit import api, rtc
+          from google.protobuf.json_format import MessageToDict
+          import psutil
+          
+          def p95(xs):
+              return sorted(xs)[math.ceil(len(xs)*.95)-1]
+          
+          async def guest():
+              cfg=json.loads(sys.stdin.readline())
+              rooms={}
+              tracks={}
+              async def join(key):
+                  r=rtc.Room()
+                  await aio.wait_for(r.connect("ws://10.218.1.1:7880",cfg[key]),20)
+                  rooms[key]=r
+                  for _ in range(100):
+                      vs=[p.track for x in r.remote_participants.values() for p in x.track_publications.values() if p.track and p.track.kind==rtc.TrackKind.KIND_VIDEO]
+                      if vs:break
+                      await aio.sleep(.1)
+                  assert vs
+                  tracks[key]=vs[0]
+                  await frame(key)
+              async def frame(key):
+                  s=rtc.VideoStream(tracks[key])
+                  try:
+                      f=await aio.wait_for(s.__anext__(),10)
+                      assert f.frame.width>0
+                  finally: await s.aclose()
+              try:
+                  for line in sys.stdin:
+                      command=json.loads(line)
+                      if not command:break
+                      keys=list(cfg)[:command]
+                      for i in range(len(rooms),command,4):
+                          await aio.gather(*(join(k) for k in keys[i:i+4]))
+                      print(json.dumps(dict(joined=len(rooms))),flush=True)
+                      for k in keys[-2:]:
+                          await rooms.pop(k).disconnect()
+                          await join(k)
+                      await aio.sleep(8)
+                      await aio.gather(*(frame(k) for k in keys))
+                      stats=[]
+                      for k in keys:
+                          session=await rooms[k].get_rtc_stats()
+                          st=[MessageToDict(v) for v in session.subscriber_stats]
+                          stats.append(st)
+                      print("RTC fields",sorted({k for v in stats[0] for k in v}),file=sys.stderr)
+                      def collect(data,key):
+                          if isinstance(data,list):
+                              for v in data: yield from collect(v,key)
+                          elif isinstance(data,dict):
+                              if key in data:yield float(data[key])
+                              for v in data.values():yield from collect(v,key)
+                      metrics=[]
+                      for st in stats:
+                          received=max(collect(st,'packetsReceived'),default=0)
+                          lost=max(collect(st,'packetsLost'),default=0)
+                          jitter=max(collect(st,'jitter'),default=-1)
+                          rtt=max(collect(st,'currentRoundTripTime'),default=-1)
+                          metrics.append([received,lost,jitter,rtt])
+                      print(json.dumps(dict(checked=len(rooms),rejoined=2,samples=metrics)),flush=True)
+              finally:
+                  await aio.gather(*(r.disconnect() for r in rooms.values()))
+          
+          async def lab():
+              lk=api.LiveKitAPI()
+              def jwt(name,send=False):
+                  return api.AccessToken().with_identity(name).with_grants(api.VideoGrants(room_join=True,room='qa-class',can_publish=send)).to_jwt()
+              host=rtc.Room()
+              await host.connect(os.environ['LIVEKIT_URL'],jwt('guru',True))
+              src=rtc.VideoSource(160,90)
+              track=rtc.LocalVideoTrack.create_video_track('papan',src)
+              await host.local_participant.publish_track(track,rtc.TrackPublishOptions(source=rtc.TrackSource.SOURCE_CAMERA,simulcast=False,video_codec=rtc.VideoCodec.H264))
+              cpus=[]; memory=[]
+              async def feed():
+                  n=0
+                  while True:
+                      src.capture_frame(rtc.VideoFrame(160,90,rtc.VideoBufferType.RGBA,bytearray([n%240,100,180,255])*(160*90)))
+                      if n%40==0:
+                          cpus.append(psutil.cpu_percent());memory.append(psutil.virtual_memory().percent)
+                      n+=8
+                      await aio.sleep(.2)
+              task=aio.create_task(feed())
+              edges=[]
+              def send(p,data):p.stdin.write((json.dumps(data)+'\n').encode())
+              async def result(p):
+                  return json.loads(await aio.wait_for(p.stdout.readline(),180))
+              try:
+                  for i in (1,2):
+                      p=await aio.create_subprocess_exec("sudo","ip","netns","exec","guest"+str(i),"runuser","-u",os.environ["USER"],"--",sys.executable,__file__,"guest",stdin=aio.subprocess.PIPE,stdout=aio.subprocess.PIPE)
+                      edges.append(p)
+                      send(p,{str(k):jwt('murid-'+str(i)+'-'+str(k)) for k in range(75)})
+                  for target in [50,100,150]:
+                      cpus.clear();memory.clear()
+                      for i,p in enumerate(edges):send(p,target//2-i)
+                      joined=await aio.gather(*(result(p) for p in edges))
+                      assert sum(j['joined'] for j in joined)==target-1
+                      rows=await aio.gather(*(result(p) for p in edges))
+                      people=await lk.room.list_participants(api.ListParticipantsRequest(room='qa-class'))
+                      assert len(people.participants)==target
+                      assert sum(r['checked'] for r in rows)==target-1
+                      pts=sum((r['samples'] for r in rows),[])
+                      losses=[100*max(0,l)/(n+max(0,l)) for n,l,j,t in pts if n>0]
+                      jitters=[j*1000 for n,l,j,t in pts if j>=0]
+                      rtts=[t*1000 for n,l,j,t in pts if t>=0]
+                      print('CLASS',target,'guest frames',len(pts),'rejoins',sum(r['rejoined'] for r in rows),'CPU p95',p95(cpus),'RAM max',max(memory),flush=True)
+                      for name,xs in [('loss %',losses),('jitter ms',jitters),('RTT ms',rtts)]:print(name,'n',len(xs),'p95',p95(xs) if xs else 'NA',flush=True)
+                      assert p95(cpus)<=70 and max(memory)<=80
+                      assert len(losses)==len(pts) and p95(losses)<=1
+                      assert len(jitters)==len(pts) and p95(jitters)<=30
+                      assert len(rtts)==len(pts) and p95(rtts)<=150
+              finally:
+                  for p in edges:
+                      if p.returncode is None:send(p,0)
+                  task.cancel()
+                  await host.disconnect()
+                  await lk.aclose()
+                  await aio.gather(*(p.wait() for p in edges))
+          aio.run(guest() if len(sys.argv)>1 else lab())
+          PY
+          timeout 530 sudo --preserve-env=LIVEKIT_API_SECRET,LIVEKIT_API_KEY,LIVEKIT_URL,RUNNER_TEMP ip netns exec lab runuser -u "$USER" -- "$VIRTUAL_ENV/bin/python" -u "$RUNNER_TEMP/capacity.py"
+          docker stop qlk qredis
