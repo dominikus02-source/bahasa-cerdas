@@ -1,0 +1,75 @@
+name: JUMPA recording route evidence
+on:
+  push:
+    branches: [qa/p10-jumpa-download]
+permissions:
+  contents: read
+jobs:
+  download:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: node scripts/test-jumpa-recording.cjs
+      - name: Test download handler with synthetic silent video and fixture event store
+        run: |
+          set -euo pipefail
+          command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+          ffmpeg -loglevel error -f lavfi -i testsrc2=size=160x90:rate=5 -t 1 -an -c:v mpeg4 "$RUNNER_TEMP/kelas-sesi.mp4"
+          node <<'NODE'
+          const {buildSync,build}=require('esbuild')
+          const assert=require('node:assert/strict')
+          const fs=require('node:fs')
+          const root=process.env.RUNNER_TEMP
+          const file=root+'/kelas-sesi.mp4'
+          const meta=root+'/fixture.json'
+          const state=global.qa={id:'owner',enabled:true,lookups:0,jobs:[],read:()=>JSON.parse(fs.readFileSync(meta,'utf8'))}
+          const mocks={
+            '@/lib/supabase/server':'export const getUser=async()=>global.qa.id?{id:global.qa.id}:null',
+            '@/lib/db':'export const db={jumpaRoom:{findUnique:async()=>({id:"kelas",createdById:"owner",livekitRoomName:"room"})},jumpaEvent:{findUnique:async({where})=>where.dedupeKey==="recording-ended:EG_test"?global.qa.read():null}}',
+            '@/lib/jumpa/code':'export const isValidRoomCode=()=>true',
+            '@/lib/jumpa/http':'export const jumpaDisabledResponse=()=>null;export const jumpaError=(status,code)=>Response.json({code},{status})',
+            '@/lib/jumpa/recording':'export const RECORDING_ROOT=process.env.RUNNER_TEMP;export const recordingEnabled=()=>global.qa.enabled;export const egressClient=()=>({listEgress:async()=>{global.qa.lookups++;return global.qa.jobs}})'
+          }
+          async function main(){
+           const out=process.cwd()+'/.qa-download.cjs'
+           await build({entryPoints:['app/api/jumpa/rooms/[code]/recording/[id]/route.ts'],bundle:true,format:'cjs',platform:'node',outfile:out,external:['livekit-server-sdk'],plugins:[{name:'fixture',setup(b){
+             b.onResolve({filter:/^@\//},a=>({path:a.path,namespace:'qa'}))
+             b.onLoad({filter:/.*/,namespace:'qa'},a=>({contents:mocks[a.path]}))
+           }}]})
+           async function check(label,status){
+             delete require.cache[out]
+             const r=await require(out).GET(new Request('http://localhost/'),{params:Promise.resolve({code:'abc-defg-hjk',id:'EG_test'})})
+             assert.equal(r.status,status,label)
+             if(status===200){
+               assert.equal(r.headers.get('cache-control'),'private, no-store')
+               assert.equal(r.headers.get('content-type'),'video/mp4')
+               assert.deepEqual(Buffer.from(await r.arrayBuffer()),fs.readFileSync(file))
+             }
+             console.log('QA '+label+' '+status)
+           }
+           const complete={roomId:'kelas',action:'RECORDING_COMPLETE',metadata:{filename:'/recordings/kelas-sesi.mp4'}}
+           const save=m=>fs.writeFileSync(meta,JSON.stringify(m))
+           save(complete)
+           state.id=null;await check('signed-out',401)
+           state.id='guest';await check('guest',404)
+           state.id='owner';state.enabled=false;await check('disabled',503)
+           state.enabled=true;await check('persisted-event',200);await check('reload',200)
+           assert.equal(state.lookups,0)
+           save({...complete,roomId:'another'});await check('unrelated-event',404)
+           save({...complete,action:'RECORDING_FAILED'});await check('failed-event',404)
+           save(null);const job={egressId:'EG_test',roomName:'room',fileResults:[{filename:'kelas-sesi.mp4'}],status:require('livekit-server-sdk').EgressStatus.EGRESS_COMPLETE}
+           state.jobs=[job];await check('egress-fallback',200)
+           state.jobs=[{...job,roomName:'another'}];await check('unrelated-job',404)
+           state.jobs=[];save(complete)
+           fs.truncateSync(file);await check('empty',404)
+           fs.unlinkSync(file);await check('deleted-with-stale-event',503)
+          }
+          main().catch(e=>{console.error(e);process.exitCode=1})
+          NODE
