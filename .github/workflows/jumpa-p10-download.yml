@@ -130,7 +130,7 @@ jobs:
               await room.connect(os.environ["LIVEKIT_URL"],token)
               source=rtc.VideoSource(320,180)
               track=rtc.LocalVideoTrack.create_video_track("papan",source)
-              pub=await room.local_participant.publish_track(track,rtc.TrackPublishOptions(source=rtc.TrackSource.SOURCE_CAMERA,simulcast=False,video_codec=rtc.VideoCodec.VP8))
+              pub=await room.local_participant.publish_track(track,rtc.TrackPublishOptions(source=rtc.TrackSource.SOURCE_CAMERA,simulcast=False,video_codec=rtc.VideoCodec.H264))
               sound=rtc.AudioSource(48000,1,queue_size_ms=100)
               audio=rtc.LocalAudioTrack.create_audio_track("kertas",sound)
               ap=await room.local_participant.publish_track(audio,rtc.TrackPublishOptions(source=rtc.TrackSource.SOURCE_MICROPHONE))
@@ -140,7 +140,7 @@ jobs:
                   while True:
                       for off in range(0,len(pcm)-959,960):
                           await sound.capture_frame(rtc.AudioFrame(pcm[off:off+960],48000,1,480))
-              audio_task=asyncio.create_task(send_audio())
+              audio_task=None
               async def publish():
                   n=0
                   while True:
@@ -151,15 +151,13 @@ jobs:
                       source.capture_frame(rtc.VideoFrame(320,180,rtc.VideoBufferType.RGBA,pixels))
                       n+=4
                       await asyncio.sleep(.05)
-              task=asyncio.create_task(publish())
+              task=None
               try:
-                  await asyncio.sleep(2)
-                  observer=rtc.Room()
-                  observer_token=api.AccessToken().with_identity("observer").with_grants(api.VideoGrants(room_join=True,room="qa-silent",can_publish=False)).to_jwt()
-                  await observer.connect(os.environ["LIVEKIT_URL"],observer_token)
-                  await asyncio.sleep(3)
-                  print("Publisher",pub.sid,room.connection_state,task.done())
                   job=await client.egress.start_track_composite_egress(api.TrackCompositeEgressRequest(room_name=room.name,video_track_id=pub.sid,audio_track_id=ap.sid,file_outputs=[api.EncodedFileOutput(file_type=api.EncodedFileType.MP4,filepath="/recordings/kelas-sesi.mp4")]))
+                  # Start the classroom feeds together after Egress joins, on a new key frame.
+                  await asyncio.sleep(1)
+                  task=asyncio.create_task(publish())
+                  audio_task=asyncio.create_task(send_audio())
                   async def wait_for(status):
                       for _ in range(75):
                           info=(await client.egress.list_egress(api.ListEgressRequest(egress_id=job.egress_id))).items[0]
@@ -181,9 +179,8 @@ jobs:
                   done=await wait_for(api.EgressStatus.EGRESS_COMPLETE)
                   print("Egress complete",done.file_results[0].size)
               finally:
-                  audio_task.cancel()
-                  task.cancel()
-                  await observer.disconnect()
+                  if audio_task: audio_task.cancel()
+                  if task: task.cancel()
                   await room.disconnect()
                   await client.aclose()
           asyncio.run(run())
