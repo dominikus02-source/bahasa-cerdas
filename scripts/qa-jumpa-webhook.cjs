@@ -75,7 +75,7 @@ async function verify(){
   const response = await get()
   assert.equal(response.status,200)
   assert.deepEqual(Buffer.from(await response.arrayBuffer()),fs.readFileSync(dir+'/kelas-sesi.mp4'))
-  console.log('QA fresh process: guest denied, owner retrieves exact silent MP4 from persisted metadata')
+  console.log('QA fresh process: guest denied, owner retrieves exact MP4 from persisted metadata')
 }
 const task = process.argv[2]==='seed'?seed:verify
 task().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>db.$disconnect())
