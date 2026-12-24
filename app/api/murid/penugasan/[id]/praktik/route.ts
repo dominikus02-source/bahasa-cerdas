@@ -5,7 +5,7 @@ import { getUser } from "@/lib/supabase/server";
 /**
  * Student submits a Praktik result: file URL + metadata, or link URL.
  * ONE ACTIVE SUBMISSION PER STUDENT PER ASSIGNMENT.
- * Resubmission replaces the active submission and resets grading.
+ * Same work retry is read-only. A graded work cannot be replaced by a pupil.
  */
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -40,39 +40,58 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       return NextResponse.json({ error: "Tugas tidak ditemukan", code: "TUGAS_NOT_FOUND" }, { status: 404 });
     }
 
-    // Check for existing submission (for cleanup on resubmit).
-    const existing = await db.penugasanSubmission.findUnique({
-      where: { penugasanId_userId: { penugasanId: id, userId: user.id } },
-      select: { praktikUrl: true, praktikDinilai: true },
-    });
+    // URL identity is exact after outer whitespace trim. Do not infer that
+    // different links or uploaded-file URLs point to the same bytes.
+    const work = {
+      praktikUrl: trimmedUrl,
+      praktikFileName: fileName || null,
+      praktikFileType: fileType || null,
+      praktikFileSize: fileSize != null ? Number(fileSize) : null,
+    };
+    if ((work.praktikFileName !== null && typeof work.praktikFileName !== "string") ||
+        (work.praktikFileType !== null && typeof work.praktikFileType !== "string") ||
+        (work.praktikFileSize !== null && (!Number.isSafeInteger(work.praktikFileSize) || work.praktikFileSize < 0))) {
+      return NextResponse.json({error:"Informasi berkas tidak valid."},{status:400});
+    }
+    const key = {penugasanId:id,userId:user.id};
+    const select = {
+      status:true,score:true,praktikUrl:true,praktikFileName:true,praktikFileType:true,praktikFileSize:true,
+      praktikDinilai:true,praktikNilai:true,praktikCatatan:true,submittedAt:true,
+    } as const;
+    const read = ()=>db.penugasanSubmission.findUnique({where:{penugasanId_userId:key},select});
+    type Existing = Awaited<ReturnType<typeof read>>;
+    const sameWork = (row:Existing)=>Boolean(row && row.praktikUrl===work.praktikUrl &&
+      row.praktikFileName===work.praktikFileName && row.praktikFileType===work.praktikFileType &&
+      row.praktikFileSize===work.praktikFileSize);
+    const unchanged = (row:Existing)=>NextResponse.json({success:true,unchanged:true,data:row});
+    const conflict = (row:Existing)=>NextResponse.json({
+      success:false,code:row?.praktikDinilai?"PRAKTIK_ALREADY_GRADED":"PRAKTIK_CHANGED",
+      error:row?.praktikDinilai?"Hasil praktik ini sudah dinilai. Hubungi guru sebelum mengganti karya.":"Hasil praktik berubah. Muat ulang sebelum mencoba lagi.",
+      data:row,
+    },{status:409});
+    const existing = await read();
+    if (sameWork(existing)) return unchanged(existing);
+    if (existing?.praktikDinilai) return conflict(existing);
 
-    // Upsert: replace active submission, reset grading.
-    await db.penugasanSubmission.upsert({
-      where: { penugasanId_userId: { penugasanId: id, userId: user.id } },
-      update: {
-        praktikUrl: trimmedUrl,
-        praktikFileName: fileName || null,
-        praktikFileType: fileType || null,
-        praktikFileSize: fileSize != null ? Number(fileSize) : null,
-        submittedAt: new Date(),
-        // Reset grading on resubmission.
-        praktikDinilai: false,
-        praktikNilai: null,
-        praktikCatatan: null,
-        startedAt: new Date(),
-      },
-      create: {
-        penugasanId: id,
-        userId: user.id,
-        status: "IN_PROGRESS",
-        praktikUrl: trimmedUrl,
-        praktikFileName: fileName || null,
-        praktikFileType: fileType || null,
-        praktikFileSize: fileSize != null ? Number(fileSize) : null,
-        submittedAt: new Date(),
-        startedAt: new Date(),
-      },
-    });
+    const now=new Date();
+    if (existing) {
+      // Check grade and prior work in the write predicate, not just the earlier
+      // read. If a teacher grades between read and write, do not reset it.
+      const updated=await db.penugasanSubmission.updateMany({
+        where:{...key,praktikDinilai:false,praktikUrl:existing.praktikUrl,
+          praktikFileName:existing.praktikFileName,praktikFileType:existing.praktikFileType,praktikFileSize:existing.praktikFileSize},
+        data:{...work,submittedAt:now,startedAt:now,praktikDinilai:false,praktikNilai:null,praktikCatatan:null},
+      });
+      if(!updated.count){const latest=await read();return sameWork(latest)?unchanged(latest):conflict(latest);}
+    } else {
+      // Unique assignment/student key; a concurrent offline teacher grade or
+      // first submission must win without an upsert that overwrites it.
+      const created=await db.penugasanSubmission.createMany({
+        data:[{...key,status:"IN_PROGRESS",...work,submittedAt:now,startedAt:now}],
+        skipDuplicates:true,
+      });
+      if(!created.count){const latest=await read();return sameWork(latest)?unchanged(latest):conflict(latest);}
+    }
 
     // Best-effort: clean up old storage file on resubmission.
     // Only if the old URL was a Supabase Storage upload (not an external link).
@@ -103,7 +122,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       }
     }
 
-    return NextResponse.json({ success: true });
+    // A different tab can replace ungraded work after our write committed.
+    // Do not claim its later work was this request's successful save.
+    const latest=await read();
+    if(!sameWork(latest))return conflict(latest);
+    return NextResponse.json({ success: true, unchanged:false, data:latest });
   } catch (error) {
     console.error("POST /api/murid/penugasan/[id]/praktik error:", error);
     return NextResponse.json({ error: "Praktik belum berhasil dikirim. Silakan coba lagi." }, { status: 500 });

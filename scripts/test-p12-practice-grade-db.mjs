@@ -23,7 +23,7 @@ function load(path, dependencies) {
   });
   const exports = {};
   runInNewContext(outputText, {
-    exports,
+    exports,URL,
     require(name) {
       assert.ok(Object.hasOwn(dependencies, name), "Unexpected import: " + name);
       return dependencies[name];
@@ -65,13 +65,17 @@ try {
     } });
 
     let role = { id: teacherA, role: "GURU", isFounder: false };
+    // Fixture already runs inside the rollback transaction; reuse its client for the row lock.
+    const scopedDb = new Proxy(db,{get(target,key){return key==="$transaction" ? async fn=>fn(db) : Reflect.get(target,key);}});
     const deps = {
       "next/server": { NextResponse },
-      "@/lib/db": { db },
+      "@/lib/db": { db: scopedDb },
       "@/lib/supabase/server": { getUser: async () => role },
       "@/lib/teacher/students": load("../lib/teacher/students.ts", { "@/lib/db": { db } }),
       "@/lib/penilaian/upsert-nilai": load("../lib/penilaian/upsert-nilai.ts", { "@/lib/db": { db } }),
     };
+    deps["@/lib/penugasan-praktik-state"]=load("../lib/penugasan-praktik-state.ts",{});
+    deps["@/lib/penilaian/praktik-sync"] = load("../lib/penilaian/praktik-sync.ts", deps);
     const { POST } = load("../app/api/guru/penugasan/[id]/nilai-praktik/route.ts", deps);
     const { GET } = load("../app/api/guru/penugasan/[id]/route.ts", deps);
     const params = { params: Promise.resolve({ id: assignmentId }) };
@@ -121,6 +125,16 @@ try {
     assert.equal(data.murid[0].userId, pupilA);
     assert.equal(data.murid[0].praktikNilai, 0);
     assert.equal(data.murid[0].praktikDinilai, true);
+    assert.equal(data.murid[0].praktikRekap,"synced");
+    assert.equal((await submit({userId:pupilA,syncOnly:true})).status,200);
+    assert.equal(await db.notifikasi.count({where:{userId:pupilA}}),1);
+    assert.equal((await submit({userId:pupilA,nilai:0,catatan:"Synthetic zero"})).status,200);
+    assert.equal(await db.notifikasi.count({where:{userId:pupilA}}),1);
+    const duplicate=await db.nilai.create({data:{groupId,userId:pupilA,kategoriId:kategori.id,skor:20,sumberType:"PENUGASAN",sumberId:assignmentId+":praktik"}});
+    const conflict=await submit({userId:pupilA,syncOnly:true});
+    assert.equal(conflict.status,202);assert.equal((await conflict.json()).data.rekap,"conflict");
+    await db.nilai.delete({where:{id:duplicate.id}});
+    assert.equal((await submit({userId:pupilA,syncOnly:true})).status,200);
 
     throw rollback;
   }, { maxWait: 10000, timeout: 30000 });

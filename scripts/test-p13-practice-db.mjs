@@ -50,8 +50,10 @@ try {
     unitId=unit.id;
     let actor={id:teacher,fullName:"Synthetic teacher",role:"GURU",isFounder:false};
     let teacherXp=0, studentXp=0;
+    // The fixture owns the outer rollback transaction; reuse it for the canonical row lock.
+    const scopedDb=new Proxy(db,{get(target,key){return key==="$transaction"?async fn=>fn(db):Reflect.get(target,key);}});
     const deps={
-      "next/server":{NextResponse},"@/lib/db":{db},
+      "next/server":{NextResponse},"@/lib/db":{db:scopedDb},
       "@/lib/supabase/server":{getUser:async()=>actor},
       "@/lib/teacher/students":load("../lib/teacher/students.ts",{"@/lib/db":{db}}),
       "@/lib/penugasan-content":load("../lib/penugasan-content.ts"),
@@ -61,12 +63,14 @@ try {
       "@/lib/award-xp":{awardXp:async()=>{studentXp++;}},
       "@/lib/teacher/gradebook-quiz-scores":load("../lib/teacher/gradebook-quiz-scores.ts"),
     };
+    deps["@/lib/penilaian/praktik-sync"]=load("../lib/penilaian/praktik-sync.ts",deps);
     const teacherTasks=load("../app/api/guru/penugasan/route.ts",deps);
     const pupilList=load("../app/api/murid/penugasan/route.ts",deps);
     const pupilDetail=load("../app/api/murid/penugasan/[id]/route.ts",deps);
     const pupilSubmit=load("../app/api/murid/penugasan/[id]/submit/route.ts",deps);
     const pupilWork=load("../app/api/murid/penugasan/[id]/praktik/route.ts",deps);
     const teacherGrade=load("../app/api/guru/penugasan/[id]/nilai-praktik/route.ts",deps);
+    const teacherDetail=load("../app/api/guru/penugasan/[id]/route.ts",deps);
     const teacherBook=load("../app/api/guru/gradebook/route.ts",deps);
     const request=(body,method="POST")=>new Request("http://localhost/qa",{method,headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
     const taskData=(groupIds)=>({unitId,groupIds,judul:"Praktik QA",jenis:"PRAKTIK"});
@@ -147,7 +151,8 @@ try {
     actor={id:teacher,fullName:"Synthetic teacher",role:"GURU",isFounder:false};
     response=await teacherGrade.POST(request({userId:pupil,nilai:0,catatan:"Synthetic feedback"}),params);
     assert.equal(response.status,200);
-    assert.equal((await response.json()).data.nilai,0);
+    const savedGrade=await response.json();
+    assert.equal(savedGrade.data.nilai,0);assert.equal(savedGrade.status,"saved_synced");assert.equal(savedGrade.data.rekap,"synced");
     const rows=await db.nilai.findMany({where:{groupId:group,userId:pupil,sumberType:"PENUGASAN",sumberId:assignmentId+":praktik"}});
     assert.equal(rows.length,1);assert.equal(rows[0].skor,0);
     assert.equal((await db.nilai.findUniqueOrThrow({where:{id:manual.id}})).skor,97);
@@ -158,9 +163,24 @@ try {
     const practiceCategory=book.kategoris.findIndex(k=>k.nama==="Praktik");
     assert.ok(practiceCategory>=0);
     assert.equal(book.students[0].scores[practiceCategory].skor,0);
+    const progress=book.students[0].progress.find(p=>p.penugasanId===assignmentId);
+    assert.equal(progress.score,0);assert.equal(progress.praktikStatus,"DINILAI");assert.equal(progress.completed,true);
+    const teacherReadback=(await (await teacherDetail.GET(new Request("http://localhost/qa"),params)).json()).data;
+    assert.equal(teacherReadback.murid[0].score,0);assert.equal(teacherReadback.murid[0].praktikStatus,"DINILAI");
 
     actor={id:pupil,role:"MURID",isFounder:false};
     raw=await snapshot();
+    // Lost response after original work-save: same exact link retries return canonical
+    // teacher0 and note without changing timestamps, projection or notification rows.
+    for(let i=0;i<2;i++){
+      const retry=await pupilWork.POST(request({url:"  https://example.invalid/p13-work  "}),params);
+      assert.equal(retry.status,200);const body=await retry.json();
+      assert.equal(body.unchanged,true);assert.equal(body.data.praktikNilai,0);assert.equal(body.data.praktikCatatan,"Synthetic feedback");
+      assert.equal(await snapshot(),raw);
+    }
+    const replacement=await pupilWork.POST(request({url:"https://example.invalid/different-work"}),params);
+    assert.equal(replacement.status,409);assert.equal((await replacement.json()).code,"PRAKTIK_ALREADY_GRADED");
+    assert.equal(await snapshot(),raw);
     for(let i=0;i<2;i++){
       response=await complete();assert.equal(response.status,200);
       const data=(await response.json()).data;

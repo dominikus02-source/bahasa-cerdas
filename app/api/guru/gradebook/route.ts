@@ -2,6 +2,7 @@ import { NextResponse } from "next/server"
 import { db } from "@/lib/db"
 import { summarizeQuizAttempts } from "@/lib/teacher/gradebook-quiz-scores"
 import { getUser } from "@/lib/supabase/server"
+import { practiceReadback } from "@/lib/penugasan-praktik-state"
 import { isTeacherOrStudent } from "@/lib/teacher/students"
 
 export async function GET(req: Request) {
@@ -152,6 +153,10 @@ export async function GET(req: Request) {
       // Legacy penugasan progress (keep for backward compat)
       progress: penugasans.map(p => {
         const sub = p.submissions.find(s => s.userId === m.user.id)
+        if(p.jenis==="PRAKTIK"){
+          const practice=practiceReadback(sub)
+          return {unitId:p.unit.id,penugasanId:p.id,completed:practice.praktikStatus==="DINILAI",score:practice.score,status:practice.status,praktikStatus:practice.praktikStatus}
+        }
         const up = studentProgress.find(sp => sp.userId === m.user.id && sp.unitId === p.unit.id)
         return {
           unitId: p.unit.id,
@@ -164,6 +169,7 @@ export async function GET(req: Request) {
     })),
     penugasans: penugasans.map(p => ({
       id: p.id,
+      jenis: p.jenis,
       title: p.unit.title,
       grade: p.unit.grade,
       semester: p.unit.semester,

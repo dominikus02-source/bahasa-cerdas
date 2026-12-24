@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useCallback } from "react"
 import { Button } from "@/components/ui/button"
+import { practiceGradebookCell } from "@/lib/penilaian/praktik-review"
 import { QuizScores } from "./quiz-scores"
 import { BookOpen, Download, FileSpreadsheet, Search, Users, BarChart3, FileText, ChevronDown } from "lucide-react"
 
@@ -116,6 +117,7 @@ export default function GradebookPage() {
       const rows = filteredStudents.map((s: any) => [
         s.fullName,
         ...data.penugasans.map((p: any) => {
+          if(p.jenis==="PRAKTIK") return practiceGradebookCell(s.progress,p.id).value
           const prog = s.progress.find((sp: any) => sp.unitId === p.unitId)
           return prog?.completed ? (prog.score || "✓") : "-"
         }),
@@ -295,6 +297,12 @@ export default function GradebookPage() {
                               )
                             })
                           : data.penugasans.map((p: any) => {
+                              if(p.jenis==="PRAKTIK"){
+                                const cell=practiceGradebookCell(student.progress,p.id)
+                                return <td key={p.id} className="text-center py-2.5 px-2">
+                                  <span className={cell.graded && typeof cell.value==="number" ? `text-xs font-bold ${getColor(cell.value)}` : "text-xs text-gray-500"}>{cell.value}</span>
+                                </td>
+                              }
                               const prog = student.progress.find((sp: any) => sp.unitId === p.unitId)
                               return (
                                 <td key={p.id} className="text-center py-2.5 px-2">

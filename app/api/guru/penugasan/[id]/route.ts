@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getUser } from "@/lib/supabase/server";
+import { readPraktikRows, statusPraktikRekap } from "@/lib/penilaian/praktik-sync";
+import { practiceReadback } from "@/lib/penugasan-praktik-state";
 import { isTeacherOrStudent } from "@/lib/teacher/students";
 
 // One assignment + every enrolled student's submission (for the teacher's review).
@@ -34,29 +36,33 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
-    const now = new Date();
     const tenggat = penugasan.tenggat;
 
     const subByUser = new Map(penugasan.submissions.map((s) => [s.userId, s]));
+    const rekapRows = await readPraktikRows(id, penugasan.group.members.filter(m=>subByUser.get(m.user.id)?.praktikDinilai).map(m=>m.user.id));
     const murid = penugasan.group.members.map((m) => {
       const s = subByUser.get(m.user.id);
-      const hasSubmitted = Boolean(s?.praktikUrl);
-      const submittedAt = s?.submittedAt ?? null;
+      const practice = penugasan.jenis === "PRAKTIK" ? practiceReadback(s) : null;
+      // Teacher offline grades are valid without claiming a pupil uploaded a file.
+      const hasSubmitted = practice ? practiceReadback({...s,praktikDinilai:false}).praktikStatus === "MENUNGGU_NILAI" : Boolean(s?.praktikUrl);
+      const submittedAt = practice && !hasSubmitted ? null : s?.submittedAt ?? null;
       const isLate = tenggat && submittedAt ? submittedAt > tenggat : false;
 
       return {
         userId: m.user.id,
         fullName: m.user.fullName,
         avatar: m.user.avatar,
-        status: s?.status ?? "ASSIGNED",
-        score: s?.score ?? null,
-        praktikUrl: s?.praktikUrl ?? null,
+        status: practice ? practice.status : s?.status ?? "ASSIGNED",
+        score: practice ? practice.score : s?.score ?? null,
+        ...(practice ? {praktikStatus:practice.praktikStatus} : {}),
+        praktikUrl: practice && !hasSubmitted ? null : s?.praktikUrl ?? null,
         praktikFileName: s?.praktikFileName ?? null,
         praktikFileType: s?.praktikFileType ?? null,
         praktikFileSize: s?.praktikFileSize ?? null,
-        praktikNilai: s?.praktikNilai ?? null,
-        praktikCatatan: s?.praktikCatatan ?? null,
-        praktikDinilai: s?.praktikDinilai ?? false,
+        praktikNilai: practice ? practice.score : s?.praktikNilai ?? null,
+        praktikCatatan: practice && practice.praktikStatus!=="DINILAI" ? null : s?.praktikCatatan ?? null,
+        praktikDinilai: practice ? practice.praktikStatus==="DINILAI" : s?.praktikDinilai ?? false,
+        praktikRekap: practice && practice.praktikStatus!=="DINILAI" ? null : statusPraktikRekap(rekapRows,penugasan,m.user.id,s),
         submittedAt: submittedAt?.toISOString() ?? null,
         isLate: hasSubmitted && isLate,
       };
@@ -69,6 +75,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         jenis: penugasan.jenis,
         unitTitle: penugasan.unit.title,
         groupName: penugasan.group.name,
+        groupId: penugasan.groupId,
         tenggat: penugasan.tenggat?.toISOString() ?? null,
         murid,
       },

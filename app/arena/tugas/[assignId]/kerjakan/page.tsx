@@ -95,9 +95,18 @@ export default function KerjakanTugasPage() {
   const [sendingLink, setSendingLink] = useState(false)
   const [linkError, setLinkError] = useState("")
 
+  const applyWorkReadback = (row: Sub | null | undefined) => {
+    if (!row || typeof row.status !== "string") return false
+    setData(prev => prev ? {...prev, submission:row} : prev)
+    setPraktikUrl(row.praktikUrl ?? null)
+    setPraktikFileName(row.praktikFileName ?? null)
+    setPraktikFileSize(row.praktikFileSize ?? null)
+    return true
+  }
+
   const sendLinkPraktik = async () => {
     const url = linkInput.trim()
-    if (!url || sendingLink) return
+    if (!url || sendingLink || data?.submission?.praktikDinilai) return
     setSendingLink(true)
     setLinkError("")
     try {
@@ -108,11 +117,19 @@ export default function KerjakanTugasPage() {
       const res = await fetch(`/api/murid/penugasan/${assignId}/praktik`, {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url }),
       })
+      const saved = await res.json().catch(() => ({}))
       if (!res.ok) {
-        const data = await res.json().catch(() => ({}))
-        throw new Error(data.error || "gagal")
+        if (res.status===409) {
+          applyWorkReadback(saved.data)
+          setLinkError(saved.error || "Hasil praktik berubah. Muat ulang sebelum mencoba lagi.")
+          setError(saved.error || "Hasil praktik berubah. Muat ulang sebelum mencoba lagi.")
+          return
+        }
+        throw new Error(saved.error || "gagal")
       }
-      setPraktikUrl(url)
+      if (!applyWorkReadback(saved.data)) {
+        setPraktikUrl(url); setPraktikFileName(null); setPraktikFileSize(null)
+      }
       setLinkInput("")
       setError("")
     } catch {
@@ -165,6 +182,7 @@ export default function KerjakanTugasPage() {
   }
 
   const uploadPraktik = async (file: File) => {
+    if(data?.submission?.praktikDinilai || uploading) return
     setUploading(true); setError("")
     try {
       const fd = new FormData(); fd.append("file", file); fd.append("folder", "praktik")
@@ -175,10 +193,20 @@ export default function KerjakanTugasPage() {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ url: upd.url, fileName: file.name, fileType: file.type, fileSize: file.size }),
       })
-      if (!res.ok) throw new Error()
-      setPraktikUrl(upd.url)
-      setPraktikFileName(file.name)
-      setPraktikFileSize(file.size)
+      const saved=await res.json().catch(()=>({}))
+      if (!res.ok) {
+        if(res.status===409){
+          applyWorkReadback(saved.data)
+          setError(saved.error || "Hasil praktik berubah. Muat ulang sebelum mencoba lagi.")
+          return
+        }
+        throw new Error()
+      }
+      if(!applyWorkReadback(saved.data)){
+        setPraktikUrl(upd.url)
+        setPraktikFileName(file.name)
+        setPraktikFileSize(file.size)
+      }
     } catch {
       setError("Berkas praktik belum berhasil diunggah. Coba lagi.")
     } finally { setUploading(false) }

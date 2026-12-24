@@ -132,7 +132,7 @@ export function ExecutiveDashboardView({ data, permissions = NO_BOOK_ACCESS }: {
           <h2 id="founder-actions" className="text-base font-semibold text-bc-text">Yang perlu diperiksa</h2>
           <p className="text-xs text-bc-text-2 mt-1">Buka modul terkait; pemeriksaan bukan berarti ada masalah.</p>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-x-2 gap-y-0.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-2 gap-y-0.5">
           <Action title="Verifikasi akses Premium" text={affectedText} href="#pembayaran-bermasalah" icon={ShieldAlert} />
           <Action title="Tinjau transaksi" text={number(pending) + " tertunda"} href="/admin/payments" icon={Wallet} />
           <Action title="Payout Guru" text="Antrian & persetujuan" href="/admin/teacher-payouts" icon={Wallet} />
