@@ -162,3 +162,34 @@ test("actual executive page reads only core on founder entry and none without fo
   assert.equal(f.calls.length,7);
   assert.ok(!("retention" in rendered.props.data) && !("paymentHealth" in rendered.props.data));
 });
+
+test("deferred report cancels the first dev-remount dispatch and ignores stale results", async()=>{
+  const source=readFileSync(new URL("../components/admin/ExecutiveDashboardView.tsx",import.meta.url),"utf8");
+  const start=source.indexOf("  useEffect(() => {\n    const controller = new AbortController();");
+  const end=source.indexOf("  }, [kind, attempt]);",start);
+  assert.ok(start>=0&&end>start,"actual deferred effect found");
+  const body=source.slice(start+"  useEffect(() => {\n".length,end);
+  const {outputText}=ts.transpileModule("const setup=()=>{\n"+body+"\n};",{compilerOptions:{target:ts.ScriptTarget.ES2022}});
+  const timers=new Map(); let sequence=0; const calls=[],states=[];
+  const fakeWindow={
+    setTimeout(fn){const id=++sequence;timers.set(id,fn);return id;},
+    clearTimeout(id){timers.delete(id);},
+  };
+  const deferred=[];
+  const setup=runInNewContext(outputText+"\nsetup;", {
+    AbortController, window:fakeWindow, kind:"payment", setState:value=>states.push(value),
+    fetch:(url,options)=>{calls.push({url,signal:options.signal});return new Promise(resolve=>deferred.push(resolve));},
+  });
+  const firstCleanup=setup();
+  firstCleanup(); // React dev StrictMode replay or immediate close before dispatch.
+  const secondCleanup=setup();
+  assert.equal(calls.length,0);
+  for(const [id,fn] of timers){timers.delete(id);fn();}
+  assert.equal(calls.length,1);
+  assert.equal(calls[0].url,"/api/admin/executive-details?kind=payment");
+  secondCleanup();
+  assert.equal(calls[0].signal.aborted,true);
+  deferred[0]({ok:true,json:async()=>({data:{private:"synthetic"}})});
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.ok(!states.some(s=>s.status==="ready"),"response after close must not update the unmounted report");
+});

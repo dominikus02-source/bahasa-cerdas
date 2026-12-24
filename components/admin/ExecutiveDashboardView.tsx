@@ -47,15 +47,21 @@ function DeferredReport<T>({ kind, children }: { kind: "legacy" | "payment"; chi
   useEffect(() => {
     const controller = new AbortController();
     setState({ status: "loading" });
-    fetch("/api/admin/executive-details?kind=" + kind, { signal: controller.signal, cache: "no-store" })
-      .then(async response => {
-        if (!response.ok) throw new Error("Rincian tidak tersedia");
-        const json = await response.json();
-        if (!json.data) throw new Error("Rincian tidak tersedia");
-        if (!controller.signal.aborted) setState({ status: "ready", data: json.data as T });
-      })
-      .catch(() => { if (!controller.signal.aborted) setState({ status: "error" }); });
-    return () => controller.abort();
+    // React's development remount runs cleanup before the next setup.
+    // Defer dispatch one tick so a cancelled mount/rapid close never sends
+    // a redundant request. Once dispatched, abort and ignore stale results.
+    const timer = window.setTimeout(() => {
+      if (controller.signal.aborted) return;
+      fetch("/api/admin/executive-details?kind=" + kind, { signal: controller.signal, cache: "no-store" })
+        .then(async response => {
+          if (!response.ok) throw new Error("Rincian tidak tersedia");
+          const json = await response.json();
+          if (!json.data) throw new Error("Rincian tidak tersedia");
+          if (!controller.signal.aborted) setState({ status: "ready", data: json.data as T });
+        })
+        .catch(() => { if (!controller.signal.aborted) setState({ status: "error" }); });
+    }, 0);
+    return () => { window.clearTimeout(timer); controller.abort(); };
   }, [kind, attempt]);
 
   if (state.status === "loading") return <p role="status" className="py-3 text-sm text-bc-text-2">Memuat rincian…</p>;
