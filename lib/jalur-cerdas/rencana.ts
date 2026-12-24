@@ -20,10 +20,12 @@ export function rencanaBelajar(levels: Tingkat[], progress: Progres[], answers: 
   });
   const lanjut = (id: string) => terbuka.has(id) && !selesai.has(id);
   const salah = new Map<string, number>();
+  const terakhirDinilai = new Map<string, number>();
   let terakhir: string | undefined;
   let waktu = -Infinity;
   for (const a of answers) {
-    if (!terbuka.has(a.activityId)) continue;
+    if (!terbuka.has(a.activityId) || !Number.isFinite(a.answeredAt.getTime()) || a.answeredAt > now) continue;
+    if (a.isCorrect !== null) terakhirDinilai.set(a.activityId, Math.max(terakhirDinilai.get(a.activityId) ?? -Infinity, a.answeredAt.getTime()));
     if (a.isCorrect === false) salah.set(a.activityId, (salah.get(a.activityId) ?? 0) + 1);
     if (lanjut(a.activityId) && a.answeredAt.getTime() > waktu) {
       terakhir = a.activityId;
@@ -32,8 +34,16 @@ export function rencanaBelajar(levels: Tingkat[], progress: Progres[], answers: 
   }
   const mulai = new Set(progress.map(p => p.unitId));
   const berikut = terakhir ?? urutan.find(id => lanjut(id) && mulai.has(id)) ?? urutan.find(lanjut);
-  const latihanUlang = urutan.filter(id => terbuka.has(id) && selesai.has(id) && salah.has(id))
-    .sort((a,b) => (salah.get(b) ?? 0) - (salah.get(a) ?? 0));
+  // Satu bukti per soal diperbarui oleh endpoint submit. Jawaban yang sudah
+  // diperbaiki tidak terus dianggap salah. Unit dengan bukti lama bisa ditinjau
+  // setelah jeda tujuh hari, tanpa mengubah syarat unit atau XP.
+  const completedAt = new Map(progress.filter(p => p.completed && p.completedAt && p.completedAt <= now)
+    .map(p => [p.unitId, p.completedAt!.getTime()]));
+  const reviewAge = (id: string) => Math.floor((now.getTime() - Math.max(terakhirDinilai.get(id) ?? Infinity, completedAt.get(id) ?? -Infinity)) / 86400000);
+  const tinjau = new Map(urutan.filter(id => terbuka.has(id) && selesai.has(id) && !salah.has(id) && reviewAge(id) >= 7)
+    .map(id => [id, reviewAge(id)]));
+  const latihanUlang = urutan.filter(id => terbuka.has(id) && selesai.has(id) && (salah.has(id) || tinjau.has(id)))
+    .sort((a,b) => (salah.get(b) ?? 0) - (salah.get(a) ?? 0) || (tinjau.get(b) ?? 0) - (tinjau.get(a) ?? 0));
   const ulang = latihanUlang[0];
   const hariIni = hari(now);
   const tanggal = new Set(progress.flatMap(p =>
@@ -54,5 +64,5 @@ export function rencanaBelajar(levels: Tingkat[], progress: Progres[], answers: 
     const tanggalWib = hariIni - 6 + i;
     return { waktu: tanggalWib * 86400000, tercapai: tanggal.has(tanggalWib) };
   });
-  return { berikut, ulang, latihanUlang, xp, sempurna, pekan, salah, beruntun, tercapai, selesai, terbuka, dimulai: !!terakhir || (!!berikut && mulai.has(berikut)) };
+  return { berikut, ulang, latihanUlang, xp, sempurna, pekan, salah, tinjau, beruntun, tercapai, selesai, terbuka, dimulai: !!terakhir || (!!berikut && mulai.has(berikut)) };
 }

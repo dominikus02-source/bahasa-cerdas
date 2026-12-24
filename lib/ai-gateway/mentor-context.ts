@@ -6,11 +6,13 @@
  */
 
 import { getLearnerState } from "@/lib/learner-state/service";
-import { getActiveRecommendations } from "@/lib/learning-loop/recommend";
+import { learningGuidance, type LearningGuidance } from "@/lib/learning-guidance";
+import { focusTask } from "@/lib/learning-focus";
 import { db } from "@/lib/db";
 import type { LearnerSkillState } from "@/lib/learner-state/types";
 
 export interface MentorContext {
+  guidance?: LearningGuidance;
   strongestSkill: {
     skill: string | null;
     label: string | null;
@@ -45,40 +47,25 @@ export interface MentorContext {
  * All data comes from server — client cannot inject arbitrary context.
  */
 export async function buildMentorContext(userId: string): Promise<MentorContext> {
-  const [learnerState, recommendations, evidence] = await Promise.all([
+  const [learnerState, evidence] = await Promise.all([
     getLearnerState(userId).catch(() => []),
-    getActiveRecommendations(userId).catch(() => []),
     db.learningEvidence.findMany({ where: { userId, answeredAt: { gte: new Date(Date.now() - 30 * 24 * 3600 * 1000) } }, orderBy: { answeredAt: "desc" }, take: 200, select: { source: true, skill: true, isCorrect: true, answeredAt: true } }).catch(() => []),
   ]);
 
-  // Filter skills with evidence (at least 3 attempts)
-  const skillsWithEvidence = learnerState.filter(
-    (s) => s.attemptCount >= 3 && s.accuracy !== null
-  );
-
-  // Find strongest skill (highest accuracy)
-  const strongest = skillsWithEvidence.sort(
-    (a, b) => (b.accuracy ?? 0) - (a.accuracy ?? 0)
-  )[0];
-
-  // Find focus skill (lowest accuracy with evidence)
-  const focus = skillsWithEvidence.sort(
-    (a, b) => (a.accuracy ?? 0) - (b.accuracy ?? 0)
-  )[0];
-
-  // Hanya jawaban yang dinilai salah, bukan sekadar aktivitas.
+  const guidance = learningGuidance(learnerState);
+  const focus = learnerState.find(s => s.skill === guidance.skill);
+  const strongest = learnerState.filter(s => s.recentAttemptCount >= 5 && s.recentAccuracy !== null)
+    .sort((a,b) => (b.recentAccuracy ?? 0) - (a.recentAccuracy ?? 0))[0];
   const recentMistakes = evidence.filter(e => e.isCorrect === false && e.skill)
     .slice(0, 5).map(e => ({ skill: e.skill!, type: "jawaban belum tepat" }));
-
-  // Get recommendation
-  const rec = recommendations[0];
-
-  // Calculate confidence based on evidence
-  const totalAttempts = skillsWithEvidence.reduce((sum, s) => sum + s.attemptCount, 0);
-  const confidence = totalAttempts >= 20 ? 0.8 : totalAttempts >= 10 ? 0.6 : totalAttempts >= 5 ? 0.4 : 0.2;
-
-  // Check if we have enough data
-  const hasEnoughData = skillsWithEvidence.length >= 2 && totalAttempts >= 10;
+  // Do not present a heuristic score as a probability of student ability.
+  const confidence = null;
+  const hasEnoughData = guidance.skill !== null;
+  const task = guidance.skill ? focusTask(guidance.skill) : null;
+  const rec = task ? {
+    title: guidance.title, description: guidance.action, skill: guidance.skill,
+    ctaLabel: "Tanya NARA", ctaHref: `/arena/ai?fokus=${guidance.skill}`, reason: guidance.explanation,
+  } : null;
 
   const diagnosticEvidence = evidence.filter(
     (e) => e.source === "DIAGNOSTIC_BASELINE_V2" || e.source === "DIAGNOSTIC_DAILY" || e.source === "DIAGNOSTIC_DAILY_WRITING" || e.source === "AI_DIAGNOSTIC"
@@ -88,11 +75,12 @@ export async function buildMentorContext(userId: string): Promise<MentorContext>
   ).length;
 
   return {
+    guidance,
     strongestSkill: strongest
       ? {
           skill: strongest.skill,
           label: strongest.label,
-          accuracy: strongest.accuracy,
+          accuracy: strongest.recentAccuracy,
           trend: strongest.trend,
         }
       : { skill: null, label: null, accuracy: null, trend: null },
@@ -100,7 +88,7 @@ export async function buildMentorContext(userId: string): Promise<MentorContext>
       ? {
           skill: focus.skill,
           label: focus.label,
-          accuracy: focus.accuracy,
+          accuracy: focus.recentAccuracy,
           trend: focus.trend,
         }
       : { skill: null, label: null, accuracy: null, trend: null },
@@ -155,7 +143,7 @@ ATURAN:
 8. Diagnostic evidence adalah bukti asesmen terbaru; gunakan hanya sebagai konteks, jangan mengarang skor yang tidak tersedia.
 9. Jangan menggunakan markdown yang kompleks
 10. Jangan membuat diagnosis medis/psikologis
-11. Jangan memberikan statistik yang tidak ada di context.\n12. Mulai dengan pertanyaan pemandu atau contoh kecil, lalu beri cara untuk memeriksa hasil sendiri. Jangan langsung memberikan jawaban tugas.
+11. Jangan memberikan statistik yang tidak ada di context.\n12. Gunakan guidance sebagai fokus dan sample sebagai jumlah jawaban terakhir yang dinilai. Jangan menyebut sampel sebagai skor kemampuan atau nilai sekolah.\n13. Mulai dengan pertanyaan pemandu atau contoh kecil, lalu beri cara untuk memeriksa hasil sendiri. Jangan langsung memberikan jawaban tugas.
 
 CONTEXT SISWA:
 ${contextJson}
@@ -208,6 +196,21 @@ export function buildDeterministicFallback(context: MentorContext): {
     };
   }
 
+  if (context.guidance?.skill) {
+    const guidance = context.guidance;
+    const task = focusTask(context.guidance.skill);
+    return {
+      headline: guidance.title,
+      diagnosis: guidance.explanation,
+      reason: "Saran ini memakai jawaban yang sudah dinilai. Hasil latihan berikutnya dapat mengubah saran.",
+      action: guidance.action,
+      doNow: task.read,
+      makeThis: task.write,
+      ctaLabel: context.recommendation.ctaLabel,
+      ctaHref: context.recommendation.ctaHref,
+      encouragement: "Coba satu langkah dan periksa kembali hasilmu.",
+    };
+  }
   const focusLabel = context.focusSkill.label || "kemampuan bahasa";
   const focusAccuracy = context.focusSkill.accuracy !== null
     ? `${Math.round(context.focusSkill.accuracy * 100)}%`

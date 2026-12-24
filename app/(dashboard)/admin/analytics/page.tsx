@@ -45,6 +45,8 @@ import {
   Users,
   Zap,
 } from "lucide-react";
+import { Card } from "@/components/ui/card";
+import type { RetentionRate } from "@/lib/admin/retention-math";
 import { RankIcon } from "@/components/gamification/RankIcon";
 import { RANK_META } from "@/lib/gamification/ranks";
 
@@ -69,15 +71,15 @@ interface Retention {
   wau: number;
   mau: number;
   stickiness: number;
-  retentionD1: number;
-  retentionD7: number;
-  retentionD30: number;
+  learning?: { d1: RetentionRate; d7: RetentionRate; d30: RetentionRate };
   avgStreak: number;
   maxStreak: number;
   avgActiveDays: number;
   activeUsers90d: number;
 }
 interface Engagement {
+  learners?: number;
+  learningDays?: number;
   avgSessionsPerDay: number;
   totalActions: number;
   xpEarned: number;
@@ -100,10 +102,7 @@ interface HeatCell {
 interface CohortRow {
   week: string;
   users: number;
-  w1: number;
-  w2: number;
-  w3: number;
-  w4: number;
+  learning?: { w1: RetentionRate; w2: RetentionRate; w3: RetentionRate; w4: RetentionRate };
 }
 interface RankDist {
   rank: string;
@@ -587,8 +586,8 @@ export default function AdminAnalyticsPage() {
           {/* ── SECTION 3: RETENTION ───────────────────────────────── */}
           <SectionCard
             id="retention"
-            title="Retention"
-            subtitle="DAU/WAU/MAU, stickiness, dan retensi kohor."
+            title="Retensi pengguna"
+            subtitle="Aktivitas tercatat dan jejak kunjungan terakhir. Ringkasan DAU, WAU dan MAU hingga hari ini."
             icon={<Users size={18} />}
           >
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -602,31 +601,47 @@ export default function AdminAnalyticsPage() {
                 color={data.retention.stickiness >= 20 ? "text-emerald-600 dark:text-emerald-400" : "text-amber-600 dark:text-amber-400"}
               />
             </div>
-            <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mt-4">
-              <StatCard label="Retensi D1" value={`${data.retention.retentionD1}%`} sub="Kembali hari berikutnya" />
-              <StatCard
-                label="Retensi D7"
-                value={`${data.retention.retentionD7}%`}
-                sub="Kembali hari ke-7"
-                color={data.retention.retentionD7 >= 20 ? "text-emerald-600 dark:text-emerald-400" : "text-red-500 dark:text-red-400"}
-              />
-              <StatCard label="Retensi D30" value={`${data.retention.retentionD30}%`} sub="Bertahan 30 hari" />
+            <h3 className="mt-5 font-bold text-bc-text">Retensi belajar setelah profil pemain dibuat</h3>
+            <p className="mt-1 text-xs leading-relaxed text-bc-text-2">
+              Pengguna unik yang mengerjakan jawaban bernilai, menyelesaikan unit atau simulasi,
+              mengumpulkan tugas, atau membuat karya, tepat pada hari ke-N (WIB).
+              Hanya profil dari rentang pilihan yang sudah melewati hari tersebut dihitung.
+              Pilih 90 hari untuk melihat D30 bila sampel belum cukup.
+            </p>
+            <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+              {([["D1", data.retention.learning?.d1], ["D7", data.retention.learning?.d7], ["D30", data.retention.learning?.d30]] as const).map(([label, metric]) => (
+                <Card key={label} variant="surface" className="min-w-0 space-y-1">
+                  <p className="text-sm font-semibold text-bc-text">{label}</p>
+                  <p className="text-2xl font-extrabold tabular-nums text-bc-text">{metric?.rate == null ? "—" : `${metric.rate.toLocaleString("id-ID")}%`}</p>
+                  <p className="text-xs text-bc-text-2">{metric?.eligible ? `${fmt(metric.returned)} dari ${fmt(metric.eligible)} profil` : "Belum ada profil yang mencapai hari ini"}</p>
+                </Card>
+              ))}
+            </div>
+            <div className="grid grid-cols-1 gap-3 mt-4 sm:grid-cols-2">
               <StatCard label="Streak rata-rata" value={data.retention.avgStreak} sub={`Terbaik ${data.retention.maxStreak} hari`} />
-              <StatCard
-                label="Hari aktif (rata²)"
-                value={data.retention.avgActiveDays}
-                sub={`${fmt(data.retention.activeUsers90d)} user aktif 90 hari`}
-              />
+              <StatCard label="Hari aktif tercatat (rata-rata)" value={data.retention.avgActiveDays} sub={`${fmt(data.retention.activeUsers90d)} pengguna aktif 90 hari`} />
             </div>
           </SectionCard>
 
           {/* ── SECTION 4: ENGAGEMENT ──────────────────────────────── */}
           <SectionCard
             id="engagement"
-            title="Engagement"
-            subtitle={`Aktivitas terukur dalam ${data.range.days} hari terakhir.`}
+            title="Keterlibatan belajar"
+            subtitle={`Aktivitas terukur dalam rentang ${data.range.days} hari.`}
             icon={<Activity size={18} />}
           >
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 mb-4">
+              <Card variant="surface" className="min-w-0 space-y-1">
+                <p className="text-sm font-semibold text-bc-text">Pengguna yang belajar</p>
+                <p className="text-2xl font-extrabold tabular-nums text-bc-text">{data.engagement.learners === undefined ? "—" : fmt(data.engagement.learners)}</p>
+                <p className="text-xs text-bc-text-2">Pengguna unik dengan aktivitas belajar tercatat.</p>
+              </Card>
+              <Card variant="surface" className="min-w-0 space-y-1">
+                <p className="text-sm font-semibold text-bc-text">Hari belajar per pengguna</p>
+                <p className="text-2xl font-extrabold tabular-nums text-bc-text">{data.engagement.learners ? ((data.engagement.learningDays ?? 0) / data.engagement.learners).toLocaleString("id-ID", { maximumFractionDigits: 1 }) : "—"}</p>
+                <p className="text-xs text-bc-text-2">Rata-rata hari WIB dengan aktivitas belajar, tanpa hitungan ganda.</p>
+              </Card>
+            </div>
             <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-4">
               <StatCard label="Rata-rata aksi/hari" value={fmt(data.engagement.avgSessionsPerDay)} sub={`${fmt(data.engagement.totalActions)} total aksi`} icon={<Zap size={15} />} />
               <StatCard label="XP diperoleh" value={fmt(data.engagement.xpEarned)} sub={`${fmt(data.engagement.xpTransactions)} transaksi`} icon={<Coins size={15} />} />
@@ -751,8 +766,8 @@ export default function AdminAnalyticsPage() {
           {/* ── SECTION 8: COHORT RETENTION ────────────────────────── */}
           <SectionCard
             id="cohort"
-            title="Cohort Retention"
-            subtitle="User baru per minggu dan persentase yang kembali pada minggu berikutnya."
+            title="Retensi per minggu pembuatan profil"
+            subtitle="10 minggu terakhir hingga tanggal pengamatan. Setiap kolom menunjukkan hari yang tepat sejak profil dibuat (WIB). Pembagi hanya profil yang telah melewati hari tersebut."
             icon={<Users size={18} />}
           >
             {data.cohort.length === 0 ? (
@@ -763,11 +778,11 @@ export default function AdminAnalyticsPage() {
                   <thead>
                     <tr className="text-slate-400">
                       <th className="text-left font-semibold py-2 pr-4">Minggu</th>
-                      <th className="font-semibold py-2 px-3">User Baru</th>
-                      <th className="font-semibold py-2 px-3">Minggu 1</th>
-                      <th className="font-semibold py-2 px-3">Minggu 2</th>
-                      <th className="font-semibold py-2 px-3">Minggu 3</th>
-                      <th className="font-semibold py-2 px-3">Minggu 4</th>
+                      <th className="font-semibold py-2 px-3">Profil baru</th>
+                      <th className="font-semibold py-2 px-3">D7</th>
+                      <th className="font-semibold py-2 px-3">D14</th>
+                      <th className="font-semibold py-2 px-3">D21</th>
+                      <th className="font-semibold py-2 px-3">D28</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -775,17 +790,11 @@ export default function AdminAnalyticsPage() {
                       <tr key={c.week} className="border-t border-slate-100 dark:border-slate-800">
                         <td className="py-2 pr-4 font-semibold text-slate-700 dark:text-slate-200">{c.week}</td>
                         <td className="py-2 px-3 font-bold text-slate-900 dark:text-slate-100">{c.users}</td>
-                        {[c.w1, c.w2, c.w3, c.w4].map((v, i) => (
+                        {[c.learning?.w1, c.learning?.w2, c.learning?.w3, c.learning?.w4].map((v, i) => (
                           <td key={i} className="py-2 px-3">
-                            <div
-                              className="rounded-lg px-2 py-1.5 text-center font-bold"
-                              style={{
-                                backgroundColor:
-                                  v >= 40 ? "rgba(139,92,246,0.85)" : v >= 20 ? "rgba(139,92,246,0.5)" : v > 0 ? "rgba(139,92,246,0.25)" : "var(--clr-surface-2)",
-                                color: v >= 40 ? "#fff" : v >= 20 ? "#4c1d95" : "var(--clr-text-3)",
-                              }}
-                            >
-                              {v}%
+                            <div className="rounded-bc-xs bg-bc-surface-2 px-2 py-1.5 text-center text-bc-text">
+                              <div className="font-bold tabular-nums">{v?.rate == null ? "—" : `${v.rate.toLocaleString("id-ID")}%`}</div>
+                              <div className="mt-1 whitespace-nowrap text-bc-text-2">{v?.eligible ? `${v.returned}/${v.eligible}` : "Belum terukur"}</div>
                             </div>
                           </td>
                         ))}

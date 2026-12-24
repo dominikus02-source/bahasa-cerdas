@@ -6,17 +6,19 @@ import { buttonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { JalurCerdasIcon } from "@/components/shared/FeatureIcons";
 import { SKILLS, type SkillId } from "@/lib/question-metadata/taxonomy";
+import { learningGuidance } from "@/lib/learning-guidance";
 import { focusTask, validFocus } from "@/lib/learning-focus";
 import { useHomeData } from "./home-data";
 
 export function JalurCerdasHomeCard() {
   const { myDay, me } = useHomeData();
-  const suggested = validFocus(myDay?.personalization?.targetSkill) ?? validFocus(myDay?.targetSkill);
+  const guidance = learningGuidance(myDay?.learnerState);
+  const suggested = guidance.skill ?? validFocus(myDay?.personalization?.targetSkill) ?? validFocus(myDay?.targetSkill);
   const storageKey = me?.id ? "bc:focus:" + me.id : null;
-  return <FocusCard key={storageKey} storageKey={storageKey} suggested={suggested} />;
+  return <FocusCard key={storageKey} storageKey={storageKey} suggested={suggested} evidenceReason={guidance.skill ? guidance.explanation : null} />;
 }
 
-function FocusCard({ storageKey, suggested }: { storageKey: string | null; suggested: SkillId | null }) {
+function FocusCard({ storageKey, suggested, evidenceReason }: { storageKey: string | null; suggested: SkillId | null; evidenceReason: string | null }) {
   const [choice, setChoice] = useState<SkillId | null>(null);
   const [temporary, setTemporary] = useState(false);
   useEffect(() => {
@@ -58,6 +60,7 @@ function FocusCard({ storageKey, suggested }: { storageKey: string | null; sugge
         </label>
         <div aria-live="polite" className="mt-3 space-y-2 text-sm leading-relaxed text-bc-text-2">
           {choice && <p className="text-xs">{temporary || !storageKey ? "Pilihan berlaku selama halaman ini terbuka." : "Pilihanmu tersimpan di perangkat ini."}</p>}
+          {!choice && evidenceReason && <p>{evidenceReason}</p>}
           <p>{task.read}</p>
           <p>{task.write}</p>
         </div>

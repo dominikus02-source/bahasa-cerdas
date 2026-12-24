@@ -70,6 +70,7 @@ export default async function JalurCerdasPage() {
   const href = (id: string) => `/arena/jalur-cerdas/${id}`;
   const reviewHref = (id: string) => `${href(id)}/lesson`;
   const mistakes = next ? plan.salah.get(next.id) : 0;
+  const reviewReason = (id: string) => plan.salah.has(id) ? `${plan.salah.get(id)} jawaban belum tepat` : `Jeda ${plan.tinjau.get(id)} hari · ingat kembali materi`;
 
   return (
     <main className="mx-auto max-w-3xl space-y-5 px-3 pb-24 pt-2 text-[var(--clr-text)] sm:px-6 [overflow-wrap:anywhere]">
@@ -153,7 +154,7 @@ export default async function JalurCerdasPage() {
                 <Card variant="surface" interactive className="flex items-center gap-3">
                   <RotateCcw size={19} className="shrink-0" />
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm text-[var(--clr-text-2)]">Latihan ulang · {plan.salah.get(review.id)} jawaban belum tepat</p>
+                    <p className="text-sm text-[var(--clr-text-2)]">Latihan ulang · {reviewReason(review.id)}</p>
                     <h2 className="font-semibold">{review.title}</h2>
                   </div>
                   <ArrowRight size={17} className="shrink-0" />
@@ -168,7 +169,7 @@ export default async function JalurCerdasPage() {
                     {plan.latihanUlang.slice(1).map(id => (
                       <li key={id}>
                         <Link prefetch={false} href={reviewHref(id)} className="flex min-h-11 items-center justify-between gap-3 rounded-bc-sm p-3 hover:bg-bc-surface-2">
-                          <span>{byId.get(id)?.title}<span className="block text-xs text-bc-text-2">{plan.salah.get(id)} jawaban belum tepat</span></span>
+                          <span>{byId.get(id)?.title}<span className="block text-xs text-bc-text-2">{reviewReason(id)}</span></span>
                           <ArrowRight size={16} className="shrink-0" aria-hidden />
                         </Link>
                       </li>

@@ -27,7 +27,10 @@ try {
   let requests = 0;
   await page.route("**/api/**", route => {
     const path = new URL(route.request().url()).pathname;
-    if (path === "/api/player/mentor") requests++;
+    if (path === "/api/player/mentor") {
+      if (route.request().method() === "POST") requests++;
+      else return route.fulfill({ json: { data: { kind: "PRACTICE", skill: "READING", title: "Latih membaca", explanation: "3 dari 5 jawaban terakhir yang dinilai sudah tepat.", action: "Coba bacaan baru." } } });
+    }
     return route.fulfill({ json: data[path] ?? {} });
   });
   for (const [route, marker] of [
@@ -41,6 +44,7 @@ try {
     await page.goto(url.href, { waitUntil: "domcontentloaded", timeout: 120000 });
     await page.getByText(marker, { exact: true }).first().waitFor({ timeout: 60000 });
     if (route === "/murid/mentor") {
+      await page.getByText("Latih membaca", { exact: true }).waitFor();
       assert.equal(requests, 0);
       await page.getByRole("button", { name: "Buat rencana" }).click();
       await page.getByText("Kosakata", { exact: true }).first().waitFor();

@@ -2,17 +2,18 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getUser } from "@/lib/supabase/server";
 import { isTeacherOrStudent } from "@/lib/teacher/students";
-import { getLearnerState } from "@/lib/learner-state/service";
+import { getLearnerState, getLearnerStates, MAX_LEARNER_STATE_BATCH } from "@/lib/learner-state/service";
+import { summarizeClassFollowup } from "@/lib/teacher/learning-followup";
 import { profileFromLearnerState } from "@/lib/diagnostic/profile";
 import { buildPersonalizedAction } from "@/lib/diagnostic/personalization";
-import { DIAGNOSTIC_PROFILE_THRESHOLDS, DIAGNOSTIC_SKILL_LABELS, DIAGNOSTIC_CONFIDENCE } from "@/lib/diagnostic/config";
+import { DIAGNOSTIC_PROFILE_THRESHOLDS, DIAGNOSTIC_SKILL_LABELS, DIAGNOSTIC_CONFIDENCE, DIAGNOSTIC_CONFIDENT_MIN_ATTEMPTS } from "@/lib/diagnostic/config";
 
 /**
  * STEP 6.3 — GET /api/guru/kelasku/[id]/insight
  * Insight berbasis EVIDENCE untuk guru (bukan analytics engine baru):
  *  - tanpa ?muridId → ringkasan per-skill seluruh kelas (dari LearnerState
- *    tiap anggota; skill hanya tampil bila evidence kelas cukup ≥5 attempts,
- *    selain itu "Belum cukup data" — BUKAN "lemah").
+ *    anggota yang diperiksa; akurasi dihitung dari murid dengan ≥5 jawaban per keterampilan).
+ *    Sinyal pendampingan hanya dari bukti terbaru atau kebutuhan mengumpulkan bukti.
  *  - dengan ?muridId → profil per murid (category via threshold 4E.1) + Saran BC.
  * Guru tetap menentukan nilai — BC hanya memberi insight.
  */
@@ -24,14 +25,16 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
+    // Preserve the existing owner/admin/founder authorization and the membership guard.
     const group = await db.group.findUnique({
       where: { id },
-      select: { teacherId: true, members: { select: { userId: true } } },
+      select: { teacherId: true, members: { select: { userId: true }, orderBy: { userId: "asc" } } },
     });
     if (!group) return NextResponse.json({ error: "Kelas tidak ditemukan" }, { status: 404 });
     if (group.teacherId !== user.id && user.role !== "ADMIN" && !user.isFounder) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
+    const responseOptions = { headers: { "Cache-Control": "private, no-store" } };
 
     const muridId = new URL(req.url).searchParams.get("muridId");
     if (muridId) {
@@ -44,6 +47,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       const action = buildPersonalizedAction(profile, "LEARNER_STATE");
       return NextResponse.json({
         mode: "MURID",
+        followup: summarizeClassFollowup(new Map([[muridId, states]]), Date.now()),
         skills: profile.perSkill
           .filter((s) => s.attempts > 0 || s.category !== "INSUFFICIENT_EVIDENCE")
           .map((s) => ({
@@ -58,20 +62,25 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
           targetSkillLabel: action.targetSkillLabel,
           title: action.title,
         },
-      });
+      }, responseOptions);
     }
 
-    // Kelas: agregasi LearnerState anggota (cap 40 — kelas sekolah).
-    const memberIds = group.members.slice(0, 40).map((m) => m.userId);
-    const statesList = (await Promise.all(memberIds.map((uid) => getLearnerState(uid).catch(() => [])))).filter((s) => s.length > 0);
+    // Bounded, deterministic coverage. Query failure is an error, never evidence of inactivity.
+    const memberIds = group.members.slice(0, MAX_LEARNER_STATE_BATCH).map((m) => m.userId);
+    const statesByLearner = await getLearnerStates(memberIds);
+    const followup = summarizeClassFollowup(statesByLearner, Date.now());
+    const statesList = [...statesByLearner.values()];
 
     const bySkill = new Map<string, { attempts: number; correct: number; accSum: number; n: number }>();
     for (const states of statesList) {
       for (const st of states) {
+        if (st.attemptCount === 0) continue;
         const agg = bySkill.get(st.skill) ?? { attempts: 0, correct: 0, accSum: 0, n: 0 };
         agg.attempts += st.attemptCount;
         agg.correct += st.correctCount;
-        if (st.accuracy != null) { agg.accSum += st.accuracy; agg.n += 1; }
+        if (st.accuracy != null && st.attemptCount >= DIAGNOSTIC_CONFIDENT_MIN_ATTEMPTS) {
+          agg.accSum += st.accuracy; agg.n += 1;
+        }
         bySkill.set(st.skill, agg);
       }
     }
@@ -92,6 +101,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
           skill,
           label: DIAGNOSTIC_SKILL_LABELS[skill] ?? skill,
           attempts: agg.attempts,
+          learnersMeasured: agg.n,
           accuracy: accuracy != null ? Math.round(accuracy * 100) : null,
           category,
         };
@@ -100,11 +110,12 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
 
     return NextResponse.json({
       mode: "KELAS",
-      muridDenganEvidence: statesList.length,
+      muridDenganEvidence: followup.learnersWithEvidence,
+      followup,
       totalMurid: group.members.length,
-      confidence: statesList.length > 0 ? "PROVISIONAL" : DIAGNOSTIC_CONFIDENCE.INSUFFICIENT_EVIDENCE,
+      confidence: followup.learnersWithEvidence > 0 ? "PROVISIONAL" : DIAGNOSTIC_CONFIDENCE.INSUFFICIENT_EVIDENCE,
       skills,
-    });
+    }, responseOptions);
   } catch (error) {
     console.error("GET /api/guru/kelasku/[id]/insight error:", error);
     return NextResponse.json({ error: "Internal error" }, { status: 500 });

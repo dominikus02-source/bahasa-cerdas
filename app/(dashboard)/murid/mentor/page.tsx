@@ -7,6 +7,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button, buttonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { lessonPath, mentorPractice } from "@/lib/mentor-practice";
+import type { LearningGuidance } from "@/lib/learning-guidance";
+import { validFocus } from "@/lib/learning-focus";
 
 type MentorResult = {
   practiceSkill?: string | null;
@@ -51,6 +53,9 @@ function Practice({ skill }: { skill?: string | null }) {
 export default function MentorPage() {
   const [access, setAccess] = useState<Access>("loading");
   const [attempt, setAttempt] = useState(0);
+  const [guidance, setGuidance] = useState<LearningGuidance | null>(null);
+  const [guidanceFailed, setGuidanceFailed] = useState(false);
+  const [guidanceAttempt, setGuidanceAttempt] = useState(0);
   const [result, setResult] = useState<MentorResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -83,6 +88,23 @@ export default function MentorPage() {
     };
   }, [attempt]);
 
+  useEffect(() => {
+    const abort = new AbortController();
+    const timer = setTimeout(() => abort.abort(), 15000);
+    let active = true;
+    void fetch("/api/player/mentor", { signal: abort.signal, cache: "no-store" })
+      .then(async response => {
+        if (!response.ok) throw new Error();
+        const { data } = await response.json();
+        if (!["START", "PRACTICE", "REVIEW", "EXTEND"].includes(data?.kind)
+            || typeof data.title !== "string" || typeof data.explanation !== "string" || typeof data.action !== "string"
+            || (data.kind !== "START" && !validFocus(data.skill))) throw new Error();
+        if (active) setGuidance(data);
+      }).catch(() => { if (active) setGuidanceFailed(true); })
+      .finally(() => clearTimeout(timer));
+    return () => { active = false; clearTimeout(timer); abort.abort(); };
+  }, [guidanceAttempt]);
+
   async function askMentor() {
     if (active.current || exhausted || access !== "ready") return;
     const request = new AbortController();
@@ -96,6 +118,7 @@ export default function MentorPage() {
         body: JSON.stringify({ action: "analyze" }),
       });
       const payload = await response.json();
+      if (request.signal.aborted) return;
       if (!response.ok) {
         const limited = payload?.code === "QUOTA_EXCEEDED";
         setExhausted(limited);
@@ -128,7 +151,10 @@ export default function MentorPage() {
           <p role="alert">Status paket belum bisa dimuat.</p>
           <Button variant="secondary" onClick={() => { setAccess("loading"); setAttempt(n => n + 1); }}>Coba lagi</Button>
         </>}
-        {access === "free" && <Link href="/murid/premium" className={buttonClass({ variant: "accent" })}>Lihat paket Premium <ArrowRight size={16} aria-hidden /></Link>}
+        {access === "free" && <div className="flex flex-wrap items-center gap-2">
+          <Link href="/murid/premium" className={buttonClass({ variant: "secondary" })}>Lihat paket Premium <ArrowRight size={16} aria-hidden /></Link>
+          <span className="text-sm text-bc-text-2">Analisis mendalam dengan AI tersedia untuk Premium.</span>
+        </div>}
         {access === "ready" && <div className="flex flex-wrap items-center gap-3">
           <Button variant={result ? "secondary" : "accent"} loading={loading} disabled={exhausted} onClick={askMentor}>
             {loading ? "Menyusun rencana…" : result ? "Perbarui rencana" : "Buat rencana"}
@@ -136,6 +162,19 @@ export default function MentorPage() {
           <span className="text-sm text-bc-text-2">Setiap permintaan memakai kuota analisis harian.</span>
         </div>}
         {error && <p role="alert" className="text-bc-text">{error}</p>}
+      </Card>
+      <Card as="section" variant="surface" className="space-y-3">
+        <h2 className="text-lg font-bold">Langkah berikutnya</h2>
+        {guidance ? <div aria-live="polite" className="space-y-2">
+          <h3 className="font-semibold">{guidance.title}</h3>
+          <p className="text-sm leading-relaxed text-bc-text-2">{guidance.explanation}</p>
+          <p className="text-sm">{guidance.action}</p>
+          <p className="text-xs text-bc-text-2">Saran latihan otomatis dari jawaban yang dinilai. Tidak menggunakan kuota AI.</p>
+          <Link href="/arena/jalur-cerdas" className={buttonClass({ variant: "secondary" })}>Mulai di Jalur Cerdas</Link>
+        </div> : guidanceFailed ? <>
+          <p role="alert">Saran latihan belum tersedia. Kamu tetap bisa berlatih.</p>
+          <Button variant="secondary" onClick={() => { setGuidanceFailed(false); setGuidanceAttempt(n => n + 1); }}>Muat ulang saran</Button>
+        </> : <p role="status" className="text-sm text-bc-text-2">Memuat saran latihan…</p>}
       </Card>
       <div className="grid min-w-0 gap-5 lg:grid-cols-[1.2fr_1fr]">
         {result && <Card variant="surface" as="section" className="min-w-0 space-y-4" aria-live="polite">
@@ -154,11 +193,11 @@ export default function MentorPage() {
           </Link>
           <p className="text-sm text-bc-text-2">{result.encouragement}</p>
         </Card>}
-        <Practice key={result?.practiceSkill ?? "default"} skill={result?.practiceSkill} />
+        <Practice key={result?.practiceSkill ?? guidance?.skill ?? "default"} skill={result?.practiceSkill ?? guidance?.skill} />
         {!result && <Card as="section" variant="flat" className="space-y-3 self-start">
           <h2 className="flex items-center gap-2 text-lg font-bold"><Lightbulb aria-hidden size={20} /> Belajar bersama NARA</h2>
           <p className="text-bc-text-2">Masih ragu dengan jawabanmu? Ceritakan langkah yang sudah kamu coba dan minta satu petunjuk.</p>
-          <Link href="/arena/ai" className={buttonClass({ variant: "secondary" })}>Tanya NARA</Link>
+          <Link href={validFocus(guidance?.skill) ? `/arena/ai?fokus=${guidance?.skill}` : "/arena/ai"} className={buttonClass({ variant: "secondary" })}>Tanya NARA</Link>
         </Card>}
       </div>
     </div>
