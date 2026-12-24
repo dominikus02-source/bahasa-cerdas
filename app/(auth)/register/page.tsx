@@ -562,7 +562,7 @@ export default function RegisterPage() {
 
                 {/* Step 2: Formulir */}
                 {step === 2 && config && (
-                  <form onSubmit={goToStep3} noValidate className="space-y-4">
+                  <form method="post" onSubmit={goToStep3} noValidate className="space-y-4">
                     <div className="flex items-center gap-2">
                       <button type="button" onClick={() => setStep(1)} className="text-slate-400 transition-colors hover:text-slate-600 dark:hover:text-slate-300" aria-label="Kembali ke pilihan peran">
                         <ArrowLeft className="h-5 w-5" />
@@ -788,7 +788,7 @@ export default function RegisterPage() {
 
                 {/* Step 4: Konfirmasi Data */}
                 {step === 4 && config && role && (
-                  <form onSubmit={handleRegister} className="space-y-5">
+                  <form method="post" onSubmit={handleRegister} className="space-y-5">
                     <div className="flex items-center gap-2">
                       <button type="button" onClick={() => setStep(isStudentRole ? 2 : 3)} className="text-slate-400 transition-colors hover:text-slate-600 dark:hover:text-slate-300" aria-label={isStudentRole ? "Kembali ke formulir" : "Kembali ke konfirmasi peran"}>
                         <ArrowLeft className="h-5 w-5" />
