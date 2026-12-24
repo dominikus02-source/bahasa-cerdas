@@ -80,7 +80,18 @@ test("founder summary discloses metric caveats without removing protected repair
   assert.ok(view.includes("Konversi Premium belum ditampilkan"));
   assert.ok(view.includes('label="Premium tercatat"') && view.includes("belum direkonsiliasi dengan hak aktif"));
   assert.ok(view.includes("livePulseOpen &&") && view.includes("onToggle={event => setLivePulseOpen(event.currentTarget.open)}"));
-  assert.ok(view.includes("<PaymentHealthAlert data={report}"));
+  // P14's explicit payment controller owns the repair payload; never mount
+  // repair before the founder opens a successfully loaded, affected detail.
+  assert.match(view, /payment\.detailOpen && payment\.detail\.status === "ready" && \(payment\.detail\.data\.summary\.totalAffected > 0\s*\? <PaymentHealthAlert data=\{payment\.detail\.data\}/);
+  assert.ok(view.includes("event.currentTarget.open ? paymentController.current?.openDetail() : paymentController.current?.closeDetail()"));
+  const detailRoute = read("app/api/admin/executive-details/route.ts");
+  assert.ok(detailRoute.includes("await getUser()"));
+  assert.ok(detailRoute.includes("if (!user?.isFounder)"));
+  assert.ok(detailRoute.includes('withAdmin(adminGET, { route: "/api/admin/executive-details", method: "GET" })'));
+  assert.ok(detailRoute.includes('"Cache-Control": "private, no-store"'));
+  const repair = read("components/admin/PaymentHealthAlert.tsx");
+  assert.ok(repair.includes("useTypedConfirm") && repair.includes("adminConfirmHeaders()"));
+  assert.ok(repair.includes('"/api/admin/analytics/payment-health/fix"'));
   assert.ok(!view.includes("dataQualityCriticalCount: 0"));
   assert.ok(view.includes("permissions.activationReport") && view.includes("permissions.batchPrint"));
 });
