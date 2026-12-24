@@ -17,11 +17,24 @@ jobs:
           node-version: 22
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: node scripts/test-jumpa-recording.cjs
+      - name: Prepare disposable PostgreSQL and signed event test
+        run: |
+          set -euo pipefail
+          docker run --rm -d --name qa-db -e POSTGRES_PASSWORD=disposable -e POSTGRES_DB=qa_jumpa -p 127.0.0.1:15432:5432 postgres:16
+          for i in $(seq 1 30); do docker exec qa-db pg_isready -U postgres && break; sleep 1; done
+          export DATABASE_URL=postgresql://postgres:disposable@127.0.0.1:15432/qa_jumpa
+          export DIRECT_URL="$DATABASE_URL"
+          npx --no-install prisma generate
+          npx --no-install prisma db push --skip-generate
+          echo "DATABASE_URL=$DATABASE_URL" >> "$GITHUB_ENV"
       - name: Test download handler with synthetic silent video and fixture event store
         run: |
           set -euo pipefail
           command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
           ffmpeg -loglevel error -f lavfi -i testsrc2=size=160x90:rate=5 -t 1 -an -c:v mpeg4 "$RUNNER_TEMP/kelas-sesi.mp4"
+          node scripts/qa-jumpa-webhook.cjs seed
+          node scripts/qa-jumpa-webhook.cjs verify
+          docker stop qa-db
           node <<'NODE'
           const {buildSync,build}=require('esbuild')
           const assert=require('node:assert/strict')

@@ -68,7 +68,8 @@ async function handle(request: Request, route: RouteContext, mutate: boolean) {
       return jumpaError(403, "RECORDING_NOT_ALLOWED", "Rekaman tersedia untuk pemandu ruang Premium yang berlangsung.");
     // Lock across web replicas; reconcile Egress before retrying a start.
     await db.$transaction(async tx => {
-      const locks = await tx.$queryRaw<Array<{ acquired: boolean }>>`SELECT pg_try_advisory_xact_lock(hashtext(${"jumpa-recording:" + ctx.room.id})) AS acquired`;
+      const lockKey = "jumpa-recording:" + ctx.room.id;
+      const locks = await tx.$queryRaw<Array<{ acquired: boolean }>>`SELECT pg_try_advisory_xact_lock(hashtext(${lockKey})) AS acquired`;
       if (!locks[0]?.acquired) throw new Error("RECORDING_BUSY");
       const jobs = await egressClient().listEgress({ roomName: ctx.room.livekitRoomName, active: true });
       const active = jobs.filter(j => recordingActive(j.status));
