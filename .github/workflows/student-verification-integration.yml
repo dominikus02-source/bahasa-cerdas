@@ -5,6 +5,14 @@ on:
     paths:
       - ".github/workflows/student-verification-integration.yml"
       - "scripts/test-student-verification-auth-integration.ts"
+      - "scripts/qa-p12-buku.mjs"
+      - "app/b/**"
+      - "lib/buku/**"
+      - "app/(auth)/confirm/page.tsx"
+      - "app/auth/pilih-peran/page.tsx"
+      - "app/auth/callback/route.ts"
+      - "app/api/auth/callback/route.ts"
+      - "app/api/auth/complete-role/route.ts"
       - "lib/auth/student-provisioning.ts"
       - "package-lock.json"
       - "app/api/auth/guardian-consent/route.ts"
@@ -28,7 +36,7 @@ concurrency:
 jobs:
   isolated-auth:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 25
     env:
       DATABASE_URL: postgresql://postgres:local_fixture@127.0.0.1:55432/postgres?schema=public
       DIRECT_URL: postgresql://postgres:local_fixture@127.0.0.1:55432/postgres?schema=public
@@ -81,6 +89,19 @@ jobs:
           docker run -d --name student-qa-livekit --network host livekit/livekit-server:v1.13.10 --dev --bind 127.0.0.1
           timeout 45s bash -c 'until curl -fsS --max-time 2 http://127.0.0.1:7880/; do sleep 2; done'
           node --import tsx scripts/test-jumpa-student-consent.ts
+      - name: P12 actual QR entry browser integration (isolated GoTrue and DB)
+        if: ${{ hashFiles('scripts/qa-p12-buku.mjs') != '' }}
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: node scripts/qa-p12-buku.mjs
+      - name: Upload P12 synthetic browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p12-qr-browser-${{ github.sha }}
+          path: qa-output/p12-buku
+          retention-days: 7
+          if-no-files-found: ignore
       - name: Inspect disposable containers on failure
         if: failure()
         run: |
