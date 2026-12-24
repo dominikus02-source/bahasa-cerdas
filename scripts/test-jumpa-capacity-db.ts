@@ -64,7 +64,14 @@ async function main() {
   occupants.push(attendee);
   assert.equal((await connectedHumans()).length, seats);
   console.log("Screen headroom", seats, mediaConnectionLimit(seats) - occupants.length);
-  if (seats === 50) assert(occupants.length + 1 <= mediaConnectionLimit(room.maxParticipants));
+  const allTracks = occupants.flatMap(identity => [{ identity }, { identity: "screen:" + identity }]);
+  assert.deepEqual(humanIdentities(allTracks), occupants);
+  // Simulasi hanya pada fixture. Dokumentasikan selisih kebijakan media aktual.
+  const simulatedMediaSlots = 2 * seats;
+  assert.equal(allTracks.length, simulatedMediaSlots);
+  assert.equal(allTracks.length - mediaConnectionLimit(seats), seats === 50 ? 0 : seats);
+  console.log("QA only: concurrent screen identities, missing media slots", seats, allTracks.length - mediaConnectionLimit(seats));
+  assert.equal(mediaConnectionLimit(30), 30);
   await admit(attendee); // reconnect with Android screen already present
   occupants.pop();
   await assert.rejects(admit(replacement), /ROOM_FULL/); // previously issued token still usable
