@@ -50,6 +50,16 @@ try {
       assert.equal(requests, 1);
     }
     if (route === "/murid/beranda") {
+      const focus = page.getByRole("region", { name: "Jalur Cerdas", exact: true }).getByLabel("Fokus latihan mandiri");
+      await focus.selectOption("LITERATURE");
+      await page.getByText("Pilihanmu tersimpan di perangkat ini.").waitFor();
+      assert.equal(await page.getByRole("region", { name: "Jalur Cerdas", exact: true }).getByRole("link", { name: "Tanya NARA", exact: true }).getAttribute("href"), "/arena/ai?fokus=LITERATURE");
+      assert.equal(await page.getByRole("link", { name: "Tulis di KARYA" }).getAttribute("href"), "/murid/karya/tulis?type=PUISI&fokus=LITERATURE");
+      await page.reload();
+      await page.getByText(/Tulis puisi empat baris/).waitFor();
+      assert.equal(await focus.inputValue(), "LITERATURE");
+      await focus.selectOption("");
+      await page.getByText(/Temukan gagasan utama sebuah bacaan/).waitFor();
       assert.equal(await page.getByRole("link", { name: /Sudut pandang/ }).getAttribute("href"), "/arena/tugas?fokus=book-qa");
     }
     if (route === "/arena/tugas") {

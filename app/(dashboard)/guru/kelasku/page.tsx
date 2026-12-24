@@ -2,6 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, BookOpen, CheckCircle2, ClipboardCopy, FileText, GraduationCap, Megaphone, Plus, QrCode, Search, Trash2, Users, UserMinus, X, Pin, Pencil, RotateCw, Loader2, MessageCircle } from "lucide-react";
+import { DIAGNOSTIC_CONFIDENT_MIN_ATTEMPTS } from "@/lib/diagnostic/config";
+import { Card } from "@/components/ui/card";
+import { Select } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import "@/components/kelas/classroom.css";
@@ -821,7 +824,7 @@ export default function KelasKuPage() {
               </div>
             )}
 
-            <ClassInsight groupId={activeGroup.id} />
+            <ClassInsight key={activeGroup.id} groupId={activeGroup.id} members={detail.members ?? []} />
             <div className="flex flex-wrap gap-2">
               <a href="/guru/penilaian" className="bc-btn-secondary min-h-10 text-xs">Buka Penilaian</a>
               <a href={"/guru/gradebook?" + new URLSearchParams({ groupId: activeGroup.id })} className="bc-btn-secondary min-h-10 text-xs">Buka Buku Nilai kelas ini</a>
@@ -1095,46 +1098,105 @@ function waShareUrl(name: string, code: string): string {
   return `https://wa.me/?text=${encodeURIComponent(text)}`;
 }
 
-/** STEP 6.3 — "Perkembangan Kelas" (tab Nilai): insight per-skill dari
- *  LearnerState anggota; skill tanpa evidence cukup → "Belum cukup data". */
-function ClassInsight({ groupId }: { groupId: string }) {
-  const [skills, setSkills] = useState<{ skill: string; label: string; attempts: number; accuracy: number | null; category: string }[] | null>(null);
-  const [loading, setLoading] = useState(false);
+type LearningInsight = {
+  mode: "KELAS" | "MURID";
+  muridDenganEvidence?: number;
+  totalMurid?: number;
+  skills: { skill: string; label: string; attempts: number; accuracy: number | null; category: string }[];
+};
+
+function ClassInsight({ groupId, members }: { groupId: string; members: DetailData["members"] }) {
+  const [selected, setSelected] = useState("");
+  const member = members.find((item) => item.id === selected);
+  return (
+    <Card variant="surface" className="min-w-0 space-y-3 p-4 text-sm text-bc-text [overflow-wrap:anywhere]">
+      <h4 className="font-bold">Perkembangan Kelas</h4>
+      <label className="block min-w-0">
+        <span className="text-xs font-semibold">Lihat hasil latihan</span>
+        <Select className="mt-1 w-full min-w-0 max-w-full" value={member?.id ?? ""} onChange={(event) => setSelected(event.target.value)}>
+          <option value="">Ringkasan kelas</option>
+          {members.map((item) => (
+            <option key={item.id} value={item.id}>
+              {item.attendanceNumber ? "#" + item.attendanceNumber + " · " : ""}{item.fullName}
+            </option>
+          ))}
+        </Select>
+      </label>
+      {member && <p className="font-semibold">{member.fullName}</p>}
+      <InsightResults key={member?.id ?? ""} groupId={groupId} muridId={member?.id} />
+      <p className="text-xs text-bc-text-2">Data mencakup latihan di seluruh BahasaCerdas, termasuk di luar kelas ini. Guru tetap menentukan nilai.</p>
+    </Card>
+  );
+}
+
+function InsightResults({ groupId, muridId }: { groupId: string; muridId?: string }) {
+  const [data, setData] = useState<LearningInsight | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
 
   useEffect(() => {
-    let alive = true;
-    setLoading(true);
-    fetch(`/api/guru/kelasku/${groupId}/insight`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => { if (alive) setSkills(d?.skills ?? []); })
-      .catch(() => { if (alive) setSkills([]); })
-      .finally(() => { if (alive) setLoading(false); });
-    return () => { alive = false; };
-  }, [groupId]);
+    const request = new AbortController();
+    const query = muridId ? "?" + new URLSearchParams({ muridId }) : "";
+    fetch(`/api/guru/kelasku/${groupId}/insight${query}`, { signal: request.signal, cache: "no-store" })
+      .then(async (response) => {
+        if (!response.ok) throw new Error();
+        const result: LearningInsight = await response.json();
+        if (result.mode !== (muridId ? "MURID" : "KELAS") || !Array.isArray(result.skills)) throw new Error();
+        if (!request.signal.aborted) setData(result);
+      })
+      .catch(() => { if (!request.signal.aborted) setFailed(true); });
+    return () => request.abort();
+  }, [groupId, muridId, retry]);
+
+  if (failed) return (
+    <div className="space-y-2">
+      <p role="alert">Hasil latihan belum bisa dimuat.</p>
+      <Button type="button" variant="secondary" onClick={() => { setFailed(false); setRetry((n) => n + 1); }}>Coba lagi</Button>
+    </div>
+  );
+  if (!data) return <p role="status">Memuat hasil latihan…</p>;
+  if (!data.skills.length) return <p role="status">Belum ada hasil. Ajak murid mencoba latihan singkat di Jalur Cerdas.</p>;
+
+  // The class endpoint returns percentages, the individual endpoint returns ratios.
+  const rows = data.skills.map((skill) => {
+    const ready = skill.accuracy != null && Number.isFinite(skill.accuracy)
+      && skill.attempts >= DIAGNOSTIC_CONFIDENT_MIN_ATTEMPTS && ["STRONG", "DEVELOPING", "WEAK"].includes(skill.category);
+    const percent = ready && skill.accuracy != null ? Math.round(skill.accuracy * (data.mode === "MURID" ? 100 : 1)) : null;
+    return { ...skill, percent };
+  });
+  const focus = rows.filter((row) => row.percent != null).sort((a, b) => (a.accuracy ?? 0) - (b.accuracy ?? 0))[0];
 
   return (
-    <div className="bc-card p-5">
-      <p className="text-sm font-bold text-[var(--clr-text)]">Perkembangan Kelas</p>
-      <p className="text-xs text-[var(--clr-text-3)] mt-0.5">Berdasarkan hasil latihan murid. Guru tetap menentukan penilaian.</p>
-      {loading ? (
-        <p className="text-xs text-[var(--clr-text-3)] mt-3">Memuat...</p>
-      ) : !skills || skills.length === 0 ? (
-        <p className="text-sm text-[var(--clr-text-2)] mt-3">Belum cukup data. Murid akan tampil setelah mengerjakan latihan.</p>
+    <div className="space-y-4">
+      {data.mode === "KELAS" ? (
+        <p className="text-xs text-bc-text-2">Ringkasan memakai hasil {data.muridDenganEvidence} dari {data.totalMurid} murid. Rata-rata dihitung per keterampilan.</p>
       ) : (
-        <div className="space-y-2.5 mt-3">
-          {skills.map((s) => (
-            <div key={s.skill} className="flex items-center gap-3">
-              <span className="text-xs font-semibold text-[var(--clr-text)] w-28 shrink-0">{s.label}</span>
-              <div className="flex-1 h-2 rounded-full bg-[var(--clr-surface-2)] border border-[var(--clr-border)] overflow-hidden">
-                <div className="h-full rounded-full bg-[var(--clr-accent)]" style={{ width: `${s.accuracy ?? 0}%` }} />
-              </div>
-              <span className={`text-xs font-bold w-24 text-right shrink-0 ${s.category === "BELUM_CUKUP_DATA" ? "text-[var(--clr-text-3)]" : "text-[var(--clr-accent-strong)]"}`}>
-                {s.category === "BELUM_CUKUP_DATA" ? CATEGORY_LABEL.BELUM_CUKUP_DATA : `${s.accuracy}% · ${CATEGORY_LABEL[s.category] ?? s.category}`}
-              </span>
-            </div>
-          ))}
+        <div className="rounded-xl bg-bc-surface-2 p-3">
+          <p className="font-semibold">Saran pendampingan{focus ? " · " + focus.label : ""}</p>
+          <p className="mt-1 text-bc-text-2">
+            {!focus ? "Kumpulkan sedikitnya " + DIAGNOSTIC_CONFIDENT_MIN_ATTEMPTS + " jawaban pada satu keterampilan sebelum menarik kesimpulan."
+              : focus.category === "STRONG" ? "Berikan contoh baru. Minta murid menjelaskan cara memilih jawaban dan alasan menolak pilihan lain."
+              : focus.category === "DEVELOPING" ? "Minta murid membandingkan dua pilihan jawaban, lalu menunjukkan petunjuk yang mendukung pilihannya."
+              : "Bahas satu soal bersama. Tunjukkan petunjuk kunci, lalu minta murid mencoba soal serupa tanpa bantuan."}
+          </p>
         </div>
       )}
+      <ul className="space-y-3">
+        {rows.map((row) => (
+          <li key={row.skill} className="space-y-1">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-2">
+              <span className="font-semibold">{row.label}</span>
+              <span className="text-xs tabular-nums text-bc-text-2">{row.attempts} jawaban</span>
+            </div>
+            <p className="text-xs text-bc-text-2">{row.percent == null ? CATEGORY_LABEL.BELUM_CUKUP_DATA : `${row.percent}% · ${CATEGORY_LABEL[row.category]}`}</p>
+            {row.percent != null && (
+              <div aria-hidden="true" className="h-1.5 overflow-hidden rounded-full bg-bc-surface-2">
+                <div className="h-full rounded-full bg-bc-accent" style={{ width: `${row.percent}%` }} />
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

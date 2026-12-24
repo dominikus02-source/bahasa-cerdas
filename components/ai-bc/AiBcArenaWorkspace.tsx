@@ -62,18 +62,20 @@ interface AiBcArenaWorkspaceProps {
   userName: string;
   personaTitle: string;
   greeting: string;
+  initialDraft?: string;
   hints?: BcHint[];
 }
 
 export default function AiBcArenaWorkspace({
   personaTitle,
   greeting,
+  initialDraft = "",
   hints = [],
 }: AiBcArenaWorkspaceProps) {
   const [messages, setMessages] = useState<BcClientMessage[]>([]);
   const [streaming, setStreaming] = useState(false);
   const [draftText, setDraftText] = useState("");
-  const [input, setInput] = useState("");
+  const [input, setInput] = useState(initialDraft);
   const [copiedId, setCopiedId] = useState<number | null>(null);
 
   const workspaceRef = useRef<HTMLDivElement>(null);
