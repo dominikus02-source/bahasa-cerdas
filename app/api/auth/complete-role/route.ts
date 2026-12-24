@@ -1,3 +1,4 @@
+import { tujuanBukuDariNext } from "@/lib/buku/akses";
 import { requiresStudentVerification, STUDENT_VERIFICATION_REQUIRED } from "@/lib/auth/student-provisioning";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
@@ -54,7 +55,7 @@ export async function POST(req: Request) {
     // resolves to the dashboard (never the public landing page).
     redirect: existing
       ? resolvePostAuthDestination(existing.role, body.next)
-      : dashboardForRole(selection.role),
+      : tujuanBukuDariNext(body.next) ?? dashboardForRole(selection.role),
   });
   res.headers.append("Set-Cookie", intentClearCookie());
 

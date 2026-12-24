@@ -25,9 +25,13 @@ let failDbCreate = false;
 let signupAutoConfirms = false;
 let sessionUser: { id: string; email: string; email_confirmed_at?: string; app_metadata?: Record<string, unknown> } | null = null;
 const events: string[] = [];
+let exchangeFails = false;
+let consent: { status: string; verifiedUntil: Date } | null = null;
+let claimsFail = false;
+let bookGateReal = false;
 
 const db = {
-  studentGuardianConsent: { findUnique: async () => null },
+  studentGuardianConsent: { findUnique: async () => consent },
   user: {
     findFirst: async ({ where }: any) => dbUsers.find((u) => u.email === where.email) ?? null,
     findUnique: async ({ where }: any) =>
@@ -92,15 +96,24 @@ const serverClient = { auth: {
   },
   signOut: async () => { events.push("session-signout"); return { error: null }; },
   getUser: async () => ({ data: { user: sessionUser }, error: null }),
-  exchangeCodeForSession: async () => ({ data: { user: sessionUser }, error: null }),
-  getClaims: async () => ({ data: { claims: { sub: sessionUser?.id, email: sessionUser?.email } }, error: null }),
+  exchangeCodeForSession: async () => ({ data: { user: exchangeFails ? null : sessionUser }, error: exchangeFails ? { message: "synthetic expired" } : null }),
+  getClaims: async () => ({ data: { claims: { sub: sessionUser?.id, email: sessionUser?.email } }, error: claimsFail ? { message: "synthetic stale" } : null }),
 } };
 
 const orig = (Module as any)._load;
 (Module as any)._load = function (name: string, parent: unknown, isMain: boolean) {
   if (name === "@/lib/db") return { db };
   if (name === "@supabase/supabase-js") return { createClient: () => admin };
-  if (name === "@/lib/supabase/server" || name.endsWith("/lib/supabase/server.ts")) return { createClient: async () => serverClient, getUser: async () => null };
+  // React 18 exposes cache only in the RSC runtime, not tsx's Node runtime.
+  // Each gate invocation below represents a fresh request; deliberately do not
+  // persist a cached identity across synthetic requests. Scope this adapter to
+  // the real server auth module so the rest of the security fixture is unchanged.
+  if (name === "react" && (parent as { filename?: string })?.filename?.endsWith("/lib/supabase/server.ts")) {
+    return { ...orig(name, parent, isMain), cache: (fn: (...args: any[]) => unknown) => fn };
+  }
+  if (name === "@supabase/ssr") return { createServerClient: () => serverClient };
+  if (name === "next/headers") return { cookies: async () => ({ get: () => undefined, getAll: () => [] }), headers: async () => new Headers({ "x-pathname": "/b/BC-K4-B1-08" }) };
+  if (name === "@/lib/supabase/server" || name.endsWith("/lib/supabase/server.ts")) return { createClient: async () => serverClient, getUser: async () => bookGateReal ? actualBookAuth.getUser() : null };
   if (name === "@/lib/redis") return { default: null, __esModule: true };
   if (name === "@/lib/rate-limit") return { rateLimitRoute: async () => null };
   return orig(name, parent, isMain);
@@ -108,8 +121,13 @@ const orig = (Module as any)._load;
 process.env.NEXT_PUBLIC_SITE_URL = "https://app.test";
 process.env.NEXT_PUBLIC_SUPABASE_URL = "https://mock.supabase.test";
 process.env.SUPABASE_SERVICE_ROLE_KEY = "mock";
+delete process.env.FOUNDER_MFA_PILOT_EMAIL;
+process.env.E2E_LOCAL_AUTH = "0";
 
 const root = resolve(__dirname, "..");
+const actualBookAuth = require("../lib/supabase/server");
+const { wajibAnggotaBuku } = require("../lib/buku/akses-server");
+const { cariKodeBukuSD } = require("../lib/buku/indeks-sd");
 const createUser = require("../app/api/auth/create-user/route");
 const { registerUser } = require("../app/actions/register");
 const completeRole = require("../app/api/auth/complete-role/route");
@@ -119,7 +137,7 @@ const apiCallback = require("../app/api/auth/callback/route");
 const { ROLE_INTENT_COOKIE, signRoleIntent } = require("../lib/auth/role-intent");
 const post = (url: string, body: object) =>
   new NextRequest(`https://app.test${url}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-const reset = () => { dbUsers = []; authUsers = []; profiles = {}; failDbCreate = false; signupAutoConfirms = false; sessionUser = null; events.length = 0; };
+const reset = () => { dbUsers = []; authUsers = []; profiles = {}; failDbCreate = false; signupAutoConfirms = false; sessionUser = null; events.length = 0; exchangeFails = false; consent = null; claimsFail = false; bookGateReal = false; };
 const form = (o: Record<string, string>) => { const f = new FormData(); for (const [k, v] of Object.entries(o)) f.set(k, v); return f; };
 
 let failed = 0;
@@ -277,6 +295,89 @@ async function main() {
     expect(existing.status === 200 && dbUsers.length === 1, `status ${existing.status}`);
   });
 
+  console.log("\n== P12 QR auth route integration (mock providers only) ==");
+  const qr = "/b/BC-K4-B1-08";
+  const origin = "https://app.test";
+  const requestTo = (path: string, params: Record<string,string>) => new NextRequest(origin + path + "?" + new URLSearchParams(params));
+  const location = (r: Response) => new URL(r.headers.get("location") ?? "", origin);
+  const gateDenied = async () => {
+    let error: any;
+    try { await wajibAnggotaBuku("BC-K4-B1-08"); } catch (e) { error = e; }
+    expect(error?.digest?.includes("/login?next=%2Fb%2FBC-K4-B1-08"), "expected membership login redirect");
+  };
+  await check("P12 actual membership server: guest, stale, Auth-only, revoked, expired, deleted all denied", async () => {
+    reset(); bookGateReal = true;
+    await gateDenied();
+    sessionUser = { id: "student-p12", email: "student@x.test" };
+    await gateDenied();
+    dbUsers.push({ id: "book-member", supabaseId: sessionUser.id, email: sessionUser.email, role: "MURID", fullName: "Synthetic" });
+    claimsFail = true; await gateDenied(); claimsFail = false;
+    consent = { status: "REVOKED", verifiedUntil: new Date(Date.now() + 60_000) }; await gateDenied();
+    consent = { status: "GRANTED", verifiedUntil: new Date(Date.now() - 60_000) }; await gateDenied();
+    consent = { status: "GRANTED", verifiedUntil: new Date(Date.now() + 60_000) };
+    expect((await wajibAnggotaBuku("BC-K4-B1-08"))?.id === "book-member", "consenting member denied");
+    expect(cariKodeBukuSD("BC-K4-B6-99") === null && cariKodeBukuSD("bad/../path") === null, "unknown code became content");
+    dbUsers[0].email = "deleted@account.invalid"; await gateDenied();
+    dbUsers[0].email = sessionUser.email;
+    (dbUsers[0] as U & {isFounder?: boolean}).isFounder = true;
+    let founderError: any;
+    try { await wajibAnggotaBuku("BC-K4-B1-08"); } catch (e) { founderError = e; }
+    expect(founderError?.digest?.includes("/auth/verifikasi-founder"), "founder MFA not enforced");
+    (dbUsers[0] as U & {isFounder?: boolean}).isFounder = false;
+    for (const role of ["GURU","ADMIN","UMUM"]) {
+      dbUsers[0].role = role;
+      expect((await wajibAnggotaBuku("BC-K4-B1-08"))?.role === role, "existing member role denied: "+role);
+    }
+  });
+  await check("P12 registration keeps QR in email callback without provisioning", async () => {
+    reset();
+    const r = await createUser.POST(post("/api/auth/create-user", { email:"qr@x.test",password:"pw-12345678",fullName:"QR Uji",role:"MURID",bukuNext:qr }));
+    expect(r.status===202 && dbUsers.length===0 && events.includes("signup:https://app.test/auth/callback?next=%2Fb%2FBC-K4-B1-08:full_name"), String(events));
+  });
+  for (const [route, callback] of [["/auth/callback",webCallback],["/api/auth/callback",apiCallback]] as const) {
+    await check("P12 "+route+": email callback exact QR and invalid return stripped", async () => {
+      reset();
+      for (const next of [qr,"//evil.test/path","/guru/beranda"]) {
+        const u = location(await callback.GET(requestTo(route,{token_hash:"synthetic-hash",type:"signup",next})));
+        expect(u.pathname==="/confirm" && u.searchParams.get("token_hash")==="synthetic-hash" && u.searchParams.get("next")===(next===qr?qr:null),u.href);
+      }
+    });
+    await check("P12 "+route+": Google new role selection, existing role and failed exchange", async () => {
+      reset(); sessionUser={id:"g-qr",email:"g@x.test"};
+      let u=location(await callback.GET(requestTo(route,{code:"synthetic",next:qr})));
+      expect(u.pathname==="/auth/pilih-peran" && u.searchParams.get("next")===qr && dbUsers.length===0,u.href);
+      dbUsers.push({id:"g-app",supabaseId:"g-qr",email:"g@x.test",role:"GURU",fullName:"Synthetic"});
+      u=location(await callback.GET(requestTo(route,{code:"synthetic",next:qr})));
+      expect(u.pathname===qr && dbUsers[0].role==="GURU",u.href);
+      u=location(await callback.GET(requestTo(route,{code:"synthetic",next:"/"})));
+      expect(u.pathname==="/guru/beranda",u.href);
+      exchangeFails=true;
+      u=location(await callback.GET(requestTo(route,{code:"expired",next:qr})));
+      expect(u.pathname==="/login" && u.searchParams.get("next")===qr,u.href);
+    });
+  }
+  await check("P12 role completion stale session and unverified student fail; verified student returns to QR",async()=>{
+    reset();
+    const payload={role:"MURID",next:qr};
+    expect((await completeRole.POST(post("/api/auth/complete-role",payload))).status===401,"stale session admitted");
+    sessionUser={id:"met-qr",email:"student@x.test"};
+    expect((await completeRole.POST(post("/api/auth/complete-role",payload))).status===403,"unconfirmed admitted");
+    sessionUser.email_confirmed_at=new Date().toISOString();
+    expect((await completeRole.POST(post("/api/auth/complete-role",payload))).status===403,"unverified admitted");
+    consent={status:"GRANTED",verifiedUntil:new Date(Date.now()+60000)};
+    const accepted=await completeRole.POST(post("/api/auth/complete-role",payload));
+    expect(accepted.status===200 && (await accepted.json()).redirect===qr && dbUsers.length===1,"verified QR missing");
+    const retry=await completeRole.POST(post("/api/auth/complete-role",{role:"GURU",next:"//evil.test"}));
+    expect((await retry.json()).redirect==="/murid/beranda" && dbUsers.length===1 && dbUsers[0].role==="MURID","unsafe return or role changed");
+  });
+  await check("P12 client confirmation and role selection use canonical next (source contract only)",()=>{
+    const confirm=readFileSync(resolve(root,"app/(auth)/confirm/page.tsx"),"utf8");
+    const role=readFileSync(resolve(root,"app/auth/pilih-peran/page.tsx"),"utf8");
+    const book=readFileSync(resolve(root,"app/b/[kode]/page.tsx"),"utf8");
+    expect(confirm.includes("supabase.auth.verifyOtp") && confirm.indexOf("if (error)")<confirm.indexOf("router.push(selesai)") && confirm.includes('"/login?confirmed=true"'),"confirmation gate/fallback changed");
+    expect(role.includes("if (!data.session)") && role.includes("if (!status.session)") && role.includes("buku ?? status.redirect"),"role session handoff changed");
+    expect(book.indexOf("await wajibAnggotaBuku(kode)")<book.indexOf("if (!indeks) notFound()"),"book guard removed");
+  });
   console.log(failed ? `\n${failed} CHECK(S) FAILED` : "\nALL AUTH PROVISIONING SECURITY CHECKS PASSED");
   process.exit(failed ? 1 : 0);
 }

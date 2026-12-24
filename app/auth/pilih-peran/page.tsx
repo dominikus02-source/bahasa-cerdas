@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import { BookOpen, Check, Compass, GraduationCap, Loader2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { tujuanBukuDariNext } from "@/lib/buku/akses";
 import { BRAND_ICON, BRAND_ICON_DARK, BRAND_TAGLINE } from "@/lib/brand";
 import BatikAccent from "@/components/decorations/BatikAccent";
 import { useRoleUmumAvailable } from "@/components/auth/useRoleUmumAvailable";
@@ -74,23 +75,25 @@ export default function PilihPeranPage() {
     const params = new URLSearchParams(window.location.search);
     const nextParam = params.get("next") || "";
     if (nextParam) setNext(nextParam);
+    const buku = tujuanBukuDariNext(nextParam);
+    const halamanMasuk = buku ? `/login?${new URLSearchParams({ next: buku })}` : "/login";
 
     (async () => {
       try {
         const supabase = createClient();
         const { data } = await supabase.auth.getSession();
         if (!data.session) {
-          window.location.href = "/login";
+          window.location.href = halamanMasuk;
           return;
         }
         const res = await fetch("/api/auth/complete-role", { cache: "no-store" });
         const status = await res.json().catch(() => ({}));
         if (!status.session) {
-          window.location.href = "/login";
+          window.location.href = halamanMasuk;
           return;
         }
         if (status.provisioned && status.redirect) {
-          window.location.href = status.redirect;
+          window.location.href = buku ?? status.redirect;
           return;
         }
       } catch {
@@ -115,6 +118,11 @@ export default function PilihPeranPage() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
+        const buku = tujuanBukuDariNext(next);
+        if (res.status === 401 && buku) {
+          window.location.replace(`/login?${new URLSearchParams({ next: buku })}`);
+          return;
+        }
         setError(data.error || "Gagal menyimpan peran. Silakan coba lagi.");
         setSaving(false);
         return;

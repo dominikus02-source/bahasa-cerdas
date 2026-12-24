@@ -1,189 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { useState, useEffect, useCallback } from "react";
-import {
-  ShoppingBag, Film, FileText, Users, LogOut, Settings,
-  ChevronRight, BarChart3, Briefcase, MessageCircle, Presentation,
-  Bell, BellRing, X, Coins, DollarSign, Database, Activity, Wallet,
-  TrendingUp, Trophy, LineChart, ShieldAlert, ShieldCheck,
-  Crown, Target, ChevronDown, Bot, ScrollText, BookOpen, CalendarDays,
-} from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+import { LogOut, ChevronRight, Bell, BellRing, X } from "lucide-react";
+import { AdminNavMenu } from "@/components/admin/AdminNavMenu";
+import { NO_BOOK_ACCESS, type AdminMenuPermissions } from "@/lib/admin/menu";
 import { leaveAccount } from "@/lib/auth/leave-account";
-import {
-  NAV_ICON_CLASS, NAV_ICON_STROKE, NAV_ICON_ACTIVE, NAV_ICON_INACTIVE,
-  NAV_LINK_BASE, NAV_LINK_ACTIVE, NAV_LINK_INACTIVE, ACTION_ICON_CLASS,
-} from "@/components/shell/icon-tokens";
-
-/* ── Navigation data model ────────────────────────────────────────── */
-
-interface NavItem {
-  label: string;
-  href: string;
-  icon: LucideIcon;
-}
-
-interface NavGroup {
-  label: string;
-  icon: LucideIcon;
-  items: NavItem[];
-}
-
-type NavEntry = NavItem | NavGroup | { type: "divider" };
-
-function isGroup(e: NavEntry): e is NavGroup {
-  return "items" in e;
-}
-
-function isItem(e: NavEntry): e is NavItem {
-  return "href" in e && !isGroup(e);
-}
-
-/**
- * PRIMARY NAVIGATION — 8 top-level areas.
- *
- * Hierarchy communicates: Founder → Agent → Business → Product → Operations.
- * Every existing route is preserved; only the sidebar layout changes.
- *
- * 1. Control Tower       — standalone, founder intelligence
- * 2. BC Agent            — standalone, founder operations agent
- * 3. Pengguna            — standalone, user management
- * 4. Keuangan             — business/financial intelligence
- * 5. Content             — content management (group)
- * 6. Learning & Analytics — product learning analytics (group)
- * 7. AI & Platform       — AI usage diagnostics (group)
- * 8. System & Operations — low-frequency operational tools (group)
- */
-const NAV: NavEntry[] = [
-  // ── 1. Founder intelligence ──
-  { label: "Control Tower", href: "/admin/executive", icon: Target },
-
-  // ── 2. Founder operations agent ──
-  { label: "BC Agent", href: "/admin/agent", icon: Bot },
-
-  // ── 3. User management ──
-  { label: "Pengguna", href: "/admin/users", icon: Users },
-
-  // ── 4. Business / financial intelligence ──
-  {
-    label: "Keuangan",
-    icon: DollarSign,
-    items: [
-      { label: "Keuangan", href: "/admin/keuangan", icon: DollarSign },
-      { label: "Premium Report", href: "/admin/premium", icon: Crown },
-      { label: "Pembayaran", href: "/admin/payments", icon: DollarSign },
-      { label: "Payout Kontrol", href: "/admin/teacher-payouts", icon: ShieldCheck },
-      { label: "Penarikan Saldo", href: "/admin/withdrawals", icon: Wallet },
-      { label: "Buku Kas", href: "/admin/keuangan/buku-kas", icon: BookOpen },
-      { label: "Risiko Guru", href: "/admin/teacher-risk", icon: ShieldAlert },
-    ],
-  },
-
-  // ── 5. Content management ──
-  {
-    label: "Content",
-    icon: Presentation,
-    items: [
-      { label: "Materi Ajar", href: "/admin/materi/generate-ppt", icon: Presentation },
-      { label: "Bank Soal", href: "/admin/bank-soal", icon: FileText },
-      { label: "Toko Karya", href: "/admin/karya", icon: ShoppingBag },
-      { label: "Video", href: "/admin/video", icon: Film },
-      { label: "Artikel", href: "/admin/artikel", icon: FileText },
-    ],
-  },
-
-  // ── 6. Product learning analytics ──
-  {
-    label: "Learning & Analytics",
-    icon: LineChart,
-    items: [
-      { label: "Learning Analytics", href: "/admin/analytics", icon: LineChart },
-      { label: "Arena BC", href: "/admin/arena", icon: Trophy },
-    ],
-  },
-
-  // ── 7. AI usage diagnostics ──
-  {
-    label: "AI & Platform",
-    icon: BarChart3,
-    items: [
-      { label: "Analitik AI", href: "/admin/ai-analytics", icon: BarChart3 },
-      { label: "Pemakaian Fitur", href: "/admin/feature-usage", icon: TrendingUp },
-      { label: "Kuota AI", href: "/admin/ai-quota", icon: Coins },
-    ],
-  },
-
-  // ── 8. Low-frequency operational tools ──
-  {
-    label: "System & Operations",
-    icon: Database,
-    items: [
-      { label: "Live Pulse", href: "/admin/monitoring", icon: Activity },
-      { label: "Komunitas", href: "/admin/komunitas", icon: MessageCircle },
-      { label: "Lowongan", href: "/admin/loker", icon: Briefcase },
-      { label: "Pusat Data", href: "/admin/data-center", icon: Database },
-      { label: "Pengaturan", href: "/admin/pengaturan", icon: Settings },
-      { label: "Founder & Audit", href: "/admin/founder", icon: ScrollText },
-      { label: "Persetujuan Wali", href: "/admin/guardian-consent", icon: ScrollText },
-      { label: "Webinar", href: "/admin/webinar", icon: CalendarDays },
-    ],
-  },
-
-  // Dashboard switching is handled by the founder switcher in the top navbar.
-];
-
-/* ── Helper: does this group contain the active route? ──────────── */
-
-function groupHasActiveItem(group: NavGroup, pathname: string): boolean {
-  return group.items.some(
-    (item) => pathname === item.href || pathname.startsWith(item.href + "/")
-  );
-}
-
-/* ── Component ──────────────────────────────────────────────────── */
+import { ACTION_ICON_CLASS } from "@/components/shell/icon-tokens";
 
 interface Props {
   user: { fullName: string; avatar?: string | null; id?: string };
+  permissions?: AdminMenuPermissions;
 }
 
-export function AdminSidebar({ user }: Props) {
-  const pathname = usePathname();
+export function AdminSidebar({ user, permissions = NO_BOOK_ACCESS }: Props) {
   const [notifs, setNotifs] = useState<any[]>([]);
   const [unread, setUnread] = useState(0);
   const [showNotifs, setShowNotifs] = useState(false);
-
-  // Track which groups are expanded. Initialize with the group containing
-  // the current route so the user always sees their location.
-  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() => {
-    const initial: Record<string, boolean> = {};
-    for (const entry of NAV) {
-      if (isGroup(entry) && groupHasActiveItem(entry, pathname)) {
-        initial[entry.label] = true;
-      }
-    }
-    return initial;
-  });
-
-  // Re-sync when pathname changes (e.g. after navigation).
-  useEffect(() => {
-    setOpenGroups((prev) => {
-      const next = { ...prev };
-      let changed = false;
-      for (const entry of NAV) {
-        if (isGroup(entry) && groupHasActiveItem(entry, pathname) && !next[entry.label]) {
-          next[entry.label] = true;
-          changed = true;
-        }
-      }
-      return changed ? next : prev;
-    });
-  }, [pathname]);
-
-  const toggleGroup = useCallback((label: string) => {
-    setOpenGroups((prev) => ({ ...prev, [label]: !prev[label] }));
-  }, []);
 
   const fetchNotifs = useCallback(async () => {
     try {
@@ -288,73 +121,7 @@ export function AdminSidebar({ user }: Props) {
         </div>
       </div>
 
-      {/* ── Navigation ── */}
-      <nav className="flex-1 overflow-y-auto py-3 px-2">
-        {NAV.map((entry, i) => {
-          // Divider
-          if ("type" in entry && entry.type === "divider") {
-            return <div key={i} className="h-px bg-slate-100 my-3 mx-3 dark:bg-slate-800" />;
-          }
-
-          // Standalone item (Control Tower, Pengguna, Guru/Murid links)
-          if (isItem(entry)) {
-            const Icon = entry.icon;
-            const isActive = pathname === entry.href || pathname.startsWith(entry.href + "/");
-            return (
-              <Link key={entry.href} href={entry.href} aria-label={entry.label} title={entry.label}
-                className={`${NAV_LINK_BASE} ${isActive ? NAV_LINK_ACTIVE : NAV_LINK_INACTIVE}`}>
-                <Icon className={`${NAV_ICON_CLASS} ${isActive ? NAV_ICON_ACTIVE : NAV_ICON_INACTIVE}`} strokeWidth={NAV_ICON_STROKE} />
-                <span className="shell-label">{entry.label}</span>
-              </Link>
-            );
-          }
-
-          // Group (collapsible)
-          if (isGroup(entry)) {
-            const isOpen = openGroups[entry.label] ?? false;
-            const hasActive = groupHasActiveItem(entry, pathname);
-            const Icon = entry.icon;
-            const GroupIcon = ChevronDown;
-
-            return (
-              <div key={entry.label} className="mb-1">
-                {/* Group header button */}
-                <button
-                  onClick={() => toggleGroup(entry.label)}
-                  className={`${NAV_LINK_BASE} w-full ${hasActive ? "text-violet-700 dark:text-violet-300" : NAV_LINK_INACTIVE}`}
-                  aria-expanded={isOpen}
-                >
-                  <Icon className={`${NAV_ICON_CLASS} ${hasActive ? NAV_ICON_ACTIVE : NAV_ICON_INACTIVE}`} strokeWidth={NAV_ICON_STROKE} />
-                  <span className="shell-label flex-1 text-left">{entry.label}</span>
-                  <GroupIcon
-                    className={`w-4 h-4 shrink-0 transition-transform duration-200 ${isOpen ? "rotate-0" : "-rotate-90"} ${hasActive ? "text-bc-violet" : "text-slate-400"}`}
-                    strokeWidth={2}
-                  />
-                </button>
-
-                {/* Group items */}
-                {isOpen && (
-                  <div className="ml-3 pl-3 border-l border-slate-100 dark:border-slate-800">
-                    {entry.items.map((item) => {
-                      const ItemIcon = item.icon;
-                      const itemActive = pathname === item.href;
-                      return (
-                        <Link key={item.href} href={item.href} aria-label={item.label} title={item.label}
-                          className={`${NAV_LINK_BASE} text-[13px] py-2 ${itemActive ? NAV_LINK_ACTIVE : NAV_LINK_INACTIVE}`}>
-                          <ItemIcon className={`w-4 h-4 shrink-0 ${itemActive ? NAV_ICON_ACTIVE : NAV_ICON_INACTIVE}`} strokeWidth={NAV_ICON_STROKE} />
-                          <span className="shell-label">{item.label}</span>
-                        </Link>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            );
-          }
-
-          return null;
-        })}
-      </nav>
+      <AdminNavMenu permissions={permissions} />
 
       {/* ── Footer ── */}
       <div className="p-3 border-t border-slate-100 dark:border-slate-800">

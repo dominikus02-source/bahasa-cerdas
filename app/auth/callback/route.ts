@@ -1,3 +1,4 @@
+import { tujuanBukuDariNext } from "@/lib/buku/akses";
 import { NextResponse } from "next/server";
 import { mobileOAuthErrorHandoff, mobileOAuthHandoff } from "@/lib/auth/mobile-oauth-handoff";
 import { createClient } from "@/lib/supabase/server";
@@ -58,7 +59,11 @@ export async function GET(request: Request) {
 
   if (code) {
     const supabase = await createClient();
-    const { data } = await supabase.auth.exchangeCodeForSession(code);
+    const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+    const buku = tujuanBukuDariNext(next);
+    if (error && buku) {
+      return withClearedIntent(NextResponse.redirect(new URL(`/login?${new URLSearchParams({ error: "auth", next: buku })}`, origin)));
+    }
 
     // Sync Prisma User record for OAuth logins (Google, etc.)
     if (data?.user?.email) {
@@ -124,6 +129,8 @@ export async function GET(request: Request) {
     const confirmation = new URL("/confirm", origin);
     confirmation.searchParams.set("token_hash", token_hash);
     confirmation.searchParams.set("type", type);
+    const buku = tujuanBukuDariNext(next);
+    if (buku) confirmation.searchParams.set("next", buku);
     return NextResponse.redirect(confirmation);
   }
 

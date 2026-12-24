@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { CheckCircle2, XCircle, Loader2, Mail, ArrowRight, BookOpen } from "lucide-react";
 import Link from "next/link";
+import { tujuanBukuDariNext } from "@/lib/buku/akses";
 
 type Status = "loading" | "success" | "error";
 
@@ -14,6 +15,9 @@ function ConfirmContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const supabase = createClient();
+  const buku = tujuanBukuDariNext(searchParams.get("next"));
+  const queryBuku = buku ? `?${new URLSearchParams({ next: buku })}` : "";
+  const selesai = buku ? `/auth/pilih-peran${queryBuku}` : "/login?confirmed=true";
 
   useEffect(() => {
     const handleConfirm = async () => {
@@ -39,10 +43,10 @@ function ConfirmContent() {
         }
 
         setStatus("success");
-        setMessage("Email berhasil dikonfirmasi! Anda sekarang bisa login.");
+        setMessage("Email berhasil dikonfirmasi! Silakan lanjutkan.");
 
         setTimeout(() => {
-          router.push("/login?confirmed=true");
+          router.push(selesai);
         }, 3000);
       } catch (err) {
         setStatus("error");
@@ -51,7 +55,7 @@ function ConfirmContent() {
     };
 
     handleConfirm();
-  }, [searchParams, supabase.auth, router]);
+  }, [searchParams, supabase.auth, router, selesai]);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-emerald-50 via-white to-teal-50 flex items-center justify-center p-4">
@@ -83,14 +87,14 @@ function ConfirmContent() {
               <div className="bg-green-50 border border-green-200 rounded-xl p-4 mb-6 text-left">
                 <p className="text-sm text-green-800 font-medium">Selamat bergabung di BahasaCerdas!</p>
                 <p className="text-xs text-green-600 mt-1">
-                  Anda akan diarahkan ke halaman login dalam beberapa detik...
+                  Anda akan diarahkan untuk melanjutkan dalam beberapa detik...
                 </p>
               </div>
               <Link
-                href="/login"
+                href={selesai}
                 className="inline-flex items-center gap-2 px-6 py-3 bg-emerald-600 text-white font-semibold rounded-xl hover:bg-emerald-700 transition-colors"
               >
-                Login Sekarang <ArrowRight className="w-4 h-4" />
+                {buku ? "Lanjutkan" : "Login Sekarang"} <ArrowRight className="w-4 h-4" />
               </Link>
             </>
           )}
@@ -117,13 +121,13 @@ function ConfirmContent() {
               </div>
               <div className="flex gap-3">
                 <Link
-                  href="/register"
+                  href={`/register${queryBuku}`}
                   className="flex-1 py-3 border-2 border-slate-200 text-slate-600 font-semibold rounded-xl hover:bg-slate-50 transition-colors text-center"
                 >
                   Daftar Ulang
                 </Link>
                 <Link
-                  href="/login"
+                  href={`/login${queryBuku}`}
                   className="flex-1 py-3 bg-emerald-600 text-white font-semibold rounded-xl hover:bg-emerald-700 transition-colors text-center"
                 >
                   Login

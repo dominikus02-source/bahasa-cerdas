@@ -107,8 +107,8 @@ function main() {
     () => adminLayout.includes("<ThemeToggle />"));
   test("admin guard server-side tetap",
     () => adminLayout.includes("getUser()") && adminLayout.includes("redirect"));
-  test("admin nav intact (payment + DollarSign di AdminSidebar)",
-    () => read("components/admin/AdminSidebar.tsx").includes("/admin/payments") && read("components/admin/AdminSidebar.tsx").includes("DollarSign"));
+  test("admin nav intact (shared registry + finance tab)",
+    () => read("components/admin/AdminSidebar.tsx").includes("AdminNavMenu") && read("lib/admin/menu.ts").includes("FINANCE_TABS") && read("lib/finance/nav.ts").includes("/admin/payments"));
 
   // ── 5. COLLAPSE / EXPAND ──
   console.log("\n── 5. Collapse/Expand sidebar ──");
@@ -169,7 +169,7 @@ function main() {
   test("ADMIN: header context 'Panel Admin' tetap (1× viewport — sidebar 1 + header context 1)",
     () => adminLayout.includes("Panel Admin"));
   test("ADMIN: user/identity AdminSidebar utuh (Bell + logout + nav intact)",
-    () => adminSidebar.includes("Bell") && adminSidebar.includes("/admin/payments"));
+    () => adminSidebar.includes("Bell") && adminSidebar.includes("leaveAccount") && adminSidebar.includes("AdminNavMenu"));
   test("GURU: GURU_NAV TIDAK punya grup 'Admin' redundant (founder akses via RoleSections)",
     () => !guruNav.includes('label: "Admin"'));
   test("GURU: founder tetap dapat 'Dasbor Guru' + 'Panel Admin' via navigation-context (RoleSections di guru layout)",

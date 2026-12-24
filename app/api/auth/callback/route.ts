@@ -1,3 +1,4 @@
+import { tujuanBukuDariNext } from "@/lib/buku/akses";
 import { NextResponse } from "next/server";
 import { mobileOAuthErrorHandoff, mobileOAuthHandoff } from "@/lib/auth/mobile-oauth-handoff";
 import { createClient } from "@/lib/supabase/server";
@@ -54,7 +55,7 @@ export async function GET(request: Request) {
         if (next === "/reset-password") {
           return NextResponse.redirect(`${requestUrl.origin}/reset-password?error=exchange_failed`);
         }
-        return NextResponse.redirect(`${requestUrl.origin}/login?error=auth`);
+        return NextResponse.redirect(new URL(tujuanBukuDariNext(next) ? `/login?${new URLSearchParams({ error: "auth", next: tujuanBukuDariNext(next)! })}` : "/login?error=auth", requestUrl.origin));
       }
       console.log("[auth/callback] exchangeCodeForSession OK | next:", next);
 
@@ -97,7 +98,7 @@ export async function GET(request: Request) {
             });
             if (!provisioned) return clearOn(NextResponse.redirect(roleSelectionUrl));
             return clearOn(
-              NextResponse.redirect(`${requestUrl.origin}${dashboardForRole(provisioned.user.role)}`)
+              NextResponse.redirect(`${requestUrl.origin}${tujuanBukuDariNext(next) ?? dashboardForRole(provisioned.user.role)}`)
             );
           }
 
@@ -148,7 +149,12 @@ export async function GET(request: Request) {
     }
 
     if (token_hash && type) {
-      return NextResponse.redirect(`${requestUrl.origin}/confirm?token_hash=${token_hash}&type=${type}`);
+      const confirmation = new URL("/confirm", requestUrl.origin);
+      confirmation.searchParams.set("token_hash", token_hash);
+      confirmation.searchParams.set("type", type);
+      const buku = tujuanBukuDariNext(next);
+      if (buku) confirmation.searchParams.set("next", buku);
+      return NextResponse.redirect(confirmation);
     }
 
     // ── Recovery flow (no code exchange — honor directly) ──
