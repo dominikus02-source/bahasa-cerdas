@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, BookOpen, CheckCircle2, ClipboardCopy, FileText, GraduationCap, Megaphone, Plus, QrCode, Search, Trash2, Users, UserMinus, X, Pin, Pencil, RotateCw, Loader2, MessageCircle } from "lucide-react";
-import { RECENT_EVIDENCE_DAYS, type ClassFollowupSummary, type LearningFollowup } from "@/lib/teacher/learning-followup";
+import { RECENT_EVIDENCE_DAYS, type ClassFollowupSummary, type LearningFollowup, type PracticeProgress } from "@/lib/teacher/learning-followup";
 import { DIAGNOSTIC_CONFIDENT_MIN_ATTEMPTS } from "@/lib/diagnostic/config";
 import { Card } from "@/components/ui/card";
 import { Select } from "@/components/ui/select";
@@ -1227,6 +1227,7 @@ function InsightResults({ groupId, muridId, members, onSelect }: {
           </p>
         </div>
       )}
+      {data.followup?.progress && <PracticeProgressPanel progress={data.followup.progress} examined={data.followup.examined} individual={data.mode === "MURID"} />}
       {!rows.length && <p role="status" className="text-bc-text-2">Belum ada hasil yang terukur.</p>}
       <ul className="space-y-3">
         {rows.map((row) => (
@@ -1245,6 +1246,58 @@ function InsightResults({ groupId, muridId, members, onSelect }: {
         ))}
       </ul>
     </div>
+  );
+}
+
+function PracticeProgressPanel({ progress, examined, individual }: { progress: PracticeProgress; examined: number; individual: boolean }) {
+  const percent = (correct: number, attempts: number) => Math.round(correct / attempts * 100);
+  return (
+    <section aria-label="Perbandingan hasil latihan" className="space-y-3 rounded-bc-sm bg-bc-surface-2 p-3">
+      <h5 className="font-semibold">Perbandingan hasil latihan</h5>
+      <p className="text-xs text-bc-text-2">Maksimal 10 jawaban terakhir dibanding seluruh jawaban sebelumnya pada keterampilan yang sama. Minimal 5 jawaban pada masing-masing bagian, dengan latihan terakhir dalam {RECENT_EVIDENCE_DAYS} hari.</p>
+      {!individual && (
+        <p className="text-sm font-medium">
+          {progress.learnersCompared} dari {examined} anggota yang diperiksa memiliki data pembanding.
+        </p>
+      )}
+      {progress.skillsCompared === 0 ? (
+        <p className="text-bc-text-2">Belum cukup bukti untuk membandingkan hasil. Lanjutkan latihan agar perubahan dapat ditinjau.</p>
+      ) : individual ? (
+        <ul className="divide-y divide-bc-line">
+          {progress.details?.map((row) => (
+            <li key={row.skill} className="py-3 space-y-1">
+              <p className="font-semibold">{row.label}</p>
+              <dl className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <div>
+                  <dt className="text-xs text-bc-text-2">Sebelumnya</dt>
+                  <dd className="font-medium tabular-nums">{row.previousCorrect}/{row.previousAttempts} benar · {percent(row.previousCorrect, row.previousAttempts)}%</dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-bc-text-2">Terakhir</dt>
+                  <dd className="font-medium tabular-nums">{row.latestCorrect}/{row.latestAttempts} benar · {percent(row.latestCorrect, row.latestAttempts)}%</dd>
+                </div>
+              </dl>
+              <p className="text-xs text-bc-text-2">
+                {row.direction === "HIGHER" ? "Hasil lebih tinggi" : row.direction === "LOWER" ? "Hasil lebih rendah" : "Perubahan kecil"} · {row.deltaPoints > 0 ? "+" : ""}{row.deltaPoints.toLocaleString("id-ID")} poin persentase
+              </p>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <>
+          <dl className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+            {[["Lebih tinggi", progress.higher], ["Perubahan kecil", progress.similar], ["Lebih rendah", progress.lower]].map(([label, count]) => (
+              <div key={label} className="min-w-0 rounded-bc-sm bg-bc-surface p-3">
+                <dt className="text-xs text-bc-text-2">{label}</dt>
+                <dd className="font-semibold tabular-nums">{count}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="text-xs text-bc-text-2">{progress.skillsCompared} perbandingan keterampilan. Satu murid dapat memiliki beberapa perbandingan. Perubahan kecil berarti selisih kurang dari 10 poin persentase.</p>
+        </>
+      )}
+      <p className="text-xs text-bc-text-2">Hasil ini bersifat deskriptif karena tingkat kesulitan soal dapat berbeda. Perbandingan tidak membuktikan dampak pendampingan guru.</p>
+    </section>
   );
 }
 

@@ -33,6 +33,44 @@ try {
     }
     return route.fulfill({ json: data[path] ?? {} });
   });
+  const unit = "/api/jalur-cerdas/unit-qa";
+  const questions = [
+    {id:"a",tipe:"pilihan_ganda",soal:"Pilih kata kerja.",opsi:["Membaca","Buku"]},
+    {id:"b",tipe:"benar_salah",soal:"Meja adalah kata benda."},
+    {id:"c",tipe:"isi_blank",soal:"Lawan kata besar adalah …"},
+  ];
+  data[unit] = {unit:{title:"Uji",level:{level:2}},questions};
+  const writes = [];
+  await page.route("**/api/jalur-cerdas/unit-qa/*", route => {
+    const request = route.request();
+    writes.push(request.method());
+    if (request.method() === "PATCH") return route.fulfill({json:{earnedXp:0,progress:{completed:false}}});
+    const id = request.postDataJSON().questionId;
+    return route.fulfill({json:{correct:id==="b",correctAnswer:({a:0,b:"Benar",c:"kecil"})[id],explanation:"Penjelasan contoh."}});
+  });
+  await page.goto(base + "/qa-fixture/frame?view=jalur-correction&theme=light", {timeout:120000});
+  const click = name => page.getByRole("button",{name}).click();
+  await click(/Buku/);
+  await click("Lanjutkan");
+  await click("Benar");
+  await click("Lanjutkan");
+  await page.getByLabel("Jawabanmu").fill("besar");
+  await click("Kirim jawaban");
+  await click("Lihat hasil");
+  await page.getByText("1 dari 3 jawaban benar.").waitFor();
+  await click("Membaca");
+  await page.getByText("Sekarang tepat!").waitFor();
+  await click("Tinjau soal berikutnya");
+  await page.getByLabel("Jawaban baru").fill("Kecil");
+  await click("Periksa jawaban");
+  await click("Selesaikan tinjauan");
+  await page.getByText(/2 dari 2 jawaban sudah tepat/).waitFor();
+  assert.deepEqual(writes, ["POST","POST","POST","PATCH"]);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+  await page.screenshot({path:out+"/p12-koreksi.png", fullPage:true});
+  await click("Ulangi latihan");
+  await page.getByText("Pilih kata kerja.").waitFor();
+  assert.equal(await page.getByText("Perbaiki jawaban").count(),0);
   for (const [route, marker] of [
     ["/murid/mentor", "Buat rencana"], ["/murid/beranda", item.judul],
     ["/arena/tugas", item.judul], ["/guru/tugas-murid", "Tugas Murid"],
@@ -51,6 +89,10 @@ try {
       await page.getByText("Beri aku petunjuk", { exact: true }).click();
       await page.getByText(/Bayangkan ekspresi/).waitFor();
       assert.equal(await page.getByRole("link", { name: "Buka Jalur Cerdas" }).getAttribute("href"), "/arena/jalur-cerdas");
+      await page.getByRole("button", {name:"Kecewa", exact:true}).click();
+      await page.getByText("Coba periksa lagi.", {exact:true}).waitFor();
+      await page.getByRole("button", {name:"Antusias",exact:true}).click();
+      await page.getByText("Tepat!", {exact:true}).waitFor();
       assert.equal(requests, 1);
     }
     if (route === "/murid/beranda") {

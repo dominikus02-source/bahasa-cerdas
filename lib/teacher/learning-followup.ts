@@ -14,11 +14,32 @@ export type LearningFollowup = {
   lastPracticedAt: string | null;
 };
 
+export type PracticeComparison = {
+  skill: string;
+  label: string;
+  latestCorrect: number;
+  latestAttempts: number;
+  previousCorrect: number;
+  previousAttempts: number;
+  deltaPoints: number;
+  direction: "HIGHER" | "LOWER" | "SIMILAR";
+};
+
+export type PracticeProgress = {
+  learnersCompared: number;
+  skillsCompared: number;
+  higher: number;
+  lower: number;
+  similar: number;
+  details?: PracticeComparison[];
+};
+
 export type ClassFollowupSummary = {
   examined: number;
   learnersWithEvidence: number;
   learnersWithRecentEvidence: number;
   followups: LearningFollowup[];
+  progress: PracticeProgress;
 };
 
 const dateMs = (date: string | null) => date ? Date.parse(date) : NaN;
@@ -28,15 +49,49 @@ function isRecent(state: LearnerSkillState, now: number): boolean {
   return state.attemptCount > 0 && at <= now && at >= now - RECENT_EVIDENCE_DAYS * DAY_MS;
 }
 
-export function summarizeClassFollowup(statesByLearner: ReadonlyMap<string, readonly LearnerSkillState[]>, now: number): ClassFollowupSummary {
+/** Compare scored answers within the same skill. Difficulty across activities can differ. */
+function comparePractice(state: LearnerSkillState, now: number): PracticeComparison | null {
+  if (!isRecent(state, now)) return null;
+  const latestAttempts = state.recentAttemptCount;
+  const latestCorrect = state.recentCorrectCount;
+  const previousAttempts = state.attemptCount - latestAttempts;
+  const previousCorrect = state.correctCount - latestCorrect;
+  if (![latestAttempts, latestCorrect, previousAttempts, previousCorrect].every(Number.isInteger)
+    || latestAttempts < RECENT_MIN_ATTEMPTS || previousAttempts < RECENT_MIN_ATTEMPTS
+    || latestCorrect < 0 || latestCorrect > latestAttempts
+    || previousCorrect < 0 || previousCorrect > previousAttempts) return null;
+
+  const numerator = latestCorrect * previousAttempts - previousCorrect * latestAttempts;
+  const denominator = latestAttempts * previousAttempts;
+  // Ten percentage points exactly, avoiding binary floating point boundary errors.
+  const direction = numerator * 10 >= denominator ? "HIGHER" : numerator * 10 <= -denominator ? "LOWER" : "SIMILAR";
+  return {
+    skill: state.skill, label: state.label,
+    latestCorrect, latestAttempts, previousCorrect, previousAttempts,
+    deltaPoints: Math.round(numerator / denominator * 1000) / 10,
+    direction,
+  };
+}
+
+export function summarizeClassFollowup(statesByLearner: ReadonlyMap<string, readonly LearnerSkillState[]>, now: number, includeDetails = false): ClassFollowupSummary {
   let learnersWithEvidence = 0;
   let learnersWithRecentEvidence = 0;
   const followups: LearningFollowup[] = [];
+  const progress: PracticeProgress = { learnersCompared: 0, skillsCompared: 0, higher: 0, lower: 0, similar: 0, ...(includeDetails && statesByLearner.size === 1 ? { details: [] } : {}) };
   for (const [learnerId, states] of statesByLearner) {
     const evidence = states.filter((s) => s.attemptCount > 0);
     if (evidence.length) learnersWithEvidence++;
     const recent = evidence.filter((s) => isRecent(s, now));
     if (recent.length) learnersWithRecentEvidence++;
+    const comparisons = recent.map((state) => comparePractice(state, now)).filter((row): row is PracticeComparison => row != null);
+    if (comparisons.length) progress.learnersCompared++;
+    progress.skillsCompared += comparisons.length;
+    for (const comparison of comparisons) {
+      if (comparison.direction === "HIGHER") progress.higher++;
+      else if (comparison.direction === "LOWER") progress.lower++;
+      else progress.similar++;
+      progress.details?.push(comparison);
+    }
 
     // One actionable focus per learner. No inference from presence, XP, or sparse answers.
     const focus = recent.filter((s) => s.recentAttemptCount >= RECENT_MIN_ATTEMPTS
@@ -69,5 +124,6 @@ export function summarizeClassFollowup(statesByLearner: ReadonlyMap<string, read
   return {
     examined: statesByLearner.size, learnersWithEvidence, learnersWithRecentEvidence,
     followups: followups.sort((a, b) => order[a.reason] - order[b.reason]),
+    progress,
   };
 }

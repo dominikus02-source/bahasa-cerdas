@@ -1,5 +1,6 @@
 "use client"
 
+import { isJalurAnswerCorrect } from "@/lib/jalur-cerdas/scoring"
 import { use, useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { CheckCircle2, XCircle, ArrowLeft, Zap, Trophy, ArrowRight, Loader2, Sparkles, BookOpen, Lightbulb, Star, Coins } from "lucide-react"
@@ -51,6 +52,56 @@ interface QuestionResult {
   explanation: string | null
 }
 
+type ReviewItem = { question: Question; response: QuestionResult; position: number }
+
+function Correction({ items }: { items: ReviewItem[] }) {
+  const [index, setIndex] = useState(0)
+  const [attempt, setAttempt] = useState<string | number | null>(null)
+  const [solved, setSolved] = useState(0)
+  const item = items[index]
+  const q = item?.question
+  const options = q?.tipe === "benar_salah" ? ["Benar", "Salah"] : q?.opsi
+  const expected = item?.response.correctAnswer
+  const correct = item && attempt !== null && isJalurAnswerCorrect(expected, attempt)
+  const answerText = q?.tipe === "pilihan_ganda" ? options?.[Number(expected)] : String(expected)
+  return (
+    <Card variant="surface" as="section" aria-label="Perbaiki jawaban" className="space-y-3">
+      <h2 className="text-lg font-bold">Perbaiki jawaban</h2>
+      <p className="text-sm text-bc-text-2">Latihan mandiri ini tidak mengubah nilai atau XP. Hasilnya hanya tampil di halaman ini.</p>
+      {item ? <>
+        <p className="text-sm font-semibold" aria-live="polite">Soal {item.position} · {index + 1} dari {items.length} untuk ditinjau</p>
+        <p className="font-semibold">{q.soal}</p>
+        {attempt === null ? (
+          q.tipe === "isi_blank" ? (
+            <form key={q.id} className="space-y-2" onSubmit={event => {
+              event.preventDefault()
+              const value = String(new FormData(event.currentTarget).get("ulang") ?? "").trim()
+              if (value) setAttempt(value)
+            }}>
+              <label className="block">Jawaban baru<Input variant="bc" name="ulang" required autoComplete="off" pattern={String.raw`.*\S.*`} /></label>
+              <Button type="submit" variant="secondary" block>Periksa jawaban</Button>
+            </form>
+          ) : <div className="grid gap-2">{options?.map((value, i) =>
+              <Button key={i} variant="secondary" className="!h-auto min-h-11 !whitespace-normal py-3 text-left"
+                onClick={() => setAttempt(q.tipe === "pilihan_ganda" ? i : value)}>{value}</Button>
+          )}</div>
+        ) : <>
+          <div role="status" className="space-y-2 rounded-bc-sm bg-bc-surface-2 p-3">
+            <p className="font-bold">{correct ? "Sekarang tepat!" : "Mari kita bahas"}</p>
+            {answerText && <p>Jawaban yang tepat adalah <strong>{answerText}</strong>.</p>}
+            <p>{item.response.explanation || "Baca lagi pertanyaannya. Petunjuk mana yang mendukung jawaban itu?"}</p>
+          </div>
+          <Button variant="secondary" block onClick={() => {
+            if (correct) setSolved(n => n + 1)
+            setAttempt(null)
+            setIndex(i => i + 1)
+          }}>{index + 1 === items.length ? "Selesaikan tinjauan" : "Tinjau soal berikutnya"}</Button>
+        </>}
+      </> : <p role="status">{solved} dari {items.length} jawaban sudah tepat saat dicoba kembali. {solved === items.length ? "Coba jelaskan alasanmu dengan kata-katamu sendiri." : "Baca kembali materi sebelum mengulang latihan."}</p>}
+    </Card>
+  )
+}
+
 type Phase = "lesson" | "question" | "result" | "complete"
 
 export default function LessonPage({ params }: { params: Promise<{ unitId: string }> }) {
@@ -69,6 +120,7 @@ function UnitLesson({ unitId }: { unitId: string }) {
   const [selectedAnswer, setSelectedAnswer] = useState<string | number | null>(null)
   const [submittedAnswers, setSubmittedAnswers] = useState<Record<string, string | number>>({})
   const [result, setResult] = useState<QuestionResult | null>(null)
+  const [review, setReview] = useState<ReviewItem[]>([])
   const [correctCount, setCorrectCount] = useState(0)
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
@@ -130,6 +182,7 @@ function UnitLesson({ unitId }: { unitId: string }) {
       setSubmittedAnswers((previous) => ({ ...previous, [q.id]: answer }))
       setResult(data)
       if (data.correct) setCorrectCount((c) => c + 1)
+      else setReview(items => [...items, { question: q, response: data, position: currentIdx + 1 }])
       setPhase("result")
     } catch {
       setNotice("Jawaban belum terkirim. Periksa koneksi, lalu coba lagi.")
@@ -282,6 +335,7 @@ function UnitLesson({ unitId }: { unitId: string }) {
             </div>
           )}
         </Card>
+        {review.length > 0 && <Correction items={review} />}
         {nextUnitId && (
           <Link href={`/arena/jalur-cerdas/${nextUnitId}`} className={buttonClass({ variant: "accent", block: true })}>
             Unit berikutnya <ArrowRight size={17} aria-hidden />
@@ -292,6 +346,7 @@ function UnitLesson({ unitId }: { unitId: string }) {
           setSelectedAnswer(null)
           setResult(null)
           setCorrectCount(0)
+          setReview([])
           setEarnedXp(0)
           setEarnedCoins(0)
           setNextUnitId(null)

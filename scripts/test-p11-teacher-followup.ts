@@ -42,7 +42,33 @@ assert.equal(result.followups[0].attempts, 10);
 assert.equal(result.followups.at(-1)?.attempts, null);
 assert.deepEqual(summarizeClassFollowup(new Map(), now), {
   examined: 0, learnersWithEvidence: 0, learnersWithRecentEvidence: 0, followups: [],
+  progress: { learnersCompared: 0, skillsCompared: 0, higher: 0, lower: 0, similar: 0 },
 });
 const exact = summarizeClassFollowup(new Map([["stable", [state({ trend: "STABLE", recentAccuracy: 0.6, recentCorrectCount: 6 })]]]), now);
 assert.equal(exact.followups.length, 0);
 console.log("PASS P11 teacher followup: evidence, sparse data, date boundary, priority, one signal per learner, empty/unknown data");
+
+const higher = state({ correctCount: 11, recentCorrectCount: 6, recentAccuracy: .6, trend: "INSUFFICIENT_DATA" });
+const lower = state({ skill: "WRITING", correctCount: 15, recentCorrectCount: 7, recentAccuracy: .7, trend: "IMPROVING" });
+const similar = state({ skill: "LISTENING", attemptCount: 18, correctCount: 11, recentCorrectCount: 6, recentAccuracy: .6 });
+const compared = summarizeClassFollowup(new Map([["one", [higher, lower, similar]]]), now, true).progress;
+assert.equal(compared.learnersCompared, 1);
+assert.equal(compared.skillsCompared, 3);
+assert.deepEqual([compared.higher, compared.lower, compared.similar], [1, 1, 1]);
+assert.deepEqual(compared.details?.map(row => [row.skill, row.previousCorrect, row.previousAttempts, row.latestCorrect, row.latestAttempts, row.deltaPoints, row.direction]), [
+  ["READING", 5, 10, 6, 10, 10, "HIGHER"],
+  ["WRITING", 8, 10, 7, 10, -10, "LOWER"],
+  ["LISTENING", 5, 8, 6, 10, -2.5, "SIMILAR"],
+]);
+const coverage = summarizeClassFollowup(new Map([
+  ["valid", [higher]],
+  ["stale", [state({ lastPracticedAt: days(15) })]],
+  ["future", [state({ lastPracticedAt: days(-1) })]],
+  ["sparse-latest", [state({ recentAttemptCount: 4, recentCorrectCount: 2 })]],
+  ["sparse-previous", [state({ attemptCount: 14, correctCount: 7 })]],
+  ["invalid", [state({ correctCount: 18, recentCorrectCount: 4 })]],
+  ["empty", []],
+]), now).progress;
+assert.deepEqual(coverage, { learnersCompared: 1, skillsCompared: 1, higher: 1, lower: 0, similar: 0 });
+assert.equal(summarizeClassFollowup(new Map([["one", [higher]]]), now).progress.details, undefined);
+console.log("PASS P12 practice progress: exact ±10 point thresholds, counts, honest coverage, invalid evidence, and no class-level individual payload");
