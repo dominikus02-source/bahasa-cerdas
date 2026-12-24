@@ -399,6 +399,11 @@ jobs:
           npx prisma generate
           npx tsx scripts/test-learning-retention-db.ts
 
+      - name: P12 practice grade PostgreSQL (throwaway DB, transaction rollback)
+        env:
+          BC_P12_GRADE_DB_TEST: "1"
+        run: node scripts/test-p12-practice-grade-db.mjs
+
       - name: Build
         env:
           NODE_OPTIONS: --max-old-space-size=4096
