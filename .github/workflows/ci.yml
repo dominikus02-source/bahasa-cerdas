@@ -143,6 +143,9 @@ jobs:
       - name: Guru materi fileType enum regression
         run: npm run test:guru-materi-filetype
 
+      - name: P12.2 classroom practice grading (synthetic route regression)
+        run: node --test scripts/test-p12-practice-grade.mjs
+
       - name: Login UX regression
         run: npm run test:login-ux
 
