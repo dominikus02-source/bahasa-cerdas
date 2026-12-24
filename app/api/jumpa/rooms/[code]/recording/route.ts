@@ -69,7 +69,9 @@ async function handle(request: Request, route: RouteContext, mutate: boolean) {
     // Lock across web replicas; reconcile Egress before retrying a start.
     await db.$transaction(async tx => {
       const lockKey = "jumpa-recording:" + ctx.room.id;
-      const locks = await tx.$queryRaw<Array<{ acquired: boolean }>>`SELECT pg_try_advisory_xact_lock(hashtext(${lockKey})) AS acquired`;
+      const locks = await tx.$queryRaw<Array<{ acquired: boolean }>>`
+        SELECT pg_try_advisory_xact_lock(hashtext(${lockKey})) AS acquired
+      `;
       if (!locks[0]?.acquired) throw new Error("RECORDING_BUSY");
       const jobs = await egressClient().listEgress({ roomName: ctx.room.livekitRoomName, active: true });
       const active = jobs.filter(j => recordingActive(j.status));
