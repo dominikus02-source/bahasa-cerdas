@@ -83,8 +83,8 @@ jobs:
           sudo ip -n lab route add default via 10.218.1.2 dev host1
           export LIVEKIT_URL="ws://$NODE_IP:7880"
           docker run -d --name qlk --network container:qredis -e "LIVEKIT_CONFIG=$conf" -e "LIVEKIT_KEYS=$LIVEKIT_API_KEY: $LIVEKIT_API_SECRET" livekit/livekit-server:v1.13.10 --redis-host 127.0.0.1:6379 --bind "$NODE_IP"
-          cfg=$(printf 'api_key: %s\napi_secret: %s\nws_url: %s\ninsecure: true\nredis:\n  address: 127.0.0.1:6379\ncpu_cost:\n  track_composite_cpu_cost: 1.0\n' "$LIVEKIT_API_KEY" "$LIVEKIT_API_SECRET" "$LIVEKIT_URL")
-          docker run -d --name qeg --network container:qredis -e "EGRESS_CONFIG_BODY=$cfg" -v "$RUNNER_TEMP/recordings:/recordings" livekit/egress:v1.15.0
+          cfg=$(printf 'api_key: %s\napi_secret: %s\nws_url: %s\ninsecure: true\nredis:\n  address: 127.0.0.1:6379\ncpu_cost:\n  room_composite_cpu_cost: 1.5\n' "$LIVEKIT_API_KEY" "$LIVEKIT_API_SECRET" "$LIVEKIT_URL")
+          docker run -d --name qeg --shm-size=1g --network container:qredis -e "EGRESS_CONFIG_BODY=$cfg" -v "$RUNNER_TEMP/recordings:/recordings" livekit/egress:v1.15.0
           sleep 6
           sudo ip netns exec lab ss -lntu | grep -E '788[0-2]'
           for i in 1 2; do sudo ip netns exec "guest$i" curl --noproxy '*' --max-time 4 -fsS http://10.218.1.1:7880/; done
@@ -158,14 +158,11 @@ jobs:
               try:
                   await observer.connect(os.environ["LIVEKIT_URL"],observer_token)
                   await asyncio.sleep(4)
-                  # Complete the unsubscribe before recording so it cannot delay the first key frame.
-                  feeds=[p for r in observer.remote_participants.values() for p in r.track_publications.values() if p.kind==rtc.TrackKind.KIND_VIDEO]
-                  assert feeds
-                  for feed in feeds: feed.set_subscribed(False)
-                  await asyncio.sleep(.25)
-                  job=await client.egress.start_track_composite_egress(api.TrackCompositeEgressRequest(room_name=room.name,video_track_id=pub.sid,audio_track_id=ap.sid,file_outputs=[api.EncodedFileOutput(file_type=api.EncodedFileType.MP4,filepath="/recordings/kelas-sesi.mp4")]))
-                  await asyncio.sleep(.04)
-                  for feed in feeds: feed.set_subscribed(True)
+                  # Match lib/jumpa/recording.ts: capture the room, including all speakers.
+                  job=await client.egress.start_room_composite_egress(api.RoomCompositeEgressRequest(
+                      room_name=room.name, layout="speaker",
+                      advanced=api.EncodingOptions(width=1280,height=720,framerate=30,video_codec=api.VideoCodec.H264_MAIN,video_bitrate=3000,audio_codec=api.AudioCodec.AAC,audio_bitrate=128),
+                      file_outputs=[api.EncodedFileOutput(file_type=api.EncodedFileType.MP4,filepath="/recordings/kelas-sesi.mp4",disable_manifest=True)]))
                   async def wait_for(status):
                       for _ in range(75):
                           info=(await client.egress.list_egress(api.ListEgressRequest(egress_id=job.egress_id))).items[0]
