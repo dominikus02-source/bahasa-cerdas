@@ -130,7 +130,7 @@ jobs:
               await room.connect(os.environ["LIVEKIT_URL"],token)
               source=rtc.VideoSource(320,180)
               track=rtc.LocalVideoTrack.create_video_track("papan",source)
-              pub=await room.local_participant.publish_track(track,rtc.TrackPublishOptions(source=rtc.TrackSource.SOURCE_CAMERA,simulcast=False,video_codec=rtc.VideoCodec.H264))
+              pub=await room.local_participant.publish_track(track,rtc.TrackPublishOptions(source=rtc.TrackSource.SOURCE_CAMERA,simulcast=False,video_codec=rtc.VideoCodec.VP8))
               sound=rtc.AudioSource(48000,1,queue_size_ms=100)
               audio=rtc.LocalAudioTrack.create_audio_track("kertas",sound)
               ap=await room.local_participant.publish_track(audio,rtc.TrackPublishOptions(source=rtc.TrackSource.SOURCE_MICROPHONE))
@@ -190,7 +190,7 @@ jobs:
           PY
           cp "$RUNNER_TEMP/recordings/kelas-sesi.mp4" "$RUNNER_TEMP/"
           file="$RUNNER_TEMP/kelas-sesi.mp4"
-          ffprobe -v error -show_streams -of json "$file" | jq -e '[.streams[]|{codec_name,width,height,duration,nb_frames}]|., (map(select(.codec_name=="h264"))[0] as $v | map(select(.codec_name=="aac"))[0] as $a | length==2 and $v!=null and $a!=null and ($v.duration|tonumber)>=10 and ($v.nb_frames|tonumber)>80 and (((($v.duration|tonumber)-($a.duration|tonumber))|fabs)<0.5))'
+          ffprobe -v error -show_streams -of json "$file" | jq -e '[.streams[]|{codec_name,width,height,start_time,duration,nb_frames}]|., (map(select(.codec_name=="h264"))[0] as $v | map(select(.codec_name=="aac"))[0] as $a | length==2 and $v!=null and $a!=null and ($v.duration|tonumber)>=10 and ($v.nb_frames|tonumber)>80 and (((($v.start_time|tonumber)-($a.start_time|tonumber))|fabs)<0.5) and (((($v.duration|tonumber)-($a.duration|tonumber))|fabs)<0.5))'
           ffmpeg -v error -i "$file" -map 0:a -ac 1 -ar 16000 -f s16le - | python -c 'import sys,array,math; a=array.array("h",sys.stdin.buffer.read()); levels=[round(math.sqrt(sum(v*v for v in a[i:i+16000])/16000),1) for i in range(0,len(a)-15999,16000)]; print("RMS per second",levels); assert len(levels)>=10 and min(levels[1:-1])>10'
           ffmpeg -v error -xerror -i "$file" -f null -
           sha256sum "$file"
