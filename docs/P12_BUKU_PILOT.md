@@ -1,0 +1,4 @@
+# P12 Buku Interaktif — pilot Kelas IV
+QR asli /b/KODE tidak berubah. Indeks draft #309 digunakan, 629 kode unik SD. Hanya konten Kelas IV disertakan dalam pilot: 10 konten pendamping (salah satunya contoh teks, bukan video), 6 rekaman belum tersedia, 613 kode belum tersedia. Tidak ada PPT/kunci jawaban/ujian atau klaim akses Premium, unggahan, grade, XP. Seluruh rute peserta wajib lolos getUser() yang berlaku.
+ 
+QA wajib sebelum merge: CI/typecheck/build, login email/Google, pendaftaran dengan verifikasi email/consent aktif, founder MFA, expired session, unknown codes, cek semua 94 QR dan tampilan fisik Android. Uji tidak memakai akun/SMTP produksi, pembayaran, atau data riil. Provisioning/role/consent tidak berubah; handoff next dibatasi namespace dan pola kode valid. Hanya pilot, belum untuk rilis produksi.

@@ -1,3 +1,4 @@
+import { tujuanBukuDariNext } from "@/lib/buku/akses";
 import { NextResponse } from "next/server";
 import { mobileOAuthErrorHandoff, mobileOAuthHandoff } from "@/lib/auth/mobile-oauth-handoff";
 import { createClient } from "@/lib/supabase/server";
@@ -124,6 +125,8 @@ export async function GET(request: Request) {
     const confirmation = new URL("/confirm", origin);
     confirmation.searchParams.set("token_hash", token_hash);
     confirmation.searchParams.set("type", type);
+    const buku = tujuanBukuDariNext(next);
+    if (buku) confirmation.searchParams.set("next", buku);
     return NextResponse.redirect(confirmation);
   }
 
