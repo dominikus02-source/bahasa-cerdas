@@ -6,6 +6,7 @@ import { POST } from "../app/api/auth/forgot-password/route";
 import { recoveryRedirect, RECOVERY_FAILURE, RECOVERY_SUCCESS } from "../lib/auth/password-recovery";
 
 async function main() {
+  assert.equal(typeof WebSocket, "function", "Run the provider fixture with Node >=22 or --experimental-websocket");
   process.env.APP_URL = "https://bahasacerdas.com";
   process.env.NEXT_PUBLIC_SUPABASE_URL = "https://example.supabase.co";
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "test-public-key";
@@ -30,6 +31,7 @@ async function main() {
   }));
   try {
     const success = await request("teacher@example.com");
+    assert.equal(calls, 1, "recovery must reach mocked GoTrue exactly once");
     assert.equal(success.status, 200);
     assert.deepEqual(await success.json(), { message: RECOVERY_SUCCESS });
     const unknown = await request("unknown@example.com", "192.0.2.2");
