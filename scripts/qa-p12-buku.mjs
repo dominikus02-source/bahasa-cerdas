@@ -142,7 +142,14 @@ try {
   assert.ok(alive, "Local Next dev unavailable");
   browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || "/usr/bin/google-chrome", args: ["--no-sandbox"] });
 
-  const gc = await context(); const g = await gc.newPage(); g.setDefaultTimeout(45000);
+  const gc = await context();
+  await gc.addInitScript(() => {
+    const originalGet=Storage.prototype.getItem, originalSet=Storage.prototype.setItem;
+    window.__bcSoloStorage=[];
+    Storage.prototype.getItem=function(key){if(key.startsWith("bk_")) window.__bcSoloStorage.push("read:"+key); return originalGet.call(this,key);};
+    Storage.prototype.setItem=function(key,value){if(key.startsWith("bk_")) window.__bcSoloStorage.push("write:"+key); return originalSet.call(this,key,value);};
+  });
+  const g = await gc.newPage(); g.setDefaultTimeout(45000);
   const studentPath = "/register?role=MURID&bc_app=1&next=" + encodeURIComponent(qr);
   await goto(g, studentPath);
   const guestEntry = g.getByRole("link", { name: "Mulai belajar tanpa akun", exact: true });
@@ -152,6 +159,37 @@ try {
   await guestEntry.click();
   await g.waitForURL(u => u.pathname === "/belajar-dulu" && u.searchParams.get("next") === qr && u.searchParams.get("bc_app") === "1");
   await g.getByText(/Hasil latihan tamu tidak disimpan/).waitFor();
+  // The exact guest game uses the existing solo component, no account or persistent
+  // score/album/theme and no external speech service or gameplay requests.
+  const gameWrites=[];
+  const collectGameWrite=(r)=>{if(["POST","PUT","PATCH","DELETE"].includes(r.method())) gameWrites.push(r.url());};
+  g.on("request",collectGameWrite);
+  await g.getByRole("link",{name:/Bermain Kata · Gim solo/}).click();
+  await g.waitForURL(u=>u.pathname==="/belajar-dulu"&&u.searchParams.get("gim")==="bermain-kata"&&u.searchParams.get("next")===qr&&u.searchParams.get("bc_app")==="1");
+  await g.getByRole("heading",{name:"Bermain Kata"}).waitFor();
+  await width(g,"guest-solo");
+  await g.getByRole("button",{name:/Ganti tema, sekarang/}).click();
+  assert.equal(await g.getByText(/Stiker kata/).count(),0);
+  await g.getByRole("button",{name:/Makna Kata/}).click();
+  for(let round=0;round<8;round++){
+    for(let attempt=0;attempt<4;attempt++){
+      const option=g.locator('[class*="options"] button:enabled').first();
+      assert.ok(await option.count() || await g.getByText(/Tepat!|Sekarang tepat!/).count());
+      if(await option.count()===0) break;
+      await option.click();
+      if(await g.getByText(/Tepat!|Sekarang tepat!/).count()) break;
+    }
+    await g.getByRole("button",{name:round===7?"Lihat hasil":"Soal berikutnya"}).click();
+  }
+  await g.getByText(/HASIL BERMAIN/).waitFor();
+  assert.deepEqual(await g.evaluate(()=>window.__bcSoloStorage),[]);
+  assert.deepEqual(await g.evaluate(()=>Object.keys(localStorage).filter(key=>key.startsWith("bk_"))),[]);
+  assert.deepEqual(gameWrites,[]);
+  assert.equal(await g.getByText(/Stiker baru/).count(),0);
+  g.off("request",collectGameWrite);
+  await g.getByRole("button",{name:"Pilih permainan"}).click();
+  await g.getByRole("link",{name:"Ruang belajar"}).click();
+  await g.waitForURL(u=>u.pathname==="/belajar-dulu"&&!u.searchParams.has("gim")&&u.searchParams.get("next")===qr&&u.searchParams.get("bc_app")==="1");
   assert.equal(await db.user.findUnique({where:{supabaseId:studentId}}), null);
   assert.ok([401,403].includes((await gc.request.post(web+"/api/auth/guardian-link-requests", {data:{studentReference:studentId}})).status()));
   await gc.close();
