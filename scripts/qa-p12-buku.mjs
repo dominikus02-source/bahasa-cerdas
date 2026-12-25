@@ -215,7 +215,20 @@ try {
   await w.getByLabel("Kata sandi").fill(password);
   await w.getByRole("button", { name: "Masuk sebagai wali" }).click();
   await w.getByLabel("Kode akun murid", { exact: true }).fill(studentId);
+  let droppedStatusRead = false;
+  await w.route("**/api/auth/guardian-link-requests", async route => {
+    if (route.request().method() === "GET" && !droppedStatusRead) {
+      droppedStatusRead = true;
+      return route.fulfill({ status: 503, json: { error: "Synthetic lost status read" } });
+    }
+    return route.continue();
+  });
   await w.getByRole("button", { name: "Ajukan penautan" }).click();
+  await w.getByText("Permintaan diterima untuk diperiksa. Ini belum merupakan persetujuan.", { exact: true }).waitFor();
+  await w.getByText("Status terbaru belum dapat dimuat. Pilih Periksa penautan, tidak perlu mengajukan kembali.", { exact: true }).waitFor();
+  assert.ok(droppedStatusRead);
+  assert.equal(await w.getByRole("button", { name: "Ajukan penautan" }).count(), 0);
+  await w.getByRole("button", { name: "Periksa penautan" }).click();
   await w.getByText("Menunggu pemeriksaan", { exact: true }).waitFor();
   const request = await db.guardianLinkRequest.findUnique({ where: { studentAuthId_guardianAuthId: { studentAuthId: studentId, guardianAuthId: guardianId } } });
   assert.ok(request && request.status === "PENDING");

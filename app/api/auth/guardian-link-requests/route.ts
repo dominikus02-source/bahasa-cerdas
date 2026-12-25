@@ -57,7 +57,12 @@ export async function POST(req: Request) {
       return tx.guardianLinkRequest.create({ data: { studentAuthId, guardianAuthId, expiresAt: new Date(now.getTime() + LIFETIME) }, select: { id: true, status: true } });
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
     if (!result) return response({ error: "Batas permintaan aktif tercapai. Coba kembali nanti." }, 429);
-    return response({ request: result, message: "Permintaan diterima untuk diperiksa. Ini belum merupakan persetujuan." }, 202);
+    const message = result.status === "PENDING"
+      ? "Permintaan diterima untuk diperiksa. Ini belum merupakan persetujuan."
+      : result.status === "LINKED"
+      ? "Permintaan sebelumnya sudah ditautkan. Periksa penautan dan berikan keputusan."
+      : "Permintaan sebelumnya ditolak. Periksa status; jangan ajukan kembali kode yang sama.";
+    return response({ request: result, message }, 202);
   } catch (err) {
     if (err instanceof Prisma.PrismaClientKnownRequestError && ["P2002", "P2034"].includes(err.code)) {
       return response({ error: "Permintaan sedang diproses. Periksa daftar atau coba lagi." }, 409);

@@ -39,7 +39,8 @@ export default function GuardianConsentPage() {
 
   async function readRequests() {
     const response = await fetch(linkEndpoint, { cache: "no-store" });
-    if (!response.ok) throw new Error("Gunakan akun wali sendiri yang emailnya sudah dikonfirmasi.");
+    if (response.status === 401 || response.status === 403) throw new Error("Gunakan akun wali sendiri yang emailnya sudah dikonfirmasi.");
+    if (!response.ok) throw new Error("Status penautan belum dapat dimuat. Pilih Periksa penautan.");
     return (await response.json()).requests as LinkRequest[];
   }
   useEffect(() => {
@@ -63,7 +64,16 @@ export default function GuardianConsentPage() {
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Permintaan belum berhasil.");
-      setReference(""); setMessage(result.message); setRequests(await readRequests());
+      // A confirmed POST is independent of refreshing the list. Never imply
+      // the request must be resent (or the email reverified) when only GET fails.
+      setReference("");
+      setMessage(result.message);
+      try {
+        setRequests(await readRequests());
+      } catch {
+        setRequests(null);
+        setLinkError("Status terbaru belum dapat dimuat. Pilih Periksa penautan, tidak perlu mengajukan kembali.");
+      }
     } catch (failure) {
       setLinkError(failure instanceof Error ? failure.message : "Permintaan belum berhasil.");
     } finally { setBusy(false); }

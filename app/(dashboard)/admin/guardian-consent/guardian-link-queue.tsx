@@ -14,6 +14,7 @@ export default function GuardianLinkQueue() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [expiryLocal, setExpiryLocal] = useState("");
 
   async function reload() {
     const response = await fetch(endpoint, { cache: "no-store" });
@@ -59,13 +60,16 @@ export default function GuardianLinkQueue() {
       <p className="font-semibold">{new Date(row.createdAt).toLocaleString("id-ID")}</p>
       <p className="break-all">Kode murid: {row.studentAuthId}</p>
       <p className="break-all">Kode wali: {row.guardianAuthId}</p>
-      <Button type="button" size="sm" variant="secondary" disabled={busy} onClick={() => { setSelected(row); setError(""); setMessage(""); }}>Tinjau permintaan</Button>
+      <Button type="button" size="sm" variant="secondary" disabled={busy} onClick={() => { setSelected(row); setExpiryLocal(""); setError(""); setMessage(""); }}>Tinjau permintaan</Button>
     </div>)}
     {selected && <form onSubmit={approve} key={selected.id} className="space-y-3 rounded-xl border border-bc-line p-3">
       <h3 className="font-semibold">Pemeriksaan permintaan</h3>
       <Field label="Nama murid yang telah ditinjau">{props => <Input {...props} name="studentLabel" variant="bc" maxLength={100} required />}</Field>
       <Field label="Referensi peninjauan" hint="Kode catatan resmi, bukan nomor dokumen.">{props => <Input {...props} name="reviewReference" variant="bc" minLength={6} maxLength={64} required />}</Field>
-      <Field label="Verifikasi berlaku hingga">{props => <Input {...props} name="verifiedUntil" variant="bc" type="datetime-local" required />}</Field>
+      <Field label="Verifikasi berlaku hingga (waktu perangkat)" hint="Pastikan zona waktu perangkat sesuai waktu yang disepakati.">{props => <Input {...props} name="verifiedUntil" variant="bc" type="datetime-local" value={expiryLocal} onChange={event => setExpiryLocal(event.target.value)} required />}</Field>
+      {expiryLocal && Number.isFinite(new Date(expiryLocal).getTime()) && <p className="text-xs text-bc-text-2">
+        Batas waktu: {new Date(expiryLocal).toLocaleString("id-ID", { timeZoneName: "short" })} ({new Date(expiryLocal).toISOString().replace("T", " ").slice(0, 16)} UTC)
+      </p>}
       <label className="flex items-start gap-2"><input type="checkbox" name="ageChecked" required />Usia murid sudah diperiksa.</label>
       <label className="flex items-start gap-2"><input type="checkbox" name="guardianRelationshipChecked" required />Hubungan wali telah diverifikasi.</label>
       <label className="flex items-start gap-2"><input type="checkbox" name="guardianAuthorityChecked" required />Kewenangan wali telah diverifikasi.</label>
