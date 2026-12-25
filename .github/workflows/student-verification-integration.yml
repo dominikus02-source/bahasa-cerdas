@@ -16,6 +16,14 @@ on:
       - "lib/auth/student-provisioning.ts"
       - "package-lock.json"
       - "app/api/auth/guardian-consent/route.ts"
+      - "app/api/auth/guardian-link-requests/**"
+      - "app/api/admin/guardian-link-requests/**"
+      - "app/api/cron/guardian-link-cleanup/**"
+      - "app/auth/guardian-consent/page.tsx"
+      - "app/(dashboard)/admin/guardian-consent/**"
+      - "prisma/migrations/20261225181000_guardian_link_request/**"
+      - "prisma/schema.prisma"
+      - "ops/vps/cron/root.crontab"
       - "lib/jumpa/student-consent.ts"
       - "lib/jumpa/background.ts"
       - "scripts/test-jumpa-student-consent.ts"
@@ -66,6 +74,19 @@ jobs:
             -e GOTRUE_EXTERNAL_EMAIL_ENABLED=true \
             supabase/gotrue:v2.197.0
           timeout 60s bash -c 'until curl -fsS --max-time 2 http://127.0.0.1:54999/health; do sleep 2; done'
+      - name: Verify additive guardian request migration and RLS on isolated database
+        run: |
+          docker exec student-qa-db createdb -U postgres guardian_migration_qa
+          docker exec -i student-qa-db psql -v ON_ERROR_STOP=1 -U postgres -d guardian_migration_qa < prisma/migrations/20261225181000_guardian_link_request/migration.sql
+          docker exec student-qa-db psql -v ON_ERROR_STOP=1 -U postgres -d guardian_migration_qa -c 'CREATE ROLE guardian_qa_reader NOLOGIN; GRANT SELECT, INSERT ON "GuardianLinkRequest" TO guardian_qa_reader;'
+          docker exec student-qa-db psql -v ON_ERROR_STOP=1 -U postgres -d guardian_migration_qa -c "INSERT INTO \"GuardianLinkRequest\" (\"id\",\"studentAuthId\",\"guardianAuthId\",\"expiresAt\") VALUES ('fixture','00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002', now() + interval '1 day');"
+          test "$(docker exec student-qa-db psql -At -U postgres -d guardian_migration_qa -c 'SELECT count(*) FROM "GuardianLinkRequest";')" = 1
+          test "$(docker exec student-qa-db psql -Atq -U postgres -d guardian_migration_qa -c 'SET ROLE guardian_qa_reader; SELECT count(*) FROM "GuardianLinkRequest";')" = 0
+          if docker exec student-qa-db psql -v ON_ERROR_STOP=1 -U postgres -d guardian_migration_qa -c "SET ROLE guardian_qa_reader; INSERT INTO \"GuardianLinkRequest\" (\"id\",\"studentAuthId\",\"guardianAuthId\",\"expiresAt\") VALUES ('denied','00000000-0000-4000-8000-000000000003','00000000-0000-4000-8000-000000000004', now() + interval '1 day');" > /tmp/guardian-rls.log 2>&1; then
+            echo "Unexpected public write"; exit 1
+          fi
+          grep -qi 'row-level security' /tmp/guardian-rls.log
+          echo "PASS: additive migration can be applied, owner access works, unprivileged access denied by RLS."
       - name: Initialize disposable application schema
         run: npx prisma db push
       - name: Verify server-only evidence and revocation

@@ -4625,6 +4625,28 @@ model StudentGuardianConsent {
   @@index([guardianAuthId])
 }
 
+/// A request for reviewed linking, never a consent or account activation.
+model GuardianLinkRequest {
+  id             String   @id @default(cuid())
+  studentAuthId  String   @db.Uuid
+  guardianAuthId String   @db.Uuid
+  status         GuardianLinkRequestStatus @default(PENDING)
+  createdAt      DateTime @default(now())
+  expiresAt      DateTime
+  resolvedAt     DateTime?
+
+  @@unique([studentAuthId, guardianAuthId])
+  @@index([guardianAuthId, expiresAt])
+  @@index([status, expiresAt])
+  @@index([expiresAt])
+}
+
+enum GuardianLinkRequestStatus {
+  PENDING
+  LINKED
+  REJECTED
+}
+
 enum StudentGuardianConsentStatus {
   PENDING
   GRANTED

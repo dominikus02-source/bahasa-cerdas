@@ -17,6 +17,9 @@ type Consent = {
   status: keyof typeof labels;
 };
 type ConsentList = { noticeVersion: string; notice: string; privacyUrl: string; guardianReference?: string | null; students: Consent[] };
+type LinkRequest = { id: string; status: "PENDING" | "LINKED" | "REJECTED"; createdAt: string; expiresAt: string };
+const linkLabels = { PENDING: "Menunggu pemeriksaan", LINKED: "Sudah ditautkan, berikan keputusan", REJECTED: "Permintaan ditolak" };
+const linkEndpoint = "/api/auth/guardian-link-requests";
 
 async function loadConsent() {
   const response = await fetch(endpoint, { cache: "no-store" });
@@ -30,6 +33,51 @@ export default function GuardianConsentPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [requests, setRequests] = useState<LinkRequest[] | null>(null);
+  const [linkError, setLinkError] = useState("");
+  const [reference, setReference] = useState("");
+
+  async function readRequests() {
+    const response = await fetch(linkEndpoint, { cache: "no-store" });
+    if (response.status === 401 || response.status === 403) throw new Error("Gunakan akun wali sendiri yang emailnya sudah dikonfirmasi.");
+    if (!response.ok) throw new Error("Status penautan belum dapat dimuat. Pilih Periksa penautan.");
+    return (await response.json()).requests as LinkRequest[];
+  }
+  useEffect(() => {
+    let active = true;
+    setRequests(null); setLinkError("");
+    if (list?.guardianReference) {
+      void readRequests().then(items => { if (active) setRequests(items); })
+        .catch(() => { if (active) setLinkError("Penautan belum tersedia untuk akun ini. Periksa akun wali atau muat ulang."); });
+    }
+    return () => { active = false; };
+  }, [list?.guardianReference]);
+
+  async function requestLink(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy || !requests) return;
+    setBusy(true); setLinkError(""); setMessage("");
+    try {
+      const response = await fetch(linkEndpoint, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ studentReference: reference.trim() }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Permintaan belum berhasil.");
+      // A confirmed POST is independent of refreshing the list. Never imply
+      // the request must be resent (or the email reverified) when only GET fails.
+      setReference("");
+      setMessage(result.message);
+      try {
+        setRequests(await readRequests());
+      } catch {
+        setRequests(null);
+        setLinkError("Status terbaru belum dapat dimuat. Pilih Periksa penautan, tidak perlu mengajukan kembali.");
+      }
+    } catch (failure) {
+      setLinkError(failure instanceof Error ? failure.message : "Permintaan belum berhasil.");
+    } finally { setBusy(false); }
+  }
 
   useEffect(() => {
     let active = true;
@@ -89,6 +137,7 @@ export default function GuardianConsentPage() {
     <main className="min-h-screen bg-bc-bg px-4 py-10 text-bc-text">
       <div className="mx-auto max-w-xl space-y-5">
         <h1 className="text-bc-h1 font-semibold">Persetujuan orang tua atau wali</h1>
+        <p className="text-sm text-bc-text-2">Khusus orang tua atau wali. Murid bisa mencoba latihan tamu tanpa menunggu. Setelah pemeriksaan usia dan hubungan wali, Anda dapat menyetujui atau menolak akses akun murid.</p>
         {error && <p role="alert" className="text-bc-danger">{error}</p>}
         <p role="status">{message || (list === undefined && !error ? "Memuat persetujuan…" : "")}</p>
         {list === null && (
@@ -109,11 +158,11 @@ export default function GuardianConsentPage() {
           <>
             <Card variant="surface" className="space-y-3 p-5">
               <h2 className="text-lg font-semibold">Gunakan akun wali sendiri</h2>
-              <p className="text-sm text-bc-text-2">Jika ini akun murid, gunakan perangkat lain atau ganti akun. Hubungi tim BahasaCerdas melalui halo@bahasacerdas.com. Penautan dilakukan setelah usia dan hubungan wali diperiksa. Bagikan kode akun hanya kepada tim resmi. Orang tua atau wali tetap memberikan keputusan sendiri.</p>
-              {list.guardianReference ? <div className="rounded-xl bg-bc-field p-3">
-                <p className="text-xs font-semibold">Kode akun wali (untuk pemeriksaan resmi)</p>
+              <p className="text-sm text-bc-text-2">Jika ini akun murid, pilih Ganti akun. Ajukan kode murid di bawah; tim memeriksa usia, hubungan dan kewenangan wali sebelum akun ditautkan. Berikan keputusan sendiri; jangan bagikan kata sandi.</p>
+              {list.guardianReference ? <details className="rounded-xl bg-bc-field p-3">
+                <summary className="cursor-pointer text-xs font-semibold">Kode akun wali (bila diperlukan)</summary>
                 <p className="mt-1 break-all select-all font-mono text-xs">{list.guardianReference}</p>
-              </div> : <p className="text-sm">Konfirmasi email akun wali sebelum meminta penautan.</p>}
+              </details> : <p className="text-sm">Konfirmasi email akun wali sebelum meminta penautan.</p>}
               <Button type="button" variant="secondary" disabled={busy} onClick={async () => {
                 setBusy(true);
                 setError("");
@@ -130,7 +179,7 @@ export default function GuardianConsentPage() {
             </Card>
             <p className="text-bc-text-2">{list.notice}</p>
             <Link className="inline-block underline" href={list.privacyUrl}>Pemberitahuan Privasi</Link>
-            {list.students.length === 0 && <p>Belum ada akun murid yang ditautkan ke akun wali ini. Setelah tim BahasaCerdas memeriksa dan menautkan akun, muat ulang halaman ini untuk memberikan keputusan.</p>}
+            {list.students.length === 0 && <p className="text-sm text-bc-text-2">Belum ada murid yang ditautkan. Ajukan kode murid di bawah.</p>}
             {list.students.map((student) => {
               const expired = Date.parse(student.verifiedUntil) <= Date.now();
               return (
@@ -151,6 +200,26 @@ export default function GuardianConsentPage() {
                 </Card>
               );
             })}
+            {list.guardianReference && (
+              <Card variant="surface" className="space-y-3 p-5">
+                <h2 className="text-lg font-semibold">Ajukan penautan murid</h2>
+                <p className="text-sm text-bc-text-2">Masukkan kode dari halaman murid. Tidak perlu mengirim email atau dokumen identitas lewat formulir ini. Permintaan masuk antrean pemeriksaan, belum membuka akun. Permintaan kedaluwarsa setelah 14 hari.</p>
+                {requests && (
+                  <form className="space-y-3" onSubmit={requestLink}>
+                    <Field label="Kode akun murid">
+                      {(props) => <Input {...props} variant="bc" value={reference} onChange={event => setReference(event.target.value)} autoComplete="off" minLength={36} maxLength={36} required />}
+                    </Field>
+                    <Button type="submit" variant="primary" block loading={busy}>Ajukan penautan</Button>
+                  </form>
+                )}
+                {linkError && <p role="alert" className="text-sm text-bc-danger">{linkError}</p>}
+                {requests?.map(item => <div key={item.id} className="rounded-xl border border-bc-line p-3 text-sm">
+                  <p className="font-semibold">{linkLabels[item.status]}</p>
+                  <p className="text-xs text-bc-text-2">{new Date(item.createdAt).toLocaleDateString("id-ID")}</p>
+                </div>)}
+                <Button type="button" variant="secondary" block disabled={busy} onClick={() => window.location.reload()}>Periksa penautan</Button>
+              </Card>
+            )}
           </>
         )}
       </div>
