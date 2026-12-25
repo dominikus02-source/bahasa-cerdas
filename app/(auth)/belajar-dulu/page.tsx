@@ -51,6 +51,7 @@ export default async function GuestLearningPage({
       </aside>}
 
       {pendingGuardian && <aside aria-label="Lanjutkan pendaftaran">
+        <Alert tone="info" title="Akun sementara">Kamu boleh belajar sekarang. Untuk membuka kelas dan menyimpan nilai, aktifkan akun bersama wali nanti.</Alert>
         <Link className={buttonClass({ variant: "secondary", size: "md" })} href={pendingStudentRoleHref(
           typeof query.next === "string" ? query.next : undefined, query.bc_app === "1"
         )}>Kembali ke pendaftaran</Link>

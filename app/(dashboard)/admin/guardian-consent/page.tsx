@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import GuardianLinkQueue from "./guardian-link-queue";
 
 const endpoint = "/api/admin/guardian-consent";
 const guardianPage = "/auth/guardian-consent";
@@ -141,6 +142,7 @@ export default function ClassGuardianConsentPage() {
   return (
     <main className="mx-auto max-w-3xl space-y-5 text-bc-text">
       <h1 className="text-bc-h1 font-semibold">Persetujuan wali</h1>
+      <GuardianLinkQueue />
       <Card variant="surface" className="space-y-4 p-5">
         <h2 className="text-bc-h2 font-semibold">Murid baru (belum masuk kelas)</h2>
         <p className="text-sm text-bc-text-2">Tautkan akun yang emailnya sudah dikonfirmasi setelah peninjauan usia dan hubungan serta kewenangan wali. Jangan gunakan penautan sebagai persetujuan otomatis.</p>

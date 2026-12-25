@@ -61,6 +61,7 @@ const password = "Qa-only-P12-2026!";
 const teacherEmail = "p12-qr-teacher@example.test";
 const studentEmail = "p12-qr-student@example.test";
 const guardianEmail = "p12-qr-guardian@example.test";
+const reviewerEmail = "p12-qr-reviewer@example.test";
 let next, browser;
 const ids = [];
 const stage = (label) => console.log("PASS P12 rendered: " + label);
@@ -111,6 +112,7 @@ async function width(page, name) {
 try {
   const teacherId = await created(teacherEmail, "GURU");
   const guardianId = await created(guardianEmail);
+  await created(reviewerEmail, "ADMIN");
   // generateLink is admin-only: creates a synthetic signup token without sending email.
   const invitation = await admin.auth.admin.generateLink({ type: "signup", email: studentEmail, password });
   assert.ifError(invitation.error);
@@ -118,10 +120,7 @@ try {
   const hashed = invitation.data.properties.hashed_token;
   ids.push(studentId);
   assert.ok(hashed);
-  await db.studentGuardianConsent.create({ data: {
-    studentAuthId: studentId, guardianAuthId: guardianId, studentLabel: "Synthetic P12",
-    reviewReference: "qa-only-p12", reviewedBy: "qa-only", verifiedUntil: new Date(Date.now() + 3600000),
-  }});
+
 
   // Only local URLs and fixture keys are passed to Next; inherited production
   // credentials are not used. CI job has no secrets, no production services.
@@ -204,7 +203,51 @@ try {
   await s.waitForURL((u) => u.pathname === "/auth/pilih-peran" && u.searchParams.get("next") === qr);
   await pendingNotice();
   assert.equal(await db.user.findUnique({ where:{supabaseId:studentId} }), null);
-  await db.studentGuardianConsent.update({ where:{studentAuthId:studentId},data:{status:"GRANTED",decidedAt:new Date()} });
+  // The real guardian submits a link request inside the app. Neither the
+  // request nor the review grants access. Only the independently authenticated
+  // guardian can decide on the already reviewed relationship.
+  const wc = await context(); const w = await wc.newPage(); w.setDefaultTimeout(45000);
+  await goto(w, "/auth/guardian-consent");
+  await w.getByLabel("Alamat email").fill(guardianEmail);
+  await w.getByLabel("Kata sandi").fill(password);
+  await w.getByRole("button", { name: "Masuk sebagai wali" }).click();
+  await w.getByLabel("Kode akun murid", { exact: true }).fill(studentId);
+  await w.getByRole("button", { name: "Ajukan penautan" }).click();
+  await w.getByText("Menunggu pemeriksaan", { exact: true }).waitFor();
+  const request = await db.guardianLinkRequest.findUnique({ where: { studentAuthId_guardianAuthId: { studentAuthId: studentId, guardianAuthId: guardianId } } });
+  assert.ok(request && request.status === "PENDING");
+  assert.equal(await db.studentGuardianConsent.findUnique({where:{studentAuthId:studentId}}), null);
+  assert.equal(await db.user.findUnique({where:{supabaseId:studentId}}), null);
+  const duplicate = await wc.request.post(web + "/api/auth/guardian-link-requests", {data:{studentReference:studentId}});
+  assert.equal(duplicate.status(), 202);
+  assert.equal((await duplicate.json()).request.id, request.id);
+  assert.equal(await db.guardianLinkRequest.count({where:{studentAuthId:studentId}}), 1);
+  const denied = await wc.request.get(web + "/api/admin/guardian-link-requests");
+  assert.ok([401,403].includes(denied.status()));
+  const selfGrant = await wc.request.post(web + "/api/auth/guardian-consent", {data:{studentAuthId:studentId,decision:"grant",noticeVersion:"2026-11-17-v1"}});
+  assert.equal(selfGrant.status(), 404);
+  const ac = await context();
+  const adminLogin = await ac.request.post(web+"/api/auth/login", {data:{email:reviewerEmail,password}});
+  assert.equal(adminLogin.status(), 200);
+  const adminList = await ac.request.get(web+"/api/admin/guardian-link-requests");
+  assert.equal(adminList.status(), 200);
+  assert.ok((await adminList.json()).requests.some(row => row.id === request.id));
+  const review = {requestId:request.id, decision:"link", studentAuthLabel:"Synthetic P12", reviewReference:"qa-only-p12", verifiedUntil:new Date(Date.now()+3600000).toISOString(), ageChecked:true, guardianRelationshipChecked:true};
+  const incomplete = await ac.request.post(web+"/api/admin/guardian-link-requests", {data:review});
+  assert.equal(incomplete.status(), 400);
+  const linked = await ac.request.post(web+"/api/admin/guardian-link-requests", {data:{...review,guardianAuthorityChecked:true}});
+  assert.equal(linked.status(), 201);
+  assert.equal((await db.studentGuardianConsent.findUnique({where:{studentAuthId:studentId}})).status, "PENDING");
+  assert.equal(await db.user.findUnique({where:{supabaseId:studentId}}), null);
+  const replay = await ac.request.post(web+"/api/admin/guardian-link-requests", {data:{...review,guardianAuthorityChecked:true}});
+  assert.equal(replay.status(), 409);
+  await ac.close();
+  await w.reload({waitUntil:"domcontentloaded"});
+  await w.getByRole("button", {name:"Berikan persetujuan"}).click();
+  await w.getByText("Disetujui", {exact:true}).waitFor();
+  assert.equal((await db.studentGuardianConsent.findUnique({where:{studentAuthId:studentId}})).status, "GRANTED");
+  await wc.close();
+  stage("in-app guardian request → review checks → pending link → genuine guardian decision; no email or automatic access");
   await s.getByRole("button", { name: "Periksa persetujuan" }).click();
   await ready(s); await width(s, "student-ready");
   assert.equal((await db.user.findUnique({where:{supabaseId:studentId}})).role,"MURID");

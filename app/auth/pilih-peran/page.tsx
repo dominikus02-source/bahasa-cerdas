@@ -191,15 +191,18 @@ export default function PilihPeranPage() {
 
         {verificationReference !== null ? (
           <section className="mt-6 w-full space-y-4 rounded-2xl border border-bc-line bg-bc-surface p-5 text-bc-text" aria-label="Langkah persetujuan murid">
-            <h2 className="text-xl font-bold">Akun sementara sudah terdaftar</h2>
+            <h2 className="text-xl font-bold">Ruang belajar sementara</h2>
             <p className="text-sm text-bc-text-2">Kamu bisa mencoba 3 soal sekarang tanpa menunggu orang tua. Nilai latihan tamu tidak disimpan.</p>
             <Link href={`${guestLearningHref(next, mobile)}${guestLearningHref(next, mobile).includes("?") ? "&" : "?"}menunggu_wali=1`} className="flex min-h-12 w-full items-center justify-center rounded-xl bg-bc-brand px-4 py-3 font-bold text-bc-on-brand">Coba latihan tanpa akun</Link>
-            <p className="text-sm font-semibold text-bc-text">Nanti, aktifkan akun bersama orang tua atau wali.</p>
+            <div role="status" className="rounded-xl bg-bc-field p-3">
+              <p className="text-sm font-semibold text-bc-text">Notifikasi: aktivasi akun</p>
+              <p className="mt-1 text-sm text-bc-text-2">Akun belajar penuh menunggu persetujuan wali. Selesaikan nanti bersama wali untuk menyimpan nilai dan bergabung ke kelas.</p>
+            </div>
             <details className="space-y-3 rounded-xl border border-bc-line p-3">
               <summary className="cursor-pointer text-sm font-semibold">Cara mengaktifkan akun bersama wali</summary>
             <ol className="list-decimal space-y-2 pl-5 text-sm">
               <li>Tunjukkan kode di bawah kepada wali. Wali membuka <Link href="/auth/guardian-consent" target="_blank" rel="noopener noreferrer" className="font-semibold text-bc-accent-strong">halaman persetujuan wali</Link> memakai akun sendiri.</li>
-              <li>Wali menghubungi tim resmi di halo@bahasacerdas.com untuk pemeriksaan usia dan hubungan wali. Jangan bagikan kode ke grup publik atau mengirim kata sandi.</li>
+              <li>Wali memasukkan kode murid di halaman tersebut dan memilih Ajukan penautan. Tim meninjau usia, hubungan dan kewenangan wali melalui panel. Tidak perlu mengirim email ke BahasaCerdas. Jangan bagikan kode ke grup publik atau mengirim kata sandi.</li>
               <li>Setelah akun ditautkan dan wali menyetujui, kembali ke sini lalu pilih Periksa persetujuan untuk membuka kelas dan menyimpan nilai.</li>
             </ol>
             {verificationReference && <div className="rounded-xl bg-bc-field p-3">
