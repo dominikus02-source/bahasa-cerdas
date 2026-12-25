@@ -89,6 +89,7 @@ export default function GuardianConsentPage() {
     <main className="min-h-screen bg-bc-bg px-4 py-10 text-bc-text">
       <div className="mx-auto max-w-xl space-y-5">
         <h1 className="text-bc-h1 font-semibold">Persetujuan orang tua atau wali</h1>
+        <p className="text-sm text-bc-text-2">Khusus orang tua atau wali. Murid bisa mencoba latihan tamu tanpa menunggu. Setelah pemeriksaan usia dan hubungan wali, Anda dapat menyetujui atau menolak akses akun murid.</p>
         {error && <p role="alert" className="text-bc-danger">{error}</p>}
         <p role="status">{message || (list === undefined && !error ? "Memuat persetujuan…" : "")}</p>
         {list === null && (
@@ -109,7 +110,7 @@ export default function GuardianConsentPage() {
           <>
             <Card variant="surface" className="space-y-3 p-5">
               <h2 className="text-lg font-semibold">Gunakan akun wali sendiri</h2>
-              <p className="text-sm text-bc-text-2">Jika ini akun murid, gunakan perangkat lain atau ganti akun. Hubungi tim BahasaCerdas melalui halo@bahasacerdas.com. Penautan dilakukan setelah usia dan hubungan wali diperiksa. Bagikan kode akun hanya kepada tim resmi. Orang tua atau wali tetap memberikan keputusan sendiri.</p>
+              <p className="text-sm text-bc-text-2">Jika ini akun murid, pilih Ganti akun di bawah. Jika akun belum ditautkan, hubungi tim resmi BahasaCerdas untuk pemeriksaan usia dan hubungan wali. Berikan keputusan sendiri; jangan bagikan kata sandi.</p>
               {list.guardianReference ? <div className="rounded-xl bg-bc-field p-3">
                 <p className="text-xs font-semibold">Kode akun wali (untuk pemeriksaan resmi)</p>
                 <p className="mt-1 break-all select-all font-mono text-xs">{list.guardianReference}</p>
@@ -130,7 +131,14 @@ export default function GuardianConsentPage() {
             </Card>
             <p className="text-bc-text-2">{list.notice}</p>
             <Link className="inline-block underline" href={list.privacyUrl}>Pemberitahuan Privasi</Link>
-            {list.students.length === 0 && <p>Belum ada akun murid yang ditautkan ke akun wali ini. Setelah tim BahasaCerdas memeriksa dan menautkan akun, muat ulang halaman ini untuk memberikan keputusan.</p>}
+            {list.students.length === 0 && (
+              <Card variant="surface" className="space-y-3 p-5">
+                <h2 className="text-lg font-semibold">Belum ada murid yang ditautkan</h2>
+                <p className="text-sm text-bc-text-2">Siapkan kode akun murid dan kode akun wali. Hubungi tim resmi untuk pemeriksaan. Setelah ditautkan, kembali ke halaman ini untuk memberi keputusan.</p>
+                <a href="mailto:halo@bahasacerdas.com?subject=Pemeriksaan%20akun%20murid" className="flex min-h-11 items-center justify-center rounded-xl border border-bc-line px-4 py-2 font-semibold text-bc-accent-strong">Hubungi tim BahasaCerdas</a>
+                <Button type="button" variant="secondary" disabled={busy} onClick={() => window.location.reload()}>Periksa penautan</Button>
+              </Card>
+            )}
             {list.students.map((student) => {
               const expired = Date.parse(student.verifiedUntil) <= Date.now();
               return (

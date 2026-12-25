@@ -142,6 +142,19 @@ try {
   assert.ok(alive, "Local Next dev unavailable");
   browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || "/usr/bin/google-chrome", args: ["--no-sandbox"] });
 
+  const gc = await context(); const g = await gc.newPage(); g.setDefaultTimeout(45000);
+  const studentPath = "/register?role=MURID&bc_app=1&next=" + encodeURIComponent(qr);
+  await goto(g, studentPath);
+  const guestEntry = g.getByRole("link", { name: "Mulai belajar tanpa akun", exact: true });
+  await guestEntry.waitFor();
+  await g.waitForFunction(() => [...document.querySelectorAll("a")].some(a => a.textContent.trim() === "Mulai belajar tanpa akun" && a.href.includes("bc_app=1") && a.href.includes("next=%2Fb%2FBC-K4-B1-08")));
+  await width(g, "student-guest-entry");
+  await guestEntry.click();
+  await g.waitForURL(u => u.pathname === "/belajar-dulu" && u.searchParams.get("next") === qr && u.searchParams.get("bc_app") === "1");
+  await g.getByText(/Hasil latihan tamu tidak disimpan/).waitFor();
+  assert.equal(await db.user.findUnique({where:{supabaseId:studentId}}), null);
+  await gc.close();
+  stage("signed-out student registration gives immediate guest access, preserving Android and lesson target");
   const tc = await context(); const t = await tc.newPage(); t.setDefaultTimeout(45000);
   await goto(t, qr); await exactLogin(t, qr);
   await t.waitForFunction(() => [...document.querySelectorAll("a")].some(a => a.textContent.trim()==="Daftar" && a.getAttribute("href")?.includes("next=%2Fb%2FBC-K4-B1-08")));

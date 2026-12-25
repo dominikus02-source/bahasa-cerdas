@@ -192,17 +192,22 @@ export default function PilihPeranPage() {
         {verificationReference !== null ? (
           <section className="mt-6 w-full space-y-4 rounded-2xl border border-bc-line bg-bc-surface p-5 text-bc-text" aria-label="Langkah persetujuan murid">
             <h2 className="text-xl font-bold">Akun sementara sudah terdaftar</h2>
-            <p className="text-sm text-bc-text-2">Email sudah dikonfirmasi. Kamu bisa mulai latihan tamu sekarang tanpa menyimpan nilai. Untuk mengaktifkan akun belajar dan kelas, tim BahasaCerdas perlu memeriksa usia dan hubungan wali, lalu orang tua atau wali memberikan persetujuan.</p>
+            <p className="text-sm text-bc-text-2">Kamu bisa mencoba 3 soal sekarang tanpa menunggu orang tua. Nilai latihan tamu tidak disimpan.</p>
+            <Link href={`${guestLearningHref(next, mobile)}${guestLearningHref(next, mobile).includes("?") ? "&" : "?"}menunggu_wali=1`} className="flex min-h-12 w-full items-center justify-center rounded-xl bg-bc-brand px-4 py-3 font-bold text-bc-on-brand">Coba latihan tanpa akun</Link>
+            <p className="text-sm font-semibold text-bc-text">Nanti, aktifkan akun bersama orang tua atau wali.</p>
+            <details className="space-y-3 rounded-xl border border-bc-line p-3">
+              <summary className="cursor-pointer text-sm font-semibold">Cara mengaktifkan akun bersama wali</summary>
             <ol className="list-decimal space-y-2 pl-5 text-sm">
-              <li>Tunjukkan kode akun di bawah kepada orang tua atau wali. Mereka dapat membuka <Link href="/auth/guardian-consent" target="_blank" rel="noopener noreferrer" className="font-semibold text-bc-accent-strong">halaman persetujuan wali</Link> di perangkat sendiri.</li>
-              <li>Orang tua atau wali menghubungi tim BahasaCerdas melalui halo@bahasacerdas.com untuk pemeriksaan dan penautan akun. Bagikan kode hanya kepada tim resmi, bukan di grup publik. Jangan mengirim kata sandi.</li>
-              <li>Setelah akun ditautkan, orang tua atau wali dapat menyetujui di halaman wali. Kembali dengan akun yang sama dan pilih Periksa persetujuan. Kamu bisa meneruskan pendaftaran nanti.</li>
+              <li>Tunjukkan kode di bawah kepada wali. Wali membuka <Link href="/auth/guardian-consent" target="_blank" rel="noopener noreferrer" className="font-semibold text-bc-accent-strong">halaman persetujuan wali</Link> memakai akun sendiri.</li>
+              <li>Wali menghubungi tim resmi di halo@bahasacerdas.com untuk pemeriksaan usia dan hubungan wali. Jangan bagikan kode ke grup publik atau mengirim kata sandi.</li>
+              <li>Setelah akun ditautkan dan wali menyetujui, kembali ke sini lalu pilih Periksa persetujuan untuk membuka kelas dan menyimpan nilai.</li>
             </ol>
             {verificationReference && <div className="rounded-xl bg-bc-field p-3">
               <p className="text-xs font-semibold">Kode akun murid (untuk pemeriksaan resmi)</p>
               <p className="mt-1 break-all select-all font-mono text-xs">{verificationReference}</p>
             </div>}
-            <Link href={`${guestLearningHref(next, mobile)}${guestLearningHref(next, mobile).includes("?") ? "&" : "?"}menunggu_wali=1`} className="flex min-h-12 w-full items-center justify-center rounded-xl bg-bc-brand px-4 py-3 font-bold text-bc-on-brand">Coba latihan tanpa akun</Link>
+            </details>
+
             <button type="button" onClick={handleContinue} disabled={saving} className="flex min-h-12 w-full items-center justify-center rounded-xl border border-bc-line px-4 py-3 font-semibold disabled:opacity-60">{saving ? "Memeriksa…" : "Periksa persetujuan"}</button>
             <button type="button" onClick={() => { setVerificationReference(null); setRole(null); setError(""); }} disabled={saving} className="text-sm font-semibold text-bc-text-2">Kembali jika salah memilih peran</button>
           </section>

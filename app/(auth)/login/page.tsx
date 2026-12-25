@@ -274,6 +274,13 @@ export default function LoginPage() {
               </a>
             )}
 
+            {!offerAppReturn && (
+              <Link href={guestLearningHref(next, isMobileApp)}
+                className={buttonClass({ variant: "secondary", size: "md", block: true, className: "mb-3" })}>
+                Coba latihan tanpa akun
+              </Link>
+            )}
+
             <button
               onClick={handleGoogleLogin}
               disabled={!formReady || googleLoading || loading}
@@ -421,9 +428,7 @@ export default function LoginPage() {
                   Daftar
                 </Link>
               </p>
-              <Link href={guestLearningHref(next, isMobileApp)} className={buttonClass({ variant: "quiet", size: "md", className: "mt-2" })}>
-                Coba latihan tanpa akun
-              </Link>
+
             </div>
           </div>
 

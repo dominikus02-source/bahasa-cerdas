@@ -491,6 +491,17 @@ export default function RegisterPage() {
                   <Alert tone="danger" className="mb-4">{error}</Alert>
                 )}
 
+                {step === 1 && (
+                  <div className="mb-5 space-y-2 rounded-2xl border border-bc-line bg-bc-field p-3">
+                    <p className="text-sm font-bold text-bc-text">Murid? Langsung belajar dulu.</p>
+                    <p className="text-xs text-bc-text-2">Coba 3 soal tanpa akun. Nilai latihan tamu tidak disimpan.</p>
+                    <Link href={guestLearningHref(next, isMobileApp)} prefetch={false}
+                      className={buttonClass({ block: true, variant: "murid" })}>
+                      Mulai belajar tanpa akun
+                    </Link>
+                  </div>
+                )}
+
                 {/* Step 1: Pilih Peran */}
                 {step === 1 && (
                   <div className="space-y-6">
@@ -553,12 +564,7 @@ export default function RegisterPage() {
                   </div>
                 )}
 
-                {step === 1 && (
-                  <p className="mt-4 text-center text-sm text-bc-text">
-                    Ingin mencoba dulu?{" "}
-                    <Link href="/belajar-dulu" prefetch={false} className="font-semibold text-bc-accent-strong underline">Jawab 3 soal tanpa akun</Link>
-                  </p>
-                )}
+
 
                 {/* Step 2: Formulir */}
                 {step === 2 && config && (
@@ -576,8 +582,9 @@ export default function RegisterPage() {
                     {isStudentRole && (
                       <div className="space-y-3">
                         <div className="rounded-xl bg-bc-field p-3 text-sm text-bc-text-2">
-                          <p>Ingin langsung belajar? Latihan tamu tersedia tanpa akun. Akun murid memerlukan pemeriksaan usia dan persetujuan orang tua atau wali sebelum digunakan.</p>
-                          <Link href={guestLearningHref(next, isMobileApp)} className="mt-2 block font-bold text-bc-accent-strong">Coba latihan tanpa akun</Link>
+                          <p className="font-semibold text-bc-text">Belum bersama orang tua? Tidak apa-apa.</p>
+                          <p className="mt-1">Coba 3 soal sekarang tanpa akun. Untuk mengaktifkan akun, membuka kelas dan menyimpan nilai, pemeriksaan usia dan persetujuan wali tetap diperlukan.</p>
+                          <Link href={guestLearningHref(next, isMobileApp)} className={buttonClass({ block: true, variant: "murid", className: "mt-3" })}>Mulai belajar tanpa akun</Link>
                         </div>
                         {googleRegisterButton(true)}
                         <p className="text-center text-sm text-bc-text-2">atau daftar dengan email</p>
@@ -847,7 +854,7 @@ export default function RegisterPage() {
                     <div className="flex gap-3 pt-2">
                       <button
                         type="button"
-                        onClick={() => setStep(3)}
+                        onClick={() => setStep(isStudentRole ? 2 : 3)}
                         className="h-12 flex-1 rounded-xl border border-slate-200 bg-white font-semibold text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
                       >
                         Kembali
