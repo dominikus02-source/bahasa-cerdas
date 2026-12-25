@@ -3,7 +3,7 @@
  * Run in student-verification-integration workflow after disposable services start.
  */
 import assert from "node:assert/strict";
-import { createHmac } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
 import { createServer, request } from "node:http";
 import { spawn } from "node:child_process";
 import { mkdirSync, createWriteStream } from "node:fs";
@@ -20,6 +20,7 @@ const web = "http://127.0.0.1:3108";
 const gotrue = "http://127.0.0.1:54999";
 const auth = "http://127.0.0.1:54998";
 const secret = "ci-only-local-gotrue-fixture-signing-key-student-verification";
+const cronSecret = "fixture-only-guardian-request-cleanup";
 const qr = "/b/BC-K4-B1-08";
 const out = "qa-output/p12-buku";
 mkdirSync(out, { recursive: true });
@@ -128,7 +129,7 @@ try {
     DATABASE_URL: databaseUrl, DIRECT_URL: databaseUrl,
     NEXT_PUBLIC_SITE_URL: web, NEXT_PUBLIC_SUPABASE_URL: auth, NEXT_PUBLIC_SUPABASE_ANON_KEY: jwt("anon"),
     SUPABASE_SERVICE_ROLE_KEY: jwt("service_role"), SUPABASE_SECRET_KEY: jwt("anon"),
-    BC_REQUIRE_STUDENT_VERIFICATION: "1", E2E_LOCAL_AUTH: "0", NEXT_PUBLIC_E2E_LOCAL_AUTH: "0",
+    BC_REQUIRE_STUDENT_VERIFICATION: "1", E2E_LOCAL_AUTH: "0", NEXT_PUBLIC_E2E_LOCAL_AUTH: "0", CRON_SECRET: cronSecret,
   };
   next = spawn("node", ["node_modules/next/dist/bin/next", "dev", "-p", "3108", "-H", "127.0.0.1"], { env: childEnv, stdio: ["ignore", "pipe", "pipe"] });
   const log = createWriteStream(out + "/next.log");
@@ -152,6 +153,7 @@ try {
   await g.waitForURL(u => u.pathname === "/belajar-dulu" && u.searchParams.get("next") === qr && u.searchParams.get("bc_app") === "1");
   await g.getByText(/Hasil latihan tamu tidak disimpan/).waitFor();
   assert.equal(await db.user.findUnique({where:{supabaseId:studentId}}), null);
+  assert.ok([401,403].includes((await gc.request.post(web+"/api/auth/guardian-link-requests", {data:{studentReference:studentId}})).status()));
   await gc.close();
   stage("signed-out student registration gives immediate guest access, preserving Android and lesson target");
   const tc = await context(); const t = await tc.newPage(); t.setDefaultTimeout(45000);
@@ -172,8 +174,8 @@ try {
   await t.getByRole("alert").filter({ hasText: /Periksa penulisan kode/ }).waitFor();
   await width(t, "index-invalid"); stage("recording pending, registered-unfilled, unknown, invalid code");
   assert.equal((await db.user.findUnique({where:{supabaseId:teacherId}})).role,"GURU");
-  await tc.close();
 
+  // Keep this authenticated, unrelated identity for cross-account isolation checks below.
   const sc = await context(); const s = await sc.newPage(); s.setDefaultTimeout(45000);
   const tokenParams = new URLSearchParams({ token_hash: hashed, type: "signup", next: qr });
   await goto(s, "/auth/callback?" + tokenParams);
@@ -203,6 +205,7 @@ try {
   await s.waitForURL((u) => u.pathname === "/auth/pilih-peran" && u.searchParams.get("next") === qr);
   await pendingNotice();
   assert.equal(await db.user.findUnique({ where:{supabaseId:studentId} }), null);
+  assert.equal((await sc.request.post(web+"/api/auth/guardian-link-requests", {data:{studentReference:guardianId}})).status(), 403);
   // The real guardian submits a link request inside the app. Neither the
   // request nor the review grants access. Only the independently authenticated
   // guardian can decide on the already reviewed relationship.
@@ -222,6 +225,16 @@ try {
   assert.equal(duplicate.status(), 202);
   assert.equal((await duplicate.json()).request.id, request.id);
   assert.equal(await db.guardianLinkRequest.count({where:{studentAuthId:studentId}}), 1);
+  const ownCode = await wc.request.post(web+"/api/auth/guardian-link-requests", {data:{studentReference:guardianId}});
+  assert.equal(ownCode.status(), 400);
+  const unrelated = await tc.request.get(web+"/api/auth/guardian-link-requests");
+  assert.equal(unrelated.status(), 200);
+  assert.deepEqual((await unrelated.json()).requests, []);
+  const randomReference = randomUUID();
+  const randomRequest = await tc.request.post(web+"/api/auth/guardian-link-requests", {data:{studentReference:randomReference}});
+  assert.equal(randomRequest.status(), 202); // generic response does not reveal whether the code belongs to any user
+  const randomId = (await randomRequest.json()).request.id;
+  assert.equal(await db.studentGuardianConsent.findUnique({where:{studentAuthId:randomReference}}), null);
   const denied = await wc.request.get(web + "/api/admin/guardian-link-requests");
   assert.ok([401,403].includes(denied.status()));
   const selfGrant = await wc.request.post(web + "/api/auth/guardian-consent", {data:{studentAuthId:studentId,decision:"grant",noticeVersion:"2026-11-17-v1"}});
@@ -233,6 +246,9 @@ try {
   assert.equal(adminList.status(), 200);
   assert.ok((await adminList.json()).requests.some(row => row.id === request.id));
   const review = {requestId:request.id, decision:"link", studentAuthLabel:"Synthetic P12", reviewReference:"qa-only-p12", verifiedUntil:new Date(Date.now()+3600000).toISOString(), ageChecked:true, guardianRelationshipChecked:true};
+  const invalidIdentity = await ac.request.post(web+"/api/admin/guardian-link-requests", {data:{...review,requestId:randomId,guardianAuthorityChecked:true}});
+  assert.equal(invalidIdentity.status(), 422);
+  assert.equal(await db.studentGuardianConsent.findUnique({where:{studentAuthId:randomReference}}), null);
   const incomplete = await ac.request.post(web+"/api/admin/guardian-link-requests", {data:review});
   assert.equal(incomplete.status(), 400);
   const linked = await ac.request.post(web+"/api/admin/guardian-link-requests", {data:{...review,guardianAuthorityChecked:true}});
@@ -241,11 +257,31 @@ try {
   assert.equal(await db.user.findUnique({where:{supabaseId:studentId}}), null);
   const replay = await ac.request.post(web+"/api/admin/guardian-link-requests", {data:{...review,guardianAuthorityChecked:true}});
   assert.equal(replay.status(), 409);
+
+  // Expire a fabricated request, then prove cleanup cannot alter actual linkage.
+  await db.guardianLinkRequest.update({where:{id:randomId},data:{expiresAt:new Date(Date.now()-1000)}});
+  const expiredReview = await ac.request.post(web+"/api/admin/guardian-link-requests", {data:{...review,requestId:randomId,guardianAuthorityChecked:true}});
+  assert.equal(expiredReview.status(), 409);
+  const unseenExpired = await tc.request.get(web+"/api/auth/guardian-link-requests");
+  assert.deepEqual((await unseenExpired.json()).requests, []);
+  assert.equal((await ac.request.get(web+"/api/cron/guardian-link-cleanup")).status(), 401);
+  assert.equal((await ac.request.get(web+"/api/cron/guardian-link-cleanup",{headers:{Authorization:"Bearer invalid"}})).status(), 401);
+  assert.ok(await db.guardianLinkRequest.findUnique({where:{id:randomId}}));
+  const cleanup = await ac.request.get(web+"/api/cron/guardian-link-cleanup",{headers:{Authorization:"Bearer "+cronSecret}});
+  assert.equal(cleanup.status(), 200);
+  assert.equal((await cleanup.json()).removed, 1);
+  assert.equal(await db.guardianLinkRequest.findUnique({where:{id:randomId}}), null);
+  assert.equal((await db.guardianLinkRequest.findUnique({where:{id:request.id}})).status, "LINKED");
+  assert.equal((await db.studentGuardianConsent.findUnique({where:{studentAuthId:studentId}})).status, "PENDING");
   await ac.close();
+  stage("self/unauthenticated/second-account isolation, fabricated code, expiry, cron auth and bounded cleanup");
   await w.reload({waitUntil:"domcontentloaded"});
   await w.getByRole("button", {name:"Berikan persetujuan"}).click();
   await w.getByText("Disetujui", {exact:true}).waitFor();
   assert.equal((await db.studentGuardianConsent.findUnique({where:{studentAuthId:studentId}})).status, "GRANTED");
+  const otherGrant = await tc.request.post(web+"/api/auth/guardian-consent",{data:{studentAuthId:studentId,decision:"grant",noticeVersion:"2026-11-17-v1"}});
+  assert.equal(otherGrant.status(),404);
+  await tc.close();
   await wc.close();
   stage("in-app guardian request → review checks → pending link → genuine guardian decision; no email or automatic access");
   await s.getByRole("button", { name: "Periksa persetujuan" }).click();
