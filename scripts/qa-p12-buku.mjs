@@ -1,5 +1,5 @@
 /** P12 rendered integration: actual Next routes, isolated local GoTrue + PostgreSQL.
- * No SMTP, real Google, remote auth, production accounts or production DB.
+ * Only disposable SMTP sink; no real Google, remote auth, production accounts or production DB.
  * Run in student-verification-integration workflow after disposable services start.
  */
 import assert from "node:assert/strict";
@@ -62,6 +62,7 @@ const password = "Qa-only-P12-2026!";
 const teacherEmail = "p12-qr-teacher@example.test";
 const studentEmail = "p12-qr-student@example.test";
 const guardianEmail = "p12-qr-guardian@example.test";
+const newGuardianEmail = "p12-qr-guardian-first-time@example.test";
 const reviewerEmail = "p12-qr-reviewer@example.test";
 let next, browser;
 const ids = [];
@@ -112,7 +113,7 @@ async function width(page, name) {
 
 try {
   const teacherId = await created(teacherEmail, "GURU");
-  const guardianId = await created(guardianEmail);
+  const existingGuardianId = await created(guardianEmail);
   await created(reviewerEmail, "ADMIN");
   // generateLink is admin-only: creates a synthetic signup token without sending email.
   const invitation = await admin.auth.admin.generateLink({ type: "signup", email: studentEmail, password });
@@ -222,6 +223,11 @@ try {
   await s.getByRole("button", { name: "LANJUTKAN" }).click();
   const pendingNotice = () => s.getByText("Pendaftaran diterima. Akun sementara menunggu persetujuan wali.", { exact: true }).waitFor();
   await pendingNotice();
+  await s.evaluate(() => Object.defineProperty(navigator,"share",{configurable:true,value:async (data)=>{window.__guardianShare=data.text;}}));
+  await s.getByRole("button",{name:"Bagikan ke orang tua"}).click();
+  const shared = await s.evaluate(()=>window.__guardianShare);
+  assert.ok(shared.includes("https://www.bahasacerdas.com/auth/guardian-consent") && shared.includes(studentId));
+  assert.ok(!shared.includes(studentEmail));
   assert.equal(await db.user.findUnique({ where:{supabaseId:studentId} }), null);
   // Real Auth metadata is UI-only; no application User/role or access until grant.
   const pendingIdentity = await admin.auth.admin.getUserById(studentId);
@@ -243,15 +249,53 @@ try {
   await s.waitForURL((u) => u.pathname === "/auth/pilih-peran" && u.searchParams.get("next") === qr);
   await pendingNotice();
   assert.equal(await db.user.findUnique({ where:{supabaseId:studentId} }), null);
-  assert.equal((await sc.request.post(web+"/api/auth/guardian-link-requests", {data:{studentReference:guardianId}})).status(), 403);
+  assert.equal((await sc.request.post(web+"/api/auth/guardian-link-requests", {data:{studentReference:existingGuardianId}})).status(), 403);
   // The real guardian submits a link request inside the app. Neither the
   // request nor the review grants access. Only the independently authenticated
   // guardian can decide on the already reviewed relationship.
+  const pc = await context(); const pw = await pc.newPage();
+  await goto(pw, "/auth/guardian-consent");
+  await pw.getByText("Sudah punya akun? Masuk dengan kata sandi", {exact:true}).click();
+  await pw.getByLabel("Alamat email").fill(guardianEmail);
+  await pw.getByLabel("Kata sandi").fill(password);
+  await pw.getByRole("button", { name: "Masuk sebagai wali" }).click();
+  await pw.getByLabel("Kode akun murid", { exact:true }).waitFor();
+  assert.equal((await (await pc.request.get(web+"/api/auth/guardian-consent")).json()).guardianReference, existingGuardianId);
+  await pc.close();
+
+  // Real first-time adult: own email -> actual GoTrue verification via a
+  // captured local SMTP message -> same page without User row/password/role.
   const wc = await context(); const w = await wc.newPage(); w.setDefaultTimeout(45000);
+  await w.route(gotrue+"/verify**", r => r.continue());
   await goto(w, "/auth/guardian-consent");
-  await w.getByLabel("Alamat email").fill(guardianEmail);
-  await w.getByLabel("Kata sandi").fill(password);
-  await w.getByRole("button", { name: "Masuk sebagai wali" }).click();
+  assert.equal(await w.getByRole("link", {name:"Daftar dengan peran yang sesuai"}).count(), 0);
+  await w.getByLabel("Email orang tua atau wali").fill(newGuardianEmail);
+  await w.getByRole("button", {name:"Kirim tautan verifikasi"}).click();
+  await w.getByText("Periksa email Anda", {exact:false}).waitFor();
+  let captured;
+  for(let i=0;i<30;i++) {
+    const messages = await (await fetch("http://127.0.0.1:58025/api/v1/messages")).json();
+    captured = messages.messages?.find(m => m.To?.some(t => t.Address === newGuardianEmail));
+    if(captured) break;
+    await sleep(500);
+  }
+  assert.ok(captured, "Synthetic guardian email not captured");
+  const mail = await (await fetch("http://127.0.0.1:58025/api/v1/message/"+encodeURIComponent(captured.ID))).json();
+  const link = [...String(mail.HTML || "").matchAll(/href="([^"]+)"/g)].map(m=>m[1].replaceAll("&amp;","&")).find(value=>value.startsWith(gotrue+"/verify?"));
+  assert.ok(link, "Local verification link absent");
+  const callback = new URL(new URL(link).searchParams.get("redirect_to"));
+  assert.ok(callback.origin === web && callback.pathname === "/auth/callback" && callback.searchParams.get("guardian") === "1" && callback.searchParams.get("next") === "/auth/guardian-consent");
+  await w.goto(link,{waitUntil:"domcontentloaded",timeout:90000});
+  await w.waitForURL(u=>u.pathname === "/auth/guardian-consent" && !u.searchParams.has("error"));
+  await w.getByLabel("Kode akun murid", {exact:true}).waitFor();
+  const verified = await wc.request.get(web+"/api/auth/guardian-consent");
+  assert.equal(verified.status(),200);
+  const guardianId = (await verified.json()).guardianReference;
+  assert.ok(guardianId && guardianId !== studentId && guardianId !== existingGuardianId);
+  ids.push(guardianId);
+  assert.equal(await db.user.findUnique({where:{supabaseId:guardianId}}),null);
+  assert.equal((await db.studentGuardianConsent.findMany({where:{guardianAuthId:guardianId}})).length, 0);
+  stage("first-time guardian email link -> verified Auth identity, no application User or consent");
   await w.getByLabel("Kode akun murid", { exact: true }).fill(studentId);
   let droppedStatusRead = false;
   await w.route("**/api/auth/guardian-link-requests", async route => {
@@ -327,8 +371,24 @@ try {
   await ac.close();
   stage("self/unauthenticated/second-account isolation, fabricated code, expiry, cron auth and bounded cleanup");
   await w.reload({waitUntil:"domcontentloaded"});
+  await w.getByRole("button", {name:"Berikan persetujuan"}).waitFor();
+  let dropDecisionGet = true;
+  let decisionPosts = 0;
+  await w.route("**/api/auth/guardian-consent", async route => {
+    if (route.request().method() === "POST") { decisionPosts++; return route.continue(); }
+    if (route.request().method() === "GET" && dropDecisionGet) {
+      dropDecisionGet = false;
+      return route.fulfill({status:503,json:{error:"Synthetic lost decision read"}});
+    }
+    return route.continue();
+  });
   await w.getByRole("button", {name:"Berikan persetujuan"}).click();
+  await w.getByText("Keputusan tersimpan.", {exact:true}).waitFor();
+  await w.getByRole("button", {name:"Periksa status"}).waitFor();
+  assert.ok(await w.getByRole("button", {name:"Berikan persetujuan"}).isDisabled());
+  await w.getByRole("button", {name:"Periksa status"}).click();
   await w.getByText("Disetujui", {exact:true}).waitFor();
+  assert.equal(decisionPosts,1);
   assert.equal((await db.studentGuardianConsent.findUnique({where:{studentAuthId:studentId}})).status, "GRANTED");
   const otherGrant = await tc.request.post(web+"/api/auth/guardian-consent",{data:{studentAuthId:studentId,decision:"grant",noticeVersion:"2026-11-17-v1"}});
   assert.equal(otherGrant.status(),404);
