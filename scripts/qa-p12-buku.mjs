@@ -201,8 +201,17 @@ try {
     await goto(q, path); await exactLogin(q, path);
     await q.waitForFunction((target) => [...document.querySelectorAll("a")].some(a => a.textContent.trim() === "Daftar" && new URL(a.href).searchParams.get("next") === target), path);
   }
+  await q.getByLabel("Email", { exact: true }).fill(teacherEmail);
+  await q.getByLabel("Kata Sandi", { exact: true }).fill(password);
+  await q.getByRole("button", { name: "Masuk", exact: true }).click();
+  await q.waitForURL(u => u.pathname === "/b/BC-SMA11-CERAMAH-VIDEO");
+  await q.getByText("Cakrawala Kata · Kelas 11",{exact:true}).waitFor();
+  await q.getByText("Video belum tersedia.",{exact:false}).waitFor();
+  await q.getByRole("checkbox").first().check();
+  assert.equal(await q.getByRole("checkbox").first().isChecked(),true);
+  await width(q,"menengah-after-password");
   await qc.close();
-  stage("printed SMP/SMA QR guest entry preserves exact target");
+  stage("printed SMP/SMA QR guest entry preserves exact target; SMA real password login and checklist");
   const tc = await context(); const t = await tc.newPage(); t.setDefaultTimeout(45000);
   await goto(t, qr); await exactLogin(t, qr);
   await t.waitForFunction(() => [...document.querySelectorAll("a")].some(a => a.textContent.trim()==="Daftar" && a.getAttribute("href")?.includes("next=%2Fb%2FBC-K4-B1-08")));

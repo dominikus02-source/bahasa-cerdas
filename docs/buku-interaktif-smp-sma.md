@@ -13,7 +13,7 @@ Indeks ini diturunkan dari paket FINAL buku siswa BCI v2, edisi Umum dan Khusus,
 | XII | Cakrawala Kata | 39 |
 | Total | | 377 |
 
-Audit PDF: 534 simbol QR SMP pada 6 PDF versi Dua Tinta berhasil didekode; 6 PDF Full Color memiliki set kode teks dan posisi halaman yang sama. Seluruh 480 simbol QR SMA pada 12 PDF (4 varian per kelas) didekode dan cocok dengan kode cetak.
+Audit PDF: 1.068 simbol QR SMP pada 12 PDF versi Dua Tinta dan Full Color berhasil didekode, set kode dan posisi halaman kedua versi sama. Seluruh 480 simbol QR SMA pada 12 PDF (4 varian per kelas) didekode dan cocok dengan kode cetak.
 
 Kode kedua edisi yang sama disatukan, dengan folio masing-masing. QR video yang berulang di buku SMA tidak membuat entri tambahan. Indeks SD 629 tetap terpisah (pilot Kelas IV: 10 aktif, 6 menunggu rekaman). Total kode terindeks 1.006.
 
