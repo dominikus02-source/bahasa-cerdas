@@ -1,8 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import type { AktivitasMenengah, PertanyaanBuku, RondeSusun, KartuPilah } from "@/lib/buku/aktivitas-menengah";
 import { benarUrutan, kartuAwal } from "@/lib/buku/aktivitas-logic";
+
+// SSR can paint buttons before React attaches their handlers on a slow client.
+// Match the server snapshot during hydration; enable only after the client commit.
+const subscribeReady = () => () => {};
+const clientReady = () => true;
+const serverReady = () => false;
 
 const btn = "min-h-12 rounded-xl border border-bc-line px-4 py-3 text-left font-semibold break-words focus-visible:outline-2 focus-visible:outline-offset-2";
 const action = "min-h-12 rounded-xl bg-bc-accent px-4 py-3 font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50";
@@ -53,7 +59,7 @@ function Susun({rounds}:{rounds:readonly RondeSusun[]}) {
       {!pilih.length&&<li className="text-sm text-bc-text-2">Belum ada kartu terpilih.</li>}
       {pilih.map((n,i)=><li key={n}><button type="button" disabled={checked} onClick={()=>setPilih(p=>p.filter(x=>x!==n))} className={btn+" w-full bg-bc-surface-2"}>{i+1}. {r.kartu[n]}</button></li>)}
     </ol>
-    <div className="grid gap-2">{kartuAwal(r.urutan).filter(n=>!pilih.includes(n)).map(n=><button type="button" className={btn+" bg-bc-field"} key={n} onClick={()=>setPilih(p=>[...p,n])}>{r.kartu[n]}</button>)}</div>
+    <div className="grid gap-2">{kartuAwal(r.urutan).filter(n=>!pilih.includes(n)).map(n=><button type="button" className={btn+" bg-bc-field"} key={n} onClick={()=>setPilih(p=>p.includes(n)?p:[...p,n])}>{r.kartu[n]}</button>)}</div>
     {!checked?<button type="button" className={action} disabled={pilih.length!==r.kartu.length} onClick={()=>{setChecked(true);if(benar)setJumlah(n=>n+1)}}>Periksa susunan</button>:<>
       <Feedback benar={benar} penjelasan={r.penjelasan}/>
       {!benar&&<ol className="list-decimal space-y-1 pl-5 text-sm">{r.urutan.map(n=><li key={n}>{r.kartu[n]}</li>)}</ol>}
@@ -87,12 +93,16 @@ function CatatanMandiri({prompts,contoh}:{prompts:readonly string[];contoh?:stri
   </div>;
 }
 export function AktivitasBukuMenengah({aktivitas:a}:{aktivitas:AktivitasMenengah}) {
+  const siap=useSyncExternalStore(subscribeReady,clientReady,serverReady);
   if(a.jenis==="panduan")return null;
-  return <section aria-label="Aktivitas mandiri" className="space-y-4 rounded-2xl border border-bc-line p-4">
+  return <section aria-label="Aktivitas mandiri" aria-busy={!siap} className="space-y-4 rounded-2xl border border-bc-line p-4">
     <p className="text-xs font-bold uppercase tracking-wider text-bc-accent-strong">Latihan mandiri · tanpa nilai guru</p>
     <h2 className="text-bc-h2 font-bold">{a.judul}</h2>
     <p className="text-sm text-bc-text-2">{a.deskripsi}</p>
+    {!siap&&<p className="text-sm text-bc-text-2">Menyiapkan latihan…</p>}
+    <fieldset data-aktivitas-ready={siap?"true":"false"} disabled={!siap} className="min-w-0 w-full border-0 p-0">
     {a.jenis==="kuis"?<Kuis questions={a.questions}/>:a.jenis==="susun"?<Susun rounds={a.rounds}/>:a.jenis==="pilah"?<Pilah kategori={a.kategori} kartu={a.kartu}/>:a.jenis==="latihan"?<CatatanMandiri prompts={[a.prompt]} contoh={a.contoh}/>:a.jenis==="refleksi"?<CatatanMandiri prompts={a.pertanyaan}/>:a.jenis==="kamus"?<ul className="space-y-2">{a.lema.map(l=><li key={l.kata}><details className="rounded-xl border border-bc-line p-3"><summary className="min-h-11 cursor-pointer font-semibold">{l.kata}</summary><p>{l.makna}</p><p className="text-sm text-bc-text-2">Contoh: {l.contoh}</p></details></li>)}</ul>:null}
+    </fieldset>
     {a.catatan&&<p className="text-sm text-bc-text-2">{a.catatan}</p>}
   </section>;
 }

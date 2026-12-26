@@ -28,6 +28,12 @@ export function AudioPerangkat({naskah}:{naskah:NaskahEdisi}){
   const mulai=()=>{
     if(!voice||!suaraIndonesiaLokal([voice])||!("speechSynthesis" in window))return;
     stop();
+    // cancel() clears queued utterances but does not clear the global pause
+    // state (Web Speech). Resume only on this explicit fresh Bacakan action,
+    // after canceling old edition chunks, never on stop or navigation.
+    try {
+      if(window.speechSynthesis.paused)window.speechSynthesis.resume();
+    } catch {setStatus("gagal");return}
     const id=seq.current;
     const teks=naskah[edisi];
     if(!teks){setStatus("gagal");return}
@@ -40,7 +46,7 @@ export function AudioPerangkat({naskah}:{naskah:NaskahEdisi}){
       u.onend=()=>next(i+1);
       u.onerror=()=>{if(seq.current===id){setStatus("gagal");utterance.current=null}};
       utterance.current=u;
-      window.speechSynthesis.speak(u);
+      try {window.speechSynthesis.speak(u)} catch {if(seq.current===id){setStatus("gagal");utterance.current=null}}
     };
     setStatus("putar");next(0);
   };

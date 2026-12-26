@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { createHmac, randomUUID } from "node:crypto";
 import { createServer, request } from "node:http";
 import { spawn } from "node:child_process";
-import { mkdirSync, createWriteStream } from "node:fs";
+import { mkdirSync, createWriteStream, readFileSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
 import { createClient } from "@supabase/supabase-js";
 import { PrismaClient } from "@prisma/client";
@@ -226,10 +226,47 @@ try {
   await q.getByRole("checkbox").first().check();
   assert.equal(await q.getByRole("checkbox").first().isChecked(),true);
   await width(q,"menengah-after-password");
+  // Exercise actual client UI with a standards-modeled local speech engine.
+  // cancel() deliberately leaves paused unchanged. No real synthesis/voice service.
+  await q.addInitScript(()=>{
+    class TestUtterance{
+      constructor(text){this.text=text;}
+    }
+    const engine=new EventTarget();
+    const state={paused:false,queue:[],spoken:[],canceled:[]};
+    Object.assign(engine,{
+      getVoices:()=>[{lang:"id-ID",localService:false,name:"Remote"}, {lang:"id-ID",localService:true,name:"Fixture local"}],
+      speak:u=>{state.queue.push(u);if(!state.paused)state.spoken.push(u.text);},
+      pause:()=>{state.paused=true;},
+      resume:()=>{if(state.paused){state.paused=false;for(const u of state.queue)if(!state.spoken.includes(u.text))state.spoken.push(u.text);}},
+      cancel:()=>{state.canceled.push(...state.queue);state.queue=[];},
+    });
+    Object.defineProperty(engine,"paused",{get:()=>state.paused});
+    Object.defineProperty(window,"SpeechSynthesisUtterance",{configurable:true,value:TestUtterance});
+    Object.defineProperty(window,"speechSynthesis",{configurable:true,value:engine});
+    window.__bookSpeechFixture=state;
+  });
   await goto(q,"/b/BC-SMP7-FANTASI-MODEL");
   await q.getByRole("heading",{name:"Simakan dengan suara perangkat"}).waitFor();
-  await q.getByLabel("Edisi buku",{exact:true}).selectOption("K");
-  assert.equal(await q.getByLabel("Edisi buku",{exact:true}).inputValue(),"K");
+  const audio=q.getByRole("region",{name:"Simakan suara perangkat"});
+  await audio.getByRole("button",{name:"Bacakan"}).click();
+  await q.waitForFunction(()=>window.__bookSpeechFixture.spoken.length===1);
+  await audio.getByRole("button",{name:"Jeda"}).click();
+  await audio.getByLabel("Edisi buku",{exact:true}).selectOption("K");
+  assert.equal(await audio.getByLabel("Edisi buku",{exact:true}).inputValue(),"K");
+  await audio.getByRole("button",{name:"Bacakan"}).click();
+  await q.waitForFunction(()=>window.__bookSpeechFixture.spoken.length===2);
+  const texts=await q.evaluate(()=>window.__bookSpeechFixture.spoken.slice());
+  assert.notEqual(texts[0],texts[1],"edition changes must start different script");
+  await q.evaluate(()=>window.__bookSpeechFixture.canceled[0]?.onend?.());
+  assert.equal(await q.evaluate(()=>window.__bookSpeechFixture.spoken.length),2,"stale canceled callback ignored");
+  await audio.getByRole("button",{name:"Jeda"}).click();
+  await audio.getByRole("button",{name:"Berhenti"}).click();
+  await audio.getByRole("button",{name:"Bacakan"}).click();
+  await q.waitForFunction(()=>window.__bookSpeechFixture.spoken.length===3);
+  assert.equal(await q.evaluate(()=>window.__bookSpeechFixture.spoken[2]),texts[1],"restart uses current edition");
+  assert.equal(await q.evaluate(()=>window.__bookSpeechFixture.queue.every(u=>u.voice?.localService===true)),true);
+  await audio.getByRole("button",{name:"Berhenti"}).click();
   await width(q,"buku-audio-edisi");
   await qc.close();
   stage("printed SMP/SMA QR guest entry preserves exact target; SMA real password login, media playback and edition audio UI");
@@ -273,24 +310,87 @@ try {
     assert.equal(await t.locator("#filter-kelas").inputValue(),String(kelas));
     await width(t,"menengah-indeks-" + kelas);
   }
+  // The same route must expose disabled controls in server HTML, not clickable
+  // controls whose events can be lost before hydration on a slow handset.
+  const coldActivity=await tc.request.get(web+"/b/BC-SMA11-CERAMAH-GAME");
+  assert.equal(coldActivity.status(),200);
+  assert.match(await coldActivity.text(),/<fieldset\b[^>]*data-aktivitas-ready="false"[^>]*disabled=""[^>]*>/,"SSR game controls must be disabled until client readiness");
   await goto(t,"/b/BC-SMA11-CERAMAH-GAME");
   const activity=t.getByRole("region",{name:"Aktivitas mandiri"});
+  await activity.locator('fieldset[data-aktivitas-ready="true"]').waitFor();
   await activity.getByText(/Ronde 1 dari/).waitFor();
-  await activity.getByRole("button",{name:"Selamat pagi. Pernahkah kalian gagal meminjam buku karena belum dikembalikan?",exact:true}).click();
-  await activity.getByRole("button",{name:"Catatan perpustakaan menunjukkan beberapa buku belum kembali sesuai jadwal.",exact:true}).click();
-  await activity.getByRole("button",{name:"Karena itu, mari kita kembalikan buku tepat waktu agar semua bisa membaca.",exact:true}).click();
-  await activity.getByRole("button",{name:"Periksa susunan",exact:true}).click();
+  assert.equal(await activity.getAttribute("aria-busy"),"false");
+  const order=activity.getByRole("list",{name:"Urutan pilihan"});
+  const checkOrder=activity.getByRole("button",{name:"Periksa susunan",exact:true});
+  const cards=[
+    "Selamat pagi. Pernahkah kalian gagal meminjam buku karena belum dikembalikan?",
+    "Catatan perpustakaan menunjukkan beberapa buku belum kembali sesuai jadwal.",
+    "Karena itu, mari kita kembalikan buku tepat waktu agar semua bisa membaca.",
+  ];
+  assert.equal(await checkOrder.isEnabled(),false);
+  for (const [i,card] of cards.entries()) {
+    const available=activity.getByRole("button",{name:card,exact:true});
+    const selected=order.getByRole("button",{name:`${i+1}. ${card}`,exact:true});
+    await available.click();
+    await selected.waitFor(); // Catch a lost event at the click where it happened.
+    assert.equal(await order.getByRole("button").count(),i+1);
+    if(i===0){
+      await selected.click();
+      await order.getByText("Belum ada kartu terpilih.",{exact:true}).waitFor();
+      assert.equal(await checkOrder.isEnabled(),false);
+      await available.click();
+      await selected.waitFor();
+      assert.equal(await order.getByRole("button").count(),1);
+    }
+    assert.equal(await checkOrder.isEnabled(),i===cards.length-1);
+  }
+  await checkOrder.click();
   await activity.getByText("Tepat!",{exact:true}).waitFor();
   await width(t,"buku-gim-susun");
   await goto(t,"/b/BC-SMA12-TKA-A");
-  await t.getByText(/Tiga bacaan rekaan/).waitFor();
-  const quiz=t.getByRole("region",{name:"Aktivitas mandiri"});
-  await quiz.getByText("Soal 1 dari 9",{exact:true}).waitFor();
-  await quiz.getByRole("button").first().click();
-  await quiz.getByRole("button",{name:"Soal berikutnya"}).click();
-  await quiz.getByText("Soal 2 dari 9",{exact:true}).waitFor();
-  await t.reload({waitUntil:"domcontentloaded"});
-  await quiz.getByText("Soal 1 dari 9",{exact:true}).waitFor();
+  const mock=t.getByRole("region",{name:"Latihan TKA pendamping"});
+  await mock.getByText("30 soal · 75 menit",{exact:true}).waitFor();
+  const writes=[];
+  const listenWrites=r=>{
+    if(!["POST","PUT","PATCH","DELETE"].includes(r.method()))return;
+    const url=new URL(r.url());
+    // The existing authenticated shell has a presence heartbeat. Permit only
+    // its exact local route and pathname-only payload, not arbitrary writes.
+    if(r.method()==="POST"&&url.origin===web&&url.pathname==="/api/presence/heartbeat"&&!url.search){
+      try {
+        const payload=r.postDataJSON();
+        if(payload&&Object.keys(payload).length===1&&typeof payload.pathname==="string"&&payload.pathname==="/b/BC-SMA12-TKA-A")return;
+      } catch {}
+    }
+    writes.push(url.origin+url.pathname);
+  };
+  t.on("request",listenWrites);
+  await mock.getByRole("button",{name:"Mulai latihan"}).click();
+  await mock.getByText("Soal 1 dari 30",{exact:true}).waitFor();
+  assert.match(await mock.getByRole("timer").innerText(),/^(74:5[0-9]|75:00)$/);
+  const testPackage=JSON.parse(readFileSync("lib/buku/tka-dummy-packages.json","utf8"))["BC-SMA12-TKA-A"];
+  await mock.getByText("Daftar nomor soal",{exact:true}).click();
+  for(const tipe of ["PG","PGK","KATEGORI"]){
+    const i=testPackage.questions.findIndex(q=>q.tipe===tipe);
+    const q=testPackage.questions[i];
+    await mock.getByRole("button",{name:new RegExp("^Soal "+(i+1)+",")}).click();
+    await mock.getByText("Soal "+(i+1)+" dari 30",{exact:true}).waitFor();
+    if(tipe==="PG"||tipe==="PGK"){
+      for(const jawaban of q.jawaban)await mock.getByRole(tipe==="PG"?"radio":"checkbox",{name:String.fromCharCode(65+jawaban)+". "+q.pilihan[jawaban],exact:true}).check();
+    } else {
+      for(let j=0;j<3;j++)await mock.getByRole("group",{name:(j+1)+". "+q.pilihan[j],exact:true}).getByRole("radio",{name:q.jawaban[j]===0?"Benar":"Salah",exact:true}).check();
+    }
+  }
+  await mock.getByText("3 dari 30 dijawab lengkap",{exact:false}).waitFor();
+  await mock.getByRole("checkbox",{name:"Ragu-ragu"}).check();
+  await mock.getByRole("button",{name:"Akhiri latihan"}).click();
+  await mock.getByRole("button",{name:"Lanjutkan latihan"}).click();
+  await mock.getByRole("button",{name:"Akhiri latihan"}).click();
+  await mock.getByRole("button",{name:"Ya, akhiri"}).click();
+  await t.getByRole("heading",{name:"Latihan selesai"}).waitFor();
+  await t.getByText("3 / 30 soal tepat",{exact:true}).waitFor();
+  assert.deepEqual(writes,[],"book mock must not send answers or grades");
+  t.off("request",listenWrites);
   await width(t,"buku-tka-mandiri");
   await goto(t,"/b/BC-SMA11-CERAMAH-BAB");
   await t.getByRole("link",{name:"Buka Panduan Guru sesuai tema"}).waitFor();
