@@ -116,11 +116,11 @@ async function main() {
   // ═══ 1. Semua route admin dibungkus ═══
   console.log("\n1. Semua route admin dibungkus withAdmin");
   const routes = walk(resolve(ROOT, "app/api/admin"));
-  const unwrapped = routes.filter((f) => /^export (async )?function (GET|POST|PUT|PATCH|DELETE)\(/m.test(readFileSync(f, "utf8")));
+  const unwrapped = routes.filter((f) => /^export (async )?function (GET|HEAD|POST|PUT|PATCH|DELETE)\(/m.test(readFileSync(f, "utf8")));
   const missing = routes.filter((f) => {
     const s = readFileSync(f, "utf8");
-    const exported = s.match(/^export const (GET|POST|PUT|PATCH|DELETE) = /gm) || [];
-    const wrapped = s.match(/^export const (GET|POST|PUT|PATCH|DELETE) = withAdmin\(/gm) || [];
+    const exported = s.match(/^export const (GET|HEAD|POST|PUT|PATCH|DELETE) = /gm) || [];
+    const wrapped = s.match(/^export const (GET|HEAD|POST|PUT|PATCH|DELETE) = withAdmin\(/gm) || [];
     return exported.length === 0 || exported.length !== wrapped.length;
   });
   assert(routes.length >= 60, `ditemukan ${routes.length} route admin`);
@@ -169,6 +169,35 @@ async function main() {
   const meta = JSON.stringify(row?.metadata || {});
   assert(!meta.includes("rahasia") && !meta.includes("123456"), "token & nomor rekening TIDAK tersimpan");
   assert(meta.includes('"APPROVED"') && meta.includes('"w1"') && meta.includes("_redactedKeys"), "status, id & daftar kunci tersaring tersimpan");
+
+  // The private media option must not clone/consume a streaming request,
+  // but still uses the same guard and audit event for authorized mutations.
+  auditRows.length = 0;
+  let observed = "";
+  const streaming = withAdmin(async (req: Request) => {
+    observed = await req.text();
+    return Response.json({ ok: true }, { status: 201 });
+  }, { auditBody: "omit" });
+  const privateReq = () => {
+    const req = new Request("https://www.bahasacerdas.com/api/admin/buku-media?kode=fixture&edisi=U", {
+      method: "POST", headers: { "content-type": "application/json" }, body: '{"private":"synthetic_private_media_content"}',
+    });
+    Object.defineProperty(req, "clone", { value: () => { throw new Error("must not clone private media body"); } });
+    return req;
+  };
+  currentUser = GURU;
+  const denied = privateReq();
+  assert((await streaming(denied)).status === 403 && !denied.bodyUsed && observed === "" && auditRows.length === 0, "stream privat: otorisasi sebelum baca body");
+  currentUser = FOUNDER;
+  assert((await streaming(privateReq())).status === 201 && observed.includes("synthetic_private_media_content"), "stream privat: body asli dibaca handler");
+  const mediaRow = auditRows[0];
+  assert(mediaRow?.actorId === "f1" && mediaRow?.path === "/api/admin/buku-media" && mediaRow?.status === 201 && mediaRow?.method === "POST", "stream privat: aktor/path/metode/status tercatat");
+  const mediaMeta = JSON.stringify(mediaRow?.metadata || {});
+  assert(mediaMeta.includes('"omitted":true') && mediaMeta.includes('"kode":"fixture"') && !mediaMeta.includes("synthetic_private_media_content"), "stream privat: query tercatat dan isi privat tidak tersimpan");
+
+  auditRows.length = 0;
+  assert((await streaming(jsonReq("/api/admin/x", "POST", { notes: "ordinary audit" }))).status === 201, "opsi privat tidak mengubah route lain");
+  assert(JSON.stringify(auditRows[0]?.metadata || {}).includes("ordinary audit") && !JSON.stringify(auditRows[0]?.metadata || {}).includes('"omitted":true'), "route lain tetap mencatat ringkasan body");
 
   const boom = withAdmin(async () => { throw new Error("x"); }, { route: "/api/admin/y", method: "DELETE" });
   auditRows.length = 0;

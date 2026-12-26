@@ -24,10 +24,13 @@ import { cariNaskahBuku } from "@/lib/buku/audio-naskah";
 import { cariTkaDummy } from "@/lib/buku/tka-dummy";
 import { TkaDummy } from "../tka-dummy";
 import { TugasBuku } from "../tugas-buku";
+import { publishedOriginalMedia } from "@/lib/buku/original-media-catalog";
+import { MediaAsliBuku } from "../media-asli";
 
 export default async function HalamanAudio({ params }: { params: Promise<{ kode: string }> }) {
   const kode = normalisasiKodeBuku((await params).kode);
   const user = await wajibAnggotaBuku(kode);
+  const original = await publishedOriginalMedia(kode);
   const menengah = cariKodeBukuMenengah(kode);
   if (menengah) {
     const konten = kontenBukuMenengah(menengah);
@@ -55,10 +58,11 @@ export default async function HalamanAudio({ params }: { params: Promise<{ kode:
           })}
         </header>
         <p className="rounded-lg bg-bc-surface-2 p-3 text-sm">Ini pendamping buku, bukan penilaian resmi kelas. Hasil di sini tidak otomatis menjadi nilai guru. Ikuti petunjuk guru untuk tugas yang perlu dikumpulkan.</p>
+        {original.length > 0 && <MediaAsliBuku media={original} />}
         {video && <VideoPendamping video={video} />}
         {naskah && <AudioPerangkat key={menengah.kode} naskah={naskah} />}
         {konten.status !== "siap" && <p role="status" className="rounded-lg border border-bc-line p-4">
-          {menengah.kategori === "audio" ? "Rekaman belum tersedia." : menengah.kategori === "video" ? (video ? "Video asli yang disebut pada buku belum terverifikasi; video pendamping tersedia di atas." : "Video belum tersedia.") : "Fitur interaktif sesuai aktivitas buku belum tersedia."} Kode buku ini sudah dikenali. Ikuti petunjuk pendamping di bawah (jika tersedia) atau aktivitas di buku.
+          {(menengah.kategori === "audio" || menengah.kategori === "video") && original.length ? "Media asli tersedia untuk edisi yang tercantum di atas. Pendamping tetap tersedia jika ada." : menengah.kategori === "audio" ? "Rekaman belum tersedia." : menengah.kategori === "video" ? (video ? "Video asli yang disebut pada buku belum terverifikasi; video pendamping tersedia di atas." : "Video belum tersedia.") : "Fitur interaktif sesuai aktivitas buku belum tersedia."} Kode buku ini sudah dikenali. Ikuti petunjuk pendamping di bawah (jika tersedia) atau aktivitas di buku.
         </p>}
         {tka ? <TkaDummy key={menengah.kode} paket={tka} /> : aktivitas && aktivitas.jenis !== "panduan" ? <AktivitasBukuMenengah key={menengah.kode} aktivitas={aktivitas} /> : null}
         {konten.materi && <MateriMenengah materi={konten.materi} />}
@@ -112,12 +116,13 @@ export default async function HalamanAudio({ params }: { params: Promise<{ kode:
       {status === "siap" && (
         <p className="rounded-lg bg-bc-surface-2 p-3 text-sm">Ini latihan pendamping, bukan penilaian resmi kelas. Hasil di sini tidak otomatis menjadi nilai guru. Ikuti petunjuk guru untuk tugas yang perlu dikumpulkan.</p>
       )}
+      {original.length > 0 && <MediaAsliBuku media={original} />}
       {videoSD && <VideoPendamping video={videoSD} />}
       {naskahSD && <AudioPerangkat key={indeks.kode} naskah={naskahSD} />}
       {tambahanSD && tambahanSD.jenis !== "panduan" && <AktivitasBukuMenengah key={indeks.kode} aktivitas={tambahanSD} />}
       {contohFelix ? <ContohPresentasiFelix /> : kamusTumbuhBesar ? <KamusTumbuhBesar /> : materi ? <MateriBukuSD materi={materi} /> : panduan ? <PanduanKaryaBukuSD panduan={panduan} /> : gim ? <RondeGimBukuSD key={kode} gim={gim} /> : (
         <p role="status" className="rounded-lg bg-bc-surface-2 p-4">
-          {item ? "Rekaman belum tersedia. Kembali ke halaman buku di atas untuk melihat petunjuk kegiatan."
+          {original.length ? "Media asli tersedia untuk edisi yang tercantum di atas." : item ? "Rekaman belum tersedia. Kembali ke halaman buku di atas untuk melihat petunjuk kegiatan."
             : tambahanSD && tambahanSD.jenis !== "panduan" ? "Pendamping mandiri tersedia di atas. Fitur digital khusus pada buku masih menyusul." : "Kode ini tercatat. Materi digitalnya belum tersedia. Ikuti aktivitas yang tercetak di buku terlebih dahulu."}
         </p>
       )}

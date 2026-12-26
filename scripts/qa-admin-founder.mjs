@@ -149,6 +149,7 @@ try {
     assert.equal(await ringkas.getAttribute("aria-expanded"),"false");
     assert.equal(await nav.getByRole("link",{name:"Aktivasi Buku",exact:true}).count(),c.books==="report"||c.books==="both"?1:0);
     assert.equal(await nav.getByRole("link",{name:"Batch Cetak",exact:true}).count(),c.books==="batch"||c.books==="both"?1:0);
+    assert.equal(await nav.getByRole("link",{name:"Media asli buku",exact:true}).getAttribute("href"), "/admin/buku-media");
     await page.screenshot({ path:out+"/"+c.width+"-"+c.theme+"-menu.png" });
     if (mobile) {
       const search = nav.getByRole("searchbox",{name:"Cari menu admin",exact:true});
@@ -157,6 +158,7 @@ try {
       for (const [query, label, href, enabled] of [
         ["  AKTIVASI BUKU  ", "Aktivasi Buku", "/admin/buku-interaktif/aktivasi",hasReport],
         ["batch cetak","Batch Cetak","/admin/buku-interaktif",hasBatch],
+        ["media asli buku","Media asli buku","/admin/buku-media",true],
         ["bc agent","BC Agent","/admin/agent",true],
         ["buku kas","Buku Kas","/admin/keuangan/buku-kas",true],
         ["persetujuan wali","Persetujuan Wali","/admin/guardian-consent",true],
@@ -175,7 +177,13 @@ try {
         } else assert.equal(await nav.getByRole("status").innerText(),"Tidak ada menu yang cocok");
       }
       await search.fill("Konten & Buku");
-      assert.equal(await nav.getByRole("link").count(),5+Number(hasReport)+Number(hasBatch),"domain search has exact authorized entries");
+      const expectedDomainHrefs = [
+        "/admin/materi/generate-ppt", "/admin/bank-soal", "/admin/karya",
+        "/admin/video", "/admin/buku-media", "/admin/artikel",
+        ...(hasReport?["/admin/buku-interaktif/aktivasi"]:[]),
+        ...(hasBatch?["/admin/buku-interaktif"]:[]),
+      ].sort();
+      assert.deepEqual(await nav.getByRole("link").evaluateAll(links => links.map(link => link.getAttribute("href")).sort()), expectedDomainHrefs,"domain search has exact authorized entries");
       await search.fill("zzzz-no-admin-route");
       assert.equal(await nav.getByRole("link").count(),0);
       assert.equal(await nav.getByRole("status").innerText(),"Tidak ada menu yang cocok");
