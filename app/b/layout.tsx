@@ -1,8 +1,10 @@
+import Image from "next/image";
 import Link from "next/link";
-import { BookOpen } from "lucide-react";
+import { BookOpen, ShieldCheck } from "lucide-react";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { Card } from "@/components/ui/card";
+import { BRAND_ICON, BRAND_ICON_DARK } from "@/lib/brand";
+import "./buku.css";
 
 export const metadata: Metadata = {
   title: "Buku Interaktif",
@@ -11,17 +13,24 @@ export const metadata: Metadata = {
 
 export default function Layout({ children }: { children: ReactNode }) {
   return (
-    <section className="min-h-dvh bg-bc-bg px-3 py-4 sm:py-8 text-bc-text sm:px-6">
-      <div className="mx-auto max-w-xl space-y-4 sm:space-y-6">
-        <header className="flex flex-wrap items-center justify-between gap-3">
-          <Link href="/" className="font-semibold">BahasaCerdas</Link>
-          <span className="inline-flex items-center gap-2 text-sm text-bc-text-2">
+    <div className="bc-book">
+      <div className="bb-frame">
+        <header className="bb-topbar">
+          <Link href="/" className="bb-brand" aria-label="BahasaCerdas">
+            <Image src={BRAND_ICON_DARK} alt="" width={36} height={36} className="block dark:hidden" />
+            <Image src={BRAND_ICON} alt="" width={36} height={36} className="hidden dark:block" />
+            <span className="bb-brand-word">Bahasa<span>Cerdas</span></span>
+          </Link>
+          <Link href="/b" prefetch={false} className="bb-nav-link">
             <BookOpen size={16} aria-hidden="true" /> Buku Interaktif
-          </span>
+          </Link>
         </header>
-        <Card as="article" variant="surface" accent className="space-y-4">{children}</Card>
-        <footer className="text-sm text-bc-text-2">Bahasa Cerdas Indonesia</footer>
+        <main id="main-content">{children}</main>
+        <footer className="bb-footer">
+          <span>PT Bahasa Cerdas Indonesia</span>
+          <span className="bb-footer-note"><ShieldCheck size={15} aria-hidden="true"/> Pendamping belajar SD–SMA</span>
+        </footer>
       </div>
-    </section>
+    </div>
   );
 }

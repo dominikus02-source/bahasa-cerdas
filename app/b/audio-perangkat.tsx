@@ -3,9 +3,12 @@
 import { suaraIndonesiaLokal,pecahNaskahPerangkat } from "@/lib/buku/audio-perangkat-logic";
 import type { NaskahEdisi } from "@/lib/buku/audio-naskah";
 import { useEffect,useRef,useState } from "react";
+import { Play, Pause, Square, Volume2, Info } from "lucide-react";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Select } from "@/components/ui/select";
+import { BukuPanelHeader } from "./buku-ui";
 type Edisi="U"|"K";
-const action="min-h-12 rounded-xl bg-bc-accent px-4 py-3 font-semibold text-white focus-visible:outline-2 disabled:opacity-50";
-const neutral="min-h-12 rounded-xl border border-bc-line bg-bc-surface-2 px-4 py-3 font-semibold focus-visible:outline-2 disabled:opacity-50";
 
 export function AudioPerangkat({naskah}:{naskah:NaskahEdisi}){
   const [edisi,setEdisi]=useState<Edisi>(naskah.U?"U":"K");
@@ -50,19 +53,25 @@ export function AudioPerangkat({naskah}:{naskah:NaskahEdisi}){
     };
     setStatus("putar");next(0);
   };
-  return <section aria-label="Simakan suara perangkat" className="space-y-3 rounded-xl border border-bc-line p-4">
-    <h2 className="text-bc-h2 font-bold">Simakan dengan suara perangkat</h2>
-    <p className="text-sm text-bc-text-2">Simakan rekaan sebagai latihan pendamping, bukan naskah atau rekaman asli buku. Pilih versi latihan. Rekaman sesuai kode cetak masih perlu disiapkan secara terpisah. Hanya suara Bahasa Indonesia lokal pada perangkat yang digunakan; tidak dikirim ke layanan suara daring.</p>
-    <label className="block font-semibold" htmlFor="edisi-audio">Edisi buku</label>
-    <select id="edisi-audio" value={edisi} onChange={e=>{stop();setEdisi(e.target.value==="K"?"K":"U")}} className="min-h-12 w-full rounded-xl border border-bc-line bg-bc-field px-3">
-      {naskah.U&&<option value="U">Umum</option>}{naskah.K&&<option value="K">Khusus (KK)</option>}
-    </select>
-    {!voice&&<p role="status" className="rounded-xl bg-bc-surface-2 p-3 text-sm">Suara Indonesia lokal tidak tersedia di browser ini. Guru atau orang dewasa dapat membacakan naskah buku sesuai petunjuk; rekaman asli belum terverifikasi.</p>}
-    {voice&&<div className="flex flex-wrap gap-2">
-      {status==="putar"?<button type="button" className={neutral} onClick={()=>{window.speechSynthesis.pause();setStatus("jeda")}}>Jeda</button>:status==="jeda"?<button type="button" className={action} onClick={()=>{window.speechSynthesis.resume();setStatus("putar")}}>Lanjutkan</button>:<button type="button" className={action} onClick={mulai}>Bacakan</button>}
-      {(status==="putar"||status==="jeda")&&<button type="button" className={neutral} onClick={stop}>Berhenti</button>}
-    </div>}
-    {status==="selesai"&&<p role="status">Simakan selesai.</p>}
-    {status==="gagal"&&<p role="status">Suara perangkat gagal diputar. Coba kembali atau gunakan pembacaan langsung.</p>}
-  </section>;
+  return <Card as="section" variant="surface" aria-label="Simakan suara perangkat" className="bb-panel">
+    <BukuPanelHeader kategori="audio" title="Simakan dengan suara perangkat" detail="Simakan rekaan sebagai latihan pendamping, bukan naskah atau rekaman asli buku."/>
+    <p className="text-sm text-bc-text-2">Pilih versi latihan. Rekaman sesuai kode cetak masih perlu disiapkan secara terpisah. Hanya suara Bahasa Indonesia lokal pada perangkat yang digunakan; tidak dikirim ke layanan suara daring.</p>
+    <div className="bb-audio-control">
+      <div className="bb-field"><label htmlFor="edisi-audio">Edisi buku</label>
+        <Select id="edisi-audio" value={edisi} onChange={e=>{stop();setEdisi(e.target.value==="K"?"K":"U")}}>
+          {naskah.U&&<option value="U">Umum</option>}{naskah.K&&<option value="K">Khusus (KK)</option>}
+        </Select>
+      </div>
+      {!voice&&<div role="status" className="bb-status bb-status--pending"><Info size={18} aria-hidden="true"/><p>Suara Indonesia lokal tidak tersedia di browser ini. Guru atau orang dewasa dapat membacakan naskah buku sesuai petunjuk; rekaman asli belum terverifikasi.</p></div>}
+      {voice&&<>
+        <p className="bb-eyebrow"><Volume2 size={15} aria-hidden="true"/> Suara Indonesia lokal</p>
+        <div className="bb-audio-actions">
+          {status==="putar"?<Button type="button" variant="secondary" size="lg" onClick={()=>{window.speechSynthesis.pause();setStatus("jeda")}}><Pause size={17} aria-hidden="true"/> Jeda</Button>:status==="jeda"?<Button type="button" variant="primary" size="lg" onClick={()=>{window.speechSynthesis.resume();setStatus("putar")}}><Play size={17} aria-hidden="true"/> Lanjutkan</Button>:<Button type="button" variant="primary" size="lg" onClick={mulai}><Play size={17} aria-hidden="true"/> Bacakan</Button>}
+          {(status==="putar"||status==="jeda")&&<Button type="button" variant="secondary" size="lg" onClick={stop}><Square size={16} aria-hidden="true"/> Berhenti</Button>}
+        </div>
+      </>}
+      {status==="selesai"&&<p role="status" className="text-sm font-bold text-bc-success">Simakan selesai.</p>}
+      {status==="gagal"&&<div role="status" className="bb-status bb-status--pending"><Info size={18} aria-hidden="true"/><p>Suara perangkat gagal diputar. Coba kembali atau gunakan pembacaan langsung.</p></div>}
+    </div>
+  </Card>;
 }
