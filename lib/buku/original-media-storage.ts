@@ -104,7 +104,7 @@ async function verifiedFd(root:string,asset:MediaAssetFile):Promise<FileHandle|n
     if(await realpath(file)!==file)return null;
     fd=await open(file,constants.O_RDONLY|constants.O_NOFOLLOW);
     const s=await fd.stat({bigint:true});
-    if(!s.isFile()||s.size!==BigInt(asset.sizeBytes)||(s.mode&0o077n)!==0n)throw new Error("Unexpected file");
+    if(!s.isFile()||s.size!==BigInt(asset.sizeBytes)||(s.mode&BigInt(0o077))!==BigInt(0))throw new Error("Unexpected file");
     const key=fingerprint(s),prior=checked.get(file);
     if(!prior||prior.key!==key||prior.sha!==asset.sha256){
       const digest=createHash("sha256");

@@ -79,7 +79,7 @@ export async function reserveMedia(actor:ActorMedia,input:ReserveInput):Promise<
     // Reserve before reading upload; immutable files and uncertain UPLOADING reservations count toward quota.
     await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext('bc-book-original-quota'))::text`;
     const total=await tx.$queryRaw<{size:bigint}[]>`SELECT COALESCE(sum(size_bytes),0)::bigint AS size FROM bc_book_media.asset WHERE status<>'FAILED'`;
-    if(BigInt(total[0]?.size??0n)+BigInt(input.sizeBytes)>BigInt(MAX_MEDIA_TOTAL_BYTES))throw new MediaCatalogError(507,"Kuota media privat belum tersedia.");
+    if(BigInt(total[0]?.size??BigInt(0))+BigInt(input.sizeBytes)>BigInt(MAX_MEDIA_TOTAL_BYTES))throw new MediaCatalogError(507,"Kuota media privat belum tersedia.");
     await tx.$executeRaw`INSERT INTO bc_book_media.asset
       (id,kode,edisi,media_kind,mime,size_bytes,sha256,uploaded_by)
       VALUES(${id}::uuid,${entry.kode},${input.edisi},${entry.jenis},${input.mime},${input.sizeBytes},${input.sha256},${actor.id})`;
