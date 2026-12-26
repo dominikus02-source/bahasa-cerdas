@@ -113,7 +113,7 @@ export default function AdminOriginalBookMedia(){
   const flags=[["match","Isi cocok dengan QR dan aktivitas cetak ini."],["edition","Naskah, judul, dan edisi tepat."],["rights","Hak publikasi dan penggunaan media sudah diperiksa."],["privacy","Tidak memuat data murid, identitas pribadi atau rekaman tanpa izin."],["playback","Sudah diputar penuh, suara/gambar jelas dan sesuai pembelajaran."]];
   const disabled=busy||refreshing||versionsLoading;
   return <main className="mx-auto w-full min-w-0 max-w-6xl space-y-4 text-bc-text" aria-busy={loading||refreshing||busy}>
-    <header className="overflow-hidden rounded-2xl bg-gradient-to-br from-[#10193c] via-[#23377d] to-[#633de1] p-5 text-white sm:p-7">
+    <header className="overflow-hidden rounded-2xl bg-[image:var(--bc-grad-founder-hero)] p-5 text-white sm:p-7">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-white/90"><BookOpen size={18} aria-hidden="true"/>Konten &amp; Buku</p>
         <span className="flex items-center gap-1.5 rounded-full border border-white/30 bg-white/10 px-3 py-1.5 text-xs font-semibold"><LockKeyhole size={14} aria-hidden="true"/>Media privat</span>
