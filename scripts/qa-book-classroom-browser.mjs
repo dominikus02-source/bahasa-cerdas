@@ -1,0 +1,167 @@
+/** Actual Next/GoTrue/Pg browser integration for quiz security.
+ * Dedicated fixture only: separate loopback ports, no production access,
+ * no SMTP sending, no real account, Android WebView path emulated in Chrome.
+ */
+import assert from "node:assert/strict";
+import { createHmac,randomUUID } from "node:crypto";
+import { createServer,request } from "node:http";
+import { spawn } from "node:child_process";
+import { mkdirSync,createWriteStream } from "node:fs";
+import { setTimeout as sleep } from "node:timers/promises";
+import { createClient } from "@supabase/supabase-js";
+import { PrismaClient } from "@prisma/client";
+import { chromium } from "playwright";
+const databaseUrl="postgresql://postgres:local_fixture@127.0.0.1:55437/postgres?schema=public";
+assert.equal(process.env.BC_BOOK_CLASSROOM_TEST,"1");
+assert.equal(process.env.DATABASE_URL,databaseUrl);
+assert.equal(process.env.DIRECT_URL,databaseUrl);
+assert.ok(!process.env.DATABASE_URL_POOLED);
+const web="http://127.0.0.1:3113",gotrue="http://127.0.0.1:54995",auth="http://127.0.0.1:54994";
+const secret="ci-only-local-gotrue-fixture-signing-key-book-classroom";
+const out="qa-output/book-classroom-browser";mkdirSync(out,{recursive:true});
+function jwt(role){
+ const header=Buffer.from(JSON.stringify({alg:"HS256",typ:"JWT"})).toString("base64url");
+ const payload=Buffer.from(JSON.stringify({role,exp:Math.floor(Date.now()/1000)+3600})).toString("base64url");
+ const raw=header+"."+payload;return raw+"."+createHmac("sha256",secret).update(raw).digest("base64url");
+}
+// The GoTrue container exposes native endpoints; Supabase SDK expects auth/v1.
+// Reject external origin/authorize paths and never relay any other service.
+const proxy=createServer((req,res)=>{
+ const url=new URL(req.url??"/",auth);
+ if(url.origin!==auth||!url.pathname.startsWith("/auth/v1/")||url.pathname==="/auth/v1/authorize"){res.writeHead(404).end();return}
+ if(req.headers.origin&&req.headers.origin!==web){res.writeHead(403).end();return}
+ const cors={"access-control-allow-origin":web,"access-control-allow-methods":"GET,POST,PUT,DELETE,OPTIONS","access-control-allow-headers":req.headers["access-control-request-headers"]??"authorization,apikey,content-type,x-client-info,x-supabase-api-version","access-control-expose-headers":"x-supabase-api-version"};
+ if(req.method==="OPTIONS"){res.writeHead(204,cors).end();return}
+ const target=new URL(url.pathname.slice("/auth/v1".length)+url.search,gotrue);
+ if(target.origin!==gotrue){res.writeHead(403).end();return}
+ const up=request(target,{method:req.method,headers:{...req.headers,host:target.host}},remote=>{res.writeHead(remote.statusCode??502,{...remote.headers,...cors});remote.pipe(res)});
+ up.on("error",()=>{if(!res.headersSent)res.writeHead(502);res.end()});req.pipe(up);
+});
+await new Promise((resolve,reject)=>{proxy.once("error",reject);proxy.listen(54994,"127.0.0.1",resolve)});
+const db=new PrismaClient();
+const admin=createClient(auth,jwt("service_role"),{auth:{autoRefreshToken:false,persistSession:false}});
+const qa="book-qr-browser-"+randomUUID(),uid=v=>qa+"-"+v;
+const password="Fixture-only-Quiz-QA-2026!";
+const ids=[],users=[];
+let next,browser;
+const group=uid("group"),quiz=uid("quiz"),assignment=uid("assignment"),bank=uid("bank"),bankQuestion=uid("bank-question"),customQuestion=uid("custom-question"),kode=uid("kode");
+const takePath="/arena/tugas/"+assignment+"/take",api="/api/murid/quiz/"+assignment;
+const stage=label=>console.log("PASS quiz browser: "+label);
+async function createUser(label,role){
+ const email=uid(label)+"@example.test";
+ const response=await admin.auth.admin.createUser({email,password,email_confirm:true});assert.ifError(response.error);
+ const authId=response.data.user.id;ids.push(authId);
+ const user=await db.user.create({data:{id:uid(label),supabaseId:authId,email,role,fullName:"Synthetic Quiz QA",onboarded:true,emailConfirmed:true}});
+ users.push(user.id);return {id:user.id,authId,email};
+}
+async function context(options={}){
+ const c=await browser.newContext({viewport:{width:360,height:780},isMobile:true,hasTouch:true,deviceScaleFactor:2,serviceWorkers:"block",bypassCSP:true,userAgent:"Mozilla/5.0 (Linux; Android 14; Fixture QA; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/130.0.0.0 Mobile Safari/537.36",...options});
+ await c.route("**/*",route=>{const u=new URL(route.request().url());return u.origin===web||u.origin===auth?route.continue():route.abort()});
+ return c;
+}
+async function goto(p,url){
+ const r=await p.goto(web+url,{waitUntil:"domcontentloaded",timeout:90000});assert.ok(r&&r.status()<500,"Route "+url+" failed: "+r?.status());
+}
+async function login(c,user,nextPath){
+ const p=await c.newPage();p.setDefaultTimeout(45000);
+ // Existing /login supports exact next, and src=apk sets the non-secret shell
+ // cookie. Directly navigating the arena route after auth verifies actual scope.
+ await goto(p,"/login?bc_app=1&src=apk&next="+encodeURIComponent(nextPath));
+ await p.getByLabel("Email",{exact:true}).fill(user.email);
+ await p.getByLabel("Kata Sandi",{exact:true}).fill(password);
+ await p.getByRole("button",{name:"Masuk",exact:true}).click();
+ await p.waitForURL(u=>u.origin===web&&!["/login","/arena/login","/auth/pilih-peran"].includes(u.pathname),{timeout:60000});
+ return p;
+}
+async function viewport(p,name){
+ for(const width of [320,360,768]){
+  await p.setViewportSize({width,height:800});
+  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),name+" overflow "+width);
+ }
+ await p.setViewportSize({width:360,height:780});
+ await p.screenshot({path:out+"/"+name+".png",fullPage:true});
+}
+
+const book="BC-SMA10-LHO-LATIH", wrongCode="BC-SMA10-ANEKDOT-LATIH";
+let createdQuiz;
+try {
+ const teacher=await createUser("teacher","GURU");
+ const pupil=await createUser("pupil","MURID");
+ const outsider=await createUser("outsider","MURID");
+ const guardian=await admin.auth.admin.createUser({email:uid("guardian")+"@example.test",password,email_confirm:true});
+ assert.ifError(guardian.error);ids.push(guardian.data.user.id);
+ for(const u of [pupil,outsider])await db.studentGuardianConsent.create({data:{studentAuthId:u.authId,guardianAuthId:guardian.data.user.id,studentLabel:"Synthetic",reviewReference:uid("review"),reviewedBy:teacher.id,verifiedUntil:new Date(Date.now()+3600000),status:"GRANTED",noticeVersion:"fixture",decidedAt:new Date()}});
+ await db.group.create({data:{id:group,teacherId:teacher.id,name:"QA QR Class",grade:"10",accessCode:uid("join")}});
+ await db.groupMember.create({data:{groupId:group,userId:pupil.id}});
+ const childEnv={PATH:process.env.PATH,HOME:process.env.HOME,CI:"1",NODE_ENV:"development",NEXT_TELEMETRY_DISABLED:"1",DATABASE_URL:databaseUrl,DIRECT_URL:databaseUrl,
+ NEXT_PUBLIC_SITE_URL:web,NEXT_PUBLIC_SUPABASE_URL:auth,NEXT_PUBLIC_SUPABASE_ANON_KEY:jwt("anon"),SUPABASE_SERVICE_ROLE_KEY:jwt("service_role"),SUPABASE_SECRET_KEY:jwt("anon"),BC_REQUIRE_STUDENT_VERIFICATION:"1",E2E_LOCAL_AUTH:"0",NEXT_PUBLIC_E2E_LOCAL_AUTH:"0"};
+ next=spawn("node",["node_modules/next/dist/bin/next","dev","-p","3113","-H","127.0.0.1"],{env:childEnv,stdio:["ignore","pipe","pipe"]});
+ const log=createWriteStream(out+"/next.log");next.stdout.pipe(log,{end:false});next.stderr.pipe(log,{end:false});
+ let alive=false;for(let i=0;i<90&&next.exitCode===null;i++){try{if((await fetch(web+"/login",{signal:AbortSignal.timeout(90000)})).ok){alive=true;break}}catch{}await sleep(1000)}
+ assert.ok(alive,"Local Next unavailable");
+ browser=await chromium.launch({executablePath:process.env.CHROME_PATH||"/usr/bin/google-chrome",args:["--no-sandbox"]});
+ const tc=await context(),tp=await login(tc,teacher,"/b/"+book);
+ // Real authenticated SSR with JavaScript disabled: the action must be
+ // native-disabled until its client handler is attached. No delay heuristic.
+ const beforeDraftCount=await db.quiz.count({where:{creatorId:teacher.id}});
+ const ssr=await context({javascriptEnabled:false,storageState:await tc.storageState()});
+ const sp=await ssr.newPage();
+ await goto(sp,"/b/"+book);
+ const ssrButton=sp.getByRole("button",{name:"Buat draf kuis",exact:true});
+ await ssrButton.waitFor();assert.equal(await ssrButton.isDisabled(),true);
+ await sp.getByRole("status").filter({hasText:"Menyiapkan fitur draf…"}).waitFor();
+ assert.equal(await db.quiz.count({where:{creatorId:teacher.id}}),beforeDraftCount);
+ await ssr.close();
+ stage("Authenticated SSR draft control disabled with preparation status and zero writes");
+ await goto(tp,"/b/"+book);
+ await tp.locator("button:enabled").filter({hasText:"Buat draf kuis"}).waitFor();
+ const draftResponse=tp.waitForResponse(r=>r.url()===web+"/api/guru/buku/kuis"&&r.request().method()==="POST");
+ await tp.getByRole("button",{name:"Buat draf kuis"}).click();const draft=await draftResponse;assert.equal(draft.status(),201);
+ createdQuiz=(await draft.json()).quiz.id;
+ assert.equal(await db.quiz.count({where:{creatorId:teacher.id}}),beforeDraftCount+1);
+ assert.equal((await db.quiz.findUniqueOrThrow({where:{id:createdQuiz}})).status,"DRAFT");
+ assert.equal(await db.quizAssignment.count({where:{quizId:createdQuiz}}),0);
+ await tp.getByRole("link",{name:"Tinjau soal, terbitkan, lalu pilih kelas"}).click();
+ await tp.getByText(book+" · Edisi UK").waitFor();
+ await tp.getByRole("checkbox",{name:/Saya sudah meninjau soal/}).check();
+ const publishResponse=tp.waitForResponse(r=>r.url()===web+"/api/guru/quiz/"+createdQuiz+"/publish"&&r.request().method()==="POST");
+ await tp.getByRole("button",{name:"Terbitkan kuis saja"}).click();assert.equal((await publishResponse).status(),200);
+ assert.equal(await db.quizAssignment.count({where:{quizId:createdQuiz}}),0);
+ await tp.getByRole("button",{name:/QA QR Class/}).click();
+ const sendResponse=tp.waitForResponse(r=>r.url()===web+"/api/guru/quiz/"+createdQuiz+"/assign"&&r.request().method()==="POST");
+ await tp.getByRole("button",{name:"Kirim ke 1 kelas"}).click();
+ const sent=await sendResponse;assert.equal(sent.status(),200);
+ const linked=(await sent.json()).assignments[0];assert.equal(linked.bookCode,book);
+ stage("Teacher reviewed original draft, explicitly published, then assigned exact QR");
+ const pc=await context(),pp=await login(pc,pupil,"/b/"+book);
+ await goto(pp,"/b/"+book);
+ const link=pp.getByRole("link",{name:"Kerjakan tugas",exact:true});await link.waitFor();
+ assert.equal(await link.getAttribute("href"),"/arena/tugas/"+linked.id+"/take");
+ await viewport(pp,"exact-pupil-qr");
+ const start=pp.waitForResponse(r=>r.url()===web+"/api/murid/quiz/"+linked.id&&r.request().method()==="POST"&&r.request().postDataJSON()?.action==="start");
+ await link.click();assert.ok((await start).ok());
+ const active=await pc.request.get(web+"/api/murid/quiz/"+linked.id);assert.equal(active.status(),200);
+ assert.ok(!JSON.stringify(await active.json()).includes("customAnswer"));
+ await goto(pp,"/b/"+wrongCode);await pp.getByText(/Belum ada tugas aktif untuk kode ini di kelasmu/).waitFor();
+ assert.equal(await pp.getByRole("link",{name:"Kerjakan tugas",exact:true}).count(),0);
+ stage("Authenticated own pupil scans QR into real task, unrelated QR does not surface it");
+ const oc=await context(),op=await login(oc,outsider,"/b/"+book);
+ await goto(op,"/b/"+book);await op.getByText(/Belum ada tugas aktif untuk kode ini di kelasmu/).waitFor();
+ assert.equal(await op.getByRole("link",{name:"Kerjakan tugas",exact:true}).count(),0);
+ assert.equal((await oc.request.get(web+"/api/murid/quiz/"+linked.id)).status(),403);
+ await oc.close();await pc.close();await tc.close();
+ stage("Nonmember cannot see or open exact assignment");
+ console.log("Book classroom browser fixture PASS (mobile emulation, not physical Android)");
+}finally{
+ if(browser)await browser.close();
+ if(next){next.kill("SIGTERM");await Promise.race([new Promise(resolve=>next.once("exit",resolve)),sleep(4000)]);if(next.exitCode===null)next.kill("SIGKILL")}
+ await db.notifikasi.deleteMany({where:{userId:{in:users}}});
+ await db.learningEvidence.deleteMany({where:{userId:{in:users}}});
+ await db.nilai.deleteMany({where:{groupId:group}});
+ await db.group.deleteMany({where:{id:group}});
+ if(createdQuiz)await db.quiz.deleteMany({where:{id:createdQuiz}});
+ await db.studentGuardianConsent.deleteMany({where:{studentAuthId:{in:ids}}});
+ await db.user.deleteMany({where:{id:{in:users}}});
+ for(const id of ids)await admin.auth.admin.deleteUser(id);
+ await db.$disconnect();await new Promise(resolve=>proxy.close(resolve));
+}

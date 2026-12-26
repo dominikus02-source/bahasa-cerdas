@@ -45,7 +45,7 @@ export async function GET(
             },
           },
         },
-        group: { select: { id: true, name: true, isActive: true } },
+        group: { select: { id: true, name: true, isActive: true, teacherId: true } },
       },
     });
 
@@ -58,7 +58,7 @@ export async function GET(
       return NextResponse.json({ error: "Not a member of this group" }, { status: 403 });
     }
 
-    if (!assignment.isPublished) {
+    if (!assignment.isPublished || (assignment.bookCode && (assignment.quiz.status !== "PUBLISHED" || assignment.quiz.creatorId !== assignment.group.teacherId))) {
       return NextResponse.json({ error: "Quiz not published yet" }, { status: 403 });
     }
 
@@ -120,7 +120,7 @@ export async function GET(
         id: assignment.id,
         dueDate: assignment.dueDate,
         notes: assignment.notes,
-        group: assignment.group,
+        group: { id: assignment.group.id, name: assignment.group.name, isActive: assignment.group.isActive },
       },
       quiz: {
         id: assignment.quiz.id,
@@ -169,13 +169,13 @@ export async function POST(
       }
       const assignment = await tx.quizAssignment.findUnique({
         where: { id },
-        include: { quiz: { include: { questions: { orderBy: { orderIndex: "asc" } } } }, group: { select: { isActive: true } } },
+        include: { quiz: { include: { questions: { orderBy: { orderIndex: "asc" } } } }, group: { select: { isActive: true, teacherId: true } } },
       });
       if (!assignment) return { response: NextResponse.json({ error: "Assignment not found" }, { status: 404 }) };
       const membership = await tx.groupMember.findUnique({
         where: { groupId_userId: { groupId: assignment.groupId, userId: dbUser.id } },
       });
-      if (!membership || !assignment.group.isActive || !assignment.isPublished) {
+      if (!membership || !assignment.group.isActive || !assignment.isPublished || (assignment.bookCode && (assignment.quiz.status !== "PUBLISHED" || assignment.quiz.creatorId !== assignment.group.teacherId))) {
         return { response: NextResponse.json({ error: "Tugas tidak tersedia untuk kelas ini." }, { status: 403 }) };
       }
       const now = new Date();

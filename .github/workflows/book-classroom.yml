@@ -1,0 +1,99 @@
+name: Book QR classroom integration
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/book-classroom.yml"
+      - "app/b/**"
+      - "app/api/guru/buku/**"
+      - "app/api/guru/quiz/**"
+      - "app/(dashboard)/guru/kuis/**"
+      - "lib/buku/**"
+      - "lib/quiz/assignment-policy.ts"
+      - "scripts/test-book-classroom-db.mjs"
+      - "scripts/qa-book-classroom-browser.mjs"
+      - "prisma/schema.prisma"
+      - "prisma/migrations/20261226210000_quiz_assignment_book_code/**"
+      - "package-lock.json"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: book-classroom-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  isolated-book-classroom:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DATABASE_URL: postgresql://postgres:local_fixture@127.0.0.1:55437/postgres?schema=public
+      DIRECT_URL: postgresql://postgres:local_fixture@127.0.0.1:55437/postgres?schema=public
+      BC_BOOK_CLASSROOM_TEST: "1"
+      BC_REQUIRE_STUDENT_VERIFICATION: "1"
+      CHROME_PATH: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - name: Start dedicated disposable PostgreSQL 16 and GoTrue
+        run: |
+          docker network create book-classroom-qa
+          docker run -d --name book-qa-db --network book-classroom-qa -p 127.0.0.1:55437:5432 \
+            -e POSTGRES_PASSWORD=local_fixture postgres:16
+          timeout 45s bash -c 'until docker exec book-qa-db pg_isready -h 127.0.0.1 -U postgres; do sleep 2; done'
+          docker exec book-qa-db psql -v ON_ERROR_STOP=1 -U postgres -c 'CREATE SCHEMA auth;'
+          # Only fixture admin-confirmed identities. No mail relay, no OAuth,
+          # no real users, no production auth or database credentials.
+          docker run -d --name book-qa-auth --network book-classroom-qa -p 127.0.0.1:54995:9999 \
+            -e API_EXTERNAL_URL=http://127.0.0.1:54995 \
+            -e GOTRUE_SITE_URL=http://127.0.0.1:54995 \
+            -e GOTRUE_API_HOST=0.0.0.0 -e GOTRUE_API_PORT=9999 \
+            -e GOTRUE_DB_DRIVER=postgres \
+            -e GOTRUE_DB_DATABASE_URL='postgres://postgres:local_fixture@book-qa-db:5432/postgres?sslmode=disable&search_path=auth' \
+            -e GOTRUE_DB_NAMESPACE=auth \
+            -e GOTRUE_JWT_ADMIN_ROLES=service_role \
+            -e GOTRUE_JWT_SECRET=ci-only-local-gotrue-fixture-signing-key-book-classroom \
+            -e GOTRUE_EXTERNAL_EMAIL_ENABLED=true \
+            -e GOTRUE_MAILER_AUTOCONFIRM=true \
+            -e GOTRUE_URI_ALLOW_LIST='http://127.0.0.1:3113/**' \
+            supabase/gotrue:v2.197.0
+          timeout 60s bash -c 'until curl -fsS --max-time 2 http://127.0.0.1:54995/health; do sleep 2; done'
+      - name: Initialize exact schema before nullable QR column, then generate current client
+        run: |
+          python - <<'PYTHON'
+          from pathlib import Path
+          src = Path("prisma/schema.prisma").read_text()
+          assert src.count("  bookCode    String?") == 1
+          assert src.count("  @@index([bookCode])") == 1
+          Path("prisma/book-legacy-fixture.prisma").write_text(src.replace("  bookCode    String?\n", "").replace("  @@index([bookCode])\n", ""))
+          PYTHON
+          npx prisma db push --schema prisma/book-legacy-fixture.prisma --skip-generate
+          npx prisma generate
+      - name: Apply exact additive migration and exercise real classroom routes
+        run: node scripts/test-book-classroom-db.mjs
+      - name: Real teacher draft, published assignment and scanned QR browser path
+        run: node scripts/qa-book-classroom-browser.mjs
+      - name: Upload synthetic browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: book-classroom-browser-${{ github.sha }}
+          path: qa-output/book-classroom-browser
+          retention-days: 7
+          if-no-files-found: ignore
+      - name: Inspect disposable services on failure
+        if: failure()
+        run: |
+          docker logs book-qa-auth || true
+          docker logs book-qa-db || true
+      - name: Remove all fixture containers
+        if: always()
+        run: |
+          docker rm -f book-qa-auth book-qa-db || true
+          docker network rm book-classroom-qa || true

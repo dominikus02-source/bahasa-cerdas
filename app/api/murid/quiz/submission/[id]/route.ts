@@ -28,7 +28,7 @@ export async function GET(
       include: {
         assignment: {
           include: {
-            group: { select: { isActive: true } },
+            group: { select: { isActive: true, teacherId: true } },
             quiz: {
               include: {
                 questions: {
@@ -56,7 +56,7 @@ export async function GET(
       where: { groupId_userId: { groupId: submission.assignment.groupId, userId: dbUser.id } },
     });
     const quiz = submission.assignment.quiz;
-    const showDetailedResults = Boolean(membership && submission.assignment.group.isActive && submission.assignment.isPublished && quiz.showResults);
+    const showDetailedResults = Boolean(membership && submission.assignment.group.isActive && submission.assignment.isPublished && quiz.showResults && (!submission.assignment.bookCode || (quiz.status === "PUBLISHED" && quiz.creatorId === submission.assignment.group.teacherId)));
     const showAnswerKeys = showDetailedResults && quiz.showCorrectAnswer;
     const summary = { ...safeQuizSubmission(submission), passingScore: quiz.passingScore ?? 70, showDetailedResults, showAnswerKeys };
     // Keep own score history after class departure/archive/unpublish without
