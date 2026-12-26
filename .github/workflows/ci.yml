@@ -165,6 +165,9 @@ jobs:
 
       - name: P12.2 classroom practice grading (synthetic route regression)
         run: node --test scripts/test-p12-practice-grade.mjs
+
+      - name: Classroom quiz assignment regression (synthetic route replay)
+        run: node --import tsx scripts/test-quiz-assignment-hardening.mjs
       - name: P13 practice-only truthful route and student UI regression
         run: node --test scripts/test-p13-practice-submit.mjs
 
