@@ -1,3 +1,4 @@
+import { promptNaraBuku } from "@/lib/buku/handoff-menengah";
 import { getUser } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { getBcHints } from "@/lib/ai-bc/context";
@@ -21,7 +22,7 @@ export const metadata = {
  * masuk permukaan ini. Modul lama (AiBcModule) tetap utuh di repo untuk
  * kompatibilitas permukaan lain.
  */
-export default async function GuruAiBcPage() {
+export default async function GuruAiBcPage({ searchParams }: { searchParams: Promise<{ buku?: string | string[] }> }) {
   const user = await getUser();
   if (!user || (user.role !== "GURU" && !user.isFounder)) {
     redirect("/arena/ai");
@@ -35,6 +36,7 @@ export default async function GuruAiBcPage() {
       userName={userName}
       personaTitle={TEACHER_PERSONA.title}
       greeting={TEACHER_PERSONA.greeting}
+      initialDraft={promptNaraBuku((await searchParams).buku,user,"guru")}
       hints={hints}
     />
   );
