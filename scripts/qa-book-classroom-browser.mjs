@@ -54,8 +54,8 @@ async function createUser(label,role){
  const user=await db.user.create({data:{id:uid(label),supabaseId:authId,email,role,fullName:"Synthetic Quiz QA",onboarded:true,emailConfirmed:true}});
  users.push(user.id);return {id:user.id,authId,email};
 }
-async function context(){
- const c=await browser.newContext({viewport:{width:360,height:780},isMobile:true,hasTouch:true,deviceScaleFactor:2,serviceWorkers:"block",bypassCSP:true,userAgent:"Mozilla/5.0 (Linux; Android 14; Fixture QA; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/130.0.0.0 Mobile Safari/537.36"});
+async function context(options={}){
+ const c=await browser.newContext({viewport:{width:360,height:780},isMobile:true,hasTouch:true,deviceScaleFactor:2,serviceWorkers:"block",bypassCSP:true,userAgent:"Mozilla/5.0 (Linux; Android 14; Fixture QA; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/130.0.0.0 Mobile Safari/537.36",...options});
  await c.route("**/*",route=>{const u=new URL(route.request().url());return u.origin===web||u.origin===auth?route.continue():route.abort()});
  return c;
 }
@@ -101,10 +101,24 @@ try {
  assert.ok(alive,"Local Next unavailable");
  browser=await chromium.launch({executablePath:process.env.CHROME_PATH||"/usr/bin/google-chrome",args:["--no-sandbox"]});
  const tc=await context(),tp=await login(tc,teacher,"/b/"+book);
+ // Real authenticated SSR with JavaScript disabled: the action must be
+ // native-disabled until its client handler is attached. No delay heuristic.
+ const beforeDraftCount=await db.quiz.count({where:{creatorId:teacher.id}});
+ const ssr=await context({javascriptEnabled:false,storageState:await tc.storageState()});
+ const sp=await ssr.newPage();
+ await goto(sp,"/b/"+book);
+ const ssrButton=sp.getByRole("button",{name:"Buat draf kuis",exact:true});
+ await ssrButton.waitFor();assert.equal(await ssrButton.isDisabled(),true);
+ await sp.getByRole("status").filter({hasText:"Menyiapkan fitur draf…"}).waitFor();
+ assert.equal(await db.quiz.count({where:{creatorId:teacher.id}}),beforeDraftCount);
+ await ssr.close();
+ stage("Authenticated SSR draft control disabled with preparation status and zero writes");
  await goto(tp,"/b/"+book);
+ await tp.locator("button:enabled").filter({hasText:"Buat draf kuis"}).waitFor();
  const draftResponse=tp.waitForResponse(r=>r.url()===web+"/api/guru/buku/kuis"&&r.request().method()==="POST");
  await tp.getByRole("button",{name:"Buat draf kuis"}).click();const draft=await draftResponse;assert.equal(draft.status(),201);
  createdQuiz=(await draft.json()).quiz.id;
+ assert.equal(await db.quiz.count({where:{creatorId:teacher.id}}),beforeDraftCount+1);
  assert.equal((await db.quiz.findUniqueOrThrow({where:{id:createdQuiz}})).status,"DRAFT");
  assert.equal(await db.quizAssignment.count({where:{quizId:createdQuiz}}),0);
  await tp.getByRole("link",{name:"Tinjau soal, terbitkan, lalu pilih kelas"}).click();

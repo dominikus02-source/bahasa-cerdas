@@ -149,8 +149,9 @@ export default function AssignQuizPage({ params }: { params: Promise<{ id: strin
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <Loader2 className="w-8 h-8 animate-spin text-emerald-600" />
+      <div role="status" className="flex items-center justify-center min-h-[60vh]">
+        <Loader2 aria-hidden="true" className="w-8 h-8 animate-spin text-emerald-600" />
+        <span className="sr-only">Memuat kuis dan kelas…</span>
       </div>
     );
   }
