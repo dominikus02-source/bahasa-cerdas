@@ -72,6 +72,25 @@ export default function PilihPeranPage() {
   const [next, setNext] = useState("");
   const [mobile, setMobile] = useState(false);
   const [verificationReference, setVerificationReference] = useState<string | null>(null);
+  const [shareStatus, setShareStatus] = useState("");
+  async function shareWithGuardian() {
+    if (!verificationReference) return;
+    setShareStatus("");
+    const text = "Bapak/Ibu, mohon buka formulir persetujuan wali BahasaCerdas: https://www.bahasacerdas.com/auth/guardian-consent\nKode murid: " + verificationReference + "\nBagikan hanya kepada orang tua atau wali yang berwenang. Jangan bagikan kata sandi.";
+    try {
+      if (typeof navigator.share === "function") {
+        await navigator.share({ text });
+        // A returned share sheet does not mean a message was delivered.
+        setShareStatus("Jika belum terkirim, pilih orang tua atau wali secara pribadi.");
+        return;
+      }
+      await navigator.clipboard.writeText(text);
+      setShareStatus("Teks dan kode disalin. Tempel ke chat pribadi orang tua atau wali.");
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") return;
+      setShareStatus("Belum dapat dibagikan. Buka petunjuk, salin kode, dan kirim link secara pribadi.");
+    }
+  }
   const umumAvailable = useRoleUmumAvailable();
   const cards = ROLE_CARDS.filter((r) => r.key !== "UMUM" || umumAvailable);
   const canContinue = !!role;
@@ -198,11 +217,14 @@ export default function PilihPeranPage() {
               <p className="text-sm font-semibold text-bc-text">Notifikasi: aktivasi akun</p>
               <p className="mt-1 text-sm text-bc-text-2">Akun belajar penuh menunggu persetujuan wali. Selesaikan nanti bersama wali untuk menyimpan nilai dan bergabung ke kelas.</p>
             </div>
+            <button type="button" onClick={shareWithGuardian} className="flex min-h-12 w-full items-center justify-center rounded-xl border border-bc-line px-4 py-3 font-semibold">Bagikan ke orang tua</button>
+            <p className="text-xs text-bc-text-2">Pilih WhatsApp atau aplikasi pesan, lalu kirim hanya ke wali secara pribadi.</p>
+            {shareStatus && <p role="status" className="text-sm">{shareStatus}</p>}
             <details className="space-y-3 rounded-xl border border-bc-line p-3">
               <summary className="cursor-pointer text-sm font-semibold">Cara mengaktifkan akun bersama wali</summary>
             <ol className="list-decimal space-y-2 pl-5 text-sm">
-              <li>Tunjukkan kode di bawah kepada wali. Wali membuka <Link href="/auth/guardian-consent" target="_blank" rel="noopener noreferrer" className="font-semibold text-bc-accent-strong">halaman persetujuan wali</Link> memakai akun sendiri.</li>
-              <li>Wali memasukkan kode murid di halaman tersebut dan memilih Ajukan penautan. Tim meninjau usia, hubungan dan kewenangan wali melalui panel. Tidak perlu mengirim email ke BahasaCerdas. Jangan bagikan kode ke grup publik atau mengirim kata sandi.</li>
+              <li>Tunjukkan kode di bawah kepada wali. Wali membuka <Link href="/auth/guardian-consent" target="_blank" rel="noopener noreferrer" className="font-semibold text-bc-accent-strong">halaman persetujuan wali</Link>. Wali yang sudah punya akun dapat masuk seperti biasa.</li>
+              <li>Wali memverifikasi email tanpa daftar akun umum, memasukkan kode murid, lalu memilih Ajukan penautan. Tim meninjau usia, hubungan dan kewenangan wali melalui panel. Tidak perlu mengirim email ke BahasaCerdas. Jangan bagikan kode ke grup publik atau mengirim kata sandi.</li>
               <li>Setelah akun ditautkan dan wali menyetujui, kembali ke sini lalu pilih Periksa persetujuan untuk membuka kelas dan menyimpan nilai.</li>
             </ol>
             {verificationReference && <div className="rounded-xl bg-bc-field p-3">
