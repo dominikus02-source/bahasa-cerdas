@@ -38,6 +38,14 @@ export async function GET(request: Request) {
   const type = requestUrl.searchParams.get("type");
   const next = requestUrl.searchParams.get("next") ?? "/";
 
+  if (code && requestUrl.searchParams.get("bc_app") === "1") {
+    return mobileOAuthHandoff({ code, next, flow: "register" });
+  }
+  // Dibatalkan/gagal di Google: kembalikan ke aplikasi, bukan terjebak di browser.
+  if (!code && requestUrl.searchParams.get("bc_app") === "1" && requestUrl.searchParams.has("error")) {
+    return mobileOAuthErrorHandoff({ error: requestUrl.searchParams.get("error"), flow: "register" });
+  }
+
   const clearIntent = intentClearCookie();
   const withClearedIntent = (res: NextResponse) => {
     res.headers.append("Set-Cookie", clearIntent);
@@ -64,14 +72,6 @@ export async function GET(request: Request) {
     const response = withClearedIntent(NextResponse.redirect(destination));
     response.headers.set("Cache-Control", "private, no-store");
     return response;
-  }
-
-  if (code && requestUrl.searchParams.get("bc_app") === "1") {
-    return mobileOAuthHandoff({ code, next, flow: "register" });
-  }
-  // Dibatalkan/gagal di Google: kembalikan ke aplikasi, bukan terjebak di browser.
-  if (!code && requestUrl.searchParams.get("bc_app") === "1" && requestUrl.searchParams.has("error")) {
-    return mobileOAuthErrorHandoff({ error: requestUrl.searchParams.get("error"), flow: "register" });
   }
 
   const roleSelectionUrl = `${origin}/auth/pilih-peran${
