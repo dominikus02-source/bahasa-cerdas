@@ -16,6 +16,7 @@ on:
       - "lib/auth/student-provisioning.ts"
       - "package-lock.json"
       - "app/api/auth/guardian-consent/route.ts"
+      - "app/api/auth/guardian-access/route.ts"
       - "app/api/auth/guardian-link-requests/**"
       - "app/api/admin/guardian-link-requests/**"
       - "app/api/cron/guardian-link-cleanup/**"
@@ -62,6 +63,9 @@ jobs:
             -e POSTGRES_PASSWORD=local_fixture postgres:16
           timeout 45s bash -c 'until docker exec student-qa-db pg_isready -h 127.0.0.1 -U postgres; do sleep 2; done'
           docker exec student-qa-db psql -v ON_ERROR_STOP=1 -U postgres -c 'CREATE SCHEMA auth;'
+          # Disposable SMTP sink: no relay, no outbound mail, loopback UI.
+          docker run -d --name student-qa-mail --network student-auth-qa -p 127.0.0.1:58025:8025 axllent/mailpit:v1.35.1
+          timeout 45s bash -c 'until curl -fsS --max-time 2 http://127.0.0.1:58025/api/v1/messages >/dev/null; do sleep 2; done'
           docker run -d --name student-qa-auth --network student-auth-qa -p 127.0.0.1:54999:9999 \
             -e API_EXTERNAL_URL=http://127.0.0.1:54999 \
             -e GOTRUE_SITE_URL=http://127.0.0.1:54999 \
@@ -72,6 +76,10 @@ jobs:
             -e GOTRUE_JWT_ADMIN_ROLES=service_role \
             -e GOTRUE_JWT_SECRET=ci-only-local-gotrue-fixture-signing-key-student-verification \
             -e GOTRUE_EXTERNAL_EMAIL_ENABLED=true \
+            -e GOTRUE_MAILER_AUTOCONFIRM=false \
+            -e GOTRUE_URI_ALLOW_LIST='http://127.0.0.1:3108/**' \
+            -e GOTRUE_SMTP_HOST=student-qa-mail -e GOTRUE_SMTP_PORT=1025 \
+            -e GOTRUE_SMTP_ADMIN_EMAIL=fixture@example.test -e GOTRUE_SMTP_SENDER_NAME=Fixture \
             supabase/gotrue:v2.197.0
           timeout 60s bash -c 'until curl -fsS --max-time 2 http://127.0.0.1:54999/health; do sleep 2; done'
       - name: Verify additive guardian request migration and RLS on isolated database
@@ -132,5 +140,5 @@ jobs:
       - name: Remove disposable containers
         if: always()
         run: |
-          docker rm -f student-qa-auth student-qa-db student-qa-livekit || true
+          docker rm -f student-qa-auth student-qa-db student-qa-livekit student-qa-mail || true
           docker network rm student-auth-qa || true
