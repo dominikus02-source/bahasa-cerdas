@@ -141,6 +141,7 @@ jobs:
           npx tsx scripts/test-buku-menengah.ts
           npx tsx scripts/test-buku-aktivitas-menengah.ts
           npx tsx scripts/test-buku-video.ts
+          npx tsx scripts/test-buku-tka-dummy.ts
           npm run test:student-home
           npm run test:ai-bc-arena-ux
       - name: Typecheck

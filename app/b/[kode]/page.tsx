@@ -21,6 +21,8 @@ import { cariVideoBuku } from "@/lib/buku/video-menengah";
 import { VideoPendamping } from "../video-menengah";
 import { AudioPerangkat } from "../audio-perangkat";
 import { cariNaskahBuku } from "@/lib/buku/audio-naskah";
+import { cariTkaDummy } from "@/lib/buku/tka-dummy";
+import { TkaDummy } from "../tka-dummy";
 
 export default async function HalamanAudio({ params }: { params: Promise<{ kode: string }> }) {
   const kode = normalisasiKodeBuku((await params).kode);
@@ -32,6 +34,7 @@ export default async function HalamanAudio({ params }: { params: Promise<{ kode:
     const handoff = handoffBuku(menengah,user);
     const video = cariVideoBuku(menengah.kode);
     const naskah = cariNaskahBuku(menengah.kode);
+    const tka = cariTkaDummy(menengah.kode);
     return (
       <>
         <header className="space-y-2">
@@ -56,7 +59,7 @@ export default async function HalamanAudio({ params }: { params: Promise<{ kode:
         {konten.status !== "siap" && <p role="status" className="rounded-lg border border-bc-line p-4">
           {menengah.kategori === "audio" ? "Rekaman belum tersedia." : menengah.kategori === "video" ? (video ? "Video asli yang disebut pada buku belum terverifikasi; video pendamping tersedia di atas." : "Video belum tersedia.") : "Fitur interaktif sesuai aktivitas buku belum tersedia."} Kode buku ini sudah dikenali. Ikuti petunjuk pendamping di bawah (jika tersedia) atau aktivitas di buku.
         </p>}
-        {aktivitas && aktivitas.jenis !== "panduan" && <AktivitasBukuMenengah key={menengah.kode} aktivitas={aktivitas} />}
+        {tka ? <TkaDummy key={menengah.kode} paket={tka} /> : aktivitas && aktivitas.jenis !== "panduan" ? <AktivitasBukuMenengah key={menengah.kode} aktivitas={aktivitas} /> : null}
         {konten.materi && <MateriMenengah materi={konten.materi} />}
         {handoff && <section className="space-y-2 rounded-xl border border-bc-line p-4">
           <h2 className="font-semibold">Lanjutkan di BahasaCerdas</h2>
