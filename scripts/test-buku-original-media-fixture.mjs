@@ -17,7 +17,14 @@ export async function originalMediaFixture(db,ts) {
   const scratch=await mkdtemp("/tmp/bc-original-media-input-");
   const env={...process.env};let actor=null;
   const auditRows=[];
-  const auditDb={...db,adminAuditLog:{create:async({data})=>{auditRows.push(data);return data;}}};
+  // PrismaClient raw/transaction methods are not plain enumerable values.
+  // Bind to the original client; only audit persistence is synthetic.
+  const auditDb={
+    $queryRaw:db.$queryRaw.bind(db),
+    $executeRaw:db.$executeRaw.bind(db),
+    $transaction:db.$transaction.bind(db),
+    adminAuditLog:{create:async({data})=>{auditRows.push(data);return data;}},
+  };
   const cache=new Map();
   const mock={"server-only":{},"@/lib/db":{db:auditDb},"@/lib/supabase/server":{getUser:async()=>actor?{...actor,email:actor.id+"@fixture.invalid"}:null},"next/server":{NextResponse:{json:(body,init)=>Response.json(body,init)}},"next/headers":{headers:async()=>new Headers()},"@/lib/rate-limit":{rateLimitRoute:async()=>null}};
   function load(file) {
