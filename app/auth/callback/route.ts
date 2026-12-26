@@ -51,6 +51,29 @@ export async function GET(request: Request) {
     res.headers.append("Set-Cookie", clearIntent);
     return res;
   };
+  // Passwordless guardian flow: authentication only. Never invoke role
+  // intent, Google provisioning, account linking, or a decision from a link.
+  // PKCE binds code exchange to the browser that requested the email.
+  if (requestUrl.searchParams.get("guardian") === "1") {
+    const destination = new URL("/auth/guardian-consent", origin);
+    if (next !== "/auth/guardian-consent" || !code || token_hash) {
+      destination.searchParams.set("error", "guardian_link");
+      return withClearedIntent(NextResponse.redirect(destination));
+    }
+    try {
+      const supabase = await createClient();
+      const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+      if (error || !data.user?.email_confirmed_at || !data.user.email) {
+        destination.searchParams.set("error", "guardian_link");
+      }
+    } catch {
+      destination.searchParams.set("error", "guardian_link");
+    }
+    const response = withClearedIntent(NextResponse.redirect(destination));
+    response.headers.set("Cache-Control", "private, no-store");
+    return response;
+  }
+
   const roleSelectionUrl = `${origin}/auth/pilih-peran${
     typeof next === "string" && next !== "/" && isSafeNext(next)
       ? `?next=${encodeURIComponent(next)}`

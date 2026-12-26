@@ -36,6 +36,47 @@ export default function GuardianConsentPage() {
   const [requests, setRequests] = useState<LinkRequest[] | null>(null);
   const [linkError, setLinkError] = useState("");
   const [reference, setReference] = useState("");
+  const [accessMessage, setAccessMessage] = useState("");
+  const [decisionRefreshNeeded, setDecisionRefreshNeeded] = useState(false);
+
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("error") === "guardian_link") {
+      setAccessMessage("Tautan tidak dapat diverifikasi. Minta tautan baru dan buka di browser yang sama.");
+      window.history.replaceState(null, "", "/auth/guardian-consent");
+    }
+  }, []);
+
+  async function requestAccess(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+    setBusy(true); setError(""); setAccessMessage("");
+    const email = new FormData(event.currentTarget).get("guardianEmail");
+    try {
+      const response = await fetch("/api/auth/guardian-access", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Tautan belum dapat dikirim.");
+      setAccessMessage(result.message);
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : "Tautan belum dapat dikirim. Coba lagi.");
+    } finally { setBusy(false); }
+  }
+
+  async function refreshDecision() {
+    if (busy) return;
+    setBusy(true); setError("");
+    try {
+      const updated = await loadConsent();
+      setList(updated);
+      setDecisionRefreshNeeded(false);
+      if (!updated) setMessage("Masuk kembali untuk melihat status persetujuan.");
+    } catch {
+      setError("Status terbaru belum dapat dimuat. Pilih Periksa status, tidak perlu mengirim keputusan lagi.");
+    } finally { setBusy(false); }
+  }
+
 
   async function readRequests() {
     const response = await fetch(linkEndpoint, { cache: "no-store" });
@@ -112,7 +153,7 @@ export default function GuardianConsentPage() {
   }
 
   async function decide(student: Consent, decision: Decision) {
-    if (!list || busy) return;
+    if (!list || busy || decisionRefreshNeeded) return;
     setBusy(true);
     setError("");
     setMessage("");
@@ -124,8 +165,16 @@ export default function GuardianConsentPage() {
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Keputusan belum tersimpan.");
-      setList(await loadConsent());
+      // Confirmed receipt must survive an unrelated status GET failure.
       setMessage("Keputusan tersimpan.");
+      try {
+        const updated = await loadConsent();
+        setList(updated);
+        if (!updated) setMessage("Keputusan tersimpan. Masuk kembali untuk melihat status.");
+      } catch {
+        setDecisionRefreshNeeded(true);
+        setError("Status terbaru belum dapat dimuat. Pilih Periksa status, tidak perlu mengirim keputusan lagi.");
+      }
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : "Keputusan belum tersimpan. Silakan coba lagi.");
     } finally {
@@ -140,9 +189,21 @@ export default function GuardianConsentPage() {
         <p className="text-sm text-bc-text-2">Khusus orang tua atau wali. Murid bisa mencoba latihan tamu tanpa menunggu. Setelah pemeriksaan usia dan hubungan wali, Anda dapat menyetujui atau menolak akses akun murid.</p>
         {error && <p role="alert" className="text-bc-danger">{error}</p>}
         <p role="status">{message || (list === undefined && !error ? "Memuat persetujuan…" : "")}</p>
+        {accessMessage && <p role="status" className="text-sm">{accessMessage}</p>}
         {list === null && (
           <Card variant="surface" className="p-5">
-            <form onSubmit={signIn} className="space-y-4">
+            <form onSubmit={requestAccess} className="space-y-4">
+              <h2 className="text-lg font-semibold">Lanjut tanpa akun</h2>
+              <p className="text-sm text-bc-text-2">Masukkan email wali sendiri. Kami mengirim tautan verifikasi sekali pakai; tidak perlu membuat akun pengguna atau kata sandi.</p>
+              <Field label="Email orang tua atau wali">
+                {(props) => <Input {...props} variant="bc" name="guardianEmail" type="email" autoComplete="email" required />}
+              </Field>
+              <Button type="submit" variant="primary" disabled={busy}>Kirim tautan verifikasi</Button>
+              <p className="text-xs text-bc-text-2">Gunakan email pribadi Anda. Baca <Link href="/kebijakan-privasi" className="font-semibold">Pemberitahuan Privasi</Link>.</p>
+            </form>
+            <details className="mt-4 border-t border-bc-line pt-3">
+              <summary className="cursor-pointer font-semibold text-sm">Sudah punya akun? Masuk dengan kata sandi</summary>
+            <form onSubmit={signIn} className="space-y-4 pt-3">
               <Field label="Alamat email">
                 {(props) => <Input {...props} variant="bc" name="email" type="email" autoComplete="username" required />}
               </Field>
@@ -150,14 +211,15 @@ export default function GuardianConsentPage() {
                 {(props) => <Input {...props} variant="bc" name="password" type="password" autoComplete="current-password" required />}
               </Field>
               <Button type="submit" variant="primary" disabled={busy}>Masuk sebagai wali</Button>
-              <p className="text-sm text-bc-text-2">Belum punya akun? <Link href="/register" className="font-semibold text-bc-accent-strong">Daftar dengan peran yang sesuai</Link>, lalu kembali ke halaman ini.</p>
             </form>
+            </details>
           </Card>
         )}
         {list && (
           <>
+            {decisionRefreshNeeded && <Button type="button" variant="secondary" disabled={busy} onClick={refreshDecision}>Periksa status</Button>}
             <Card variant="surface" className="space-y-3 p-5">
-              <h2 className="text-lg font-semibold">Gunakan akun wali sendiri</h2>
+              <h2 className="text-lg font-semibold">Identitas wali</h2>
               <p className="text-sm text-bc-text-2">Jika ini akun murid, pilih Ganti akun. Ajukan kode murid di bawah; tim memeriksa usia, hubungan dan kewenangan wali sebelum akun ditautkan. Berikan keputusan sendiri; jangan bagikan kata sandi.</p>
               {list.guardianReference ? <details className="rounded-xl bg-bc-field p-3">
                 <summary className="cursor-pointer text-xs font-semibold">Kode akun wali (bila diperlukan)</summary>
@@ -189,12 +251,12 @@ export default function GuardianConsentPage() {
                   <div className="flex flex-wrap gap-2">
                     {student.status === "PENDING" && (
                       <>
-                        <Button type="button" variant="primary" disabled={busy || expired} onClick={() => decide(student, "grant")}>Berikan persetujuan</Button>
-                        <Button type="button" variant="secondary" disabled={busy} onClick={() => decide(student, "decline")}>Tolak</Button>
+                        <Button type="button" variant="primary" disabled={busy || expired || decisionRefreshNeeded} onClick={() => decide(student, "grant")}>Berikan persetujuan</Button>
+                        <Button type="button" variant="secondary" disabled={busy || decisionRefreshNeeded} onClick={() => decide(student, "decline")}>Tolak</Button>
                       </>
                     )}
                     {student.status === "GRANTED" && (
-                      <Button type="button" variant="danger" disabled={busy} onClick={() => decide(student, "revoke")}>Cabut persetujuan</Button>
+                      <Button type="button" variant="danger" disabled={busy || decisionRefreshNeeded} onClick={() => decide(student, "revoke")}>Cabut persetujuan</Button>
                     )}
                   </div>
                 </Card>
