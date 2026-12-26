@@ -139,6 +139,8 @@ jobs:
           npx tsx scripts/test-learning-retention.ts
           npx tsx scripts/test-p12-buku-pilot.ts
           npx tsx scripts/test-buku-menengah.ts
+          npx tsx scripts/test-buku-aktivitas-menengah.ts
+          npx tsx scripts/test-buku-video.ts
           npm run test:student-home
           npm run test:ai-bc-arena-ux
       - name: Typecheck
@@ -323,6 +325,12 @@ jobs:
         env:
           NODE_OPTIONS: --max-old-space-size=4096
         run: npm run build
+
+      - name: Book companion media is traced privately in standalone
+        run: |
+          test "$(find .next/standalone/assets/buku-video -type f -name '*.mp4' | wc -l)" -eq 98
+          test ! -d public/buku-video
+          cmp assets/buku-video/BC-SMA11-CERAMAH-VIDEO.mp4 .next/standalone/assets/buku-video/BC-SMA11-CERAMAH-VIDEO.mp4
 
       - name: QA fixture is not in the production build
         run: |

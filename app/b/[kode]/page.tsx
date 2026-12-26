@@ -14,13 +14,24 @@ import { ContohPresentasiFelix } from "../felix-sd";
 import { cariKodeBukuMenengah, labelBagianMenengah, seriBukuMenengah, halamanBukuMenengah } from "@/lib/buku/indeks-menengah";
 import { kontenBukuMenengah } from "@/lib/buku/status-menengah";
 import { MateriMenengah } from "../materi-menengah";
+import { cariAktivitasMenengah, cariAktivitasSD, cariJudulCetakSD } from "@/lib/buku/aktivitas-menengah";
+import { AktivitasBukuMenengah } from "../aktivitas-menengah";
+import { handoffBuku } from "@/lib/buku/handoff-menengah";
+import { cariVideoBuku } from "@/lib/buku/video-menengah";
+import { VideoPendamping } from "../video-menengah";
+import { AudioPerangkat } from "../audio-perangkat";
+import { cariNaskahBuku } from "@/lib/buku/audio-naskah";
 
 export default async function HalamanAudio({ params }: { params: Promise<{ kode: string }> }) {
   const kode = normalisasiKodeBuku((await params).kode);
-  await wajibAnggotaBuku(kode);
+  const user = await wajibAnggotaBuku(kode);
   const menengah = cariKodeBukuMenengah(kode);
   if (menengah) {
     const konten = kontenBukuMenengah(menengah);
+    const aktivitas = cariAktivitasMenengah(menengah.kode);
+    const handoff = handoffBuku(menengah,user);
+    const video = cariVideoBuku(menengah.kode);
+    const naskah = cariNaskahBuku(menengah.kode);
     return (
       <>
         <header className="space-y-2">
@@ -40,10 +51,18 @@ export default async function HalamanAudio({ params }: { params: Promise<{ kode:
           })}
         </header>
         <p className="rounded-lg bg-bc-surface-2 p-3 text-sm">Ini pendamping buku, bukan penilaian resmi kelas. Hasil di sini tidak otomatis menjadi nilai guru. Ikuti petunjuk guru untuk tugas yang perlu dikumpulkan.</p>
+        {video && <VideoPendamping video={video} />}
+        {naskah && <AudioPerangkat key={menengah.kode} naskah={naskah} />}
         {konten.status !== "siap" && <p role="status" className="rounded-lg border border-bc-line p-4">
-          {menengah.kategori === "audio" ? "Rekaman belum tersedia." : menengah.kategori === "video" ? "Video belum tersedia." : "Fitur interaktif sesuai aktivitas buku belum tersedia."} Kode buku ini sudah dikenali. Ikuti petunjuk pendamping di bawah (jika tersedia) atau aktivitas di buku.
+          {menengah.kategori === "audio" ? "Rekaman belum tersedia." : menengah.kategori === "video" ? (video ? "Video asli yang disebut pada buku belum terverifikasi; video pendamping tersedia di atas." : "Video belum tersedia.") : "Fitur interaktif sesuai aktivitas buku belum tersedia."} Kode buku ini sudah dikenali. Ikuti petunjuk pendamping di bawah (jika tersedia) atau aktivitas di buku.
         </p>}
+        {aktivitas && aktivitas.jenis !== "panduan" && <AktivitasBukuMenengah key={menengah.kode} aktivitas={aktivitas} />}
         {konten.materi && <MateriMenengah materi={konten.materi} />}
+        {handoff && <section className="space-y-2 rounded-xl border border-bc-line p-4">
+          <h2 className="font-semibold">Lanjutkan di BahasaCerdas</h2>
+          <p className="text-sm text-bc-text-2">{handoff.note}</p>
+          <Link href={handoff.href} prefetch={false} className="inline-flex min-h-12 items-center rounded-lg bg-bc-accent px-4 font-semibold text-white focus-visible:outline-2">{handoff.label}</Link>
+        </section>}
         <footer className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-bc-line pt-3">
           <Link href={`/b?kelas=${menengah.kelas}#indeks`} prefetch={false} className="inline-flex min-h-11 items-center gap-2 rounded-lg text-sm font-semibold text-bc-accent-strong focus-visible:outline-2">
             <ArrowLeft size={16} aria-hidden="true" /> Cari kode kelas {menengah.kelas}
@@ -57,7 +76,10 @@ export default async function HalamanAudio({ params }: { params: Promise<{ kode:
   if (!indeks) notFound();
   const { status, judul, contohFelix, kamusTumbuhBesar, audio: item, materi, panduan, gim } = kontenBukuInteraktif(indeks);
   const kategori = KATEGORI_SD[indeks.kategori];
-  const heading = judul ?? kategori;
+  const videoSD = status !== "siap" ? cariVideoBuku(indeks.kode) : null;
+  const naskahSD = status !== "siap" ? cariNaskahBuku(indeks.kode) : null;
+  const tambahanSD = status !== "siap" ? cariAktivitasSD(indeks.kode) : undefined;
+  const heading = judul ?? cariJudulCetakSD(indeks.kode) ?? kategori;
   const kelas = item?.kelas ?? indeks.kelas;
   const edisi = item?.edisi ?? labelEdisi(indeks.edisi);
   return (
@@ -85,10 +107,13 @@ export default async function HalamanAudio({ params }: { params: Promise<{ kode:
       {status === "siap" && (
         <p className="rounded-lg bg-bc-surface-2 p-3 text-sm">Ini latihan pendamping, bukan penilaian resmi kelas. Hasil di sini tidak otomatis menjadi nilai guru. Ikuti petunjuk guru untuk tugas yang perlu dikumpulkan.</p>
       )}
+      {videoSD && <VideoPendamping video={videoSD} />}
+      {naskahSD && <AudioPerangkat key={indeks.kode} naskah={naskahSD} />}
+      {tambahanSD && tambahanSD.jenis !== "panduan" && <AktivitasBukuMenengah key={indeks.kode} aktivitas={tambahanSD} />}
       {contohFelix ? <ContohPresentasiFelix /> : kamusTumbuhBesar ? <KamusTumbuhBesar /> : materi ? <MateriBukuSD materi={materi} /> : panduan ? <PanduanKaryaBukuSD panduan={panduan} /> : gim ? <RondeGimBukuSD key={kode} gim={gim} /> : (
         <p role="status" className="rounded-lg bg-bc-surface-2 p-4">
           {item ? "Rekaman belum tersedia. Kembali ke halaman buku di atas untuk melihat petunjuk kegiatan."
-            : "Kode ini tercatat. Materi digitalnya belum tersedia. Ikuti aktivitas yang tercetak di buku terlebih dahulu."}
+            : tambahanSD && tambahanSD.jenis !== "panduan" ? "Pendamping mandiri tersedia di atas. Fitur digital khusus pada buku masih menyusul." : "Kode ini tercatat. Materi digitalnya belum tersedia. Ikuti aktivitas yang tercetak di buku terlebih dahulu."}
         </p>
       )}
       <footer className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-bc-line pt-3">

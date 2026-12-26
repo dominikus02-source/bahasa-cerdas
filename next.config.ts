@@ -12,6 +12,7 @@ const nextConfig: NextConfig = {
   output: "standalone",
   serverExternalPackages: ['pdf-parse-modern', 'mammoth', '@napi-rs/canvas'],
   outputFileTracingIncludes: {
+    '/api/buku/media/*': ['./assets/buku-video/*.mp4'],
     '/api/main-bersama/teacher/import-document': [
       './node_modules/@napi-rs/canvas/**/*',
       './node_modules/@napi-rs/canvas-linux-x64-gnu/**/*',

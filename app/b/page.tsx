@@ -10,6 +10,9 @@ import { daftarKodeBukuSD, KATEGORI_SD, labelBagian, labelEdisi } from "@/lib/bu
 
 import { daftarKodeBukuMenengah, labelBagianMenengah } from "@/lib/buku/indeks-menengah";
 import { kontenBukuMenengah } from "@/lib/buku/status-menengah";
+import { cariVideoBuku } from "@/lib/buku/video-menengah";
+import { cariNaskahBuku } from "@/lib/buku/audio-naskah";
+import { punyaAktivitasMenengah, cariAktivitasSD, cariJudulCetakSD } from "@/lib/buku/aktivitas-menengah";
 
 const FIELD = "min-h-12 w-full rounded-lg border border-bc-line bg-bc-field px-3 text-base focus-visible:ring-2 focus-visible:ring-bc-accent";
 const PER_HALAMAN = 24;
@@ -26,18 +29,20 @@ export default async function CariAudio({ searchParams }: {
   const hasil = [
     ...daftarKodeBukuSD(kelasDipilih, kategoriDipilih).map(e => {
       const konten = kontenBukuInteraktif(e);
-      return { e, konten, bagian: labelBagian(e.bagian), label: konten.contohFelix ? "Contoh teks tersedia" : LABEL_STATUS_BUKU[konten.status] };
+      const tambahan = konten.status !== "siap" ? cariAktivitasSD(e.kode) : undefined;
+      return { e, konten: {...konten, judul: konten.judul ?? cariJudulCetakSD(e.kode)}, tersedia: konten.status === "siap" || Boolean(tambahan && tambahan.jenis !== "panduan") || Boolean(cariVideoBuku(e.kode)) || Boolean(cariNaskahBuku(e.kode)), bagian: labelBagian(e.bagian), label: konten.contohFelix ? "Contoh teks tersedia" : cariVideoBuku(e.kode) ? "Video pendamping visual" : cariNaskahBuku(e.kode) ? "Simakan mandiri · rekaman menyusul" : tambahan && tambahan.jenis !== "panduan" ? "Latihan mandiri · fitur khusus menyusul" : LABEL_STATUS_BUKU[konten.status] };
     }),
     ...daftarKodeBukuMenengah(kelasDipilih, kategoriDipilih).map(e => {
       const konten = kontenBukuMenengah(e);
-      const label = konten.status === "siap" ? "Panduan tersedia"
-        : konten.materi ? "Panduan teks · fitur belum tersedia" : LABEL_STATUS_BUKU[konten.status];
-      return { e, konten, bagian: e.kategori === "tka" ? "Pendamping TKA" : labelBagianMenengah(e.bagian), label };
+      const interaktif = punyaAktivitasMenengah(e);
+      const label = cariVideoBuku(e.kode) ? "Video pendamping visual" : cariNaskahBuku(e.kode) ? "Simakan mandiri · rekaman menyusul" : interaktif ? (konten.status === "siap" ? "Latihan mandiri tersedia" : "Latihan mandiri · fitur khusus menyusul")
+        : konten.status === "siap" ? "Panduan tersedia" : konten.materi ? "Panduan teks · fitur belum tersedia" : LABEL_STATUS_BUKU[konten.status];
+      return { e, konten, tersedia: konten.status === "siap" || interaktif || Boolean(cariVideoBuku(e.kode)) || Boolean(cariNaskahBuku(e.kode)), bagian: e.kategori === "tka" ? "Pendamping TKA" : labelBagianMenengah(e.bagian), label };
     }),
   ];
   // Siap digunakan lebih dulu, tetapi kode yang belum terhubung tetap bisa dicari.
-  const siap = hasil.filter(x => x.konten.status === "siap");
-  const daftar = [...siap, ...hasil.filter(x => x.konten.status !== "siap")];
+  const siap = hasil.filter(x => x.tersedia);
+  const daftar = [...siap, ...hasil.filter(x => !x.tersedia)];
   const total = Math.max(1, Math.ceil(daftar.length / PER_HALAMAN));
   const halamanIni = Math.min(total, typeof halaman === "string" && /^\d{1,3}$/.test(halaman) ? Math.max(1, Number(halaman)) : 1);
   const mulai = (halamanIni - 1) * PER_HALAMAN;
@@ -83,10 +88,10 @@ export default async function CariAudio({ searchParams }: {
             <Button type="submit" variant="secondary">Saring daftar</Button>
           </form>
         </details>
-        <p className="text-sm text-bc-text-2">{daftar.length} kode · {siap.length} bisa dibuka · Halaman {halamanIni} dari {total}</p>
+        <p className="text-sm text-bc-text-2">{daftar.length} kode · {siap.length} memiliki aktivitas/media pendamping · Halaman {halamanIni} dari {total}</p>
         {daftar.length === 0 ? <p>Tidak ada kode untuk pilihan ini.</p> : (
           <ul className="divide-y divide-bc-line">
-            {daftar.slice(mulai, mulai + PER_HALAMAN).map(({ e, konten, bagian, label }) => (
+            {daftar.slice(mulai, mulai + PER_HALAMAN).map(({ e, konten, bagian, label, tersedia }) => (
               <li key={e.kode}>
                 <Link prefetch={false} href={`/b/${e.kode}`} className="flex items-center gap-2 rounded-lg py-3 focus-visible:outline-2">
                   <span className="min-w-0 flex-1 space-y-1">
@@ -94,7 +99,7 @@ export default async function CariAudio({ searchParams }: {
                     <span className="block text-sm text-bc-text-2">Kelas {e.kelas} · {bagian} · {labelEdisi(e.edisi)}</span>
                     <span className="flex flex-wrap items-center gap-2 text-xs text-bc-text-2">
                       <code>{e.kode}</code>
-                      <Badge tone={konten.status === "siap" ? "success" : "neutral"}>{label}</Badge>
+                      <Badge tone={tersedia ? "success" : "neutral"}>{label}</Badge>
                     </span>
                   </span>
                   <ChevronRight size={16} aria-hidden="true" className="shrink-0 text-bc-text-2" />
