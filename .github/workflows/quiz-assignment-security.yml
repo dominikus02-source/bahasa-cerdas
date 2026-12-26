@@ -1,0 +1,94 @@
+name: Quiz assignment security integration
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/quiz-assignment-security.yml"
+      - "app/api/murid/quiz/**"
+      - "app/api/guru/nilai/kuis-grade/**"
+      - "app/(dashboard)/murid/tugasku/**"
+      - "app/arena/tugas/**"
+      - "lib/quiz/assignment-policy.ts"
+      - "lib/auth/student-consent-access.ts"
+      - "lib/auth/student-provisioning.ts"
+      - "lib/soal/**"
+      - "lib/question-bank/delivery-gate.ts"
+      - "lib/learning-loop/evidence.ts"
+      - "lib/penilaian/upsert-nilai.ts"
+      - "scripts/test-quiz-assignment-db.mjs"
+      - "scripts/qa-quiz-assignment-browser.mjs"
+      - "prisma/schema.prisma"
+      - "package-lock.json"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quiz-assignment-security-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  isolated-quiz-assignment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DATABASE_URL: postgresql://postgres:local_fixture@127.0.0.1:55436/postgres?schema=public
+      DIRECT_URL: postgresql://postgres:local_fixture@127.0.0.1:55436/postgres?schema=public
+      BC_QUIZ_ASSIGNMENT_DB_TEST: "1"
+      BC_REQUIRE_STUDENT_VERIFICATION: "1"
+      CHROME_PATH: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - name: Start dedicated disposable PostgreSQL 16 and GoTrue
+        run: |
+          docker network create quiz-assignment-qa
+          docker run -d --name quiz-qa-db --network quiz-assignment-qa -p 127.0.0.1:55436:5432 \
+            -e POSTGRES_PASSWORD=local_fixture postgres:16
+          timeout 45s bash -c 'until docker exec quiz-qa-db pg_isready -h 127.0.0.1 -U postgres; do sleep 2; done'
+          docker exec quiz-qa-db psql -v ON_ERROR_STOP=1 -U postgres -c 'CREATE SCHEMA auth;'
+          # Only fixture admin-confirmed identities. No mail relay, no OAuth,
+          # no real users, no production auth or database credentials.
+          docker run -d --name quiz-qa-auth --network quiz-assignment-qa -p 127.0.0.1:54997:9999 \
+            -e API_EXTERNAL_URL=http://127.0.0.1:54997 \
+            -e GOTRUE_SITE_URL=http://127.0.0.1:54997 \
+            -e GOTRUE_API_HOST=0.0.0.0 -e GOTRUE_API_PORT=9999 \
+            -e GOTRUE_DB_DRIVER=postgres \
+            -e GOTRUE_DB_DATABASE_URL='postgres://postgres:local_fixture@quiz-qa-db:5432/postgres?sslmode=disable&search_path=auth' \
+            -e GOTRUE_DB_NAMESPACE=auth \
+            -e GOTRUE_JWT_ADMIN_ROLES=service_role \
+            -e GOTRUE_JWT_SECRET=ci-only-local-gotrue-fixture-signing-key-quiz-assignment \
+            -e GOTRUE_EXTERNAL_EMAIL_ENABLED=true \
+            -e GOTRUE_MAILER_AUTOCONFIRM=true \
+            -e GOTRUE_URI_ALLOW_LIST='http://127.0.0.1:3112/**' \
+            supabase/gotrue:v2.197.0
+          timeout 60s bash -c 'until curl -fsS --max-time 2 http://127.0.0.1:54997/health; do sleep 2; done'
+      - name: Initialize exact application Prisma schema on loopback only
+        run: npx prisma db push
+      - name: Quiz route regression with two real independent PostgreSQL connections
+        run: node scripts/test-quiz-assignment-db.mjs
+      - name: Real Arena browser and APK/WebView-scope path integration
+        run: node scripts/qa-quiz-assignment-browser.mjs
+      - name: Upload synthetic browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: quiz-assignment-browser-${{ github.sha }}
+          path: qa-output/quiz-assignment-browser
+          retention-days: 7
+          if-no-files-found: ignore
+      - name: Inspect disposable services on failure
+        if: failure()
+        run: |
+          docker logs quiz-qa-auth || true
+          docker logs quiz-qa-db || true
+      - name: Remove all fixture containers
+        if: always()
+        run: |
+          docker rm -f quiz-qa-auth quiz-qa-db || true
+          docker network rm quiz-assignment-qa || true
