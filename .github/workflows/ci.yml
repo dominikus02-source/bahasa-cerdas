@@ -138,6 +138,7 @@ jobs:
           npx tsx scripts/test-p11-teacher-followup.ts
           npx tsx scripts/test-learning-retention.ts
           npx tsx scripts/test-p12-buku-pilot.ts
+          npx tsx scripts/test-buku-menengah.ts
           npm run test:student-home
           npm run test:ai-bc-arena-ux
       - name: Typecheck

@@ -195,6 +195,14 @@ try {
   assert.ok([401,403].includes((await gc.request.post(web+"/api/auth/guardian-link-requests", {data:{studentReference:studentId}})).status()));
   await gc.close();
   stage("signed-out student registration gives immediate guest access, preserving Android and lesson target");
+  const qc = await context(); const q = await qc.newPage(); q.setDefaultTimeout(45000);
+  for (const code of ["BC-SMP9-PERCOBAAN-VIDEO", "BC-SMA11-CERAMAH-VIDEO"]) {
+    const path = "/b/" + code;
+    await goto(q, path); await exactLogin(q, path);
+    await q.waitForFunction((target) => [...document.querySelectorAll("a")].some(a => a.textContent.trim() === "Daftar" && new URL(a.href).searchParams.get("next") === target), path);
+  }
+  await qc.close();
+  stage("printed SMP/SMA QR guest entry preserves exact target");
   const tc = await context(); const t = await tc.newPage(); t.setDefaultTimeout(45000);
   await goto(t, qr); await exactLogin(t, qr);
   await t.waitForFunction(() => [...document.querySelectorAll("a")].some(a => a.textContent.trim()==="Daftar" && a.getAttribute("href")?.includes("next=%2Fb%2FBC-K4-B1-08")));
@@ -212,6 +220,23 @@ try {
   await goto(t, "/b?kode=not-a-code");
   await t.getByRole("alert").filter({ hasText: /Periksa penulisan kode/ }).waitFor();
   await width(t, "index-invalid"); stage("recording pending, registered-unfilled, unknown, invalid code");
+  for (const [code, seri, kelas] of [
+    ["BC-SMP9-PERCOBAAN-VIDEO", "Jelajah Kata", 9],
+    ["BC-SMA11-CERAMAH-VIDEO", "Cakrawala Kata", 11],
+  ]) {
+    await goto(t, "/b?kode=" + code.toLowerCase());
+    await t.waitForURL(u => u.pathname === "/b/" + code);
+    await t.getByText(seri + " · Kelas " + kelas, {exact:true}).waitFor();
+    await t.getByText("Video belum tersedia.", {exact:false}).waitFor();
+    await width(t, "menengah-" + kelas);
+    await t.getByRole("link",{name:"Cari kode kelas " + kelas}).click();
+    await t.waitForURL(u => u.pathname === "/b" && u.searchParams.get("kelas") === String(kelas));
+    assert.equal(await t.locator("#filter-kelas").inputValue(),String(kelas));
+    await width(t,"menengah-indeks-" + kelas);
+  }
+  await goto(t,"/b/BC-SMP9-NOT-REGISTERED");
+  await t.getByRole("heading",{name:"Kode belum ditemukan"}).waitFor();
+  stage("SMP/SMA member lookup, exact source heading, honest missing media, index filter, mobile widths and unknown QR");
   assert.equal((await db.user.findUnique({where:{supabaseId:teacherId}})).role,"GURU");
 
   // Keep this authenticated, unrelated identity for cross-account isolation checks below.
@@ -423,3 +448,4 @@ try {
   proxy.closeAllConnections();
   proxy.close();
 }
+

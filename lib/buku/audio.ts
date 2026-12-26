@@ -42,12 +42,15 @@ const audioBuku: Readonly<Record<string, AudioBuku>> = Object.fromEntries(
   }),
 );
 
-const polaKode = /^BC-K[1-6]-(?:B[0-6]|S[12])-(?:0[1-9]|[1-9]\d)(?:-(?:U|KK))?$/;
+const polaKodeSD = /^BC-K[1-6]-(?:B[0-6]|S[12])-(?:0[1-9]|[1-9]\d)(?:-(?:U|KK))?$/;
+
+// SMP/SMA use the printed BC-SMP7/BC-SMA10 namespace, not BC-K7.
+const polaKodeMenengah = /^BC-(?:SMP[789]|SMA1[012])-[A-Z0-9]{1,20}(?:-[A-Z0-9]{1,20}){1,3}$/;
 
 export function normalisasiKodeBuku(input: unknown) {
   if (typeof input !== "string" || input.length > 48) return null;
   const kode = input.trim().toUpperCase();
-  return polaKode.test(kode) ? kode : null;
+  return polaKodeSD.test(kode) || polaKodeMenengah.test(kode) ? kode : null;
 }
 
 export function cariAudioBuku(kode: string | null) {

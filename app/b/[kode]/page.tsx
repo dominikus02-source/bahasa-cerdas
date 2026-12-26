@@ -11,10 +11,48 @@ import { MateriBukuSD } from "../materi-sd";
 import { PanduanKaryaBukuSD } from "../karya-sd";
 import { RondeGimBukuSD } from "../gim-sd";
 import { ContohPresentasiFelix } from "../felix-sd";
+import { cariKodeBukuMenengah, labelBagianMenengah, seriBukuMenengah, halamanBukuMenengah } from "@/lib/buku/indeks-menengah";
+import { kontenBukuMenengah } from "@/lib/buku/status-menengah";
+import { MateriMenengah } from "../materi-menengah";
 
 export default async function HalamanAudio({ params }: { params: Promise<{ kode: string }> }) {
   const kode = normalisasiKodeBuku((await params).kode);
   await wajibAnggotaBuku(kode);
+  const menengah = cariKodeBukuMenengah(kode);
+  if (menengah) {
+    const konten = kontenBukuMenengah(menengah);
+    return (
+      <>
+        <header className="space-y-2">
+          <div className="flex flex-wrap items-center gap-2 text-sm text-bc-text-2">
+            <span>{seriBukuMenengah(menengah.kelas)} · Kelas {menengah.kelas}</span>
+            <Badge tone="info">{KATEGORI_SD[menengah.kategori]}</Badge>
+          </div>
+          <h1 className="text-bc-h1 break-words font-semibold">{menengah.judul}</h1>
+          <p className="text-sm text-bc-text-2">{menengah.kategori === "tka" ? "Pendamping TKA" : labelBagianMenengah(menengah.bagian)} · {labelEdisi(menengah.edisi)}</p>
+          {(["U", "K"] as const).filter(edisi => menengah.edisi === "UK" || menengah.edisi === edisi).map(edisi => {
+            const lokasi = halamanBukuMenengah(menengah, edisi);
+            return lokasi ? <p key={edisi} className="text-xs text-bc-text-2">Buku {labelEdisi(edisi)} · hlm. {lokasi}</p> : null;
+          })}
+          {(["U", "K"] as const).map(edisi => {
+            const v = menengah.varian?.[edisi];
+            return v?.judul && v.judul !== menengah.judul ? <p key={edisi} className="text-sm text-bc-text-2">{labelEdisi(edisi)}: {v.judul}</p> : null;
+          })}
+        </header>
+        <p className="rounded-lg bg-bc-surface-2 p-3 text-sm">Ini pendamping buku, bukan penilaian resmi kelas. Hasil di sini tidak otomatis menjadi nilai guru. Ikuti petunjuk guru untuk tugas yang perlu dikumpulkan.</p>
+        {konten.status !== "siap" && <p role="status" className="rounded-lg border border-bc-line p-4">
+          {menengah.kategori === "audio" ? "Rekaman belum tersedia." : menengah.kategori === "video" ? "Video belum tersedia." : "Fitur interaktif sesuai aktivitas buku belum tersedia."} Kode buku ini sudah dikenali. Ikuti petunjuk pendamping di bawah (jika tersedia) atau aktivitas di buku.
+        </p>}
+        {konten.materi && <MateriMenengah materi={konten.materi} />}
+        <footer className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-bc-line pt-3">
+          <Link href={`/b?kelas=${menengah.kelas}#indeks`} prefetch={false} className="inline-flex min-h-11 items-center gap-2 rounded-lg text-sm font-semibold text-bc-accent-strong focus-visible:outline-2">
+            <ArrowLeft size={16} aria-hidden="true" /> Cari kode kelas {menengah.kelas}
+          </Link>
+          <p className="break-all text-xs text-bc-text-2">Kode: <code>{kode}</code></p>
+        </footer>
+      </>
+    );
+  }
   const indeks = cariKodeBukuSD(kode);
   if (!indeks) notFound();
   const { status, judul, contohFelix, kamusTumbuhBesar, audio: item, materi, panduan, gim } = kontenBukuInteraktif(indeks);
