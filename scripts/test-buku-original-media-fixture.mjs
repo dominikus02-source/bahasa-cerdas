@@ -16,9 +16,10 @@ export async function originalMediaFixture(db,ts) {
   const root=await mkdtemp("/tmp/bc-original-media-fixture-");await chmod(root,0o700);
   const scratch=await mkdtemp("/tmp/bc-original-media-input-");
   const env={...process.env};let actor=null;
-  const mockAdmin=fn=>async(...args)=>!actor?Response.json({error:"Unauthorized"},{status:401}):actor.role!=="ADMIN"&&!actor.isFounder?Response.json({error:"Forbidden"},{status:403}):fn(...args);
+  const auditRows=[];
+  const auditDb={...db,adminAuditLog:{create:async({data})=>{auditRows.push(data);return data;}}};
   const cache=new Map();
-  const mock={"server-only":{},"@/lib/db":{db},"@/lib/supabase/server":{getUser:async()=>actor},"@/lib/admin/guard":{withAdmin:mockAdmin},"@/lib/rate-limit":{rateLimitRoute:async()=>null}};
+  const mock={"server-only":{},"@/lib/db":{db:auditDb},"@/lib/supabase/server":{getUser:async()=>actor?{...actor,email:actor.id+"@fixture.invalid"}:null},"next/server":{NextResponse:{json:(body,init)=>Response.json(body,init)}},"next/headers":{headers:async()=>new Headers()},"@/lib/rate-limit":{rateLimitRoute:async()=>null}};
   function load(file) {
     if(cache.has(file))return cache.get(file);
     const ext=path.extname(file);
@@ -72,7 +73,26 @@ export async function originalMediaFixture(db,ts) {
     assert.equal((await post(code.toLowerCase(),"U",v,"video/mp4")).status,400);
     assert.equal((await post(split,"UK",m,"audio/mpeg")).status,400);
     assert.equal((await post(code,"U",m,"audio/mpeg")).status,400);
-    assert.equal((await post(code,"U",v,"video/mp4",{"x-media-bytes":"33554433"})).status,400);
+    assert.equal((await post(code,"U",v,"video/mp4",{"x-media-bytes":"33554433"})).status,413);
+    // Actual withAdmin + actual sanitizer; unauthorized must not consume bytes.
+    const metadata=(body,type="application/json",extra={})=>new Request(origin+"/api/admin/buku-media",{method:"PATCH",headers:{origin,"content-type":type,...extra},body});
+    const trap=req=>{Object.defineProperty(req,"clone",{value:()=>{throw Error("private body must not be cloned")}});return req;};
+    actor=null;const anon=trap(metadata("x".repeat(4097)));assert.equal((await admin.PATCH(anon)).status,401);assert.equal(anon.bodyUsed,false);
+    actor=student;const denied=trap(metadata("x".repeat(4097)));assert.equal((await admin.PATCH(denied)).status,403);assert.equal(denied.bodyUsed,false);
+    const unauthorizedUpload=trap(new Request(origin+"/api/admin/buku-media?kode="+code+"&edisi=U",{method:"POST",headers:{origin,"content-type":"application/json"},body:"x".repeat(4097)}));
+    assert.equal((await admin.POST(unauthorizedUpload)).status,403);assert.equal(unauthorizedUpload.bodyUsed,false);
+    actor=uploadActor;
+    assert.equal((await admin.PATCH(trap(metadata("x".repeat(4097))))).status,413);
+    assert.equal((await admin.PATCH(trap(metadata("x","application/json",{"content-length":"4097"})))).status,413);
+    assert.equal((await admin.PATCH(trap(metadata("x","text/plain")))).status,415);
+    assert.equal((await admin.POST(trap(new Request(origin+"/api/admin/buku-media?kode="+code+"&edisi=U",{method:"POST",headers:{origin,"content-type":"application/json"},body:"sensitive_fixture_body"})))).status,415);
+    assert.equal((await post(code,"U",v,"video/mp4",{"content-length":"33554433"})).status,413);
+    const overStream=trap(new Request(origin+"/api/admin/buku-media?kode="+code+"&edisi=U",{method:"POST",headers:{origin,"content-type":"video/mp4","x-media-bytes":String(v.length-1),"x-media-sha256":hash(v)},body:new Uint8Array(v)}));
+    assert.equal((await admin.POST(overStream)).status,413);
+    const mediaAudit=auditRows.filter(x=>x.path==="/api/admin/buku-media");
+    assert.ok(mediaAudit.some(r=>r.status===413&&r.actorId===uploadActor.id&&r.method==="PATCH"&&r.metadata.input.omitted===true));
+    assert.ok(mediaAudit.some(r=>r.status===415&&r.actorId===uploadActor.id&&r.method==="POST"&&r.metadata.query.kode===code&&r.metadata.input.omitted===true));
+    assert.ok(!JSON.stringify(mediaAudit).includes("sensitive_fixture_body"));
     assert.equal((await post(code,"U",v,"video/mp4",{"x-media-sha256":"a".repeat(64)})).status,422);
     assert.equal((await post(code,"U",Buffer.from("not-mp4"),"video/mp4")).status,415);
     assert.equal((await readdir(root)).length,0,"invalid uploads must not create stored media");
@@ -80,9 +100,12 @@ export async function originalMediaFixture(db,ts) {
     assert.equal(pending.status,"PENDING");assert.equal(await catalog.publishedOriginalMedia(code).then(x=>x.length),0);
     actor=null;assert.equal((await get(code,"U",pending.id)).status,401); // absent/revoked getUser identity
     actor=student;assert.equal((await get(code,"U",pending.id)).status,404);
+    assert.equal((await preview.HEAD(new Request(origin+"/preview",{method:"HEAD"}),{params:Promise.resolve({id:pending.id})})).status,403);
     assert.equal((await preview.GET(new Request(origin+"/preview"),{params:Promise.resolve({id:pending.id})})).status,403);
     actor=uploadActor;const pv=await preview.GET(new Request(origin+"/preview",{headers:{Range:"bytes=0-15"}}),{params:Promise.resolve({id:pending.id})});
     assert.equal(pv.status,206);assert.deepEqual(await bodyOf(pv),v.subarray(0,16));
+    const ph=await preview.HEAD(new Request(origin+"/preview",{method:"HEAD",headers:{Range:"bytes=0-15"}}),{params:Promise.resolve({id:pending.id})});
+    assert.equal(ph.status,206);assert.equal(ph.headers.get("content-length"),"16");assert.equal((await ph.arrayBuffer()).byteLength,0);
     assert.equal((await patch("verify",pending,reviewFlags)).status,409); // no self-review
     actor=reviewer;assert.equal((await patch("verify",pending,{...reviewFlags,privacyChecked:false})).status,400);
     const verified=await reviewed(pending);assert.equal(verified.status,"VERIFIED");

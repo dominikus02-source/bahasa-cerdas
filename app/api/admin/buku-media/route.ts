@@ -2,7 +2,7 @@ import { withAdmin } from "@/lib/admin/guard";
 import { getUser } from "@/lib/supabase/server";
 import { rateLimitRoute } from "@/lib/rate-limit";
 import {
-  cariKodeMediaAsli,daftarKodeMediaAsli,edisiUnggah,mediaAdmin,MEDIA_SHA256,MEDIA_UUID,sameOriginMutation,tipeMedia,ukuranMedia,
+  cariKodeMediaAsli,daftarKodeMediaAsli,edisiUnggah,mediaAdmin,MAX_MEDIA_BYTES,MEDIA_SHA256,MEDIA_UUID,sameOriginMutation,tipeMedia,ukuranMedia,
 } from "@/lib/buku/original-media-policy";
 import {
   adminMediaDto,listMediaVersions,markMediaFailed,markMediaPending,mediaStatusSummary,MediaCatalogError,publishMedia,reserveMedia,retireMedia,verifyMedia,mediaAdminRow,type ReviewInput,
@@ -17,7 +17,7 @@ function rejected(e:unknown){
   if(e instanceof MediaCatalogError||e instanceof MediaStorageError)return mediaJson({error:e.message},e.status);
   return mediaJson({error:"Katalog media privat belum tersedia."},503);
 }
-export const GET=withAdmin(async(req:Request)=>{
+export const GET = withAdmin(async(req:Request)=>{
   const actor=await getUser();if(!mediaAdmin(actor))return mediaJson({error:"Akses admin diperlukan."},403);
   const args=new URL(req.url).searchParams;
   if([...args.keys()].some(k=>k!=="kode")||args.getAll("kode").length>1)return mediaJson({error:"Parameter tidak valid."},400);
@@ -30,9 +30,12 @@ export const GET=withAdmin(async(req:Request)=>{
     return mediaJson({enabled:true,katalog:daftarKodeMediaAsli(),status:await mediaStatusSummary(actor),versions:[]});
   }catch(e){return rejected(e)}
 });
-const upload=withAdmin(async(req:Request)=>{
+export const POST = withAdmin(async(req:Request)=>{
   const actor=await getUser();if(!mediaAdmin(actor))return mediaJson({error:"Akses admin diperlukan."},403);
   if(!sameOriginMutation(req))return mediaJson({error:"Permintaan silang situs ditolak."},403);
+  if(!["video/mp4","audio/mpeg","audio/mp4","audio/wav"].includes(req.headers.get("content-type")??""))return mediaJson({error:"Format unggahan tidak didukung."},415);
+  const declaredSize=req.headers.get("x-media-bytes"),contentLength=req.headers.get("content-length");
+  if([declaredSize,contentLength].some(n=>n!==null&&/^\d+$/.test(n)&&Number(n)>MAX_MEDIA_BYTES))return mediaJson({error:"Ukuran media melebihi batas 32 MiB."},413);
   const limited=await rateLimitRoute(req,{identifier:"buku-original-upload",subject:actor.id,maxRequests:5,windowSeconds:60});
   if(limited)return limited;
   const args=new URL(req.url).searchParams;
@@ -58,19 +61,31 @@ const upload=withAdmin(async(req:Request)=>{
     const pending=await mediaAdminRow(actor,row.id);
     return pending?mediaJson({version:adminMediaDto(pending,actor)},201):mediaJson({error:"Berkas diterima, periksa status versi."},503);
   }catch(e){return rejected(e)}
-});
-// Reject unrelated payloads before withAdmin attempts to clone JSON for audit.
-export function POST(req:Request){
-  const content=req.headers.get("content-type");
-  if(!["video/mp4","audio/mpeg","audio/mp4","audio/wav"].includes(content??""))
-    return mediaJson({error:"Format unggahan tidak didukung."},415);
-  return upload(req);
-}
-const action=withAdmin(async(req:Request)=>{
+}, { auditBody:"omit" });
+// Metadata is authenticated before reading any bytes. withAdmin still audits
+// actor/path/query/status, but never clones an untrusted private media body.
+export const PATCH = withAdmin(async(req:Request)=>{
   const actor=await getUser();if(!mediaAdmin(actor))return mediaJson({error:"Akses admin diperlukan."},403);
   if(!sameOriginMutation(req))return mediaJson({error:"Permintaan silang situs ditolak."},403);
+  if(req.headers.get("content-type")!=="application/json")return mediaJson({error:"Format metadata tinjauan tidak didukung."},415);
+  if(!req.body)return mediaJson({error:"Metadata tinjauan tidak valid."},400);
+  const expected=req.headers.get("content-length");
+  if(expected!==null&&(!/^[1-9]\d{0,3}$/.test(expected)||Number(expected)>4096))return mediaJson({error:"Metadata tinjauan terlalu besar."},413);
+  const reader=req.body.getReader();const chunks:Uint8Array[]=[];let size=0;
+  try{
+    while(true){
+      const next=await reader.read();if(next.done)break;
+      size+=next.value.length;if(size>4096)return mediaJson({error:"Metadata tinjauan terlalu besar."},413);
+      chunks.push(next.value);
+    }
+  }catch{return mediaJson({error:"Metadata tinjauan tidak valid."},400)}
+  finally{try{await reader.cancel()}catch{}}
+  if(!size||(expected!==null&&size!==Number(expected)))return mediaJson({error:"Metadata tinjauan tidak valid."},400);
+  const bytes=new Uint8Array(size);let offset=0;
+  for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length}
+  let body:Record<string,unknown>|null=null;
+  try{body=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes));}catch{}
   if(!await privateMediaRoot())return mediaJson({error:"Penyimpanan media privat belum disiapkan."},503);
-  const body=await req.json().catch(()=>null) as Record<string,unknown>|null;
   if(!body||typeof body.id!=="string"||!MEDIA_UUID.test(body.id)||typeof body.sha256!=="string"||!MEDIA_SHA256.test(body.sha256))return mediaJson({error:"Versi atau checksum tidak valid."},400);
   try{
     if(body.action==="verify"){
@@ -87,24 +102,4 @@ const action=withAdmin(async(req:Request)=>{
     const row=await mediaAdminRow(actor,body.id);
     return row?mediaJson({version:adminMediaDto(row,actor)}):mediaJson({error:"Status belum tersedia."},503);
   }catch(e){return rejected(e)}
-});
-// Bound metadata before withAdmin clones it for the existing audit sanitizer.
-// Do not depend on the HTTP transport retaining a Content-Length header.
-export async function PATCH(req:Request){
-  if(req.headers.get("content-type")!=="application/json"||!req.body)return mediaJson({error:"Metadata tinjauan tidak valid."},400);
-  const expected=req.headers.get("content-length");
-  if(expected!==null&&(!/^[1-9]\d{0,3}$/.test(expected)||Number(expected)>4096))return mediaJson({error:"Metadata tinjauan terlalu besar."},413);
-  const reader=req.body.getReader();const chunks:Uint8Array[]=[];let size=0;
-  try{
-    while(true){
-      const next=await reader.read();if(next.done)break;
-      size+=next.value.length;if(size>4096)return mediaJson({error:"Metadata tinjauan terlalu besar."},413);
-      chunks.push(next.value);
-    }
-  }catch{return mediaJson({error:"Metadata tinjauan tidak valid."},400)}
-  finally{try{await reader.cancel()}catch{}}
-  if(!size||(expected!==null&&size!==Number(expected)))return mediaJson({error:"Metadata tinjauan tidak valid."},400);
-  const bytes=new Uint8Array(size);let offset=0;
-  for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length}
-  return action(new Request(req.url,{method:"PATCH",headers:req.headers,body:bytes}));
-}
+}, { auditBody:"omit" });

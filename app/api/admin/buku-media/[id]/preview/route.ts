@@ -18,5 +18,5 @@ async function preview(req:Request,ctx:Context,head:boolean) {
     return originalMediaResponse(root,row,req,head);
   }catch{return deny(503)}
 }
-export const GET=withAdmin((req:Request,ctx:Context)=>preview(req,ctx,false));
-export const HEAD=withAdmin((req:Request,ctx:Context)=>preview(req,ctx,true));
+export const GET = withAdmin((req:Request,ctx:Context)=>preview(req,ctx,false));
+export const HEAD = withAdmin((req:Request,ctx:Context)=>preview(req,ctx,true));
