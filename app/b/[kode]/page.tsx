@@ -1,5 +1,8 @@
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, Info, Clock3 } from "lucide-react";
+import { Card } from "@/components/ui/card";
+import { buttonClass } from "@/components/ui/button";
+import { BukuIcon } from "../buku-ui";
 import { Badge } from "@/components/ui/badge";
 import { kontenBukuInteraktif } from "@/lib/buku/status-sd";
 import { notFound } from "next/navigation";
@@ -31,6 +34,7 @@ export default async function HalamanAudio({ params }: { params: Promise<{ kode:
   const kode = normalisasiKodeBuku((await params).kode);
   const user = await wajibAnggotaBuku(kode);
   const original = await publishedOriginalMedia(kode);
+  const originalTersedia = original.length > 0;
   const menengah = cariKodeBukuMenengah(kode);
   if (menengah) {
     const konten = kontenBukuMenengah(menengah);
@@ -39,46 +43,53 @@ export default async function HalamanAudio({ params }: { params: Promise<{ kode:
     const video = cariVideoBuku(menengah.kode);
     const naskah = cariNaskahBuku(menengah.kode);
     const tka = cariTkaDummy(menengah.kode);
+    const pendampingTersedia = Boolean(video || naskah || tka || (aktivitas && aktivitas.jenis !== "panduan"));
     return (
-      <>
-        <header className="space-y-2">
-          <div className="flex flex-wrap items-center gap-2 text-sm text-bc-text-2">
-            <span>{seriBukuMenengah(menengah.kelas)} · Kelas {menengah.kelas}</span>
-            <Badge tone="info">{KATEGORI_SD[menengah.kategori]}</Badge>
+      <article className="bb-detail">
+        <Link href={`/b?kelas=${menengah.kelas}#indeks`} prefetch={false} className="bb-return"><ArrowLeft size={16} aria-hidden="true"/> Kembali ke indeks</Link>
+        <header className="bb-detail-head">
+          <div className="bb-detail-meta">
+            <BukuIcon kategori={menengah.kategori}/><span>{seriBukuMenengah(menengah.kelas)} · Kelas {menengah.kelas}</span>
+            <Badge tone="info" className="bb-badge-wrap">{KATEGORI_SD[menengah.kategori]}</Badge>
           </div>
-          <h1 className="text-bc-h1 break-words font-semibold">{menengah.judul}</h1>
+          <h1>{menengah.judul}</h1>
+          {originalTersedia && <Badge tone="success" className="bb-badge-wrap" icon={<CheckCircle2 size={13} aria-hidden="true"/>}>Media asli tersedia</Badge>}
+          {pendampingTersedia || konten.status === "siap" ? <Badge tone="success" className="bb-badge-wrap" icon={<CheckCircle2 size={13} aria-hidden="true"/>}>Pendamping tersedia</Badge> : !originalTersedia && <Badge tone="neutral" className="bb-badge-wrap">Kode terdaftar</Badge>}
           <p className="text-sm text-bc-text-2">{menengah.kategori === "tka" ? "Pendamping TKA" : labelBagianMenengah(menengah.bagian)} · {labelEdisi(menengah.edisi)}</p>
-          {(["U", "K"] as const).filter(edisi => menengah.edisi === "UK" || menengah.edisi === edisi).map(edisi => {
+          <div className="bb-detail-locations">{(["U", "K"] as const).filter(edisi => menengah.edisi === "UK" || menengah.edisi === edisi).map(edisi => {
             const lokasi = halamanBukuMenengah(menengah, edisi);
-            return lokasi ? <p key={edisi} className="text-xs text-bc-text-2">Buku {labelEdisi(edisi)} · hlm. {lokasi}</p> : null;
-          })}
+            return lokasi ? <p key={edisi} className="bb-location"><BookOpen size={15} aria-hidden="true"/> Buku {labelEdisi(edisi)} · hlm. {lokasi}</p> : null;
+          })}</div>
           {(["U", "K"] as const).map(edisi => {
             const v = menengah.varian?.[edisi];
             return v?.judul && v.judul !== menengah.judul ? <p key={edisi} className="text-sm text-bc-text-2">{labelEdisi(edisi)}: {v.judul}</p> : null;
           })}
         </header>
-        <p className="rounded-lg bg-bc-surface-2 p-3 text-sm">Ini pendamping buku, bukan penilaian resmi kelas. Hasil di sini tidak otomatis menjadi nilai guru. Ikuti petunjuk guru untuk tugas yang perlu dikumpulkan.</p>
-        {original.length > 0 && <MediaAsliBuku media={original} />}
+        <div className="bb-note"><Info size={17} aria-hidden="true"/><p>Hasil latihan mandiri tidak otomatis menjadi nilai guru. Untuk tugas resmi, ikuti petunjuk guru.</p></div>
+        {originalTersedia && <MediaAsliBuku media={original} />}
         {video && <VideoPendamping video={video} />}
         {naskah && <AudioPerangkat key={menengah.kode} naskah={naskah} />}
-        {konten.status !== "siap" && <p role="status" className="rounded-lg border border-bc-line p-4">
-          {(menengah.kategori === "audio" || menengah.kategori === "video") && original.length ? "Media asli tersedia untuk edisi yang tercantum di atas. Pendamping tetap tersedia jika ada." : menengah.kategori === "audio" ? "Rekaman belum tersedia." : menengah.kategori === "video" ? (video ? "Video asli yang disebut pada buku belum terverifikasi; video pendamping tersedia di atas." : "Video belum tersedia.") : "Fitur interaktif sesuai aktivitas buku belum tersedia."} Kode buku ini sudah dikenali. Ikuti petunjuk pendamping di bawah (jika tersedia) atau aktivitas di buku.
-        </p>}
+        {konten.status !== "siap" && <div role="status" className={`bb-status${pendampingTersedia || originalTersedia ? "" : " bb-status--pending"}`}>
+          {pendampingTersedia || originalTersedia ? <Info size={18} aria-hidden="true"/> : <Clock3 size={18} aria-hidden="true"/>}
+          <div className="min-w-0 space-y-1">
+            {pendampingTersedia && <p className="font-bold">Bisa dicoba sekarang: latihan pendamping.</p>}
+            <p>{originalTersedia ? "Media asli tersedia untuk edisi yang tercantum pada pemutar di atas." : menengah.kategori === "audio" ? "Rekaman belum tersedia." : menengah.kategori === "video" ? (video ? "Video asli yang disebut pada buku belum terverifikasi; video pendamping tersedia di atas." : "Video belum tersedia.") : tka ? "Simulasi pendamping baru tersedia; paket CBT yang persis tercetak belum terhubung." : pendampingTersedia ? "Fitur khusus yang disebut di buku masih menyusul." : "Fitur interaktif sesuai aktivitas buku belum tersedia."} {!pendampingTersedia && !originalTersedia && "Kode buku ini sudah dikenali. Ikuti petunjuk pendamping di bawah (jika tersedia) atau aktivitas di buku."}</p>
+          </div>
+        </div>}
         {tka ? <TkaDummy key={menengah.kode} paket={tka} /> : aktivitas && aktivitas.jenis !== "panduan" ? <AktivitasBukuMenengah key={menengah.kode} aktivitas={aktivitas} /> : null}
         {konten.materi && <MateriMenengah materi={konten.materi} />}
-        {<TugasBuku kode={menengah.kode} actor={user} />}
-        {handoff && !["EVALUASI","UJI","SUMATIF"].includes(menengah.aksi ?? "") && <section className="space-y-2 rounded-xl border border-bc-line p-4">
-          <h2 className="font-semibold">Lanjutkan di BahasaCerdas</h2>
-          <p className="text-sm text-bc-text-2">{handoff.note}</p>
-          <Link href={handoff.href} prefetch={false} className="inline-flex min-h-12 items-center rounded-lg bg-bc-accent px-4 font-semibold text-white focus-visible:outline-2">{handoff.label}</Link>
-        </section>}
-        <footer className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-bc-line pt-3">
-          <Link href={`/b?kelas=${menengah.kelas}#indeks`} prefetch={false} className="inline-flex min-h-11 items-center gap-2 rounded-lg text-sm font-semibold text-bc-accent-strong focus-visible:outline-2">
+        <TugasBuku kode={menengah.kode} actor={user} />
+        {handoff && !["EVALUASI","UJI","SUMATIF"].includes(menengah.aksi ?? "") && <Card as="section" variant="surface" className="bb-panel">
+          <div className="bb-panel-head"><BukuIcon kategori="lainnya"/><div><h2>Lanjutkan di BahasaCerdas</h2><p>{handoff.note}</p></div></div>
+          <Link href={handoff.href} prefetch={false} className={buttonClass({variant:"secondary",className:"w-fit max-w-full"})}>{handoff.label} <ArrowRight size={16} aria-hidden="true"/></Link>
+        </Card>}
+        <footer className="bb-detail-footer">
+          <Link href={`/b?kelas=${menengah.kelas}#indeks`} prefetch={false} className="bb-return">
             <ArrowLeft size={16} aria-hidden="true" /> Cari kode kelas {menengah.kelas}
           </Link>
-          <p className="break-all text-xs text-bc-text-2">Kode: <code>{kode}</code></p>
+          <p className="text-xs text-bc-text-2">Kode: <code className="bb-code">{kode}</code></p>
         </footer>
-      </>
+      </article>
     );
   }
   const indeks = cariKodeBukuSD(kode);
@@ -91,48 +102,59 @@ export default async function HalamanAudio({ params }: { params: Promise<{ kode:
   const heading = judul ?? cariJudulCetakSD(indeks.kode) ?? kategori;
   const kelas = item?.kelas ?? indeks.kelas;
   const edisi = item?.edisi ?? labelEdisi(indeks.edisi);
+  const pendampingSD = Boolean(videoSD || naskahSD || (tambahanSD && tambahanSD.jenis !== "panduan"));
+  const tersediaSD = status === "siap" || pendampingSD;
   return (
-    <>
-      <header className="space-y-2">
-        <div className="flex flex-wrap items-center gap-2 text-sm text-bc-text-2">
-          <span>Terang Kata · Kelas {kelas}</span>
-          {heading !== kategori && <Badge tone="info">{kategori}</Badge>}
+    <article className="bb-detail">
+      <Link href="/b" prefetch={false} className="bb-return"><ArrowLeft size={16} aria-hidden="true"/> Kembali ke indeks</Link>
+      <header className="bb-detail-head">
+        <div className="bb-detail-meta">
+          <BukuIcon kategori={indeks.kategori}/><span>Terang Kata · Kelas {kelas}</span>
+          {heading !== kategori && <Badge tone="info" className="bb-badge-wrap">{kategori}</Badge>}
         </div>
-        <h1 className="text-bc-h1 break-words font-semibold">{heading}</h1>
+        <h1>{heading}</h1>
+        {originalTersedia && <Badge tone="success" className="bb-badge-wrap" icon={<CheckCircle2 size={13} aria-hidden="true"/>}>Media asli tersedia</Badge>}
+        {tersediaSD ? <Badge tone="success" className="bb-badge-wrap" icon={<CheckCircle2 size={13} aria-hidden="true"/>}>Pendamping tersedia</Badge> : !originalTersedia && <Badge tone="neutral" className="bb-badge-wrap">Kode terdaftar</Badge>}
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-bc-text-2">
           <span>{contohFelix ? "Bab 1 · Aktivitas 1.11 · Buku hlm. 35" : kamusTumbuhBesar ? "Bab 1 · Berburu kata di kamus · Buku hlm. 28–29"
             : item ? `Bab ${item.bab} · Aktivitas ${item.aktivitas}` : labelBagian(indeks.bagian)}</span>
           <span aria-hidden="true">·</span>
           <span>{edisi}</span>
         </div>
-      </header>
       {item && (
-        <p className="text-bc-text-2">
+        <p className="bb-location"><BookOpen size={15} aria-hidden="true"/>
           {item.halaman.umum === item.halaman.kk
             ? `Buku hlm. ${item.halaman.umum} (kedua edisi)`
             : `Buku Umum hlm. ${item.halaman.umum} · Buku Khusus (KK) hlm. ${item.halaman.kk}`}
         </p>
       )}
-      {status === "siap" && (
-        <p className="rounded-lg bg-bc-surface-2 p-3 text-sm">Ini latihan pendamping, bukan penilaian resmi kelas. Hasil di sini tidak otomatis menjadi nilai guru. Ikuti petunjuk guru untuk tugas yang perlu dikumpulkan.</p>
+      </header>
+      {(tersediaSD || originalTersedia) && (
+        <div className="bb-note"><Info size={17} aria-hidden="true"/><p>Hasil latihan mandiri tidak otomatis menjadi nilai guru. Untuk tugas resmi, ikuti petunjuk guru.</p></div>
       )}
-      {original.length > 0 && <MediaAsliBuku media={original} />}
+      {originalTersedia && <MediaAsliBuku media={original} />}
       {videoSD && <VideoPendamping video={videoSD} />}
       {naskahSD && <AudioPerangkat key={indeks.kode} naskah={naskahSD} />}
       {tambahanSD && tambahanSD.jenis !== "panduan" && <AktivitasBukuMenengah key={indeks.kode} aktivitas={tambahanSD} />}
-      {contohFelix ? <ContohPresentasiFelix /> : kamusTumbuhBesar ? <KamusTumbuhBesar /> : materi ? <MateriBukuSD materi={materi} /> : panduan ? <PanduanKaryaBukuSD panduan={panduan} /> : gim ? <RondeGimBukuSD key={kode} gim={gim} /> : (
-        <p role="status" className="rounded-lg bg-bc-surface-2 p-4">
-          {original.length ? "Media asli tersedia untuk edisi yang tercantum di atas." : item ? "Rekaman belum tersedia. Kembali ke halaman buku di atas untuk melihat petunjuk kegiatan."
-            : tambahanSD && tambahanSD.jenis !== "panduan" ? "Pendamping mandiri tersedia di atas. Fitur digital khusus pada buku masih menyusul." : "Kode ini tercatat. Materi digitalnya belum tersedia. Ikuti aktivitas yang tercetak di buku terlebih dahulu."}
-        </p>
+      {contohFelix || kamusTumbuhBesar || materi || panduan || gim ? <Card as="section" variant="surface" className="bb-panel">
+        {contohFelix ? <ContohPresentasiFelix /> : kamusTumbuhBesar ? <KamusTumbuhBesar /> : materi ? <MateriBukuSD materi={materi} /> : panduan ? <PanduanKaryaBukuSD panduan={panduan} /> : gim ? <RondeGimBukuSD key={kode} gim={gim} /> : null}
+      </Card> : (
+        <div role="status" className={`bb-status${pendampingSD || originalTersedia ? "" : " bb-status--pending"}`}>
+          {pendampingSD || originalTersedia ? <Info size={18} aria-hidden="true"/> : <Clock3 size={18} aria-hidden="true"/>}
+          <div className="min-w-0 space-y-1">
+            {pendampingSD && <p className="font-bold">Bisa dicoba sekarang: latihan pendamping.</p>}
+            <p>{originalTersedia ? "Media asli tersedia untuk edisi yang tercantum pada pemutar di atas." : item ? "Rekaman belum tersedia. Kembali ke halaman buku di atas untuk melihat petunjuk kegiatan."
+              : tambahanSD && tambahanSD.jenis !== "panduan" ? "Pendamping mandiri tersedia di atas. Fitur digital khusus pada buku masih menyusul." : pendampingSD ? "Pendamping mandiri tersedia di atas. Materi asli khusus kode ini belum terverifikasi." : "Kode ini tercatat. Materi digitalnya belum tersedia. Ikuti aktivitas yang tercetak di buku terlebih dahulu."}</p>
+          </div>
+        </div>
       )}
       <TugasBuku kode={indeks.kode} actor={user} />
-      <footer className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-bc-line pt-3">
-        <Link href="/b" prefetch={false} className="inline-flex min-h-11 items-center gap-2 rounded-lg text-sm font-semibold text-bc-accent-strong focus-visible:outline-2">
+      <footer className="bb-detail-footer">
+        <Link href="/b" prefetch={false} className="bb-return">
           <ArrowLeft size={16} aria-hidden="true" /> Cari kode lain
         </Link>
-        <p className="break-all text-xs text-bc-text-2">Kode: <code>{kode}</code></p>
+        <p className="text-xs text-bc-text-2">Kode: <code className="bb-code">{kode}</code></p>
       </footer>
-    </>
+    </article>
   );
 }
