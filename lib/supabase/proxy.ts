@@ -63,6 +63,10 @@ const publicPaths = [
   // jalur ini tidak publik dan halamannya tidak dikompilasi (pageExtensions).
   ...(process.env.BC_QA_FIXTURE === "1" && process.env.NODE_ENV !== "production" ? ["/qa-fixture"] : []),
   ...(process.env.BC_UI_PREVIEW === "1" ? ["/pratinjau/jalur-l1"] : []),
+  // Pratinjau lokal gim petualangan. Halaman sendiri menolak produksi.
+  ...(process.env.NODE_ENV !== "production" || process.env.SURYAKERTA_LOCAL_PREVIEW === "1"
+    ? ["/pratinjau/suryakerta-petualangan"]
+    : []),
 ];
 
 // Routes that handle their own auth — skip middleware getUser() to avoid rate limit
