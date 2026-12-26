@@ -3,29 +3,37 @@ import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import { pathToFileURL } from "node:url";
+import ts from "typescript";
 
 const base=process.cwd(),rt=fs.mkdtempSync(path.join(os.tmpdir(),"bc-quiz-hardening-"));
 fs.copyFileSync(path.join(base,"scripts/fixtures/quiz-assignment-mock.mjs"),path.join(rt,"mock.mjs"));
+// Explicit ESM graph: tsx can treat scratch .ts files outside the project's
+// package scope as CommonJS, which leads to a second instance of mock.mjs
+// when the test imports it as ESM. Compile the exact application TS source
+// to ESM once. No production imports or behavior are mocked beyond moduleMap.
 const moduleMap={
  "next/server":"mock.mjs","@/lib/db":"mock.mjs","@/lib/supabase/server":"mock.mjs","@/lib/redis":"mock.mjs",
- "@/lib/auth/student-provisioning":"mock.mjs","@/lib/auth/student-consent-access":"consent.ts","@/lib/security":"security.ts",
- "@/lib/soal/jenis":"jenis.ts","@/lib/soal/answer-key":"answer-key.ts","@/lib/question-bank/delivery-gate":"mock.mjs",
+ "@/lib/auth/student-provisioning":"mock.mjs","@/lib/auth/student-consent-access":"consent.mjs","@/lib/security":"security.mjs",
+ "@/lib/soal/jenis":"jenis.mjs","@/lib/soal/answer-key":"answer-key.mjs","@/lib/question-bank/delivery-gate":"mock.mjs",
  "@/lib/learning-loop/evidence":"mock.mjs","@/lib/gamification/achievement-engine":"mock.mjs","@/lib/teacher/students":"mock.mjs",
- "@/lib/penilaian/upsert-nilai":"upsert-nilai.ts","@/lib/quiz/assignment-policy":"policy.ts",
+ "@/lib/penilaian/upsert-nilai":"upsert-nilai.mjs","@/lib/quiz/assignment-policy":"policy.mjs",
 };
 const sourceFiles={
- "consent.ts":"lib/auth/student-consent-access.ts","security.ts":"lib/security.ts","jenis.ts":"lib/soal/jenis.ts","answer-key.ts":"lib/soal/answer-key.ts","upsert-nilai.ts":"lib/penilaian/upsert-nilai.ts","policy.ts":"lib/quiz/assignment-policy.ts",
- "student.ts":"app/api/murid/quiz/[id]/route.ts","result.ts":"app/api/murid/quiz/submission/[id]/route.ts","teacher.ts":"app/api/guru/nilai/kuis-grade/route.ts"
+ "consent.mjs":"lib/auth/student-consent-access.ts","security.mjs":"lib/security.ts","jenis.mjs":"lib/soal/jenis.ts","answer-key.mjs":"lib/soal/answer-key.ts","upsert-nilai.mjs":"lib/penilaian/upsert-nilai.ts","policy.mjs":"lib/quiz/assignment-policy.ts",
+ "student.mjs":"app/api/murid/quiz/[id]/route.ts","result.mjs":"app/api/murid/quiz/submission/[id]/route.ts","teacher.mjs":"app/api/guru/nilai/kuis-grade/route.ts"
 };
 for(const [name,p] of Object.entries(sourceFiles)){
  let s=fs.readFileSync(path.join(base,p),"utf8");
  for(const [from,to] of Object.entries(moduleMap))s=s.replaceAll('from "'+from+'"','from "./'+to+'"');
- fs.writeFileSync(path.join(rt,name),s);
+ const compiled=ts.transpileModule(s,{fileName:p,compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext},reportDiagnostics:true});
+ const errors=(compiled.diagnostics??[]).filter(d=>d.category===ts.DiagnosticCategory.Error);
+ assert.equal(errors.length,0,errors.map(d=>ts.flattenDiagnosticMessageText(d.messageText,"\n")).join("\n"));
+ fs.writeFileSync(path.join(rt,name),compiled.outputText);
 }
 const M=await import(pathToFileURL(path.join(rt,"mock.mjs")));
-const Student=await import(pathToFileURL(path.join(rt,"student.ts")));
-const Result=await import(pathToFileURL(path.join(rt,"result.ts")));
-const Teacher=await import(pathToFileURL(path.join(rt,"teacher.ts")));
+const Student=await import(pathToFileURL(path.join(rt,"student.mjs")));
+const Result=await import(pathToFileURL(path.join(rt,"result.mjs")));
+const Teacher=await import(pathToFileURL(path.join(rt,"teacher.mjs")));
 const get=(id,m=Student)=>m.GET(new Request("http://test"),{params:Promise.resolve({id})});
 const post=(body,id="a1")=>Student.POST(new Request("http://test",{method:"POST",body:JSON.stringify(body)}),{params:Promise.resolve({id})});
 const teach=body=>Teacher.POST(new Request("http://test",{method:"POST",body:JSON.stringify(body)}));
