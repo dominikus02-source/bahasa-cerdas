@@ -1,0 +1,50 @@
+name: Buku media asli QA
+on:
+  pull_request:
+    paths:
+      - 'lib/buku/original-media-*'
+      - 'app/api/buku/original-media/**'
+      - 'app/api/admin/buku-media/**'
+      - 'app/**/admin/buku-media/**'
+      - 'app/b/**'
+      - 'prisma/migrations/20261226213000_book_original_media_catalog/**'
+      - 'scripts/test-buku-original-media*'
+      - '.github/workflows/book-original-media-qa.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  original-media:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: bc_ci
+          POSTGRES_PASSWORD: bc_ci
+          POSTGRES_DB: bc_original_media_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U bc_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      DATABASE_URL: postgresql://bc_ci:bc_ci@127.0.0.1:5432/bc_original_media_ci
+      DIRECT_URL: postgresql://bc_ci:bc_ci@127.0.0.1:5432/bc_original_media_ci
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate
+      - name: Verify fixture codec availability
+        run: ffmpeg -version
+      - name: Apply only additive media catalog migration (isolated DB)
+        run: npx prisma db execute --file prisma/migrations/20261226213000_book_original_media_catalog/migration.sql --schema prisma/schema.prisma
+      - name: Exercise actual route handlers with isolated private storage and database
+        run: node scripts/test-buku-original-media.mjs

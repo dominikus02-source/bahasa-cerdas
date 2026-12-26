@@ -42,6 +42,7 @@ const ADMIN_MENU: MenuDomain[] = [
     { label: "Bank Soal", href: "/admin/bank-soal", icon: FileText },
     { label: "Toko Karya", href: "/admin/karya", icon: ShoppingBag },
     { label: "Video", href: "/admin/video", icon: Film },
+    { label: "Media asli buku", href: "/admin/buku-media", icon: Film },
     { label: "Artikel", href: "/admin/artikel", icon: FileText },
     { label: "Aktivasi Buku", href: "/admin/buku-interaktif/aktivasi", icon: BookOpen, permission: "activationReport" },
     { label: "Batch Cetak", href: "/admin/buku-interaktif", icon: FileText, permission: "batchPrint" },
