@@ -8,6 +8,9 @@ import { Button } from "@/components/ui/button";
 import { normalisasiKodeBuku } from "@/lib/buku/audio";
 import { daftarKodeBukuSD, KATEGORI_SD, labelBagian, labelEdisi } from "@/lib/buku/indeks-sd";
 
+import { daftarKodeBukuMenengah, labelBagianMenengah } from "@/lib/buku/indeks-menengah";
+import { kontenBukuMenengah } from "@/lib/buku/status-menengah";
+
 const FIELD = "min-h-12 w-full rounded-lg border border-bc-line bg-bc-field px-3 text-base focus-visible:ring-2 focus-visible:ring-bc-accent";
 const PER_HALAMAN = 24;
 
@@ -18,9 +21,20 @@ export default async function CariAudio({ searchParams }: {
   const kode = normalisasiKodeBuku(input);
   await wajibAnggotaBuku(kode);
   if (kode) redirect(`/b/${kode}`);
-  const kelasDipilih = typeof kelas === "string" && /^[1-6]$/.test(kelas) ? Number(kelas) : undefined;
+  const kelasDipilih = typeof kelas === "string" && /^(?:[1-9]|1[0-2])$/.test(kelas) ? Number(kelas) : undefined;
   const kategoriDipilih = typeof kategori === "string" && Object.hasOwn(KATEGORI_SD, kategori) ? kategori : "";
-  const hasil = daftarKodeBukuSD(kelasDipilih, kategoriDipilih).map(e => ({ e, konten: kontenBukuInteraktif(e) }));
+  const hasil = [
+    ...daftarKodeBukuSD(kelasDipilih, kategoriDipilih).map(e => {
+      const konten = kontenBukuInteraktif(e);
+      return { e, konten, bagian: labelBagian(e.bagian), label: konten.contohFelix ? "Contoh teks tersedia" : LABEL_STATUS_BUKU[konten.status] };
+    }),
+    ...daftarKodeBukuMenengah(kelasDipilih, kategoriDipilih).map(e => {
+      const konten = kontenBukuMenengah(e);
+      const label = konten.status === "siap" ? "Panduan tersedia"
+        : konten.materi ? "Panduan teks · fitur belum tersedia" : LABEL_STATUS_BUKU[konten.status];
+      return { e, konten, bagian: e.kategori === "tka" ? "Pendamping TKA" : labelBagianMenengah(e.bagian), label };
+    }),
+  ];
   // Siap digunakan lebih dulu, tetapi kode yang belum terhubung tetap bisa dicari.
   const siap = hasil.filter(x => x.konten.status === "siap");
   const daftar = [...siap, ...hasil.filter(x => x.konten.status !== "siap")];
@@ -35,20 +49,20 @@ export default async function CariAudio({ searchParams }: {
   };
   return (
     <>
-      <h1 className="text-bc-h1 font-semibold">Buku Interaktif SD</h1>
-      <p className="text-bc-text-2">Pindai QR atau ketik kode di dekat aktivitas pada buku Terang Kata.</p>
+      <h1 className="text-bc-h1 font-semibold">Buku Interaktif SD–SMA</h1>
+      <p className="text-bc-text-2">Pindai QR atau ketik kode di dekat aktivitas pada buku Bahasa Cerdas Indonesia.</p>
       <p className="rounded-lg bg-bc-surface-2 p-3 text-sm">Ini kegiatan pendamping buku. Hasil latihan atau gim di sini tidak otomatis menjadi nilai guru. Jika guru memberi tugas resmi, ikuti petunjuk pengumpulan kelas.</p>
       <form action="/b" method="get" className="grid gap-3">
         <label htmlFor="kode" className="font-semibold">Kode dari buku</label>
-        <input id="kode" name="kode" autoComplete="off" maxLength={26} required
+        <input id="kode" name="kode" autoComplete="off" maxLength={48} required
           className={FIELD} placeholder="BC-K4-B1-03" defaultValue={typeof input === "string" ? input : ""} aria-invalid={input !== undefined}
           aria-describedby={input === undefined ? undefined : "kode-error"} />
         {input !== undefined && <p id="kode-error" role="alert">Periksa penulisan kode di buku.</p>}
         <Button type="submit" variant="primary" size="lg">Cari kode</Button>
       </form>
       <section id="indeks" className="space-y-3 border-t border-bc-line pt-5" aria-labelledby="judul-indeks">
-        <h2 id="judul-indeks" className="text-bc-h2 font-semibold">Indeks kelas I–VI</h2>
-        <p className="text-sm text-bc-text-2">Pilot Kelas IV: materi yang bisa dibuka tampil lebih dulu. Kode lain tetap tercatat.</p>
+        <h2 id="judul-indeks" className="text-bc-h2 font-semibold">Indeks kelas I–XII</h2>
+        <p className="text-sm text-bc-text-2">Materi siap pakai tampil lebih dulu. Panduan teks membantu belajar, tetapi tidak menggantikan video, gim, atau latihan khusus yang belum tersedia.</p>
         <details open={Boolean(kelasDipilih || kategoriDipilih)} className="rounded-lg border border-bc-line px-3">
           <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold focus-visible:outline-2">Saring menurut kelas dan jenis</summary>
           <form action="/b#indeks" method="get" className="grid gap-3 pb-3 sm:grid-cols-2">
@@ -56,7 +70,7 @@ export default async function CariAudio({ searchParams }: {
               <label htmlFor="filter-kelas">Kelas</label>
               <select id="filter-kelas" className={FIELD} name="kelas" defaultValue={kelasDipilih ?? ""}>
                 <option value="">Semua kelas</option>
-                {[1, 2, 3, 4, 5, 6].map(n => <option key={n} value={n}>Kelas {n}</option>)}
+                {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(n => <option key={n} value={n}>Kelas {n}</option>)}
               </select>
             </div>
             <div className="grid gap-1">
@@ -72,15 +86,15 @@ export default async function CariAudio({ searchParams }: {
         <p className="text-sm text-bc-text-2">{daftar.length} kode · {siap.length} bisa dibuka · Halaman {halamanIni} dari {total}</p>
         {daftar.length === 0 ? <p>Tidak ada kode untuk pilihan ini.</p> : (
           <ul className="divide-y divide-bc-line">
-            {daftar.slice(mulai, mulai + PER_HALAMAN).map(({ e, konten }) => (
+            {daftar.slice(mulai, mulai + PER_HALAMAN).map(({ e, konten, bagian, label }) => (
               <li key={e.kode}>
                 <Link prefetch={false} href={`/b/${e.kode}`} className="flex items-center gap-2 rounded-lg py-3 focus-visible:outline-2">
                   <span className="min-w-0 flex-1 space-y-1">
                     <span className="block break-words font-semibold">{konten.judul ?? KATEGORI_SD[e.kategori]}</span>
-                    <span className="block text-sm text-bc-text-2">Kelas {e.kelas} · {labelBagian(e.bagian)} · {labelEdisi(e.edisi)}</span>
+                    <span className="block text-sm text-bc-text-2">Kelas {e.kelas} · {bagian} · {labelEdisi(e.edisi)}</span>
                     <span className="flex flex-wrap items-center gap-2 text-xs text-bc-text-2">
                       <code>{e.kode}</code>
-                      <Badge tone={konten.status === "siap" ? "success" : "neutral"}>{konten.contohFelix ? "Contoh teks tersedia" : LABEL_STATUS_BUKU[konten.status]}</Badge>
+                      <Badge tone={konten.status === "siap" ? "success" : "neutral"}>{label}</Badge>
                     </span>
                   </span>
                   <ChevronRight size={16} aria-hidden="true" className="shrink-0 text-bc-text-2" />
@@ -90,8 +104,8 @@ export default async function CariAudio({ searchParams }: {
           </ul>
         )}
         {total > 1 && <nav aria-label="Halaman indeks kegiatan" className="flex gap-4">
-          {halamanIni > 1 && <Link prefetch={false} href={hrefHalaman(halamanIni - 1)} className="underline">Sebelumnya</Link>}
-          {halamanIni < total && <Link prefetch={false} href={hrefHalaman(halamanIni + 1)} className="underline">Berikutnya</Link>}
+          {halamanIni > 1 && <Link prefetch={false} href={hrefHalaman(halamanIni - 1)} className="rounded-md px-2 py-1 font-semibold text-bc-accent-strong hover:bg-bc-surface-2 focus-visible:outline-2">Sebelumnya</Link>}
+          {halamanIni < total && <Link prefetch={false} href={hrefHalaman(halamanIni + 1)} className="rounded-md px-2 py-1 font-semibold text-bc-accent-strong hover:bg-bc-surface-2 focus-visible:outline-2">Berikutnya</Link>}
         </nav>}
       </section>
     </>
