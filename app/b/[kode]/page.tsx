@@ -23,6 +23,7 @@ import { AudioPerangkat } from "../audio-perangkat";
 import { cariNaskahBuku } from "@/lib/buku/audio-naskah";
 import { cariTkaDummy } from "@/lib/buku/tka-dummy";
 import { TkaDummy } from "../tka-dummy";
+import { TugasBuku } from "../tugas-buku";
 
 export default async function HalamanAudio({ params }: { params: Promise<{ kode: string }> }) {
   const kode = normalisasiKodeBuku((await params).kode);
@@ -61,7 +62,8 @@ export default async function HalamanAudio({ params }: { params: Promise<{ kode:
         </p>}
         {tka ? <TkaDummy key={menengah.kode} paket={tka} /> : aktivitas && aktivitas.jenis !== "panduan" ? <AktivitasBukuMenengah key={menengah.kode} aktivitas={aktivitas} /> : null}
         {konten.materi && <MateriMenengah materi={konten.materi} />}
-        {handoff && <section className="space-y-2 rounded-xl border border-bc-line p-4">
+        {<TugasBuku kode={menengah.kode} actor={user} />}
+        {handoff && !["EVALUASI","UJI","SUMATIF"].includes(menengah.aksi ?? "") && <section className="space-y-2 rounded-xl border border-bc-line p-4">
           <h2 className="font-semibold">Lanjutkan di BahasaCerdas</h2>
           <p className="text-sm text-bc-text-2">{handoff.note}</p>
           <Link href={handoff.href} prefetch={false} className="inline-flex min-h-12 items-center rounded-lg bg-bc-accent px-4 font-semibold text-white focus-visible:outline-2">{handoff.label}</Link>
@@ -119,6 +121,7 @@ export default async function HalamanAudio({ params }: { params: Promise<{ kode:
             : tambahanSD && tambahanSD.jenis !== "panduan" ? "Pendamping mandiri tersedia di atas. Fitur digital khusus pada buku masih menyusul." : "Kode ini tercatat. Materi digitalnya belum tersedia. Ikuti aktivitas yang tercetak di buku terlebih dahulu."}
         </p>
       )}
+      <TugasBuku kode={indeks.kode} actor={user} />
       <footer className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-bc-line pt-3">
         <Link href="/b" prefetch={false} className="inline-flex min-h-11 items-center gap-2 rounded-lg text-sm font-semibold text-bc-accent-strong focus-visible:outline-2">
           <ArrowLeft size={16} aria-hidden="true" /> Cari kode lain

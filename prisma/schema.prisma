@@ -1772,12 +1772,14 @@ model QuizAssignment {
   dueDate     DateTime?
   isPublished Boolean          @default(false)
   notes       String?
+  bookCode    String?
   group       Group            @relation(fields: [groupId], references: [id], onDelete: Cascade)
   quiz        Quiz             @relation(fields: [quizId], references: [id], onDelete: Cascade)
   submissions QuizSubmission[]
 
   @@unique([quizId, groupId])
   @@index([groupId])
+  @@index([bookCode])
 }
 
 model QuizSubmission {

@@ -4,6 +4,10 @@ import { db } from "@/lib/db";
 import { isTeacherOrStudent } from "@/lib/teacher/students";
 import { after } from "next/server";
 import { kirimKeBanyakUser } from "@/lib/push";
+import { getUser } from "@/lib/supabase/server";
+import { kodeTugasBuku } from "@/lib/buku/tugas-kelas";
+import { nomorKelas } from "@/lib/kelas/nomor";
+import { withQuizTransaction } from "@/lib/quiz/assignment-policy";
 
 export async function POST(
   req: NextRequest,
@@ -23,21 +27,79 @@ export async function POST(
     }
 
     const body = await req.json();
-    const { groupIds, dueDate, notes } = body;
+    const { groupIds, dueDate, notes, bookCode } = body;
+    const linked = bookCode !== undefined && bookCode !== null && bookCode !== "";
+    const entry = linked ? kodeTugasBuku(bookCode) : null;
+    if (linked && !entry) return NextResponse.json({ error: "Pilih kode latihan buku yang sah." }, { status: 400 });
+    if (entry) {
+      const actor = await getUser();
+      if (!actor || actor.id !== dbUser.id || !isTeacherOrStudent(actor)) {
+        return NextResponse.json({ error: "Sesi guru tidak sah." }, { status: 403 });
+      }
+      if (quiz.status !== "PUBLISHED" || nomorKelas(quiz.kelas) !== entry.kelas) {
+        return NextResponse.json({ error: "Terbitkan kuis dengan tingkat yang sama seperti buku terlebih dahulu." }, { status: 409 });
+      }
+    }
 
-    if (!groupIds || !Array.isArray(groupIds) || groupIds.length === 0) {
+    if (!Array.isArray(groupIds) || !groupIds.length || groupIds.length > 50 || groupIds.some(g => typeof g !== "string")) {
       return NextResponse.json({ error: "Pilih minimal satu kelas." }, { status: 400 });
     }
 
     const groups = await db.group.findMany({
-      where: { id: { in: groupIds }, teacherId: dbUser.id },
+      where: { id: { in: groupIds }, teacherId: dbUser.id, isActive: true },
     });
 
-    if (groups.length === 0) {
+    if (groups.length !== new Set(groupIds).size) {
       return NextResponse.json({ error: "Kelas tidak ditemukan." }, { status: 404 });
     }
 
-    const assignments = await Promise.all(
+    if (entry && groups.some(g => nomorKelas(g.grade) !== entry.kelas)) {
+      return NextResponse.json({ error: "Semua kelas yang dipilih harus sesuai tingkat buku." }, { status: 400 });
+    }
+    const deadline = dueDate ? new Date(dueDate) : null;
+    if (entry && deadline && (!Number.isFinite(deadline.getTime()) || deadline.getTime() <= Date.now())) {
+      return NextResponse.json({ error: "Tenggat tugas buku harus di masa mendatang." }, { status: 400 });
+    }
+    // QR mapping is all-or-nothing. No legacy or existing submission is
+    // relabelled with a new code; the teacher creates a new assignment instead.
+    let createdGroupIds = new Set<string>();
+    const assignments = entry ? await withQuizTransaction(async tx => {
+      createdGroupIds = new Set<string>();
+      const current = await tx.quiz.findFirst({
+        where: { id, creatorId: dbUser.id, status: "PUBLISHED" },
+        select: { kelas: true, questions: { select: { sourceType: true, sourceId: true } } },
+      });
+      const owned = await tx.group.findMany({
+        where: { id: { in: groupIds }, teacherId: dbUser.id, isActive: true },
+        select: { id: true, grade: true },
+      });
+      if (!current || !current.questions.length || nomorKelas(current.kelas) !== entry.kelas ||
+          current.questions.some(q => q.sourceType === "CUSTOM" && kodeTugasBuku(q.sourceId) && q.sourceId !== entry.kode) ||
+          owned.length !== new Set(groupIds).size || owned.some(g => nomorKelas(g.grade) !== entry.kelas)) return null;
+      const existing = await tx.quizAssignment.findMany({
+        where: { quizId: id, groupId: { in: groupIds } },
+        select: { id: true, groupId: true, bookCode: true },
+      });
+      // Repeat the same mapping is safe, but never attach/change an existing assignment implicitly.
+      if (existing.some(a => a.bookCode !== entry.kode)) return null;
+      const rows = [];
+      for (const group of owned) {
+        const prev = existing.find(a => a.groupId === group.id);
+        if (prev) {
+          const row = await tx.quizAssignment.findUniqueOrThrow({
+            where: { id: prev.id }, include: { group: { select: { id: true, name: true, accessCode: true } } },
+          });
+          rows.push(row);
+        } else {
+          createdGroupIds.add(group.id);
+          rows.push(await tx.quizAssignment.create({
+            data: { quizId: id, groupId: group.id, bookCode: entry.kode, dueDate: deadline, notes: notes || null, isPublished: true },
+            include: { group: { select: { id: true, name: true, accessCode: true } } },
+          }));
+        }
+      }
+      return rows;
+    }) : await Promise.all(
       groups.map(async (group) => {
         const existing = await db.quizAssignment.findUnique({
           where: { quizId_groupId: { quizId: id, groupId: group.id } },
@@ -68,14 +130,19 @@ export async function POST(
       })
     );
 
+    if (!assignments) return NextResponse.json({ error: "Kuis/kelas berubah atau tugas sudah memiliki hubungan buku lain. Buat penugasan baru." }, { status: 409 });
+
+    // Replayed QR requests are read-only (including notifications).
+    const notifiedGroups = entry ? groups.filter(g => createdGroupIds.has(g.id)) : groups;
+    if (!notifiedGroups.length) return NextResponse.json({ assignments, success: true, groupCount: groups.length, replayed: true });
     // Notifikasi khusus guru
-    const groupNames = groups.map((g) => g.name).join(", ");
+    const groupNames = notifiedGroups.map((g) => g.name).join(", ");
     try {
       await db.notifikasi.create({
         data: {
           userId: dbUser.id,
           title: "✅ Latihan Terkirim",
-          body: `"${quiz.title}" berhasil dikirim ke ${groups.length} kelas (${groupNames})`,
+          body: `"${quiz.title}" berhasil dikirim ke ${notifiedGroups.length} kelas (${groupNames})`,
           type: "LATIHAN_KIRIM",
           data: { quizId: id, link: "/guru/bank-soal" },
         },
@@ -87,7 +154,7 @@ export async function POST(
     // STEP 6.1 — notifikasi in-app untuk MURID (deep-link ke Tugasku).
     try {
       const memberRows = await db.groupMember.findMany({
-        where: { groupId: { in: groups.map((g) => g.id) } },
+        where: { groupId: { in: notifiedGroups.map((g) => g.id) } },
         select: { userId: true },
       });
       const muridIds = [...new Set(memberRows.map((r) => r.userId))].filter((uid) => uid !== dbUser.id);
@@ -117,7 +184,7 @@ export async function POST(
     after(async () => {
       try {
         const anggota = await db.groupMember.findMany({
-          where: { groupId: { in: groups.map((g) => g.id) } },
+          where: { groupId: { in: notifiedGroups.map((g) => g.id) } },
           select: { userId: true },
         });
         const muridIds = [...new Set(anggota.map((a) => a.userId))].filter((uid) => uid !== dbUser.id);
