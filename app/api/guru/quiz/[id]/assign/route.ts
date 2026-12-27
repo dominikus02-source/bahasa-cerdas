@@ -8,6 +8,7 @@ import { getUser } from "@/lib/supabase/server";
 import { kodeTugasBuku } from "@/lib/buku/tugas-kelas";
 import { nomorKelas } from "@/lib/kelas/nomor";
 import { withQuizTransaction } from "@/lib/quiz/assignment-policy";
+import { parseDeadlineInstant, deadlineWibLabel } from "@/lib/quiz/deadline";
 
 export async function POST(
   req: NextRequest,
@@ -56,8 +57,12 @@ export async function POST(
     if (entry && groups.some(g => nomorKelas(g.grade) !== entry.kelas)) {
       return NextResponse.json({ error: "Semua kelas yang dipilih harus sesuai tingkat buku." }, { status: 400 });
     }
-    const deadline = dueDate ? new Date(dueDate) : null;
-    if (entry && deadline && (!Number.isFinite(deadline.getTime()) || deadline.getTime() <= Date.now())) {
+    const noDeadline = dueDate === undefined || dueDate === null || dueDate === "";
+    const deadline = noDeadline ? null : parseDeadlineInstant(dueDate);
+    if (!noDeadline && !deadline) {
+      return NextResponse.json({ error: "Tenggat tidak sah atau zona waktu belum ditentukan. Muat ulang halaman dan pilih tenggat kembali." }, { status: 400 });
+    }
+    if (entry && deadline && deadline.getTime() <= Date.now()) {
       return NextResponse.json({ error: "Tenggat tugas buku harus di masa mendatang." }, { status: 400 });
     }
     // QR mapping is all-or-nothing. No legacy or existing submission is
@@ -109,7 +114,7 @@ export async function POST(
           return db.quizAssignment.update({
             where: { quizId_groupId: { quizId: id, groupId: group.id } },
             data: {
-              dueDate: dueDate ? new Date(dueDate) : null,
+              dueDate: deadline,
               notes: notes || null,
               isPublished: true,
             },
@@ -121,7 +126,7 @@ export async function POST(
           data: {
             quizId: id,
             groupId: group.id,
-            dueDate: dueDate ? new Date(dueDate) : null,
+            dueDate: deadline,
             notes: notes || null,
             isPublished: true,
           },
@@ -192,8 +197,8 @@ export async function POST(
 
         await kirimKeBanyakUser(muridIds, {
           title: "Tugas baru",
-          body: dueDate
-            ? `"${quiz.title}" — kerjakan sebelum ${new Date(dueDate).toLocaleDateString("id-ID", { day: "numeric", month: "long" })}`
+          body: deadline
+            ? `"${quiz.title}" — kerjakan sebelum ${deadlineWibLabel(deadline)}`
             : `"${quiz.title}" sudah bisa dikerjakan`,
           url: "/arena/tugas",
           // Satu tag per kuis: guru yang menugaskan ulang ke kelas lain menimpa

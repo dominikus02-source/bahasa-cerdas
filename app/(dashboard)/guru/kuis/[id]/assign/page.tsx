@@ -7,6 +7,7 @@ import { ChevronLeft, Users, Calendar, Send, Loader2, CheckCircle, AlertCircle }
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { nomorKelas } from "@/lib/kelas/nomor";
+import { deadlineFromWallTime, deadlineWibLabel, type DeadlineZone } from "@/lib/quiz/deadline";
 
 interface Group {
   id: string;
@@ -35,6 +36,8 @@ export default function AssignQuizPage({ params }: { params: Promise<{ id: strin
   const [existingAssignments, setExistingAssignments] = useState<Assignment[]>([]);
   const [selectedGroups, setSelectedGroups] = useState<string[]>([]);
   const [dueDate, setDueDate] = useState("");
+  const [deadlineZone, setDeadlineZone] = useState<DeadlineZone>("WIB");
+  const deadlineInstant = dueDate ? deadlineFromWallTime(dueDate, deadlineZone) : null;
   const [notes, setNotes] = useState("");
   const [bookCode, setBookCode] = useState("");
   const [book, setBook] = useState<{kode:string;kelas:number;judul:string;edisi:string}|null>(null);
@@ -120,6 +123,10 @@ export default function AssignQuizPage({ params }: { params: Promise<{ id: strin
     if (!bookReady) {
       setMsg({type:"error",text:"Periksa kode buku, tingkat kelas, dan status terbit kuis."});return;
     }
+    if (dueDate && !deadlineInstant) {
+      setMsg({ type: "error", text: "Tanggal atau waktu tenggat tidak sah." });
+      return;
+    }
     setAssigning(true);
     setMsg(null);
     try {
@@ -128,7 +135,7 @@ export default function AssignQuizPage({ params }: { params: Promise<{ id: strin
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           groupIds: selectedGroups,
-          dueDate: dueDate || null,
+          dueDate: deadlineInstant,
           notes: notes || null,
           ...(book ? {bookCode:book.kode} : {}),
         }),
@@ -187,6 +194,7 @@ export default function AssignQuizPage({ params }: { params: Promise<{ id: strin
                 <Users className="w-3.5 h-3.5 text-emerald-600" />
                 {a.group.name}
                 {a.bookCode && <span className="text-xs break-all">{a.bookCode}</span>}
+                {a.dueDate && <span className="text-xs text-slate-600">{deadlineWibLabel(new Date(a.dueDate))}</span>}
                 <span className="text-xs text-slate-400">({a._count?.submissions ?? 0} siswa mengerjakan)</span>
               </span>
             ))}
@@ -268,17 +276,28 @@ export default function AssignQuizPage({ params }: { params: Promise<{ id: strin
         <h3 className="font-semibold text-slate-900 mb-4 flex items-center gap-2">
           <Calendar className="w-5 h-5 text-emerald-600" /> Pengaturan
         </h3>
-        <div className="grid grid-cols-2 gap-4">
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Tenggat (opsional)</label>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="min-w-0">
+            <label htmlFor="assignment-deadline" className="block text-sm font-medium text-slate-700 mb-1">Tenggat (opsional)</label>
             <input
+              id="assignment-deadline"
               type="datetime-local"
+              aria-describedby="deadline-preview"
               value={dueDate}
               onChange={e => setDueDate(e.target.value)}
               className="w-full h-11 px-4 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500"
             />
           </div>
+          <div>
+            <label htmlFor="deadline-zone" className="block text-sm font-medium text-slate-700 mb-1">Zona waktu tenggat</label>
+            <select id="deadline-zone" value={deadlineZone} onChange={e => setDeadlineZone(e.target.value as DeadlineZone)} className="w-full h-11 px-3 rounded-xl border border-slate-200 bg-bc-surface">
+              <option value="WIB">WIB (UTC+7)</option>
+              <option value="WITA">WITA (UTC+8)</option>
+              <option value="WIT">WIT (UTC+9)</option>
+            </select>
+          </div>
         </div>
+        <p id="deadline-preview" role="status" className="mt-2 text-xs text-slate-600">{deadlineInstant ? "Tenggat di halaman QR murid: " + deadlineWibLabel(new Date(deadlineInstant)) : dueDate ? "Tanggal atau waktu tidak sah." : "Tanpa tenggat, tugas tidak dibatasi waktu pengumpulan."}</p>
         <div className="mt-4">
           <label className="block text-sm font-medium text-slate-700 mb-1">Catatan (opsional)</label>
           <textarea
@@ -297,7 +316,7 @@ export default function AssignQuizPage({ params }: { params: Promise<{ id: strin
         </Link>
         <Button
           onClick={handleAssign}
-          disabled={assigning || selectedGroups.length === 0 || !bookReady}
+          disabled={assigning || selectedGroups.length === 0 || !bookReady || (!!dueDate && !deadlineInstant)}
           className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 h-auto disabled:opacity-50"
         >
           {assigning ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4 mr-2" />}

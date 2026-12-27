@@ -10,6 +10,8 @@ on:
       - "app/(dashboard)/guru/kuis/**"
       - "lib/buku/**"
       - "lib/quiz/assignment-policy.ts"
+      - "lib/quiz/deadline.ts"
+      - "scripts/test-quiz-deadline.mjs"
       - "scripts/test-book-classroom-db.mjs"
       - "scripts/qa-book-classroom-browser.mjs"
       - "prisma/schema.prisma"
@@ -27,11 +29,17 @@ concurrency:
 jobs:
   isolated-book-classroom:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        server-zone: [UTC, Asia/Jakarta]
     env:
       DATABASE_URL: postgresql://postgres:local_fixture@127.0.0.1:55437/postgres?schema=public
       DIRECT_URL: postgresql://postgres:local_fixture@127.0.0.1:55437/postgres?schema=public
       BC_BOOK_CLASSROOM_TEST: "1"
+      BC_FIXTURE_SERVER_TZ: ${{ matrix.server-zone }}
+      TZ: ${{ matrix.server-zone }}
       BC_REQUIRE_STUDENT_VERIFICATION: "1"
       CHROME_PATH: /usr/bin/google-chrome
     steps:
@@ -41,6 +49,8 @@ jobs:
           node-version: "24"
           cache: npm
       - run: npm ci
+      - name: Canonical deadline regression
+        run: node scripts/test-quiz-deadline.mjs
       - name: Start dedicated disposable PostgreSQL 16 and GoTrue
         run: |
           docker network create book-classroom-qa
@@ -83,7 +93,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: book-classroom-browser-${{ github.sha }}
+          name: book-classroom-browser-${{ github.sha }}-${{ strategy.job-index }}
           path: qa-output/book-classroom-browser
           retention-days: 7
           if-no-files-found: ignore

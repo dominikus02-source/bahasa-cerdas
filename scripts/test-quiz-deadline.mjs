@@ -1,0 +1,16 @@
+import assert from "node:assert/strict";
+import { parseDeadlineInstant, deadlineFromWallTime, deadlineWibLabel } from "../lib/quiz/deadline.ts";
+const sample = "2027-01-11T15:00";
+assert.equal(deadlineFromWallTime(sample,"WIB"),"2027-01-11T08:00:00.000Z");
+assert.equal(deadlineFromWallTime(sample,"WITA"),"2027-01-11T07:00:00.000Z");
+assert.equal(deadlineFromWallTime(sample,"WIT"),"2027-01-11T06:00:00.000Z");
+assert.equal(deadlineFromWallTime("2028-02-29T00:00","WIB"),"2028-02-28T17:00:00.000Z");
+assert.equal(deadlineFromWallTime("2027-01-01T00:00","WIT"),"2026-12-31T15:00:00.000Z");
+for(const invalid of ["2027-02-29T15:00","2027-04-31T15:00","2027-01-11T24:00","2027-01-11T23:60","2027-01-11","", "2027-01-11T15:00Z"]) assert.equal(deadlineFromWallTime(invalid,"WIB"),null);
+for(const invalid of [sample,"2027-02-29T15:00Z","2027-01-11T15:00+14:01","2027-01-11T15:00+07:60","2027-01-11T15:00:60Z",{},false,123]) assert.equal(parseDeadlineInstant(invalid),null);
+assert.equal(parseDeadlineInstant(sample+"+07:00").toISOString(),"2027-01-11T08:00:00.000Z");
+const deadline=parseDeadlineInstant("2027-01-11T08:00:00.000Z");
+assert.match(deadlineWibLabel(deadline),/15\.00 WIB/);
+assert.ok(deadline.getTime() > Date.parse("2027-01-11T07:59:00Z"));
+assert.ok(deadline.getTime() < Date.parse("2027-01-11T08:01:00Z"));
+console.log("PASS deadline canonical and calendar validation in "+Intl.DateTimeFormat().resolvedOptions().timeZone);
