@@ -53,6 +53,7 @@ function client(actor,client=db){
   };
   d["@/lib/security"]=security;d["@/lib/soal/jenis"]=jenis;d["@/lib/question-bank/delivery-gate"]=delivery;d["@/lib/learning-loop/evidence"]=load("lib/learning-loop/evidence.ts",d);d["@/lib/gamification/achievement-engine"]={trackAchievement:async()=>{}};
   d["@/lib/quiz/assignment-policy"]=load("lib/quiz/assignment-policy.ts",d);
+  d["@/lib/quiz/deadline"]=load("lib/quiz/deadline.ts");
   d["@/lib/auth/student-consent-access"]=load("lib/auth/student-consent-access.ts",{"@/lib/db":{db:client},"@/lib/auth/student-provisioning":prov});
   return {take:load("app/api/murid/quiz/[id]/route.ts",d),draft:load("app/api/guru/buku/kuis/route.ts",d),
     assign:load("app/api/guru/quiz/[id]/assign/route.ts",d),

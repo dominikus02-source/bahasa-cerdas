@@ -64,7 +64,7 @@ export function TkaDummy({paket}:{paket:TkaPaket}){
       <p className="text-sm text-bc-text-2">{paket.deskripsi}</p>
       <div className="bb-tka-overview"><p className="bb-tka-metric"><Clock3 size={17} aria-hidden="true"/>{paket.questions.length} soal · {paket.durasiMenit} menit</p></div>
     </div>
-    <p className="text-sm text-bc-text-2">Waktu dimulai saat kamu memilih Mulai. Kamu dapat menandai soal ragu-ragu dan berpindah soal. Tidak ada nilai guru, tidak ada data yang dikirim, dan memuat ulang halaman akan menghapus latihan ini.</p>
+    <p className="text-sm text-bc-text-2">Waktu dimulai saat kamu memilih Mulai. Kamu dapat menandai soal ragu-ragu dan berpindah soal. Ini bukan nilai guru. Jawaban dan hasil latihan ini tidak dikirim atau disimpan. Jika halaman dimuat ulang, latihan ini akan terhapus.</p>
     <Button type="button" variant="primary" size="lg" disabled={!siap} className="w-fit max-w-full" onClick={begin}>Mulai latihan <ArrowRight size={16} aria-hidden="true"/></Button>
  </Card>;
  if(status==="selesai"){

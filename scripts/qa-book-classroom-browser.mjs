@@ -93,14 +93,14 @@ try {
  for(const u of [pupil,outsider])await db.studentGuardianConsent.create({data:{studentAuthId:u.authId,guardianAuthId:guardian.data.user.id,studentLabel:"Synthetic",reviewReference:uid("review"),reviewedBy:teacher.id,verifiedUntil:new Date(Date.now()+3600000),status:"GRANTED",noticeVersion:"fixture",decidedAt:new Date()}});
  await db.group.create({data:{id:group,teacherId:teacher.id,name:"QA QR Class",grade:"10",accessCode:uid("join")}});
  await db.groupMember.create({data:{groupId:group,userId:pupil.id}});
- const childEnv={PATH:process.env.PATH,HOME:process.env.HOME,CI:"1",NODE_ENV:"development",NEXT_TELEMETRY_DISABLED:"1",DATABASE_URL:databaseUrl,DIRECT_URL:databaseUrl,
+ const childEnv={TZ:process.env.BC_FIXTURE_SERVER_TZ || "UTC",PATH:process.env.PATH,HOME:process.env.HOME,CI:"1",NODE_ENV:"development",NEXT_TELEMETRY_DISABLED:"1",DATABASE_URL:databaseUrl,DIRECT_URL:databaseUrl,
  NEXT_PUBLIC_SITE_URL:web,NEXT_PUBLIC_SUPABASE_URL:auth,NEXT_PUBLIC_SUPABASE_ANON_KEY:jwt("anon"),SUPABASE_SERVICE_ROLE_KEY:jwt("service_role"),SUPABASE_SECRET_KEY:jwt("anon"),BC_REQUIRE_STUDENT_VERIFICATION:"1",E2E_LOCAL_AUTH:"0",NEXT_PUBLIC_E2E_LOCAL_AUTH:"0"};
  next=spawn("node",["node_modules/next/dist/bin/next","dev","-p","3113","-H","127.0.0.1"],{env:childEnv,stdio:["ignore","pipe","pipe"]});
  const log=createWriteStream(out+"/next.log");next.stdout.pipe(log,{end:false});next.stderr.pipe(log,{end:false});
  let alive=false;for(let i=0;i<90&&next.exitCode===null;i++){try{if((await fetch(web+"/login",{signal:AbortSignal.timeout(90000)})).ok){alive=true;break}}catch{}await sleep(1000)}
  assert.ok(alive,"Local Next unavailable");
  browser=await chromium.launch({executablePath:process.env.CHROME_PATH||"/usr/bin/google-chrome",args:["--no-sandbox"]});
- const tc=await context(),tp=await login(tc,teacher,"/b/"+book);
+ const tc=await context({timezoneId:"Asia/Makassar"}),tp=await login(tc,teacher,"/b/"+book);
  // Real authenticated SSR with JavaScript disabled: the action must be
  // native-disabled until its client handler is attached. No delay heuristic.
  const beforeDraftCount=await db.quiz.count({where:{creatorId:teacher.id}});
@@ -128,15 +128,31 @@ try {
  await tp.getByRole("button",{name:"Terbitkan kuis saja"}).click();assert.equal((await publishResponse).status(),200);
  assert.equal(await db.quizAssignment.count({where:{quizId:createdQuiz}}),0);
  await tp.getByRole("button",{name:/QA QR Class/}).click();
+ const date=(new Date(Date.now()+3*24*60*60*1000)).toISOString().slice(0,10);
+ const wall=date+"T15:00", expected=date+"T08:00:00.000Z";
+ await tp.getByLabel("Tenggat (opsional)",{exact:true}).fill(wall);
+ await tp.getByLabel("Zona waktu tenggat").selectOption("WITA");
+ await tp.getByRole("status").filter({hasText:/14\.00 WIB/}).waitFor();
+ await tp.getByLabel("Zona waktu tenggat").selectOption("WIB");
+ await tp.getByRole("status").filter({hasText:/15\.00 WIB/}).waitFor();
+ const invalid=await tc.request.post(web+"/api/guru/quiz/"+createdQuiz+"/assign",{data:{groupIds:[group],bookCode:book,dueDate:wall}});
+ assert.equal(invalid.status(),400);assert.equal(await db.quizAssignment.count({where:{quizId:createdQuiz}}),0);
  const sendResponse=tp.waitForResponse(r=>r.url()===web+"/api/guru/quiz/"+createdQuiz+"/assign"&&r.request().method()==="POST");
  await tp.getByRole("button",{name:"Kirim ke 1 kelas"}).click();
  const sent=await sendResponse;assert.equal(sent.status(),200);
  const linked=(await sent.json()).assignments[0];assert.equal(linked.bookCode,book);
+ assert.equal(sent.request().postDataJSON().dueDate,expected);
+ assert.equal(linked.dueDate,expected);
+ assert.equal((await db.quizAssignment.findUniqueOrThrow({where:{id:linked.id}})).dueDate.toISOString(),expected);
+ const repeat=await tc.request.post(web+"/api/guru/quiz/"+createdQuiz+"/assign",{data:{groupIds:[group],bookCode:book,dueDate:date+"T09:00:00.000Z"}});
+ assert.equal(repeat.status(),200);assert.equal((await repeat.json()).assignments[0].dueDate,expected);
+ stage("Correct canonical deadline and unchanged existing mapping on replay");
  stage("Teacher reviewed original draft, explicitly published, then assigned exact QR");
  const pc=await context(),pp=await login(pc,pupil,"/b/"+book);
  await goto(pp,"/b/"+book);
  const link=pp.getByRole("link",{name:"Kerjakan tugas",exact:true});await link.waitFor();
  assert.equal(await link.getAttribute("href"),"/arena/tugas/"+linked.id+"/take");
+ await pp.getByText(/Tenggat .*15\.00.*WIB/).waitFor();
  await viewport(pp,"exact-pupil-qr");
  const start=pp.waitForResponse(r=>r.url()===web+"/api/murid/quiz/"+linked.id&&r.request().method()==="POST"&&r.request().postDataJSON()?.action==="start");
  await link.click();assert.ok((await start).ok());
@@ -149,6 +165,12 @@ try {
  await goto(op,"/b/"+book);await op.getByText(/Belum ada tugas aktif untuk kode ini di kelasmu/).waitFor();
  assert.equal(await op.getByRole("link",{name:"Kerjakan tugas",exact:true}).count(),0);
  assert.equal((await oc.request.get(web+"/api/murid/quiz/"+linked.id)).status(),403);
+ await db.quizAssignment.update({where:{id:linked.id},data:{dueDate:new Date(Date.now()-60000)}});
+ await goto(pp,"/b/"+book);
+ await pp.getByText(/Belum ada tugas aktif untuk kode ini di kelasmu/).waitFor();
+ const expired=await pc.request.post(web+"/api/murid/quiz/"+linked.id,{data:{action:"start"}});
+ assert.equal(expired.status(),403);
+ stage("Expired synthetic deadline removes QR task and rejects new start");
  await oc.close();await pc.close();await tc.close();
  stage("Nonmember cannot see or open exact assignment");
  console.log("Book classroom browser fixture PASS (mobile emulation, not physical Android)");
