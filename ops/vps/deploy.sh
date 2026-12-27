@@ -40,6 +40,9 @@ install -d -m 755 "$CONFIG_DIR/caddy.d"
 
 cd ops/vps
 COMPOSE=(docker compose --env-file "$CONFIG_DIR/stack.env")
+# shellcheck source=ops/vps/lib-buku-original-compose.sh
+source "./lib-buku-original-compose.sh"
+buku_original_compose "$CONFIG_DIR" "$REPO_DIR/ops/vps" || exit 1
 
 # Build → schema backup → migrate (before swap) → force-recreate → health →
 # automatic rollback to the previous image. See deploy-web.sh.
@@ -88,7 +91,11 @@ if [[ "${ENABLE_JUMPA:-0}" == "1" ]]; then
     "${COMPOSE[@]}" up -d --force-recreate caddy
     if bash ./jumpa-turn-cert-sync.sh --wait 90 --no-restart; then
       BC_CONFIG_DIR="$CONFIG_DIR" bash ./render-livekit-config.sh
-      LK_COMPOSE=("${COMPOSE[@]}" -f docker-compose.yml -f docker-compose.jumpa-turn.yml)
+      if [[ "${#COMPOSE[@]}" == 4 ]]; then
+        LK_COMPOSE=("${COMPOSE[@]}" -f docker-compose.yml -f docker-compose.jumpa-turn.yml)
+      else
+        LK_COMPOSE=("${COMPOSE[@]}" -f docker-compose.jumpa-turn.yml)
+      fi
     else
       echo "WARNING: TURN certificate not ready — LiveKit starts WITHOUT TURN (cron cert sync will retry)" >&2
     fi
