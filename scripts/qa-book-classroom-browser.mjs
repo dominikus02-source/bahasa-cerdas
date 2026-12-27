@@ -101,6 +101,7 @@ try {
  assert.ok(alive,"Local Next unavailable");
  browser=await chromium.launch({executablePath:process.env.CHROME_PATH||"/usr/bin/google-chrome",args:["--no-sandbox"]});
  const tc=await context({timezoneId:"Asia/Makassar"}),tp=await login(tc,teacher,"/b/"+book);
+ assert.equal(await tp.evaluate(()=>new Date("2027-01-11T00:00:00Z").getTimezoneOffset()),-480);
  // Real authenticated SSR with JavaScript disabled: the action must be
  // native-disabled until its client handler is attached. No delay heuristic.
  const beforeDraftCount=await db.quiz.count({where:{creatorId:teacher.id}});
@@ -155,7 +156,8 @@ try {
  await pp.getByText(/Tenggat .*15\.00.*WIB/).waitFor();
  await viewport(pp,"exact-pupil-qr");
  const start=pp.waitForResponse(r=>r.url()===web+"/api/murid/quiz/"+linked.id&&r.request().method()==="POST"&&r.request().postDataJSON()?.action==="start");
- await link.click();assert.ok((await start).ok());
+ await link.click();const started=await start;assert.ok(started.ok());
+ const submissionId=(await started.json()).submission.id;
  const active=await pc.request.get(web+"/api/murid/quiz/"+linked.id);assert.equal(active.status(),200);
  assert.ok(!JSON.stringify(await active.json()).includes("customAnswer"));
  await goto(pp,"/b/"+wrongCode);await pp.getByText(/Belum ada tugas aktif untuk kode ini di kelasmu/).waitFor();
@@ -165,12 +167,22 @@ try {
  await goto(op,"/b/"+book);await op.getByText(/Belum ada tugas aktif untuk kode ini di kelasmu/).waitFor();
  assert.equal(await op.getByRole("link",{name:"Kerjakan tugas",exact:true}).count(),0);
  assert.equal((await oc.request.get(web+"/api/murid/quiz/"+linked.id)).status(),403);
+ const submit=await pc.request.post(web+"/api/murid/quiz/"+linked.id,{data:{action:"submit",submissionId}});
+ assert.equal(submit.status(),200);const submitted=await submit.json();
+ const storedSubmission=await db.quizSubmission.findUniqueOrThrow({where:{id:submissionId}});
+ const storedAnswers=await db.quizAnswer.findMany({where:{submissionId},orderBy:{id:"asc"}});
+ const storedEvidence=await db.learningEvidence.findMany({where:{userId:pupil.id,activityId:submissionId},orderBy:{id:"asc"}});
  await db.quizAssignment.update({where:{id:linked.id},data:{dueDate:new Date(Date.now()-60000)}});
  await goto(pp,"/b/"+book);
  await pp.getByText(/Belum ada tugas aktif untuk kode ini di kelasmu/).waitFor();
  const expired=await pc.request.post(web+"/api/murid/quiz/"+linked.id,{data:{action:"start"}});
  assert.equal(expired.status(),403);
- stage("Expired synthetic deadline removes QR task and rejects new start");
+ const replay=await pc.request.post(web+"/api/murid/quiz/"+linked.id,{data:{action:"submit",submissionId}});
+ assert.equal(replay.status(),200);const replayed=await replay.json();assert.equal(replayed.replayed,true);assert.equal(replayed.score,submitted.score);
+ assert.deepEqual(await db.quizSubmission.findUniqueOrThrow({where:{id:submissionId}}),storedSubmission);
+ assert.deepEqual(await db.quizAnswer.findMany({where:{submissionId},orderBy:{id:"asc"}}),storedAnswers);
+ assert.deepEqual(await db.learningEvidence.findMany({where:{userId:pupil.id,activityId:submissionId},orderBy:{id:"asc"}}),storedEvidence);
+ stage("Expired synthetic deadline removes task and rejects new start, committed submit replays without writes");
  await oc.close();await pc.close();await tc.close();
  stage("Nonmember cannot see or open exact assignment");
  console.log("Book classroom browser fixture PASS (mobile emulation, not physical Android)");

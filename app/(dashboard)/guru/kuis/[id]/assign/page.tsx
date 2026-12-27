@@ -290,7 +290,7 @@ export default function AssignQuizPage({ params }: { params: Promise<{ id: strin
           </div>
           <div>
             <label htmlFor="deadline-zone" className="block text-sm font-medium text-slate-700 mb-1">Zona waktu tenggat</label>
-            <select id="deadline-zone" value={deadlineZone} onChange={e => setDeadlineZone(e.target.value as DeadlineZone)} className="w-full h-11 px-3 rounded-xl border border-slate-200 bg-bc-surface-1">
+            <select id="deadline-zone" value={deadlineZone} onChange={e => setDeadlineZone(e.target.value as DeadlineZone)} className="w-full h-11 px-3 rounded-xl border border-slate-200 bg-bc-surface">
               <option value="WIB">WIB (UTC+7)</option>
               <option value="WITA">WITA (UTC+8)</option>
               <option value="WIT">WIT (UTC+9)</option>
