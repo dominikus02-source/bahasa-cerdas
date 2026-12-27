@@ -26,6 +26,8 @@ import { AudioPerangkat } from "../audio-perangkat";
 import { cariNaskahBuku } from "@/lib/buku/audio-naskah";
 import { cariTkaDummy } from "@/lib/buku/tka-dummy";
 import { TkaDummy } from "../tka-dummy";
+import { cariPaketTkaSD } from "@/lib/buku/tka-sd";
+import { PilihanTkaSD } from "../tka-sd-pilihan";
 import { TugasBuku } from "../tugas-buku";
 import { publishedOriginalMedia } from "@/lib/buku/original-media-catalog";
 import { MediaAsliBuku } from "../media-asli";
@@ -102,7 +104,8 @@ export default async function HalamanAudio({ params }: { params: Promise<{ kode:
   const heading = judul ?? cariJudulCetakSD(indeks.kode) ?? kategori;
   const kelas = item?.kelas ?? indeks.kelas;
   const edisi = item?.edisi ?? labelEdisi(indeks.edisi);
-  const pendampingSD = Boolean(videoSD || naskahSD || (tambahanSD && tambahanSD.jenis !== "panduan"));
+  const tkaSD = cariPaketTkaSD(indeks.kode);
+  const pendampingSD = Boolean(tkaSD.length || videoSD || naskahSD || (tambahanSD && tambahanSD.jenis !== "panduan"));
   const tersediaSD = status === "siap" || pendampingSD;
   return (
     <article className="bb-detail">
@@ -135,6 +138,7 @@ export default async function HalamanAudio({ params }: { params: Promise<{ kode:
       {originalTersedia && <MediaAsliBuku media={original} />}
       {videoSD && <VideoPendamping video={videoSD} />}
       {naskahSD && <AudioPerangkat key={indeks.kode} naskah={naskahSD} />}
+      {tkaSD.length > 0 && <PilihanTkaSD key={indeks.kode} paket={tkaSD} />}
       {tambahanSD && tambahanSD.jenis !== "panduan" && <AktivitasBukuMenengah key={indeks.kode} aktivitas={tambahanSD} />}
       {contohFelix || kamusTumbuhBesar || materi || panduan || gim ? <Card as="section" variant="surface" className="bb-panel">
         {contohFelix ? <ContohPresentasiFelix /> : kamusTumbuhBesar ? <KamusTumbuhBesar /> : materi ? <MateriBukuSD materi={materi} /> : panduan ? <PanduanKaryaBukuSD panduan={panduan} /> : gim ? <RondeGimBukuSD key={kode} gim={gim} /> : null}
@@ -144,7 +148,7 @@ export default async function HalamanAudio({ params }: { params: Promise<{ kode:
           <div className="min-w-0 space-y-1">
             {pendampingSD && <p className="font-bold">Bisa dicoba sekarang: latihan pendamping.</p>}
             <p>{originalTersedia ? "Media asli tersedia untuk edisi yang tercantum pada pemutar di atas." : item ? "Rekaman belum tersedia. Kembali ke halaman buku di atas untuk melihat petunjuk kegiatan."
-              : tambahanSD && tambahanSD.jenis !== "panduan" ? "Pendamping mandiri tersedia di atas. Fitur digital khusus pada buku masih menyusul." : pendampingSD ? "Pendamping mandiri tersedia di atas. Materi asli khusus kode ini belum terverifikasi." : "Kode ini tercatat. Materi digitalnya belum tersedia. Ikuti aktivitas yang tercetak di buku terlebih dahulu."}</p>
+              : tkaSD.length ? "Latihan TKA pendamping tersedia; paket soal yang persis tercetak belum terhubung." : tambahanSD && tambahanSD.jenis !== "panduan" ? "Pendamping mandiri tersedia di atas. Fitur digital khusus pada buku masih menyusul." : pendampingSD ? "Pendamping mandiri tersedia di atas. Materi asli khusus kode ini belum terverifikasi." : "Kode ini tercatat. Materi digitalnya belum tersedia. Ikuti aktivitas yang tercetak di buku terlebih dahulu."}</p>
           </div>
         </div>
       )}

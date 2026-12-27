@@ -392,6 +392,27 @@ try {
   assert.deepEqual(writes,[],"book mock must not send answers or grades");
   t.off("request",listenWrites);
   await width(t,"buku-tka-mandiri");
+  for(const code of ["BC-K6-S1-01","BC-K6-S2-01"]){
+    await goto(t,"/b/"+code);
+    const pilih=t.getByRole("region",{name:"Pilihan latihan TKA kelas VI"});
+    await pilih.getByRole("button",{name:"Pilih Paket A"}).waitFor();
+    await pilih.getByRole("button",{name:"Pilih Paket B"}).waitFor();
+    await pilih.getByRole("button",{name:"Pilih Paket A"}).click();
+    const sdMock=pilih.getByRole("region",{name:"Latihan TKA pendamping"});
+    await sdMock.getByText("30 soal · 75 menit",{exact:true}).waitFor();
+    await sdMock.getByRole("button",{name:"Mulai latihan"}).click();
+    await sdMock.getByText("Soal 1 dari 30",{exact:true}).waitFor();
+    await sdMock.getByRole("radio").first().check();
+    await sdMock.getByRole("checkbox",{name:"Ragu-ragu"}).check();
+    await width(t,"buku-tka-sd-"+code);
+    t.once("dialog",d=>d.accept());
+    await pilih.getByRole("button",{name:"Pilih paket lain"}).click();
+    await pilih.getByRole("button",{name:"Pilih Paket B"}).click();
+    await sdMock.getByRole("button",{name:"Mulai latihan"}).click();
+    await sdMock.getByText("Soal 1 dari 30",{exact:true}).waitFor();
+    assert.equal(await sdMock.getByRole("radio").first().isChecked(),false);
+    assert.equal(await sdMock.getByRole("checkbox",{name:"Ragu-ragu"}).isChecked(),false);
+  }
   await goto(t,"/b/BC-SMA11-CERAMAH-BAB");
   await t.getByRole("link",{name:"Buka Panduan Guru sesuai tema"}).waitFor();
   assert.equal(await t.getByRole("link",{name:"Buka Panduan Guru sesuai tema"}).getAttribute("href"),"/guru/panduan-guru/xi-ceramah");
