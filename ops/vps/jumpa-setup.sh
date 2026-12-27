@@ -231,6 +231,9 @@ as_owner() {
 }
 
 COMPOSE=(docker compose --env-file "$STACK_ENV")
+# shellcheck source=ops/vps/lib-buku-original-compose.sh
+source "$REPO_DIR/ops/vps/lib-buku-original-compose.sh"
+buku_original_compose "$CONFIG_DIR" "$REPO_DIR/ops/vps" || exit 1
 compose_jumpa() { (cd "$REPO_DIR/ops/vps" && "${COMPOSE[@]}" "$@"); }
 
 printf '%sJUMPA setup%s — mode: %s%s\n' "$C_B" "$C_0" "$MODE" "$( ((DRY_RUN)) && echo ' (DRY-RUN)')"

@@ -21,6 +21,9 @@ TAG="${IMAGE_TAG:-$(grep -m1 '^IMAGE_TAG=' "$CONFIG_DIR/stack.env" 2>/dev/null |
 TAG="${TAG:-local}"
 COMPOSE=(docker compose --env-file "$CONFIG_DIR/stack.env")
 die() { echo "STOP: $*" >&2; exit 1; }
+# shellcheck source=ops/vps/lib-buku-original-compose.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib-buku-original-compose.sh"
+buku_original_compose "$CONFIG_DIR" "$REPO_DIR/ops/vps" || die "private media preflight failed"
 
 # DB connection = what the running web uses (DIRECT_URL preferred), else web.env.
 db_url() {

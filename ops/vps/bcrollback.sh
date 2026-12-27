@@ -13,7 +13,11 @@ install -d -m 700 "$STATE"
 exec 9>/tmp/bahasacerdas-deploy.lock
 flock -n 9 || { echo "Another deployment/rollback is running" >&2; exit 1; }
 cd "$REPO/ops/vps"
-compose() { IMAGE_TAG="$1" docker compose --env-file "$CONFIG/stack.env" "${@:2}"; }
+COMPOSE=(docker compose --env-file "$CONFIG/stack.env")
+# shellcheck source=ops/vps/lib-buku-original-compose.sh
+source "$REPO/ops/vps/lib-buku-original-compose.sh"
+buku_original_compose "$CONFIG" "$REPO/ops/vps" rollback || exit 1
+compose() { IMAGE_TAG="$1" "${COMPOSE[@]}" "${@:2}"; }
 ready() {
   local i
   for i in $(seq 1 24); do

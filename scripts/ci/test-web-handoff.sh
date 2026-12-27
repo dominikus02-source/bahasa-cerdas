@@ -6,7 +6,7 @@ root="$PWD"
 tmp=$(mktemp -d)
 cd "$tmp"
 mkdir -p ops/vps prisma/migrations/20261201 config
-cp "$root"/ops/vps/{deploy-web.sh,lib-prev-image.sh,web_handoff.py} ops/vps/
+cp "$root"/ops/vps/{deploy-web.sh,lib-prev-image.sh,lib-buku-original-compose.sh,web_handoff.py} ops/vps/
 touch prisma/migrations/20261201/migration.sql config/stack.env
 cat > fakepsql <<'EOF'
 #!/usr/bin/env bash
