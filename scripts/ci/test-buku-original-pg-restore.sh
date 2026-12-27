@@ -9,11 +9,24 @@ trap 'docker rm -f "$NAME" >/dev/null 2>&1 || true; rm -rf "$T"' EXIT
 umask 077
 mkdir "$T/media"
 docker run -d --name "$NAME" -e POSTGRES_PASSWORD=synthetic -e POSTGRES_DB=source_db postgres:16 >/dev/null
-for i in {1..40}; do
-  docker exec "$NAME" pg_isready -U postgres -d source_db >/dev/null 2>&1 && break
-  [[ "$i" != 40 ]] || exit 1
+# The official postgres image first starts a Unix-socket-only bootstrap
+# server, then shuts it down and starts the final TCP-listening server.
+# Check an authenticated query over TCP, not pg_isready on the socket.
+for i in {1..60}; do
+  if ready="$(timeout 5s docker exec -e PGPASSWORD=synthetic -e PGCONNECT_TIMEOUT=2 "$NAME" \
+    psql -h 127.0.0.1 -U postgres -d source_db -X -At -v ON_ERROR_STOP=1 \
+    -c 'SELECT 1;' 2>"$T/ready.log")" && [[ "$ready" == 1 ]]; then
+    break
+  fi
+  if [[ "$i" == 60 ]]; then
+    echo "Disposable PostgreSQL did not accept authenticated TCP queries." >&2
+    cat "$T/ready.log" >&2
+    docker logs --tail 80 "$NAME" >&2 || true
+    exit 1
+  fi
   sleep 1
 done
+rm -f "$T/ready.log"
 psql_db() { docker exec -i "$NAME" psql -X -v ON_ERROR_STOP=1 -U postgres -d "$1" "${@:2}"; }
 psql_db source_db < "$ROOT/prisma/migrations/20261226213000_book_original_media_catalog/migration.sql" >/dev/null
 id=00000000-0000-4000-8000-000000000001

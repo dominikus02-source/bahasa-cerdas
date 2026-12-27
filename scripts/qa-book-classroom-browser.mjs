@@ -102,17 +102,72 @@ try {
  browser=await chromium.launch({executablePath:process.env.CHROME_PATH||"/usr/bin/google-chrome",args:["--no-sandbox"]});
  const tc=await context({timezoneId:"Asia/Makassar"}),tp=await login(tc,teacher,"/b/"+book);
  assert.equal(await tp.evaluate(()=>new Date("2027-01-11T00:00:00Z").getTimezoneOffset()),-480);
- // Real authenticated SSR with JavaScript disabled: the action must be
- // native-disabled until its client handler is attached. No delay heuristic.
+ // Real authenticated SSR and a true pre-hydration browser. Do not rely on
+ // context javascriptEnabled:false alone: repeated CI failures preceded the
+ // deadline path, and server logs suggest a hydrated document. Keep Next inline
+ // streaming reveals functional, but prevent all external hydration scripts.
  const beforeDraftCount=await db.quiz.count({where:{creatorId:teacher.id}});
- const ssr=await context({javascriptEnabled:false,storageState:await tc.storageState()});
+ const ssr=await context({storageState:await tc.storageState()});
  const sp=await ssr.newPage();
- await goto(sp,"/b/"+book);
- const ssrButton=sp.getByRole("button",{name:"Buat draf kuis",exact:true});
- await ssrButton.waitFor();assert.equal(await ssrButton.isDisabled(),true);
- await sp.getByRole("status").filter({hasText:"Menyiapkan fitur draf…"}).waitFor();
- assert.equal(await db.quiz.count({where:{creatorId:teacher.id}}),beforeDraftCount);
- await ssr.close();
+ const blockedScripts=[], draftPosts=[];
+ let documentHtml="";
+ try {
+  sp.on("request",r=>{if(r.method()==="POST"&&new URL(r.url()).pathname==="/api/guru/buku/kuis")draftPosts.push(r.url())});
+  await sp.route("**/*",r=>{
+   const request=r.request(),url=new URL(request.url());
+   // Page route runs before context routes. Block script requests and
+   // static JS preloads; other requests fall through to the context's
+   // original loopback-origin allow-list, never route.continue() here.
+   if(request.resourceType()==="script"||url.pathname.startsWith("/_next/static/")&&/\.m?js$/.test(url.pathname)){
+    blockedScripts.push({path:url.pathname,type:request.resourceType()});return r.abort();
+   }
+   return r.fallback();
+  });
+  const response=await sp.goto(web+"/b/"+book,{waitUntil:"domcontentloaded",timeout:90000});
+  assert.ok(response&&response.status()===200);
+  assert.equal(response.url(),web+"/b/"+book);
+  documentHtml=await response.text(); // complete streamed server response
+  // Parse actual server HTML into an inert document: no inline or fetched
+  // scripts execute here. Select DOM nodes rather than escaped Flight text.
+  const raw=await sp.evaluate(html=>{
+   const doc=new DOMParser().parseFromString(html,"text/html");
+   const normalize=s=>s?.replace(/\s+/g," ").trim();
+   const buttons=[...doc.querySelectorAll("button")].filter(b=>normalize(b.textContent)==="Buat draf kuis");
+   const button=buttons.length===1?buttons[0]:null;
+   const section=button?.closest("section");
+   return {count:buttons.length,disabled:!!button?.disabled,disabledAttr:!!button?.hasAttribute("disabled"),
+    status:!!section&&[...section.querySelectorAll('[role="status"]')].some(s=>normalize(s.textContent)==="Menyiapkan fitur draf…")};
+  },documentHtml);
+  assert.deepEqual(raw,{count:1,disabled:true,disabledAttr:true,status:true});
+  // Inline Next streaming scripts may reveal a hidden SSR segment; only
+  // the actual browser-visible button is acceptable. Never pick a hidden
+  // duplicate or allow an already-hydrated button to satisfy the check.
+  const ssrButton=sp.getByRole("button",{name:"Buat draf kuis",exact:true});
+  await ssrButton.waitFor({state:"visible"});
+  assert.equal(await ssrButton.count(),1);
+  assert.equal(await ssrButton.isDisabled(),true);
+  assert.equal(await ssrButton.evaluate(b=>b instanceof HTMLButtonElement&&b.disabled&&b.hasAttribute("disabled")),true);
+  await ssrButton.locator("xpath=ancestor::section[1]").getByRole("status").filter({hasText:"Menyiapkan fitur draf…"}).waitFor({state:"visible"});
+  assert.ok(blockedScripts.some(s=>s.path.startsWith("/_next/static/")&&/\.m?js$/.test(s.path)),"No Next hydration script request was intercepted");
+  // Native .click() on a disabled control fires no handler. Keep the
+  // independently observed write-count and actual draft POST assertions.
+  await ssrButton.evaluate(button=>button.click());
+  assert.equal(draftPosts.length,0);
+  assert.equal(await db.quiz.count({where:{creatorId:teacher.id}}),beforeDraftCount);
+ }catch(e){
+  // This fixture uses invented identities and isolated DB. No production
+  // secrets or real student data; do not save response headers/auth tokens.
+  // The raw document could contain fixture auth fields, so capture only
+  // a sanitized inert button summary/DOM (rather than the entire HTML).
+  const evidence=await sp.evaluate(html=>{
+   const parse=html?new DOMParser().parseFromString(html,"text/html"):null;
+   const summarize=doc=>doc?[...doc.querySelectorAll("button")].filter(b=>b.textContent?.includes("Buat draf kuis")).map(b=>({html:b.outerHTML,status:b.closest("section")?.querySelector('[role="status"]')?.textContent??null})):null;
+   return {source:summarize(parse),rendered:summarize(document)};
+  },documentHtml).catch(()=>null);
+  console.error("SSR fixture diagnostics",JSON.stringify({blockedScripts,draftPostCount:draftPosts.length,evidence}));
+  await sp.screenshot({path:out+"/ssr-guard-failure.png",fullPage:true}).catch(()=>{});
+  throw e;
+ }finally{await ssr.close()}
  stage("Authenticated SSR draft control disabled with preparation status and zero writes");
  await goto(tp,"/b/"+book);
  await tp.locator("button:enabled").filter({hasText:"Buat draf kuis"}).waitFor();
