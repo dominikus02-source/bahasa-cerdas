@@ -413,6 +413,133 @@ try {
     assert.equal(await sdMock.getByRole("radio").first().isChecked(),false);
     assert.equal(await sdMock.getByRole("checkbox",{name:"Ragu-ragu"}).isChecked(),false);
   }
+  // Regression: baseline index links navigated away even while an attempt was active.
+  // The dialog event is mandatory; on the old code this expectation times out.
+  async function confirmDiscard(button,accept,text,keyboard=false){
+    const observed=t.waitForEvent("dialog",{timeout:10000}).then(async dialog=>{
+      const actual=dialog.message();
+      assert.equal(dialog.type(),"confirm");
+      if(accept)await dialog.accept();else await dialog.dismiss();
+      return actual;
+    });
+    const [,actual]=await Promise.all([keyboard?button.press("Enter"):button.click(),observed]);
+    assert.equal(actual,text);
+  }
+  const timeSeconds=label=>{const [m,s]=label.split(":").map(Number);return m*60+s};
+  const indexWarning="Kembali ke indeks? Jawaban latihan yang sedang berjalan akan terhapus.";
+  // Pre-start should not warn, and the user's normal navigation is unchanged.
+  await goto(t,"/b/BC-SMP9-TKA-A");
+  await t.getByRole("button",{name:"Mulai latihan"}).waitFor();
+  let unexpectedDialog=false;
+  const rejectUnexpected=async d=>{unexpectedDialog=true;await d.dismiss()};
+  t.on("dialog",rejectUnexpected);
+  await t.getByRole("link",{name:"Kembali ke indeks"}).click();
+  await t.waitForURL(u=>u.pathname==="/b");
+  t.off("dialog",rejectUnexpected);
+  assert.equal(unexpectedDialog,false,"no exit confirmation before the attempt starts");
+
+  for(const code of ["BC-K6-S1-01","BC-K6-S2-01","BC-SMP9-TKA-A","BC-SMA12-TKA-A"]){
+    await goto(t,"/b/"+code);
+    const vi=code.startsWith("BC-K6-");
+    const picker=t.getByRole("region",{name:"Pilihan latihan TKA kelas VI"});
+    if(vi)await picker.getByRole("button",{name:"Pilih Paket A"}).click();
+    const attempt=t.getByRole("region",{name:"Latihan TKA pendamping"});
+    const exitWrites=[];
+    const monitor=r=>{
+      if(!["POST","PUT","PATCH","DELETE"].includes(r.method()))return;
+      const url=new URL(r.url());
+      if(r.method()==="POST"&&url.origin===web&&url.pathname==="/api/presence/heartbeat"&&!url.search){
+        try {
+          const body=r.postDataJSON();
+          if(body&&Object.keys(body).length===1&&["/b/"+code,"/b"].includes(body.pathname))return;
+        } catch {}
+      }
+      exitWrites.push(url.origin+url.pathname);
+    };
+    t.on("request",monitor);
+    try{
+      await attempt.getByRole("button",{name:"Mulai latihan"}).click();
+      // Immediate next user event after starting, before any answer or explicit state wait.
+      await confirmDiscard(t.getByRole("link",{name:"Kembali ke indeks"}),false,indexWarning,true);
+      await attempt.getByText("Soal 1 dari 30",{exact:true}).waitFor();
+      const marked=attempt.getByRole("radio").first();
+      const flag=attempt.getByRole("checkbox",{name:"Ragu-ragu"});
+      await marked.check();await flag.check();
+      if(vi){
+        await confirmDiscard(picker.getByRole("button",{name:"Pilih paket lain"}),false,"Kembali ke pilihan paket? Jawaban latihan saat ini akan terhapus.");
+        assert.equal(await marked.isChecked(),true,"cancel package switch preserves answer");
+        assert.equal(await flag.isChecked(),true,"cancel package switch preserves flag");
+      }
+      await attempt.getByRole("button",{name:"Berikutnya"}).click();
+      await attempt.getByText("Soal 2 dari 30",{exact:true}).waitFor();
+      const before=timeSeconds(await attempt.getByRole("timer").innerText());
+      const link=t.getByRole("link",{name:"Kembali ke indeks"});
+      if(code==="BC-K6-S1-01"){
+        // Headless Chromium Ctrl+click did not emit a popup for this context.
+        // Instead assert the real hydrated anchor permits browser-default navigation
+        // for modifier/blank targets; a late window listener suppresses only the
+        // browser's default action after the application click handlers have run.
+        unexpectedDialog=false;
+        t.on("dialog",rejectUnexpected);
+        const nativeDefault=await link.evaluate(anchor=>{
+          function probe(ctrlKey){
+            let allowed=null;
+            const observe=event=>{allowed=!event.defaultPrevented;event.preventDefault()};
+            window.addEventListener("click",observe,{once:true});
+            try{anchor.dispatchEvent(new MouseEvent("click",{bubbles:true,cancelable:true,ctrlKey,button:0}));}
+            finally{window.removeEventListener("click",observe);}
+            return allowed;
+          }
+          const prior=anchor.getAttribute("target");
+          try{
+            const modified=probe(true);
+            anchor.setAttribute("target","_blank");
+            return {modified,blank:probe(false)};
+          }finally{if(prior===null)anchor.removeAttribute("target");else anchor.setAttribute("target",prior);}
+        });
+        t.off("dialog",rejectUnexpected);
+        assert.deepEqual(nativeDefault,{modified:true,blank:true},"native default permitted for modified/new-tab navigation");
+        assert.equal(unexpectedDialog,false,"modified/new-tab navigation never prompts");
+        assert.equal(new URL(t.url()).pathname,"/b/"+code);
+        await attempt.getByText("Soal 2 dari 30",{exact:true}).waitFor();
+      }
+      await confirmDiscard(link,false,indexWarning,true);
+      assert.equal(new URL(t.url()).pathname,"/b/"+code);
+      await attempt.getByText("Soal 2 dari 30",{exact:true}).waitFor();
+      await attempt.getByText("1 dari 30 dijawab lengkap",{exact:false}).waitFor();
+      // Absolute timer remains live; wait for the next elapsed second.
+      await t.waitForFunction(previous=>{
+        const label=document.querySelector('[role="timer"]')?.textContent?.trim();
+        if(!label)return false;
+        const [m,s]=label.split(":").map(Number);return m*60+s<previous;
+      },before,{timeout:5000});
+      await attempt.getByRole("button",{name:"Sebelumnya"}).click();
+      await attempt.getByText("Soal 1 dari 30",{exact:true}).waitFor();
+      assert.equal(await marked.isChecked(),true,"cancel index exit preserves answer");
+      assert.equal(await flag.isChecked(),true,"cancel index exit preserves flag");
+      await width(t,"buku-tka-exit-"+code);
+      // Footer link also guards an active attempt during its own end confirmation.
+      await attempt.getByRole("button",{name:"Akhiri latihan"}).click();
+      await attempt.getByRole("button",{name:"Ya, akhiri"}).waitFor();
+      await confirmDiscard(t.getByRole("link",{name:vi?"Cari kode lain":"Cari kode kelas "+(code.startsWith("BC-SMP")?9:12)}),true,indexWarning);
+      await t.waitForURL(u=>u.pathname==="/b");
+      assert.deepEqual(exitWrites,[],"discard/cancel must not send answers, grades or flags");
+    }finally{t.off("request",monitor)}
+  }
+  // After completing the attempt the ordinary index link must never warn.
+  await goto(t,"/b/BC-SMA12-TKA-A");
+  const doneAttempt=t.getByRole("region",{name:"Latihan TKA pendamping"});
+  await doneAttempt.getByRole("button",{name:"Mulai latihan"}).click();
+  await doneAttempt.getByRole("button",{name:"Akhiri latihan"}).click();
+  await doneAttempt.getByRole("button",{name:"Ya, akhiri"}).click();
+  // Immediate next user event after finishing; no explicit result render wait.
+  unexpectedDialog=false;
+  t.on("dialog",rejectUnexpected);
+  await t.getByRole("link",{name:"Kembali ke indeks"}).click();
+  await t.waitForURL(u=>u.pathname==="/b");
+  t.off("dialog",rejectUnexpected);
+  assert.equal(unexpectedDialog,false,"no exit confirmation after completion");
+  stage("TKA VI/IX/XII active exit confirmation, cancel state & timer, and no attempt writes");
   await goto(t,"/b/BC-SMA11-CERAMAH-BAB");
   await t.getByRole("link",{name:"Buka Panduan Guru sesuai tema"}).waitFor();
   assert.equal(await t.getByRole("link",{name:"Buka Panduan Guru sesuai tema"}).getAttribute("href"),"/guru/panduan-guru/xi-ceramah");

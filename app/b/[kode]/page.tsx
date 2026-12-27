@@ -28,6 +28,7 @@ import { cariTkaDummy } from "@/lib/buku/tka-dummy";
 import { TkaDummy } from "../tka-dummy";
 import { cariPaketTkaSD } from "@/lib/buku/tka-sd";
 import { PilihanTkaSD } from "../tka-sd-pilihan";
+import { TkaExitBoundary,TkaIndexLink } from "../tka-exit";
 import { TugasBuku } from "../tugas-buku";
 import { publishedOriginalMedia } from "@/lib/buku/original-media-catalog";
 import { MediaAsliBuku } from "../media-asli";
@@ -46,9 +47,10 @@ export default async function HalamanAudio({ params }: { params: Promise<{ kode:
     const naskah = cariNaskahBuku(menengah.kode);
     const tka = cariTkaDummy(menengah.kode);
     const pendampingTersedia = Boolean(video || naskah || tka || (aktivitas && aktivitas.jenis !== "panduan"));
-    return (
+    const IndexLink=tka?TkaIndexLink:Link;
+    const detail=(
       <article className="bb-detail">
-        <Link href={`/b?kelas=${menengah.kelas}#indeks`} prefetch={false} className="bb-return"><ArrowLeft size={16} aria-hidden="true"/> Kembali ke indeks</Link>
+        <IndexLink href={`/b?kelas=${menengah.kelas}#indeks`} prefetch={false} className="bb-return"><ArrowLeft size={16} aria-hidden="true"/> Kembali ke indeks</IndexLink>
         <header className="bb-detail-head">
           <div className="bb-detail-meta">
             <BukuIcon kategori={menengah.kategori}/><span>{seriBukuMenengah(menengah.kelas)} · Kelas {menengah.kelas}</span>
@@ -86,13 +88,14 @@ export default async function HalamanAudio({ params }: { params: Promise<{ kode:
           <Link href={handoff.href} prefetch={false} className={buttonClass({variant:"secondary",className:"w-fit max-w-full"})}>{handoff.label} <ArrowRight size={16} aria-hidden="true"/></Link>
         </Card>}
         <footer className="bb-detail-footer">
-          <Link href={`/b?kelas=${menengah.kelas}#indeks`} prefetch={false} className="bb-return">
+          <IndexLink href={`/b?kelas=${menengah.kelas}#indeks`} prefetch={false} className="bb-return">
             <ArrowLeft size={16} aria-hidden="true" /> Cari kode kelas {menengah.kelas}
-          </Link>
+          </IndexLink>
           <p className="text-xs text-bc-text-2">Kode: <code className="bb-code">{kode}</code></p>
         </footer>
       </article>
     );
+    return tka?<TkaExitBoundary>{detail}</TkaExitBoundary>:detail;
   }
   const indeks = cariKodeBukuSD(kode);
   if (!indeks) notFound();
@@ -107,9 +110,10 @@ export default async function HalamanAudio({ params }: { params: Promise<{ kode:
   const tkaSD = cariPaketTkaSD(indeks.kode);
   const pendampingSD = Boolean(tkaSD.length || videoSD || naskahSD || (tambahanSD && tambahanSD.jenis !== "panduan"));
   const tersediaSD = status === "siap" || pendampingSD;
-  return (
+  const IndexLink=tkaSD.length?TkaIndexLink:Link;
+  const detail=(
     <article className="bb-detail">
-      <Link href="/b" prefetch={false} className="bb-return"><ArrowLeft size={16} aria-hidden="true"/> Kembali ke indeks</Link>
+      <IndexLink href="/b" prefetch={false} className="bb-return"><ArrowLeft size={16} aria-hidden="true"/> Kembali ke indeks</IndexLink>
       <header className="bb-detail-head">
         <div className="bb-detail-meta">
           <BukuIcon kategori={indeks.kategori}/><span>Terang Kata · Kelas {kelas}</span>
@@ -154,11 +158,12 @@ export default async function HalamanAudio({ params }: { params: Promise<{ kode:
       )}
       <TugasBuku kode={indeks.kode} actor={user} />
       <footer className="bb-detail-footer">
-        <Link href="/b" prefetch={false} className="bb-return">
+        <IndexLink href="/b" prefetch={false} className="bb-return">
           <ArrowLeft size={16} aria-hidden="true" /> Cari kode lain
-        </Link>
+        </IndexLink>
         <p className="text-xs text-bc-text-2">Kode: <code className="bb-code">{kode}</code></p>
       </footer>
     </article>
   );
+  return tkaSD.length?<TkaExitBoundary>{detail}</TkaExitBoundary>:detail;
 }

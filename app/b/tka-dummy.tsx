@@ -4,6 +4,7 @@ import { Clock3, ArrowLeft, ArrowRight, Flag, CheckCircle2, ClipboardList, BookO
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { BukuIcon,BukuProgress } from "./buku-ui";
+import { useTkaExitGuard } from "./tka-exit";
 import type { TkaPaket,TkaSoal } from "@/lib/buku/tka-dummy";
 import { lengkap,tepat,sisaDetik,waktuLabel } from "@/lib/buku/tka-dummy-logic";
 
@@ -41,6 +42,7 @@ export function TkaDummy({paket}:{paket:TkaPaket}){
  const [index,setIndex]=useState(0);
  const [status,setStatus]=useState<"awal"|"jalan"|"konfirmasi"|"selesai">("awal");
  const [habis,setHabis]=useState(false);
+ useTkaExitGuard(status==="jalan"||status==="konfirmasi"?deadline:null);
  const heading=useRef<HTMLHeadingElement>(null);
  const resultHeading=useRef<HTMLHeadingElement>(null), confirm=useRef<HTMLElement>(null);
  useEffect(()=>{
