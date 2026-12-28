@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse, after } from "next/server";
+import { canUseKarya, accessibleKarya } from "@/lib/karya/access";
 import { getUser } from "@/lib/supabase/server";
 import { db } from "@/lib/db";
 import { awardCoins, trackQuestProgress, trackDailyStreak } from "@/lib/coins";
@@ -12,7 +13,12 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     const user = await getUser();
     if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
+    if (!canUseKarya(user)) return NextResponse.json({ error: "Akses tidak tersedia" }, { status: 403 });
     const { id } = await params;
+    const access = await accessibleKarya(user, id);
+    if (!access) return NextResponse.json({ error: "Karya tidak ditemukan", code: "KARYA_NOT_FOUND" }, { status: 404 });
+    const { karya } = access;
+    const name = user.role === "MURID" ? user.nickname?.trim() || "Murid BahasaCerdas" : user.fullName;
 
     const existing = await db.studentKaryaLike.findUnique({
       where: { karyaId_userId: { karyaId: id, userId: user.id } },
@@ -32,9 +38,6 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       ]);
       return NextResponse.json({ success: true, liked: false, likeCount: Math.max(0, updated.likesCount) });
     }
-
-    const karya = await db.studentKarya.findUnique({ where: { id }, select: { userId: true, title: true } });
-    if (!karya) return NextResponse.json({ error: "Karya tidak ditemukan", code: "KARYA_NOT_FOUND" }, { status: 404 });
 
     const [, updated] = await db.$transaction([
       db.studentKaryaLike.create({ data: { karyaId: id, userId: user.id } }),
@@ -60,9 +63,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
                 data: {
                   userId: karya.userId,
                   title: "Karya Disukai ❤️",
-                  body: `${user.fullName} menyukai karyamu "${karya.title}"`,
+                  body: `${name} menyukai karyamu "${karya.title}"`,
                   type: "LIKE",
-                  data: { karyaId: id, userId: user.id, userName: user.fullName },
+                  data: { karyaId: id, userId: user.id, userName: name },
                 },
               }),
             ]
@@ -80,7 +83,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
               title: trending ? "Karya Muridmu Trending 🔥" : "Karya Murid Disukai ❤️",
               body: trending
                 ? `"${karya.title}" milik muridmu tembus ${updated.likesCount} like!`
-                : `"${karya.title}" milik muridmu disukai ${user.fullName}`,
+                : `"${karya.title}" milik muridmu disukai ${name}`,
               type: trending ? "TRENDING" : "MURID_LIKE",
               data: { link: "/guru/feed-karya", karyaId: id, likeCount: updated.likesCount },
             });

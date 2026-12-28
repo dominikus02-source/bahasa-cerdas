@@ -1,3 +1,4 @@
+import { tujuanBukuDariNext } from "@/lib/buku/akses";
 import { NextResponse } from "next/server";
 import { mobileOAuthErrorHandoff, mobileOAuthHandoff } from "@/lib/auth/mobile-oauth-handoff";
 import { createClient } from "@/lib/supabase/server";
@@ -50,6 +51,29 @@ export async function GET(request: Request) {
     res.headers.append("Set-Cookie", clearIntent);
     return res;
   };
+  // Passwordless guardian flow: authentication only. Never invoke role
+  // intent, Google provisioning, account linking, or a decision from a link.
+  // PKCE binds code exchange to the browser that requested the email.
+  if (requestUrl.searchParams.get("guardian") === "1") {
+    const destination = new URL("/auth/guardian-consent", origin);
+    if (next !== "/auth/guardian-consent" || !code || token_hash) {
+      destination.searchParams.set("error", "guardian_link");
+      return withClearedIntent(NextResponse.redirect(destination));
+    }
+    try {
+      const supabase = await createClient();
+      const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+      if (error || !data.user?.email_confirmed_at || !data.user.email) {
+        destination.searchParams.set("error", "guardian_link");
+      }
+    } catch {
+      destination.searchParams.set("error", "guardian_link");
+    }
+    const response = withClearedIntent(NextResponse.redirect(destination));
+    response.headers.set("Cache-Control", "private, no-store");
+    return response;
+  }
+
   const roleSelectionUrl = `${origin}/auth/pilih-peran${
     typeof next === "string" && next !== "/" && isSafeNext(next)
       ? `?next=${encodeURIComponent(next)}`
@@ -58,7 +82,11 @@ export async function GET(request: Request) {
 
   if (code) {
     const supabase = await createClient();
-    const { data } = await supabase.auth.exchangeCodeForSession(code);
+    const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+    const buku = tujuanBukuDariNext(next);
+    if (error && buku) {
+      return withClearedIntent(NextResponse.redirect(new URL(`/login?${new URLSearchParams({ error: "auth", next: buku })}`, origin)));
+    }
 
     // Sync Prisma User record for OAuth logins (Google, etc.)
     if (data?.user?.email) {
@@ -124,6 +152,8 @@ export async function GET(request: Request) {
     const confirmation = new URL("/confirm", origin);
     confirmation.searchParams.set("token_hash", token_hash);
     confirmation.searchParams.set("type", type);
+    const buku = tujuanBukuDariNext(next);
+    if (buku) confirmation.searchParams.set("next", buku);
     return NextResponse.redirect(confirmation);
   }
 

@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, CheckCircle2, ExternalLink, FileText, Clock, Loader2, Save, Search } from "lucide-react";
 import "@/components/kelas/classroom.css";
+import { parsePraktikSave, normalizePraktikInput, praktikSaveSuperseded, PRAKTIK_SUPERSEDED_MESSAGE, rekapMessage, type PraktikRekap } from "@/lib/penilaian/praktik-review";
 
 interface MuridRow {
   userId: string;
@@ -17,6 +18,8 @@ interface MuridRow {
   praktikNilai: number | null;
   praktikCatatan: string | null;
   praktikDinilai: boolean;
+  praktikRekap?: PraktikRekap | null;
+  praktikStatus?: "BELUM_KIRIM" | "MENUNGGU_NILAI" | "DINILAI";
   submittedAt: string | null;
   isLate: boolean;
 }
@@ -27,6 +30,7 @@ interface ReviewData {
   jenis: string;
   unitTitle: string;
   groupName: string;
+  groupId: string;
   tenggat: string | null;
   murid: MuridRow[];
 }
@@ -34,7 +38,10 @@ interface ReviewData {
 type FilterKey = "semua" | "belum" | "sudah" | "terlambat";
 
 function statusLabel(m: MuridRow): string {
-  if (m.praktikDinilai && m.praktikNilai != null) return `Sudah dinilai · ${m.praktikNilai}`;
+  if (m.praktikStatus==="DINILAI") return (m.praktikRekap==="synced"?`Sudah dinilai · ${m.praktikNilai}`:"Nilai tersimpan · Rekap belum terverifikasi")+(m.praktikUrl?"":" · tanpa berkas");
+  if (m.praktikStatus==="MENUNGGU_NILAI") return "Menunggu penilaian";
+  if (m.praktikStatus==="BELUM_KIRIM") return "Belum mengumpulkan";
+  if (m.praktikDinilai && m.praktikNilai != null) return m.praktikRekap==="synced" ? `Sudah dinilai · ${m.praktikNilai}` : `Nilai tersimpan · Rekap belum terverifikasi`;
   if (m.isLate) return "Terlambat";
   if (m.praktikUrl) return "Sudah dikumpulkan";
   if (m.status === "IN_PROGRESS") return "Sedang mengerjakan";
@@ -93,80 +100,116 @@ export function SubmissionReview({ penugasanId, groupId, onClose, onGraded }: { 
   const [catatan, setCatatan] = useState("");
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
+  const [needsReadback, setNeedsReadback] = useState(false);
+  const request = useRef(0);
+  const selection = useRef(0);
+  const operation = useRef<number | null>(null);
+  const scope = useRef({ penugasanId, groupId });
+  scope.current = { penugasanId, groupId };
 
   const load = useCallback(async () => {
+    const version = ++request.current;
     setLoading(true);
     setError(false);
     try {
       const res = await fetch(`/api/guru/penugasan/${penugasanId}`);
       if (!res.ok) throw new Error();
       const json = await res.json();
+      if (json.data?.id!==penugasanId || json.data?.groupId!==groupId) throw new Error();
+      if (version!==request.current || scope.current.penugasanId!==penugasanId || scope.current.groupId!==groupId) return;
       setData(json.data);
+      return json.data as ReviewData;
     } catch {
-      setError(true);
+      if (version===request.current) setError(true);
     } finally {
-      setLoading(false);
+      if (version===request.current) setLoading(false);
     }
-  }, [penugasanId]);
+  }, [penugasanId,groupId]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { setSelected(null); setSaving(false); setNeedsReadback(false); setData(null); load(); return () => { request.current++; selection.current++; operation.current=null; }; }, [load]);
 
   const openMurid = (m: MuridRow) => {
+    if (saving || data?.id!==penugasanId || data?.groupId!==groupId) return;
+    const version=++selection.current;
     setSelected(m);
     setNilai(m.praktikNilai != null ? String(m.praktikNilai) : "");
     setCatatan(m.praktikCatatan ?? "");
-    setSaveError("");
+    setSaveError(""); setNeedsReadback(false);
     setInsight(null);
     setInsightLoading(true);
     fetch(`/api/guru/kelasku/${groupId}/insight?muridId=${m.userId}`)
       .then((r) => (r.ok ? r.json() : null))
-      .then((d) => setInsight(d))
-      .catch(() => setInsight(null))
-      .finally(() => setInsightLoading(false));
+      .then((d) => { if(version===selection.current) setInsight(d); })
+      .catch(() => { if(version===selection.current) setInsight(null); })
+      .finally(() => { if(version===selection.current) setInsightLoading(false); });
   };
 
-  const save = async () => {
-    if (!selected) return;
-    setSaving(true);
-    setSaveError("");
+  const recover = async () => {
+    if (!selected || saving || operation.current!==null) return;
+    const version=selection.current, id=selected.userId;
+    const current=()=>version===selection.current && scope.current.penugasanId===penugasanId && scope.current.groupId===groupId;
+    operation.current=version; setSaving(true);
+    try {
+      const fresh=await load();
+      if(!current()) return;
+      const row=fresh?.murid.find(m=>m.userId===id);
+      if(!row) return;
+      setSelected(row); setNilai(row.praktikNilai==null?"":String(row.praktikNilai)); setCatatan(row.praktikCatatan??"");
+      setNeedsReadback(false); setSaveError("");
+    } finally {if(current()){operation.current=null;setSaving(false);}}
+  };
+  const save = async (syncOnly=false) => {
+    if (!selected || saving || operation.current!==null || needsReadback || data?.id!==penugasanId || data?.groupId!==groupId) return;
+    const requested=normalizePraktikInput(nilai);
+    if(!requested){setSaveError("Masukkan nilai 0–100 yang valid.");return;}
+    const version=selection.current;
+    const id=selected.userId;
+    const current=()=>version===selection.current && scope.current.penugasanId===penugasanId && scope.current.groupId===groupId;
+    operation.current=version; setSaving(true); setSaveError("");
     try {
       const res = await fetch(`/api/guru/penugasan/${penugasanId}/nilai-praktik`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ userId: selected.userId, nilai: Number(nilai), catatan: catatan.trim() }),
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(syncOnly ? { userId:id, syncOnly:true } : { userId:id, nilai:requested.raw,catatan:catatan.trim() }),
       });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error || "fail");
-      setSelected(null);
-      onGraded();
-      await load();
+      const json=await res.json();
+      if(!current())return;
+      if(praktikSaveSuperseded(json,id,{nilai:requested.rounded,catatan:catatan.trim()||null})){
+        setNeedsReadback(true);setSaveError(PRAKTIK_SUPERSEDED_MESSAGE);
+        return;
+      }
+      const saved=res.ok ? parsePraktikSave(json,id) : null;
+      if(!saved) throw new Error();
+      if(!current()) return;
+      const row={...selected,praktikNilai:saved.nilai,praktikCatatan:saved.catatan,praktikDinilai:true,praktikRekap:saved.rekap,...(data.jenis==="PRAKTIK"?{praktikStatus:"DINILAI" as const,status:"COMPLETED",score:saved.nilai}:{})};
+      setData(prev=>prev?{...prev,murid:prev.murid.map(m=>m.userId===id?row:m)}:prev);
+      setSelected(row); setNilai(String(saved.nilai)); setCatatan(saved.catatan??""); onGraded();
+      if(saved.rekap==="synced") {setSelected(null); await load();}
     } catch {
-      setSaveError("Nilai belum berhasil disimpan. Coba lagi.");
-    } finally {
-      setSaving(false);
-    }
+      if(current()) {setNeedsReadback(true);setSaveError("Status penyimpanan belum diketahui. Periksa kembali nilai sebelum mencoba lagi.");}
+    } finally {if(current()){operation.current=null; setSaving(false);}}
   };
 
+  const collected = (m:MuridRow,jenis?:string) => jenis==="PRAKTIK" ? Boolean(m.praktikUrl) : Boolean(m.praktikUrl)||m.status==="COMPLETED";
   const filtered = useMemo(() => {
     let rows = data?.murid ?? [];
     const q = query.trim().toLowerCase();
     if (q) rows = rows.filter((m) => m.fullName.toLowerCase().includes(q));
-    if (filter === "belum") rows = rows.filter((m) => !m.praktikUrl && m.status !== "COMPLETED");
-    if (filter === "sudah") rows = rows.filter((m) => Boolean(m.praktikUrl) || m.status === "COMPLETED");
+    if (filter === "belum") rows = rows.filter((m) => !collected(m,data?.jenis));
+    if (filter === "sudah") rows = rows.filter((m) => collected(m,data?.jenis));
     if (filter === "terlambat") rows = rows.filter((m) => m.isLate);
     return rows;
   }, [data, filter, query]);
 
-  const sudahCount = data?.murid.filter((m) => m.praktikUrl || m.status === "COMPLETED").length ?? 0;
+  const sudahCount = data?.murid.filter(m=>collected(m,data.jenis)).length ?? 0;
   const terlambatCount = data?.murid.filter((m) => m.isLate).length ?? 0;
 
   return (
     <div className="bc-card p-4 md:p-5 space-y-4">
-      <button type="button" onClick={onClose} className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--clr-text-2)] hover:text-[var(--clr-accent-strong)]">
+      <button type="button" onClick={onClose} disabled={saving} className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--clr-text-2)] hover:text-[var(--clr-accent-strong)]">
         <ArrowLeft size={16} /> Kembali ke Kelas
       </button>
 
-      {loading ? (
+      {loading || (data && (data.id!==penugasanId || data.groupId!==groupId)) ? (
         <p className="text-sm text-[var(--clr-text-3)] text-center py-8">Memuat pengumpulan...</p>
       ) : error || !data ? (
         <div className="text-center py-8 space-y-2">
@@ -185,14 +228,14 @@ export function SubmissionReview({ penugasanId, groupId, onClose, onGraded }: { 
               </p>
             )}
             <p className="mt-3 text-sm text-[var(--clr-text)]">
-              <strong className="text-[var(--clr-accent-strong)]">{sudahCount} / {data.murid.length}</strong> siswa mengumpulkan
+              <strong className="text-[var(--clr-accent-strong)]">{sudahCount} / {data.murid.length}</strong> siswa mengumpulkan{data.jenis==="PRAKTIK" && <span> · {data.murid.filter(m=>m.praktikStatus==="DINILAI").length} dinilai</span>}
               {terlambatCount > 0 && <span className="text-amber-600 ml-2">· {terlambatCount} terlambat</span>}
             </p>
           </div>
 
           {data.murid.length === 0 ? (
             <p className="text-sm text-[var(--clr-text-3)]">Belum ada anggota kelas.</p>
-          ) : sudahCount === 0 ? (
+          ) : data.jenis!=="PRAKTIK" && sudahCount === 0 && !data.murid.some(m=>m.praktikDinilai) ? (
             <div className="bc-empty">
               <p className="text-sm font-bold text-[var(--clr-text)]">Belum ada pengumpulan.</p>
               <p className="text-xs text-[var(--clr-text-2)] mt-1">Murid akan muncul di sini setelah mereka mengirim tugas.</p>
@@ -213,7 +256,7 @@ export function SubmissionReview({ penugasanId, groupId, onClose, onGraded }: { 
 
               <div className="space-y-1.5 max-h-[45dvh] overflow-y-auto">
                 {filtered.map((m) => (
-                  <button key={m.userId} type="button" onClick={() => openMurid(m)} className="bc-row w-full text-left">
+                  <button key={m.userId} type="button" onClick={() => openMurid(m)} disabled={saving} className="bc-row w-full text-left">
                     <div className="w-9 h-9 rounded-full bg-[var(--clr-surface-2)] border border-[var(--clr-border)] flex items-center justify-center text-xs font-bold text-[var(--clr-text-2)] shrink-0">
                       {m.avatar ? <img src={m.avatar} alt="" className="w-full h-full rounded-full object-cover" /> : m.fullName.charAt(0)}
                     </div>
@@ -236,7 +279,7 @@ export function SubmissionReview({ penugasanId, groupId, onClose, onGraded }: { 
         </>
       )}
 
-      {selected && data && (
+      {selected && data?.id===penugasanId && data.groupId===groupId && (
         <div className="bc-sheet-overlay" role="dialog" aria-modal="true" aria-label="Nilai pengumpulan">
           <div className="bc-sheet">
             <div className="px-5 pt-5 pb-6 space-y-4">
@@ -244,7 +287,7 @@ export function SubmissionReview({ penugasanId, groupId, onClose, onGraded }: { 
                 <p className="text-[11px] font-bold uppercase tracking-wide text-[var(--clr-text-3)]">Penilaian</p>
                 <h3 className="text-lg font-bold text-[var(--clr-text)]">{selected.fullName}</h3>
                 <p className="text-xs text-[var(--clr-text-3)] flex items-center gap-1">
-                  {statusLabel(selected)}
+                  {needsReadback?"Perlu tinjau nilai terbaru":statusLabel(selected)}
                   {selected.isLate && <span className="text-amber-600 font-semibold">Terlambat</span>}
                   {selected.submittedAt && <span className="ml-1">· {formatTime(selected.submittedAt)}</span>}
                 </p>
@@ -296,16 +339,22 @@ export function SubmissionReview({ penugasanId, groupId, onClose, onGraded }: { 
 
               <div>
                 <label className="block text-sm font-semibold text-[var(--clr-text)] mb-1.5">Nilai (0–100)</label>
-                <input type="number" min={0} max={100} value={nilai} onChange={(e) => setNilai(e.target.value)} className="bc-input text-sm" aria-label="Nilai" />
+                <input type="number" min={0} max={100} step="any" value={nilai} disabled={saving || needsReadback} onChange={(e) => setNilai(e.target.value)} className="bc-input text-sm" aria-label="Nilai" />
               </div>
               <div>
                 <label className="block text-sm font-semibold text-[var(--clr-text)] mb-1.5">Catatan guru (opsional)</label>
-                <textarea value={catatan} onChange={(e) => setCatatan(e.target.value)} className="bc-input bc-textarea text-sm" placeholder="Tulis feedback untuk murid..." aria-label="Catatan guru" />
+                <textarea value={catatan} disabled={saving || needsReadback} onChange={(e) => setCatatan(e.target.value)} className="bc-input bc-textarea text-sm" placeholder="Tulis feedback untuk murid..." aria-label="Catatan guru" />
               </div>
-              {saveError && <p className="text-xs font-semibold text-[var(--clr-danger)]">{saveError}</p>}
+              {saveError && <p role="alert" className="text-xs font-semibold text-[var(--clr-danger)]">{saveError}</p>}
+              {needsReadback && <button type="button" onClick={recover} disabled={saving} className="bc-btn-secondary">Periksa nilai tersimpan</button>}
+              {selected.praktikDinilai && selected.praktikRekap!=="synced" && !needsReadback && (
+                <div role="status" className="space-y-2 text-sm"><p>{rekapMessage(selected.praktikRekap)}</p>
+                  {selected.praktikRekap!=="conflict" && <button type="button" className="bc-btn-secondary" disabled={saving || nilai!==String(selected.praktikNilai) || catatan!==(selected.praktikCatatan??"")} onClick={()=>save(true)}>Sinkronkan rekap</button>}
+                </div>
+              )}
               <div className="flex gap-2">
-                <button type="button" onClick={() => setSelected(null)} className="bc-btn-secondary flex-1 text-sm">Batal</button>
-                <button type="button" onClick={save} disabled={saving || nilai === ""} className="bc-btn-primary flex-1 text-sm">
+                <button type="button" onClick={() => { selection.current++; setSelected(null); }} disabled={saving} className="bc-btn-secondary flex-1 text-sm">Batal</button>
+                <button type="button" onClick={()=>save()} disabled={saving || needsReadback || !normalizePraktikInput(nilai) || (selected.praktikDinilai && nilai===String(selected.praktikNilai) && catatan.trim()===(selected.praktikCatatan??""))} className="bc-btn-primary flex-1 text-sm">
                   {saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
                   {saving ? "Menyimpan..." : "Simpan Penilaian"}
                 </button>

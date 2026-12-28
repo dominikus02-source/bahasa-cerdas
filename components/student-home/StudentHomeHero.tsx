@@ -102,7 +102,7 @@ function resolveHeroContent(myDay: MyDayResponse | null): HeroContent {
     return {
       eyebrow: "TES AWAL",
       headline: "Kenali kemampuanmu.",
-      supporting: "Ikuti tes singkat untuk mengetahui kemampuanmu dan mendapatkan jalur belajar yang sesuai.",
+      supporting: "Mulai dengan tes singkat. Hasilnya membantu kami memilih latihan untukmu. Kamu juga bisa langsung membuka Jalur Cerdas di bawah.",
       ctaLabel: "Mulai Tes",
       action: { kind: "start-diagnostic" },
     };
@@ -122,7 +122,7 @@ function resolveHeroContent(myDay: MyDayResponse | null): HeroContent {
     return {
       eyebrow: "AKSI HARI INI",
       headline: "Siap lanjut belajar?",
-      supporting: "Kerjakan latihan berikutnya sesuai hasil belajarmu.",
+      supporting: myDay.personalization?.explanation || "Kerjakan latihan berikutnya sesuai hasil belajarmu.",
       ctaLabel: "Lanjutkan Belajar",
       action: { kind: "start-adaptive" },
     };

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server"
 import { db } from "@/lib/db"
 import { getUser } from "@/lib/supabase/server"
 import { isTeacherOrStudent } from "@/lib/teacher/students"
+import { practiceReadback } from "@/lib/penugasan-praktik-state"
 import { buildLatihan, buildKuis, resolvePraktik } from "@/lib/penugasan-content"
 import { awardGuruXp } from "@/lib/gamification/teacher-xp"
 
@@ -21,15 +22,18 @@ export async function GET() {
       take: 50,
       include: {
         unit: { select: { title: true } },
-        group: { select: { name: true, _count: { select: { members: true } } } },
-        submissions: { select: { status: true, praktikUrl: true, praktikDinilai: true } },
+        group: { select: { name: true, members: {select:{userId:true}}, _count: { select: { members: true } } } },
+        submissions: { select: { userId: true, status: true, praktikUrl: true, praktikDinilai: true, praktikNilai:true } },
       },
     })
 
     const data = penugasans.map((p) => {
-      const done = p.submissions.filter((s) => s.status === "COMPLETED").length
-      const praktikMasuk = p.submissions.filter((s) => s.praktikUrl).length
-      const praktikBelumDinilai = p.submissions.filter((s) => s.praktikUrl && !s.praktikDinilai).length
+      const onlyPractice=p.jenis==="PRAKTIK"
+      const members=new Set(p.group.members.map(m=>m.userId))
+      const submissions=onlyPractice?p.submissions.filter(s=>members.has(s.userId)):p.submissions
+      const done = submissions.filter(s=>onlyPractice?practiceReadback(s).praktikStatus==="DINILAI":s.status==="COMPLETED").length
+      const praktikMasuk = submissions.filter(s=>onlyPractice?practiceReadback({...s,praktikDinilai:false}).praktikStatus==="MENUNGGU_NILAI":Boolean(s.praktikUrl)).length
+      const praktikBelumDinilai = submissions.filter(s=>onlyPractice?practiceReadback(s).praktikStatus==="MENUNGGU_NILAI":Boolean(s.praktikUrl&&!s.praktikDinilai)).length
       return {
         id: p.id,
         judul: p.judul,

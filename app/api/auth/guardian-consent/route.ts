@@ -31,7 +31,7 @@ export async function GET(req: Request) {
     select: { studentAuthId: true, studentLabel: true, verifiedUntil: true, status: true, decidedAt: true },
     orderBy: { studentAuthId: "asc" },
   });
-  return NextResponse.json({ noticeVersion: NOTICE_VERSION, notice: NOTICE, privacyUrl: "/kebijakan-privasi", students }, {
+  return NextResponse.json({ noticeVersion: NOTICE_VERSION, notice: NOTICE, privacyUrl: "/kebijakan-privasi", guardianReference: user.email_confirmed_at ? user.id : null, students }, {
     headers: { "Cache-Control": "private, no-store" },
   });
 }

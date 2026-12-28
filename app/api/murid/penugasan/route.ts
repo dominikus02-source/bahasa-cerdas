@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { db } from "@/lib/db"
 import { getUser } from "@/lib/supabase/server"
+import { practiceReadback } from "@/lib/penugasan-praktik-state"
 
 export async function GET() {
   try {
@@ -41,7 +42,7 @@ export async function GET() {
       },
       submissions: {
         where: { userId: user.id },
-        select: { status: true, score: true, completedAt: true },
+        select: { status: true, score: true, completedAt: true, praktikUrl: true, praktikDinilai: true, praktikNilai: true, praktikCatatan: true },
       },
     },
   })
@@ -49,16 +50,17 @@ export async function GET() {
   const data = penugasans.map(p => ({
     id: p.id,
     judul: p.judul,
+    jenis: p.jenis,
     deskripsi: p.deskripsi,
     tenggat: p.tenggat,
     createdAt: p.createdAt,
     unitId: p.unit.id,
     unitTitle: p.unit.title,
-    xpReward: p.unit.xpReward,
-    coinReward: p.unit.coinReward,
+    xpReward: p.jenis === "PRAKTIK" ? 0 : p.unit.xpReward,
+    coinReward: p.jenis === "PRAKTIK" ? 0 : p.unit.coinReward,
     groupName: p.group.name,
     grade: p.group.grade,
-    submission: p.submissions[0] ? {
+    submission: p.submissions[0] ? p.jenis === "PRAKTIK" ? practiceReadback(p.submissions[0]) : {
       status: p.submissions[0].status,
       score: p.submissions[0].score,
       completedAt: p.submissions[0].completedAt,
@@ -79,19 +81,42 @@ export async function PATCH(req: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
 
-  const { penugasanId, status } = await req.json()
+  const body = await req.json().catch(() => null)
+  const { penugasanId, status } = body ?? {}
 
-  if (!penugasanId || !status) {
+  if (typeof penugasanId !== "string" || !penugasanId.trim() || typeof status !== "string" || !status.trim()) {
     return NextResponse.json({ error: "penugasanId dan status diperlukan" }, { status: 400 })
   }
 
   const penugasan = await db.penugasan.findUnique({
     where: { id: penugasanId },
-    include: { group: { include: { members: { where: { userId: user.id } } } } },
+    include: {
+      group: { include: { members: { where: { userId: user.id } } } },
+      submissions: { where: { userId: user.id }, select: { id: true, status: true, praktikUrl: true, praktikDinilai: true, praktikNilai: true, praktikCatatan: true } },
+    },
   })
 
   if (!penugasan || penugasan.group.members.length === 0) {
     return NextResponse.json({ error: "Penugasan tidak ditemukan" }, { status: 404 })
+  }
+
+  if (penugasan.jenis === "PRAKTIK") {
+    const existing = penugasan.submissions[0]
+    const state = practiceReadback(existing)
+    if (status === "COMPLETED") {
+      // A direct status PATCH cannot fabricate a practice grade or completion.
+      if (state.praktikStatus === "BELUM_KIRIM") {
+        return NextResponse.json({ error: "Kirim hasil praktik terlebih dahulu.", code: "PRAKTIK_REQUIRED" }, { status: 409 })
+      }
+      return NextResponse.json({ data: { id: existing?.id, ...state } })
+    }
+    if (status !== "IN_PROGRESS" && status !== "STARTED") {
+      return NextResponse.json({ error: "Status praktik tidak valid." }, { status: 400 })
+    }
+    // Starting a task must not regress an already submitted or teacher-graded one.
+    if (state.praktikStatus !== "BELUM_KIRIM") {
+      return NextResponse.json({ data: { id: existing?.id, ...state } })
+    }
   }
 
   const submission = await db.penugasanSubmission.upsert({
@@ -110,7 +135,7 @@ export async function PATCH(req: Request) {
     },
   })
 
-  return NextResponse.json({ data: submission })
+  return NextResponse.json({ data: penugasan.jenis === "PRAKTIK" ? { ...submission, ...practiceReadback(submission) } : submission })
   } catch (error) {
     console.error("PATCH /api/murid/penugasan error:", error)
     return NextResponse.json({ error: "Internal server error" }, { status: 500 })

@@ -383,9 +383,9 @@ export default function GuruFeedKaryaPage() {
   const shareKarya = (k: Karya, e: React.MouseEvent) => {
     e.stopPropagation();
     const url = `${window.location.origin}/murid/karya/${k.id}`;
-    const text = `Karya "${k.title}" oleh ${k.user.fullName} di BahasaCerdas`;
+    const text = "Karya BahasaCerdas — masuk untuk melihat karya yang dapat kamu akses.";
     if (navigator.share) {
-      navigator.share({ title: k.title, text, url }).catch(() => {});
+      navigator.share({ title: "Karya BahasaCerdas", text, url }).catch(() => {});
     } else {
       navigator.clipboard.writeText(`${text}\n${url}`).catch(() => {});
       setToast(`Tautan ${k.title} disalin!`);
@@ -527,7 +527,7 @@ export default function GuruFeedKaryaPage() {
                 : "bg-gray-100 text-gray-600 hover:bg-gray-200"
             }`}
           >
-            🌎 Jelajah Indonesia
+            Karya Terhubung
           </button>
         </div>
 
@@ -581,13 +581,13 @@ export default function GuruFeedKaryaPage() {
           {feedScope === "students" ? (
             <>
               <p className="text-gray-500 font-medium">Belum ada karya dari muridmu.</p>
-              <p className="text-gray-400 text-sm mt-1">Ajak muridmu menulis, atau jelajahi karya murid Indonesia.</p>
+              <p className="text-gray-400 text-sm mt-1">Ajak muridmu menulis, atau jelajahi karya kelas terhubung.</p>
               <div className="flex flex-wrap items-center justify-center gap-3 mt-6">
                 <button
                   onClick={() => setFeedScope("global")}
                   className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-emerald-600 text-white rounded-xl text-sm font-bold hover:bg-emerald-700 transition-all"
                 >
-                  Jelajahi karya murid Indonesia →
+                  Jelajahi karya kelas terhubung →
                 </button>
                 <Link
                   href="/guru/kelasku"
@@ -599,8 +599,8 @@ export default function GuruFeedKaryaPage() {
             </>
           ) : (
             <>
-              <p className="text-gray-500 font-medium">Belum ada karya dari murid Indonesia.</p>
-              <p className="text-gray-400 text-sm mt-1">Karya murid dari seluruh Indonesia akan muncul di sini.</p>
+              <p className="text-gray-500 font-medium">Belum ada karya dari kelas terhubung.</p>
+              <p className="text-gray-400 text-sm mt-1">Karya hanya tersedia bagi pengguna kelas yang berhak.</p>
             </>
           )}
         </div>

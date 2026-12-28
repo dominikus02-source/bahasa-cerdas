@@ -1,4 +1,5 @@
 import { resolvePostAuthDestinationForUser } from "@/lib/auth/redirect";
+import { hasPendingStudentRegistration, pendingStudentRoleHref } from "@/lib/auth/pending-student-registration";
 
 /** Resume only a server-verified existing session, never local JWT/role metadata.
  * The native shell cold-starts at /login even when WebView cookies still exist.
@@ -21,6 +22,10 @@ export async function resumeLoginSession({
     });
     if (signal.aborted) return null;
     if (response.status === 403 && (await response.json())?.code === "FOUNDER_MFA_REQUIRED") return "/auth/verifikasi-founder";
+    if (response.status === 404 && await hasPendingStudentRegistration(fetcher, signal)) {
+      if (signal.aborted) return null;
+      return pendingStudentRoleHref(params.get("next") || (arenaEntry ? "/arena" : ""), params.get("bc_app") === "1");
+    }
     if (!response.ok) return null;
     const payload = await response.json();
     const user = payload?.user;

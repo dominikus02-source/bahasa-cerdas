@@ -30,6 +30,10 @@ export interface WithAdminOptions {
   method?: string;
   /** Nama env berisi token bearer mesin yang boleh melewati cek sesi. */
   bearerEnv?: string;
+  /** Untuk route streaming privat: jangan clone/baca body untuk audit.
+   * Handler WAJIB membatasi dan memvalidasi body sendiri. Identitas, path,
+   * query, params, status dan audit kegagalan tetap dicatat. */
+  auditBody?: "omit";
 }
 
 function json(body: unknown, status: number) {
@@ -111,7 +115,9 @@ export function withAdmin<H extends AnyHandler>(handler: H, opts: WithAdminOptio
       );
     }
 
-    const [params, body] = await Promise.all([readParams(args[1]), req ? readBodySummary(req) : undefined]);
+    // Opt-in is deliberately limited to the two bounded media mutation handlers.
+    const privateMediaBody = opts.auditBody === "omit" && path === "/api/admin/buku-media" && (method === "POST" || method === "PATCH");
+    const [params, body] = await Promise.all([readParams(args[1]), req ? (privateMediaBody ? { omitted: true } : readBodySummary(req)) : undefined]);
     const query = req ? Object.fromEntries(new URL(req.url).searchParams) : undefined;
     const base = {
       actorId: user.id,

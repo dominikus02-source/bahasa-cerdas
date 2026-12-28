@@ -61,17 +61,19 @@ interface AiBcGuruWorkspaceProps {
   personaTitle: string;
   greeting: string;
   hints?: BcHint[];
+  initialDraft?: string;
 }
 
 export default function AiBcGuruWorkspace({
   personaTitle,
   greeting,
   hints = [],
+  initialDraft = "",
 }: AiBcGuruWorkspaceProps) {
   const [messages, setMessages] = useState<BcClientMessage[]>([]);
   const [streaming, setStreaming] = useState(false);
   const [draftText, setDraftText] = useState("");
-  const [input, setInput] = useState("");
+  const [input, setInput] = useState(initialDraft);
   const [copiedId, setCopiedId] = useState<number | null>(null);
 
   const workspaceRef = useRef<HTMLDivElement>(null);

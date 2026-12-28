@@ -7,3 +7,37 @@
   max-width: 100%;
   -webkit-overflow-scrolling: touch;
 }
+
+/* Founder: the local brand face and one restrained dark statement card. */
+@font-face {
+  font-family: "BC Founder Manrope";
+  src: url("/fonts/manrope/Manrope-Variable.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+}
+
+.bc-founder-dashboard,
+.bc-founder-nav,
+.bc-founder-drawer,
+.bc-founder-sidebar,
+.bc-founder-header {
+  font-family: "BC Founder Manrope", system-ui, sans-serif;
+}
+
+.bc-founder-accounts {
+  background-color: var(--bc-guru-header-night);
+  background-image: linear-gradient(135deg, var(--bc-guru-header-night), var(--bc-login-night-to));
+  color: var(--bc-aksi-cta-text);
+}
+
+.bc-founder-drawer::backdrop { background: var(--clr-scrim); }
+
+.bc-founder-accounts:hover {
+  background-image: linear-gradient(135deg, var(--bc-login-night-via), var(--bc-login-night-to));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bc-founder-tab { transition: transform var(--bc-dur-fast, .12s) var(--bc-ease, ease-out); }
+  .bc-founder-tab:active { transform: scale(.97); }
+}

@@ -1,5 +1,6 @@
 "use client";
 
+import { focusTask, validFocus } from "@/lib/learning-focus";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { hitungKata } from "@/lib/artikel/hitung-kata";
@@ -50,6 +51,7 @@ const TYPE_STYLES: Record<string, { border: string; bg: string; text: string; gr
 function TulisKaryaForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const focus = validFocus(searchParams.get("fokus"));
   const typeParam = searchParams.get("type");
   const [openTypeMenu, setOpenTypeMenu] = useState(false);
   const [title, setTitle] = useState("");
@@ -169,6 +171,10 @@ function TulisKaryaForm() {
           <p className="text-sm text-bc-text-3">Baca ulang tulisanmu sebelum menerbitkannya.</p>
         </div>
       </div>
+
+      {focus && <p className="mb-4 rounded-bc-sm bg-bc-surface-2 p-4 text-sm leading-relaxed text-bc-text">
+        <strong>Latihan mandiri · </strong>{focusTask(focus).write}
+      </p>}
 
       {/* Pilih jenis karya */}
       <section className="mb-3">
@@ -295,6 +301,8 @@ function TulisKaryaForm() {
 
       <p className="mb-5 text-sm text-bc-text-2">{hitungKata(content)} kata · {content.split(/\r?\n/).filter(line => line.trim()).length} baris berisi teks</p>
 
+      <p className="mb-3 text-sm text-bc-text-2">Penambahan foto sementara dijeda untuk melindungi privasi. Kamu tetap bisa menerbitkan tulisan.</p>
+      <fieldset disabled className="opacity-60" aria-label="Foto sementara tidak tersedia">
       {/* Cover Image Upload / Link (optional) */}
       <div className="mb-6">
         <input
@@ -429,6 +437,7 @@ function TulisKaryaForm() {
         <p className="text-xs text-bc-text-3 mt-2">Gunakan foto yang boleh kamu bagikan.</p>
       </div>
 
+      </fieldset>
       {/* Error */}
       {error && !preview && (
         <div role="alert" className="mb-4 px-4 py-3 bg-bc-danger-soft border border-bc-danger/25 rounded-xl text-sm text-bc-danger">
@@ -439,7 +448,7 @@ function TulisKaryaForm() {
       <Button type="button" variant="murid" block onClick={review}
         disabled={submitting || uploading || uploadingPhotos}>Pratinjau karya</Button>
       <Modal variant="bc" wide isOpen={preview} onClose={closePreview} title="Pratinjau karya"
-        description="Setelah terbit, tulisan dan fotomu bisa dilihat orang lain. Periksa kembali nama, alamat, dan nomor telepon."
+        description="Setelah terbit, tulisanmu dapat dilihat pengguna kelas yang berhak. Jangan cantumkan nama lengkap, alamat, atau nomor telepon."
         actions={<>
           <Button type="button" variant="secondary" disabled={submitting} onClick={closePreview}>Lanjut menulis</Button>
           <Button type="button" variant="murid" loading={submitting} onClick={handleSubmit}>

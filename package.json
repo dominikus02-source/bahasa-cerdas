@@ -10,6 +10,8 @@
     "typecheck": "tsc --noEmit",
     "typecheck:scripts": "tsc --noEmit -p tsconfig.scripts.json",
     "test:notif-panel": "npx tsx scripts/test-notif-panel-posisi.ts",
+    "test:supabase-bearer-auth": "npx tsx scripts/test-supabase-bearer-auth.ts",
+    "test:aplikasi-unduh": "npx tsx scripts/test-aplikasi-unduh.ts",
     "test:rekan": "node --import tsx --test scripts/test-rekan-portal.mjs",
     "test:guru-materi-filetype": "npx tsx scripts/test-guru-materi-filetype.ts",
     "test:rpg-battle-action-damage": "npx tsx scripts/test-rpg-battle-action-damage.ts",

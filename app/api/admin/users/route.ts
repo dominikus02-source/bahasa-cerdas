@@ -2,12 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { getUser } from "@/lib/supabase/server";
 import { db } from "@/lib/db";
 import {
-  resolvePlanForUser,
   getEntitlement,
   getPeriodKey,
   entitlementValueToLimit,
 } from "@/lib/premium-economy";
 import { withAdmin } from "@/lib/admin/guard";
+import { adminUsersQuery } from "@/lib/admin/user-list";
+import { identitySelect, resolveIdentity } from "@/lib/account/identity";
 
 async function adminGET(req: NextRequest) {
   try {
@@ -15,51 +16,33 @@ async function adminGET(req: NextRequest) {
     if (!user || !user.isFounder) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
     const { searchParams } = new URL(req.url);
-    const search = searchParams.get("search") || "";
-    const role = searchParams.get("role") || "";
-    const status = searchParams.get("status") || "";
-    const page = Math.max(1, parseInt(searchParams.get("page") || "1"));
-    const limit = Math.min(100, Math.max(1, parseInt(searchParams.get("limit") || "50")));
+    const now = new Date();
+    const query = adminUsersQuery(searchParams, now);
+    if (!query) return NextResponse.json({ error: "Filter atau halaman tidak valid." }, { status: 400 });
+    const { where, page, limit } = query;
     const skip = (page - 1) * limit;
-
-    const where: any = {};
-    if (search) {
-      where.OR = [
-        { fullName: { contains: search, mode: "insensitive" } },
-        { email: { contains: search, mode: "insensitive" } },
-      ];
-    }
-    if (role && ["MURID", "GURU"].includes(role)) where.role = role;
-    if (status === "premium") { where.role = "GURU"; where.isPremium = true; where.isFounder = false; where.premiumUntil = { gt: new Date() }; }
-    if (status === "founder") where.isFounder = true;
-    if (status === "trial") { where.role = "GURU"; where.trialEndsAt = { gt: new Date() }; }
-    if (status === "free") {
-      where.isPremium = false; where.isFounder = false;
-      where.trialEndsAt = { not: { gt: new Date() } };
-    }
 
     const [usersRaw, total] = await Promise.all([
       db.user.findMany({
         where,
-        orderBy: { createdAt: "desc" },
+        orderBy: [{ createdAt: "desc" }, { id: "asc" }],
         skip,
         take: limit,
         select: {
-          id: true, fullName: true, email: true, role: true, isPremium: true,
-          isFounder: true, premiumUntil: true, trialEndsAt: true,
+          id: true, fullName: true, email: true, ...identitySelect,
           xp: true, level: true, createdAt: true, lastActiveAt: true,
         },
       }),
       db.user.count({ where }),
     ]);
 
-    // BC Premium Economy: plan per user (pure — dari flag) + kuota simulasi
-    // bulan ini. Gagal diam-diam bila tabel premium belum di-migrate.
-    const users = usersRaw.map((u) => ({
-      ...u,
-      plan: resolvePlanForUser(u).plan,
-      subscriptionStatus: resolvePlanForUser(u).subscriptionStatus,
-    }));
+    // Resolve against the same instant and selected identity inputs as the filter.
+    // Do not expose subscription rows or extra billing metadata in this list.
+    const users = usersRaw.map((u) => {
+      const { plan, subscriptionStatus } = resolveIdentity(u, now);
+      const { subscriptions: _subscriptions, premiumPlan: _premiumPlan, trialPlan: _trialPlan, ...visible } = u;
+      return { ...visible, plan, subscriptionStatus };
+    });
     let simUsage: Record<string, number> = {};
     try {
       const rows = await db.premiumUsage.groupBy({

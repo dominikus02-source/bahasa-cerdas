@@ -115,14 +115,16 @@ function main() {
   // ── 6. ADMIN — tokens + violet aktif ──
   console.log("\n── 6. AdminSidebar memakai sistem yang sama ──");
   const adminSidebar = read("components/admin/AdminSidebar.tsx");
+  const adminNavMenu = read("components/admin/AdminNavMenu.tsx");
+  const adminMenuRegistry = read("lib/admin/menu.ts");
   test("AdminSidebar import icon-tokens",
     () => adminSidebar.includes("icon-tokens"));
   test("AdminSidebar active pakai violet (bukan red)",
-    () => adminSidebar.includes("NAV_LINK_ACTIVE") && !/text-red-700 bg-red-50/.test(adminSidebar));
+    () => adminNavMenu.includes("NAV_LINK_ACTIVE") && !/text-red-700 bg-red-50/.test(adminNavMenu));
   test("AdminSidebar item NAV memakai NAV_ICON_CLASS (22px)",
-    () => adminSidebar.includes("NAV_ICON_CLASS"));
-  test("AdminSidebar 7 top-level groups present (Control Tower through System & Operations)",
-    () => ["Control Tower", "Pengguna", "Keuangan", "Content", "Learning & Analytics", "AI & Platform", "System & Operations"].every((l) => adminSidebar.includes(l)) && adminSidebar.includes('href: "/admin/payments"'));
+    () => adminNavMenu.includes("NAV_ICON_CLASS"));
+  test("AdminSidebar 6 shared domains and finance tabs present",
+    () => ["Ringkasan", "Pengguna & Pembelajaran", "Konten & Buku", "Keuangan", "Operasional", "Tata Kelola"].every(l => adminMenuRegistry.includes(l)) && read("lib/finance/nav.ts").includes('href: "/admin/payments"'));
   test("AdminSidebar bell memakai ACTION_ICON_CLASS (20px)",
     () => adminSidebar.includes("ACTION_ICON_CLASS") && adminSidebar.includes('<BellRing className={`${ACTION_ICON_CLASS}'));
   test("AdminSidebar footer Ke Website/Keluar memakai ikon 20px (bukan size 16)",

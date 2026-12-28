@@ -17,6 +17,7 @@ const footerLinks = [
       { href: "/#untuk-guru", label: "Untuk Guru" },
       { href: "/#ekosistem", label: "Ekosistem" },
       { href: "/arena", label: "Arena" },
+      { href: "/aplikasi", label: "Aplikasi" },
       { href: "/arena/jalur-cerdas", label: "Jalur Cerdas" },
       { href: "/#bigt", label: "BIGT" },
       { href: BOOK_CATALOG_URL, label: "Buku" },

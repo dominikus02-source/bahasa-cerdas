@@ -3,6 +3,8 @@ import { getUser } from "@/lib/supabase/server"
 import { redirect } from "next/navigation"
 import Link from "next/link"
 import { ArrowLeft, CheckCircle2, Lock, Zap, Trophy, BookOpen, ArrowRight, Sparkles, Coins, ListChecks } from "lucide-react"
+import { Card } from "@/components/ui/card"
+import { buttonClass } from "@/components/ui/button"
 import { UnitIcon } from "@/components/arena/UnitIcon"
 import { idPrasyaratUnit, unitTerbuka } from "@/lib/jalur-cerdas/kunci-unit"
 import { judulTampilanL1, unitPraBaca } from "@/lib/jalur-cerdas/prabaca-konten"
@@ -18,30 +20,28 @@ export default async function UnitDetailPage({ params }: { params: Promise<{ uni
     include: { level: true },
   })
 
-  if (!unit) redirect("/arena/jalur-cerdas")
+  if (!unit?.isActive || unit.level.type !== "JALUR") redirect("/arena/jalur-cerdas")
 
-  let konten: any = null
-  try { konten = unit.content ? JSON.parse(unit.content) : null } catch {}
-
-  const pra = unit.level?.level === 1 ? unitPraBaca(unit.title) : null
-  const questionCount = pra?.soal.length ?? konten?.questions?.length ?? 0
-
-  let isCompleted = false
-  let userProgress = null
+  let total = 0
   try {
-    userProgress = await db.userUnitProgress.findUnique({
-      where: { userId_unitId: { userId: user.id, unitId } },
-    })
-    isCompleted = userProgress?.completed ?? false
-  } catch {}
+    const parsed = JSON.parse(unit.content || "{}")
+    if (Array.isArray(parsed?.questions)) total = parsed.questions.length
+  } catch { /* Konten lama bisa kosong. */ }
+  const pra = unit.level.level === 1 ? unitPraBaca(unit.title) : null
+  const questionCount = pra?.soal.length ?? total
 
-  const prasyaratId = unit.level
-    ? await idPrasyaratUnit({
-        levelId: unit.levelId,
-        order: unit.order,
-        level: { level: unit.level.level },
-      })
-    : null
+  const [userProgress, prasyaratId] = await Promise.all([
+    db.userUnitProgress.findUnique({
+      where: { userId_unitId: { userId: user.id, unitId } },
+      select: { completed: true, score: true, xpEarned: true, coinEarned: true },
+    }),
+    idPrasyaratUnit({
+      levelId: unit.levelId,
+      order: unit.order,
+      level: { level: unit.level.level },
+    }),
+  ])
+  const isCompleted = userProgress?.completed ?? false
   const prasyarat = prasyaratId
     ? await db.userUnitProgress.findUnique({
         where: { userId_unitId: { userId: user.id, unitId: prasyaratId } },
@@ -49,10 +49,10 @@ export default async function UnitDetailPage({ params }: { params: Promise<{ uni
       })
     : null
   const isUnlocked = unitTerbuka(prasyaratId, prasyarat?.completed ?? false)
-  const judul = judulTampilanL1(unit.title) ?? unit.title
+  const judul = unit.level.level === 1 ? judulTampilanL1(unit.title) ?? unit.title : unit.title
 
   let nextUnit = null
-  if (isCompleted) {
+  if (isCompleted && isUnlocked) {
     nextUnit = await db.learningUnit.findFirst({
       where: {
         levelId: unit.levelId,
@@ -60,13 +60,13 @@ export default async function UnitDetailPage({ params }: { params: Promise<{ uni
         isActive: true,
       },
       orderBy: { order: "asc" },
-      select: { id: true, title: true },
+      select: { id: true },
     })
     if (!nextUnit) {
       const currentLevel = unit.level
       if (currentLevel) {
         const nextLevel = await db.learningLevel.findFirst({
-          where: { type: "JALUR", level: { gt: currentLevel.level } },
+          where: { type: "JALUR", level: { gt: currentLevel.level }, units: { some: { isActive: true } } },
           orderBy: { level: "asc" },
           select: { id: true },
         })
@@ -74,7 +74,7 @@ export default async function UnitDetailPage({ params }: { params: Promise<{ uni
           nextUnit = await db.learningUnit.findFirst({
             where: { levelId: nextLevel.id, isActive: true },
             orderBy: { order: "asc" },
-            select: { id: true, title: true },
+            select: { id: true },
           })
         }
       }
@@ -82,96 +82,75 @@ export default async function UnitDetailPage({ params }: { params: Promise<{ uni
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-violet-50 to-purple-100 dark:from-[#151238] dark:via-[#0b1220] dark:to-[#1e1b4b] px-4 py-6">
-      <Link href="/arena/jalur-cerdas" className="inline-flex items-center gap-1 text-sm text-gray-500 dark:text-slate-400 hover:text-violet-600 dark:text-violet-400 mb-4">
-        <ArrowLeft className="w-4 h-4" />
-        Kembali
+    <main className="mx-auto max-w-2xl space-y-4 px-3 pb-24 pt-2 text-bc-text [overflow-wrap:anywhere] sm:px-6">
+      <Link href="/arena/jalur-cerdas" className="inline-flex min-h-11 items-center gap-2 text-sm text-bc-text-2">
+        <ArrowLeft size={16} aria-hidden /> Jalur Cerdas
       </Link>
-
-      <div className="flex items-center gap-3 mb-6">
-        <div className={`w-14 h-14 rounded-2xl bg-gradient-to-br ${unit.level?.color ?? "from-violet-500 to-purple-600"} flex items-center justify-center shadow-lg`}>
-          <UnitIcon emoji={unit.emoji} className="w-7 h-7 text-white" />
-        </div>
-        <div>
-          {unit.level && <p className="text-xs text-violet-600 dark:text-violet-400 font-semibold">{unit.level.title}</p>}
-          <h1 className="text-xl font-bold text-gray-900 dark:text-slate-100">{judul}</h1>
-          {unit.subtitle && <p className="text-sm text-gray-500 dark:text-slate-400">{unit.subtitle}</p>}
-        </div>
-      </div>
-
-      {isCompleted && (
-        <div className="flex items-center gap-2 p-3 mb-6 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800">
-          <CheckCircle2 className="w-5 h-5 text-emerald-500 dark:text-emerald-400 shrink-0" />
-          <p className="text-sm font-medium text-emerald-700 dark:text-emerald-300">Kamu sudah menyelesaikan unit ini!</p>
-        </div>
-      )}
-
-      <div className="bg-white dark:bg-slate-800/90 rounded-2xl shadow-sm border border-gray-100 dark:border-slate-800 p-6 mb-4">
-        <div className="flex items-center justify-between mb-4">
-          <span className="text-sm font-semibold text-gray-500 dark:text-slate-400">Kemajuan</span>
-          <span className="text-sm font-bold text-violet-600 dark:text-violet-400">
-            {isCompleted ? "100%" : "0%"}
+      <Card as="section" variant="tint" accent className="space-y-5">
+        <div className="flex items-start gap-3">
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-bc-icon bg-bc-aud-grad text-bc-on-brand" aria-hidden>
+            <UnitIcon emoji={unit.emoji} className="h-6 w-6" />
           </span>
+          <div className="min-w-0">
+            <p className="text-sm text-bc-text-2">{unit.level.title}</p>
+            <h1 className="text-xl font-bold sm:text-2xl">{judul}</h1>
+            {unit.subtitle && <p className="mt-1 text-sm text-bc-text-2">{unit.subtitle}</p>}
+          </div>
         </div>
-        <div className="w-full h-2 bg-gray-100 dark:bg-slate-800/80 rounded-full overflow-hidden mb-4">
-          <div
-            className={`h-full rounded-full transition-all ${isCompleted ? "bg-emerald-500" : "bg-violet-200"}`}
-            style={{ width: isCompleted ? "100%" : "0%" }}
-          />
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+          {questionCount > 0 && <span className="inline-flex items-center gap-2"><ListChecks size={17} aria-hidden />{questionCount} soal</span>}
+          {isCompleted ? (
+            <span className="inline-flex items-center gap-2 font-semibold"><CheckCircle2 size={17} aria-hidden />Unit selesai</span>
+          ) : <span>Nilai minimal 70</span>}
         </div>
-        {questionCount > 0 && (
-          <div className="flex items-center gap-2 text-sm text-gray-500 dark:text-slate-400">
-            <ListChecks className="w-4 h-4 text-violet-400" />
-            {questionCount} soal latihan
+        {userProgress && (
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-2 font-semibold">
+              <span>{isCompleted ? "Nilai terbaik" : "Nilai terakhir"}</span>
+              <span className="tabular-nums">{userProgress.score}/100</span>
+            </div>
+            <div aria-hidden className="h-2 overflow-hidden rounded-full bg-bc-surface-2">
+              <div className="h-full rounded-full bg-bc-aud-grad" style={{ width: `${Math.max(0, Math.min(100, userProgress.score))}%` }} />
+            </div>
           </div>
         )}
-      </div>
-
-      {isUnlocked ? (
-        <Link
-          href={`/arena/jalur-cerdas/${unitId}/lesson`}
-          className="flex items-center justify-center gap-2 w-full bg-violet-600 text-white font-bold text-lg py-4 rounded-2xl hover:bg-violet-700 transition-colors active:scale-[0.98] shadow-lg shadow-violet-200 mb-4"
-        >
-          {isCompleted ? (
-            <>
-              <Sparkles className="w-5 h-5" />
-              Ulangi latihan
-            </>
-          ) : (
-            <>
-              <BookOpen className="w-5 h-5" />
-              Mulai latihan
-            </>
-          )}
-        </Link>
-      ) : (
-        <div className="flex items-center justify-center gap-2 w-full bg-gray-200 text-gray-400 font-bold text-lg py-4 rounded-2xl mb-4 cursor-not-allowed">
-          <Lock className="w-5 h-5" />
-          Selesaikan unit sebelumnya
-        </div>
+        {isUnlocked ? (
+          <div className="grid gap-2">
+            {nextUnit && (
+              <Link href={`/arena/jalur-cerdas/${nextUnit.id}`} className={buttonClass({ variant: "accent", block: true })}>
+                Unit berikutnya <ArrowRight size={18} aria-hidden />
+              </Link>
+            )}
+            <Link href={`/arena/jalur-cerdas/${unitId}/lesson`} className={buttonClass({ variant: nextUnit ? "secondary" : "accent", block: true })}>
+              {isCompleted ? <Sparkles size={18} aria-hidden /> : <BookOpen size={18} aria-hidden />}
+              {isCompleted ? "Ulangi latihan" : userProgress ? "Coba lagi" : "Mulai latihan"}
+            </Link>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            <p className="flex items-center gap-2 text-sm"><Lock size={17} className="shrink-0" aria-hidden />Selesaikan unit sebelumnya untuk membuka latihan ini.</p>
+            <Link href={prasyaratId ? `/arena/jalur-cerdas/${prasyaratId}` : "/arena/jalur-cerdas"} className={buttonClass({ variant: "accent", block: true })}>
+              Ke unit sebelumnya <ArrowRight size={17} aria-hidden />
+            </Link>
+          </div>
+        )}
+      </Card>
+      {isUnlocked && (
+        <Card as="section" variant="surface" className="space-y-2">
+          <h2 className="inline-flex items-center gap-2 font-semibold">
+            <Trophy size={18} aria-hidden />{isCompleted ? "Hadiah yang kamu terima" : "Hadiah dasar"}
+          </h2>
+          <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm font-semibold tabular-nums">
+            <span className="inline-flex items-center gap-1"><Zap size={16} aria-hidden />{userProgress?.completed ? userProgress.xpEarned : unit.xpReward} XP</span>
+            <span className="inline-flex items-center gap-1"><Coins size={16} aria-hidden />{userProgress?.completed ? userProgress.coinEarned : unit.coinReward} Koin Cerdas</span>
+          </div>
+          <p className="text-sm text-bc-text-2">
+            {isCompleted
+              ? "Kamu bisa memperbaiki nilai terbaik tanpa mendapat hadiah kedua."
+              : "Hadiah diberikan sekali saat unit selesai. Jumlahnya bergantung pada nilai, bonus, dan batas XP harian."}
+          </p>
+        </Card>
       )}
-
-      {isCompleted && nextUnit && (
-        <Link
-          href={`/arena/jalur-cerdas/${nextUnit.id}`}
-          className="flex items-center justify-center gap-2 w-full bg-emerald-600 text-white font-semibold py-3 rounded-2xl hover:bg-emerald-700 transition-colors"
-        >
-          Lanjut ke unit berikutnya
-          <ArrowRight className="w-4 h-4" />
-        </Link>
-      )}
-
-      <div className="mt-6 p-4 rounded-xl bg-gradient-to-br from-amber-50 to-orange-50 dark:from-amber-950/40 dark:to-orange-950/40 border border-amber-200 dark:border-amber-800">
-        <div className="flex items-center gap-2 mb-1">
-          <Trophy className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-          <p className="text-sm font-semibold text-amber-800 dark:text-amber-200">Hadiah</p>
-        </div>
-        <p className="text-sm text-amber-700 dark:text-amber-300">
-          <Zap className="w-4 h-4 inline mr-0.5" />+{unit.xpReward || 50} XP
-          <span className="mx-1">&middot;</span>
-          <Coins className="w-4 h-4 inline mr-0.5" />+{unit.coinReward || 10} Koin Cerdas
-        </p>
-      </div>
-    </div>
+    </main>
   )
 }

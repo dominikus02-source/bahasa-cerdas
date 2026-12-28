@@ -112,6 +112,19 @@ try {
   assert.equal((await guestContext.cookies()).some((c) => c.name.includes("auth-token")), false);
   await guestContext.close();
 
+  // Verify the server-rendered form cannot perform a native GET or accept
+  // a password before clients on a slow connection have attached handlers.
+  const noJs = await browser.newContext({ javaScriptEnabled: false, serviceWorkers: "block" });
+  try {
+    const cold = await noJs.newPage();
+    for (const route of ["/login", "/arena/login?bc_app=1"]) {
+      await cold.goto(new URL(route, origin).href);
+      assert.equal(await cold.locator('form').getAttribute("method"), "post");
+      assert.equal(await cold.getByLabel("Email", { exact: true }).isDisabled(), true);
+      assert.equal(await cold.getByLabel("Kata Sandi", { exact: true }).isDisabled(), true);
+      assert.equal(await cold.getByRole("button", { name: "Masuk", exact: true }).isDisabled(), true);
+    }
+  } finally { await noJs.close(); }
   await page.goto(new URL("/login", origin).href, { waitUntil: "domcontentloaded" });
   assert.equal(await page.getByRole("link", { name: "Coba latihan tanpa akun" }).getAttribute("href"), "/belajar-dulu");
   assert.equal(await page.getByRole("link", { name: "Daftar", exact: true }).getAttribute("href"), "/register");
@@ -131,6 +144,7 @@ try {
   await page.getByLabel("Email", { exact: true }).fill("nama-saja");
   await page.getByRole("button", { name: "Masuk", exact: true }).click();
   await page.getByRole("alert").getByText(/bukan nama pengguna/).waitFor();
+  assert.equal(new URL(page.url()).searchParams.has("password"), false);
   await page.getByLabel("Email", { exact: true }).fill(fakeEmail);
   await page.getByRole("button", { name: "Lupa kata sandi?" }).click();
   await page.getByRole("status").getByText("Cek email untuk pemulihan.").waitFor();

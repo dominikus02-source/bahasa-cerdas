@@ -218,6 +218,8 @@ export default function ArenaTulisPage() {
           />
         </div>
 
+        <p className="text-sm text-gray-500 dark:text-slate-400">Penambahan foto sementara dijeda untuk melindungi privasi. Kamu tetap bisa menerbitkan tulisan.</p>
+        <fieldset disabled className="space-y-4 opacity-60" aria-label="Foto sementara tidak tersedia">
         {/* Cover Image */}
         <div>
           <label className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2 block">
@@ -371,6 +373,7 @@ export default function ArenaTulisPage() {
           )}
         </div>
 
+        </fieldset>
         {/* Content */}
         <div>
           <label className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2 block">Konten</label>

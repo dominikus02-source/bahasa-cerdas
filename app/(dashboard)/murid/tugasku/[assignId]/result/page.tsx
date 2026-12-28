@@ -15,13 +15,13 @@ interface QuestionResult {
     sourceId: string;
     customText: string | null;
     customOptions: any[] | null;
-    customCorrectAnswer: number | null;
+    customCorrectAnswer?: number | null;
     orderIndex: number;
     soal?: {
       text: string;
       type?: string;
       options: any[];
-      correctOptionIndex: number;
+      correctOptionIndex?: number | null;
       kunciTampil?: string;
     } | null;
   };
@@ -45,6 +45,9 @@ interface SubmissionDetail {
   timeSpent: number | null;
   submittedAt: string | null;
   answers: QuestionResult[];
+  passingScore: number;
+  showDetailedResults: boolean;
+  showAnswerKeys: boolean;
 }
 
 export default function MuridQuizResultPage() {
@@ -105,9 +108,9 @@ export default function MuridQuizResultPage() {
     );
   }
 
-  const score = submission.score || 0;
-  const passingScore = 70;
-  const passed = score >= passingScore;
+  const score = submission.score;
+  const passingScore = submission.passingScore;
+  const passed = score != null && score >= passingScore;
 
   return (
     <div className="p-6 max-w-4xl mx-auto">
@@ -129,9 +132,9 @@ export default function MuridQuizResultPage() {
               {passed ? <Award className="w-8 h-8 text-green-600 dark:text-green-400" /> : <AlertCircle className="w-8 h-8 text-red-600 dark:text-red-400" />}
             </div>
             <div>
-              <p className="text-4xl font-bold text-slate-900 dark:text-slate-100">{Math.round(score)}%</p>
+              <p className="text-4xl font-bold text-slate-900 dark:text-slate-100">{score == null ? "Menunggu nilai" : `${Math.round(score)}%`}</p>
               <p className="text-sm text-slate-500 dark:text-slate-400">
-                {passed ? "Lulus! Selamat" : "Belum lulus, terus belajar!"}
+                {score == null ? "Menunggu penilaian guru" : passed ? "Lulus! Selamat" : "Belum lulus, terus belajar!"}
               </p>
             </div>
           </div>
@@ -195,6 +198,8 @@ export default function MuridQuizResultPage() {
       {/* Question Review */}
       <div className="space-y-3">
         <h3 className="font-semibold text-slate-900 dark:text-slate-100 mb-3">Review Jawaban</h3>
+        {!submission.showDetailedResults && <p className="text-sm text-slate-500">Rincian jawaban tidak dibuka oleh guru.</p>}
+        {submission.showDetailedResults && !submission.showAnswerKeys && <p className="text-sm text-slate-500">Kunci jawaban tidak dibuka oleh guru.</p>}
         {submission.answers.map((answer, i) => {
           const isExpanded = expandedQuestions.has(i);
           const soal = answer.question.soal;
@@ -204,11 +209,14 @@ export default function MuridQuizResultPage() {
           const correctIndex = answer.question.sourceType === "SOAL" && soal
             ? soal.correctOptionIndex
             : (answer.question.customCorrectAnswer ?? -1);
+          const hasOptionKey = submission.showAnswerKeys && typeof correctIndex === "number" && correctIndex >= 0 && correctIndex < options.length;
+          const hasTextKey = submission.showAnswerKeys && Boolean(soal?.kunciTampil);
           const questionText = answer.question.sourceType === "SOAL" && soal
             ? soal.text
             : (answer.question.customText || "");
 
-          const status = answer.isCorrect === true ? "correct" : answer.isCorrect === false ? "wrong" : "skipped";
+          const pending = answer.isCorrect == null && Boolean(answer.answerText || answer.answerIndex != null) && submission.showAnswerKeys;
+          const status = submission.showAnswerKeys ? answer.isCorrect === true ? "correct" : answer.isCorrect === false ? "wrong" : pending ? "pending" : "skipped" : "hidden";
 
           return (
             <Card key={answer.id} className={`border-l-4 ${status === "correct" ? "border-l-green-500" : status === "wrong" ? "border-l-red-500" : "border-l-slate-300"}`}>
@@ -223,6 +231,7 @@ export default function MuridQuizResultPage() {
                 <div className="flex items-center gap-2">
                   {status === "correct" && <CheckCircle className="w-5 h-5 text-green-500 dark:text-green-400" />}
                   {status === "wrong" && <XCircle className="w-5 h-5 text-red-500 dark:text-red-400" />}
+                  {status === "pending" && <span className="text-xs text-slate-500">Menunggu guru</span>}
                   {status === "skipped" && <AlertCircle className="w-5 h-5 text-slate-400" />}
                   <svg className={`w-4 h-4 text-slate-400 transition-transform ${isExpanded ? "rotate-180" : ""}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
@@ -232,14 +241,14 @@ export default function MuridQuizResultPage() {
 
               {isExpanded && (
                 <div className="px-4 pb-4 space-y-2">
-                  {soal?.kunciTampil && (soal.type === "ISIAN_SINGKAT" || soal.type === "MENJODOHKAN") ? (
+                  {(soal?.type === "ISIAN_SINGKAT" || soal?.type === "MENJODOHKAN" || (!soal && options.length === 0)) ? (
                     <div className="space-y-2 text-sm">
                       <p className="break-words text-slate-700 dark:text-slate-200">Jawabanmu: {answer.answerText || "Kosong"}</p>
-                      <p className="whitespace-pre-wrap break-words font-semibold text-green-800 dark:text-green-300">Kunci: {soal.kunciTampil}</p>
+                      {hasTextKey && soal?.kunciTampil && <p className="whitespace-pre-wrap break-words font-semibold text-green-800 dark:text-green-300">Kunci: {soal.kunciTampil}</p>}
                     </div>
                   ) : null}
-                  {soal?.type === "ISIAN_SINGKAT" || soal?.type === "MENJODOHKAN" ? null : options.map((opt: any, optIdx: number) => {
-                    const isCorrect = optIdx === correctIndex;
+                  {soal?.type === "ISIAN_SINGKAT" || soal?.type === "MENJODOHKAN" || (!soal && options.length === 0) ? null : options.map((opt: any, optIdx: number) => {
+                    const isCorrect = hasOptionKey && optIdx === correctIndex;
                     const isSelected = optIdx === (answer.answerIndex ?? answer.selectedAnswerIndex);
                     const teks = typeof opt === "string" ? opt : String(opt?.text ?? "");
                     return (
@@ -247,7 +256,7 @@ export default function MuridQuizResultPage() {
                         key={optIdx}
                         className={`p-3 rounded-xl text-sm ${
                           isCorrect ? "bg-green-100 border-2 border-green-300 dark:border-green-700 text-green-800" :
-                          isSelected ? "bg-red-100 border-2 border-red-300 dark:border-red-700 text-red-800" :
+                          isSelected ? (hasOptionKey ? "bg-red-100 border-2 border-red-300 dark:border-red-700 text-red-800" : "bg-violet-100 border-2 border-violet-300 text-violet-800") :
                           "bg-slate-50 dark:bg-slate-800/50 text-slate-600"
                         }`}
                       >
@@ -257,7 +266,7 @@ export default function MuridQuizResultPage() {
                           </span>
                           <span className="break-words">{teks}</span>
                           {isCorrect && <CheckCircle className="w-4 h-4 ml-auto text-green-600 dark:text-green-400" />}
-                          {isSelected && !isCorrect && <XCircle className="w-4 h-4 ml-auto text-red-600 dark:text-red-400" />}
+                          {hasOptionKey && isSelected && !isCorrect && <XCircle className="w-4 h-4 ml-auto text-red-600 dark:text-red-400" />}
                         </div>
                       </div>
                     );

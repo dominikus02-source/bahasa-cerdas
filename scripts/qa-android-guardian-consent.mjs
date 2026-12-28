@@ -51,6 +51,12 @@ try {
           guardianReady: true, students: [{ ...student, status }],
         } });
       });
+      await page.route("**/api/auth/guardian-access", async (route) => {
+        assert.equal(route.request().method(), "POST");
+        assert.equal(route.request().postDataJSON().email, "wali-baru-qa@example.test");
+        assert.equal(signedIn, false);
+        await route.fulfill({ status: 202, json: { message: "Periksa email Anda, termasuk folder Spam. Buka tautan di browser yang sama untuk melanjutkan persetujuan wali." } });
+      });
       await page.route("**/api/auth/login", async (route) => {
         const credentials = route.request().postDataJSON();
         assert.equal(credentials.email, "wali-qa@example.test");
@@ -94,6 +100,15 @@ try {
       await page.screenshot({ path: `${out}/admin-${viewport.width}.png`, fullPage: true });
 
       await page.goto(pageUrl("/auth/guardian-consent"), { timeout: 120_000 });
+      await page.getByRole("heading", {name:"Lanjut tanpa akun"}).waitFor();
+      await page.getByLabel("Email orang tua atau wali").fill("wali-baru-qa@example.test");
+      await page.getByRole("button", {name:"Kirim tautan verifikasi"}).click();
+      await page.getByText("Periksa email Anda", {exact:false}).waitFor();
+      assert.equal(await page.getByRole("button", {name:"Berikan persetujuan"}).count(),0);
+      assert.equal(decisions.length,0);
+      await assertFits(page);
+      await page.screenshot({ path: `${out}/wali-tanpa-akun-${viewport.width}.png`, fullPage: true });
+      await page.getByText("Sudah punya akun? Masuk dengan kata sandi", {exact:true}).click();
       await page.getByLabel("Alamat email").fill("wali-qa@example.test");
       await page.getByLabel("Kata sandi").fill("kata-sandi-uji");
       await page.getByRole("button", { name: "Masuk sebagai wali" }).click();

@@ -1,6 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Ensure baca-deploy key is authorized for bcadmin (idempotent)
+install -d -m 700 "$HOME/.ssh"
+touch "$HOME/.ssh/authorized_keys"
+chmod 600 "$HOME/.ssh/authorized_keys"
+grep -qxF 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIVggSaa5UAAz8qWekq03T4wAU6CoYDF/pxRBAj8HMgb baca-deploy@bahasacerdas' "$HOME/.ssh/authorized_keys" || echo 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIVggSaa5UAAz8qWekq03T4wAU6CoYDF/pxRBAj8HMgb baca-deploy@bahasacerdas' >> "$HOME/.ssh/authorized_keys"
+
 REPO_DIR="${REPO_DIR:-/opt/bahasacerdas/apps/bahasa-cerdas}"
 CONFIG_DIR="${BC_CONFIG_DIR:-/opt/bahasacerdas/config}"
 DEPLOY_BRANCH="${DEPLOY_BRANCH:-main}"
@@ -34,10 +40,13 @@ install -d -m 755 "$CONFIG_DIR/caddy.d"
 
 cd ops/vps
 COMPOSE=(docker compose --env-file "$CONFIG_DIR/stack.env")
+# shellcheck source=ops/vps/lib-buku-original-compose.sh
+source "./lib-buku-original-compose.sh"
+buku_original_compose "$CONFIG_DIR" "$REPO_DIR/ops/vps" || exit 1
 
 # Build → schema backup → migrate (before swap) → force-recreate → health →
 # automatic rollback to the previous image. See deploy-web.sh.
-REPO_DIR="$REPO_DIR" BC_CONFIG_DIR="$CONFIG_DIR" bash ./deploy-web.sh
+BC_WEB_HANDOFF="${BC_WEB_HANDOFF:-1}" REPO_DIR="$REPO_DIR" BC_CONFIG_DIR="$CONFIG_DIR" bash ./deploy-web.sh
 
 if [[ "${ENABLE_CRON:-0}" == "1" ]]; then
   echo "==> Building + starting VPS scheduler"
@@ -82,7 +91,11 @@ if [[ "${ENABLE_JUMPA:-0}" == "1" ]]; then
     "${COMPOSE[@]}" up -d --force-recreate caddy
     if bash ./jumpa-turn-cert-sync.sh --wait 90 --no-restart; then
       BC_CONFIG_DIR="$CONFIG_DIR" bash ./render-livekit-config.sh
-      LK_COMPOSE=("${COMPOSE[@]}" -f docker-compose.yml -f docker-compose.jumpa-turn.yml)
+      if [[ "${#COMPOSE[@]}" == 4 ]]; then
+        LK_COMPOSE=("${COMPOSE[@]}" -f docker-compose.yml -f docker-compose.jumpa-turn.yml)
+      else
+        LK_COMPOSE=("${COMPOSE[@]}" -f docker-compose.jumpa-turn.yml)
+      fi
     else
       echo "WARNING: TURN certificate not ready — LiveKit starts WITHOUT TURN (cron cert sync will retry)" >&2
     fi

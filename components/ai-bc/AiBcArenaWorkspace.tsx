@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Check, Copy, MessageSquarePlus, RefreshCw, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import AiBcMarkdown from "./AiBcMarkdown";
+import dynamic from "next/dynamic";
 import AiBcWelcome from "./AiBcWelcome";
 import useAiBcViewport from "./useAiBcViewport";
 import styles from "./ai-bc-workspace.module.css";
@@ -54,22 +54,28 @@ const PLACEHOLDER = "Tulis pesan untuk Nara…";
 const SCROLL_NEAR_BOTTOM_PX = 140;
 const COMPOSER_MAX_HEIGHT_PX = 128;
 
+const AiBcMarkdown = dynamic(() => import("./AiBcMarkdown"), {
+  loading: () => <span role="status">Menyiapkan tampilan jawaban…</span>,
+});
+
 interface AiBcArenaWorkspaceProps {
   userName: string;
   personaTitle: string;
   greeting: string;
+  initialDraft?: string;
   hints?: BcHint[];
 }
 
 export default function AiBcArenaWorkspace({
   personaTitle,
   greeting,
+  initialDraft = "",
   hints = [],
 }: AiBcArenaWorkspaceProps) {
   const [messages, setMessages] = useState<BcClientMessage[]>([]);
   const [streaming, setStreaming] = useState(false);
   const [draftText, setDraftText] = useState("");
-  const [input, setInput] = useState("");
+  const [input, setInput] = useState(initialDraft);
   const [copiedId, setCopiedId] = useState<number | null>(null);
 
   const workspaceRef = useRef<HTMLDivElement>(null);
@@ -117,11 +123,20 @@ export default function AiBcArenaWorkspace({
     setDraftText("");
     const controller = new AbortController();
     abortRef.current = controller;
+    let draft = "";
+    let frame: number | undefined;
     try {
       const result = await streamBcChat({
         messages: history.map((m) => ({ role: m.role, content: m.content })),
         onDelta: (delta) => {
-          if (!controller.signal.aborted) setDraftText((prev) => prev + delta);
+          if (controller.signal.aborted) return;
+          draft += delta;
+          if (frame === undefined) {
+            frame = requestAnimationFrame(() => {
+              frame = undefined;
+              if (!controller.signal.aborted) setDraftText(draft);
+            });
+          }
         },
         signal: controller.signal,
       });
@@ -151,6 +166,7 @@ export default function AiBcArenaWorkspace({
         ]);
       }
     } finally {
+      if (frame !== undefined) cancelAnimationFrame(frame);
       if (abortRef.current === controller) {
         setStreaming(false);
         abortRef.current = null;
@@ -410,7 +426,7 @@ export default function AiBcArenaWorkspace({
                       <p className="mb-1 text-xs font-semibold text-muted-foreground">
                         {THINKING_LABEL}
                       </p>
-                      <AiBcMarkdown content={draftText} />
+                      <div className="whitespace-pre-wrap [overflow-wrap:anywhere]">{draftText}</div>
                     </>
                   ) : (
                     <div className="flex items-center gap-2 py-1.5">

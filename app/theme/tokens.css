@@ -110,6 +110,8 @@
   --bc-grad-murid: linear-gradient(120deg, var(--clr-violet), var(--clr-info) 55%, var(--clr-accent-strong));
   --bc-grad-premium: linear-gradient(120deg, var(--clr-warning), var(--clr-accent) 60%, var(--clr-violet));
   --bc-grad-danger: linear-gradient(140deg, var(--clr-danger), color-mix(in srgb, var(--clr-danger) 82%, var(--clr-violet)));
+  /* Hero founder: identitas navy–violet tetap untuk kedua tema, teks putih. */
+  --bc-grad-founder-hero: linear-gradient(to bottom right, #10193c, #23377d, #633de1);
   --bc-grad-surface: linear-gradient(180deg, var(--clr-surface-2), var(--clr-surface));
   --bc-grad-tint: linear-gradient(160deg, color-mix(in srgb, var(--clr-accent) 13%, var(--clr-surface-2)), color-mix(in srgb, var(--clr-violet) 16%, var(--clr-surface)));
 

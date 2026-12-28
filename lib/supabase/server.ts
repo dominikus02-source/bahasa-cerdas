@@ -11,6 +11,7 @@ import { cache } from "react";
 import { getForwardedIp } from "@/lib/security";
 import { isValidSupabaseUrl } from "@/lib/supabase/url-guard";
 import { E2E_SESSION_COOKIE, readE2eSession } from "@/lib/auth/e2e-local";
+import { extractBearerToken, resolveClaimsLookup } from "@/lib/supabase/bearer";
 
 // IP Address Forwarding (Authentication → Rate Limits): biar rate limit
 // Supabase dihitung per IP murid, bukan per IP egress Vercel yang dibagi
@@ -108,19 +109,47 @@ const getSessionIdentity = cache(async () => {
   let supabaseId: string | null = null;
 
   let assurance: { aal?: unknown; amr?: unknown } = {};
+  let cookieVerifyFailed = false;
   try {
     const { data, error } = await supabase.auth.getClaims();
     if (error) {
       console.warn("AUTH_CLAIMS_VERIFY_FAILED", { error: error.message });
-      return null;
+      cookieVerifyFailed = true;
+    } else {
+      assurance = data?.claims ?? {};
+      supabaseId = data?.claims?.sub ?? null;
     }
-    assurance = data?.claims ?? {};
-    supabaseId = data?.claims?.sub ?? null;
   } catch (error: any) {
     console.warn("AUTH_CLAIMS_VERIFY_EXCEPTION", {
       error: error?.message || String(error),
     });
-    return null;
+    cookieVerifyFailed = true;
+  }
+
+  // Klien native (Flutter) tidak membawa cookie sesi. Bila cookie tidak
+  // menghasilkan identitas, verifikasi Authorization: Bearer dengan
+  // getClaims(token) — JWKS lokal yang sama, tanpa getUser().
+  if (!supabaseId) {
+    const authorization = (await headers()).get("authorization");
+    const lookup = resolveClaimsLookup(null, authorization);
+    if (lookup.source === "bearer") {
+      try {
+        const { data, error } = await supabase.auth.getClaims(lookup.token);
+        if (error) {
+          console.warn("AUTH_BEARER_CLAIMS_VERIFY_FAILED", { error: error.message });
+          return null;
+        }
+        assurance = data?.claims ?? {};
+        supabaseId = data?.claims?.sub ?? null;
+      } catch (error: any) {
+        console.warn("AUTH_BEARER_CLAIMS_VERIFY_EXCEPTION", {
+          error: error?.message || String(error),
+        });
+        return null;
+      }
+    } else if (cookieVerifyFailed) {
+      return null;
+    }
   }
 
   if (!supabaseId) return null;
@@ -144,13 +173,22 @@ export async function founderVerificationState() {
   return identity.needsTotp ? "required" : "complete";
 }
 
-/** Id auth (sub) dari sesi uji lokal atau Supabase. */
+/** Id auth (sub) dari sesi uji lokal, cookie Supabase, atau Bearer native. */
 export async function sessionAuthId(): Promise<string | null> {
   const fromCookie = readE2eSession((await cookies()).get(E2E_SESSION_COOKIE)?.value);
   if (fromCookie) return fromCookie;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  return user?.id ?? null;
+  if (user?.id) return user.id;
+  const token = extractBearerToken((await headers()).get("authorization"));
+  if (!token) return null;
+  try {
+    const { data, error } = await supabase.auth.getClaims(token);
+    if (error) return null;
+    return data?.claims?.sub ?? null;
+  } catch {
+    return null;
+  }
 }
 
 export const getUser = cache(async () => {

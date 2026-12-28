@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useTugasHref } from "@/lib/arena-scope";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -13,6 +13,7 @@ interface QuizData {
   quiz: { id: string; title: string; description: string | null; type: string; timeLimit: number | null; maxAttempts: number; showResults: boolean };
   questions: any[];
   existingSubmission: any;
+  existingAnswers?: Array<{ quizQuestionId: string; answerIndex: number | null; answerText: string | null }>;
 }
 
 export default function QuizTakePage({ params }: { params: Promise<{ assignId: string }> }) {
@@ -28,7 +29,13 @@ export default function QuizTakePage({ params }: { params: Promise<{ assignId: s
   const [jodoh, setJodoh] = useState<Record<string, string[]>>({});
   const [flagged, setFlagged] = useState<Set<string>>(new Set());
   const [timeLeft, setTimeLeft] = useState<number | null>(null);
-  const [startTime, setStartTime] = useState<number>(Date.now());
+  const submissionId = useRef<string | null>(null);
+  const queue = useRef<Promise<void>>(Promise.resolve());
+  const drafts = useRef<Record<string, { answerIndex?: number; answerText?: string }>>({});
+  const failedWrites = useRef(new Set<string>());
+  const submitLock = useRef(false);
+  const [error, setError] = useState("");
+  const [finalNotice, setFinalNotice] = useState("");
   const [showConfirm, setShowConfirm] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [result, setResult] = useState<any>(null);
@@ -40,32 +47,43 @@ export default function QuizTakePage({ params }: { params: Promise<{ assignId: s
   const fetchQuiz = useCallback(async () => {
     if (!assignId) return;
     setLoading(true);
+    setError("");
     try {
       const res = await fetch(`/api/murid/quiz/${assignId}`);
       const data = await res.json();
-      if (data.quiz) {
-        setQuizData(data);
-        if (data.quiz.timeLimit) {
-          setTimeLeft(data.quiz.timeLimit * 60);
-        }
-        if (data.existingSubmission) {
-          setStartTime(Date.now() - (data.existingSubmission.startedAt ? Date.now() - new Date(data.existingSubmission.startedAt).getTime() : 0));
-        } else {
-          // Belum ada submission aktif → mulai otomatis supaya jawaban &
-          // submit tersimpan ke server (tanpa ini action "answer"/"submit"
-          // menolak dengan "No active submission").
-          await fetch(`/api/murid/quiz/${assignId}`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ action: "start" }),
-          });
+      if (!res.ok || !data.quiz) throw new Error(data.error || "Kuis tidak dapat diakses.");
+      const prior = data.existingSubmission;
+      const expected = prior?.status === "IN_PROGRESS" || prior?.status === "NOT_STARTED" ? prior.attemptNumber : (prior?.attemptNumber ?? 0) + 1;
+      const started = await fetch(`/api/murid/quiz/${assignId}`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "start", attemptNumber: expected }),
+      });
+      const session = await started.json();
+      if (!started.ok || !session.submission?.id) throw new Error(session.error || "Sesi kuis gagal dimulai.");
+      submissionId.current = session.submission.id;
+      setQuizData(data);
+      // Restore only the own active attempt's previously saved answers.
+      const restored = prior?.id === session.submission.id ? data.existingAnswers || [] : [];
+      const indexes: Record<string, number | null> = {};
+      const texts: Record<string, string> = {};
+      const pairs: Record<string, string[]> = {};
+      const draft: Record<string, { answerIndex?: number; answerText?: string }> = {};
+      for (const saved of restored) {
+        if (saved.answerIndex != null) { indexes[saved.quizQuestionId] = saved.answerIndex; draft[saved.quizQuestionId] = { answerIndex: saved.answerIndex }; }
+        if (saved.answerText != null) {
+          texts[saved.quizQuestionId] = saved.answerText; draft[saved.quizQuestionId] = { answerText: saved.answerText };
+          try { const list = JSON.parse(saved.answerText); if (Array.isArray(list) && list.every(v => typeof v === "string")) pairs[saved.quizQuestionId] = list; } catch {}
         }
       }
+      setAnswers(indexes); setTeksJawaban(texts); setJodoh(pairs); drafts.current = draft;
+      if (data.quiz.timeLimit) {
+        const elapsed = session.submission.startedAt ? Math.floor((Date.now() - new Date(session.submission.startedAt).getTime()) / 1000) : 0;
+        setTimeLeft(Math.max(1, data.quiz.timeLimit * 60 - Math.max(0, elapsed)));
+      }
     } catch (e) {
-      console.error(e);
-    } finally {
-      setLoading(false);
-    }
+      setQuizData(null);
+      setError(e instanceof Error ? e.message : "Kuis tidak dapat diakses.");
+    } finally { setLoading(false); }
   }, [assignId]);
 
   useEffect(() => { fetchQuiz(); }, [fetchQuiz]);
@@ -76,43 +94,46 @@ export default function QuizTakePage({ params }: { params: Promise<{ assignId: s
       setTimeLeft(prev => {
         if (prev !== null && prev <= 1) {
           clearInterval(timer);
-          handleSubmit();
+          void handleSubmit(true);
           return 0;
         }
         return prev !== null ? prev - 1 : null;
       });
     }, 1000);
     return () => clearInterval(timer);
-    // handleSubmit dibaca saat waktu habis; memasukkannya mengulang timer tiap render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [timeLeft, submitted]);
 
-  const handleStart = async () => {
-    try {
-      await fetch(`/api/murid/quiz/${assignId}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "start" }),
-      });
-      setStartTime(Date.now());
-    } catch (e) {
-      console.error(e);
+  async function saveAnswer(questionId: string, badan: { answerIndex?: number; answerText?: string }) {
+    const res = await fetch(`/api/murid/quiz/${assignId}`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "answer", submissionId: submissionId.current, quizQuestionId: questionId, ...badan }),
+    });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      throw new Error(data.error || "Jawaban belum tersimpan.");
     }
-  };
+  }
 
-  const kirimJawaban = async (questionId: string, badan: { answerIndex?: number; answerText?: string }) => {
-    try {
-      await fetch(`/api/murid/quiz/${assignId}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "answer", quizQuestionId: questionId, ...badan }),
-      });
-    } catch (e) {
-      console.error(e);
-    }
+  const kirimJawaban = (questionId: string, badan: { answerIndex?: number; answerText?: string }) => {
+    if (submitLock.current) return Promise.resolve();
+    drafts.current[questionId] = badan;
+    // Preserve user interaction order even when network responses arrive late.
+    queue.current = queue.current.then(async () => {
+      try {
+        await saveAnswer(questionId, badan);
+        failedWrites.current.delete(questionId);
+        if (!failedWrites.current.size) setError("");
+      } catch (e) {
+        failedWrites.current.add(questionId);
+        setError(e instanceof Error ? e.message : "Jawaban belum tersimpan.");
+      }
+    });
+    return queue.current;
   };
 
   const selectAnswer = async (questionId: string, answerIndex: number) => {
+    if (submitLock.current) return;
     setAnswers(prev => ({ ...prev, [questionId]: answerIndex }));
     await kirimJawaban(questionId, { answerIndex });
   };
@@ -126,25 +147,33 @@ export default function QuizTakePage({ params }: { params: Promise<{ assignId: s
     });
   };
 
-  const handleSubmit = async () => {
+  const handleSubmit = async (timedOut = false) => {
+    if (submitLock.current || !submissionId.current) return;
+    submitLock.current = true;
     setSubmitting(true);
+    setError("");
     try {
-      const res = await fetch(`/api/murid/quiz/${assignId}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "submit" }),
-      });
-      const data = await res.json();
-      if (data.submission) {
-        setResult(data);
-        setSubmitted(true);
+      await queue.current;
+      if (!timedOut) for (const id of [...failedWrites.current]) {
+        const draft = drafts.current[id];
+        if (draft) {
+          try { await saveAnswer(id, draft); failedWrites.current.delete(id); }
+          catch { /* report below; don't silently submit unsaved answers */ }
+        }
       }
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setSubmitting(false);
-      setShowConfirm(false);
-    }
+      if (failedWrites.current.size && !timedOut) throw new Error("Ada jawaban yang belum tersimpan. Coba kumpulkan lagi.");
+      if (failedWrites.current.size && timedOut) setFinalNotice("Beberapa jawaban belum tersimpan saat waktu habis; hanya jawaban yang sudah tersimpan dinilai.");
+      const res = await fetch(`/api/murid/quiz/${assignId}`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "submit", submissionId: submissionId.current }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.submission) throw new Error(data.error || "Jawaban belum dikumpulkan. Coba lagi.");
+      setResult(data); setSubmitted(true);
+    } catch(e) {
+      setError(e instanceof Error ? e.message : "Jawaban belum dikumpulkan. Coba lagi.");
+      submitLock.current = false;
+    } finally { setSubmitting(false); setShowConfirm(false); }
   };
 
   const formatTime = (seconds: number) => {
@@ -165,7 +194,7 @@ export default function QuizTakePage({ params }: { params: Promise<{ assignId: s
     return (
       <div className="p-6 max-w-4xl mx-auto text-center py-20">
         <AlertTriangle className="w-16 h-16 text-red-300 mx-auto mb-4" />
-        <h3 className="font-bold text-slate-600 dark:text-slate-300 mb-2">Kuis tidak ditemukan</h3>
+        <h3 className="font-bold text-slate-600 dark:text-slate-300 mb-2">{error || "Kuis tidak ditemukan"}</h3>
         <Link href={tugasHref}><Button variant="outline">Kembali ke Tugasku</Button></Link>
       </div>
     );
@@ -180,9 +209,10 @@ export default function QuizTakePage({ params }: { params: Promise<{ assignId: s
           </div>
           <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100 mb-2">Kuis Selesai!</h2>
           <p className="text-slate-500 dark:text-slate-400 mb-6">{quizData.quiz.title}</p>
+          {finalNotice && <p role="status" className="mb-3 text-sm text-amber-700">{finalNotice}</p>}
           <div className="grid grid-cols-3 gap-2 mb-6">
             <div className="bg-slate-50 dark:bg-slate-800/50 rounded-xl p-3">
-              <p className="text-2xl font-bold whitespace-nowrap text-emerald-600 dark:text-emerald-400">{Math.round(result.score)}%</p>
+              <p className="text-lg font-bold text-emerald-600 dark:text-emerald-400">{result.score == null ? "Menunggu nilai" : `${Math.round(result.score)}%`}</p>
               <p className="text-xs whitespace-nowrap text-slate-500 dark:text-slate-400">Nilai</p>
             </div>
             <div className="bg-slate-50 dark:bg-slate-800/50 rounded-xl p-3">
@@ -195,7 +225,7 @@ export default function QuizTakePage({ params }: { params: Promise<{ assignId: s
             </div>
           </div>
           {quizData.quiz.showResults && (
-            <Link href={`/murid/tugasku/${result.submission?.id ?? assignId}/result`}>
+            <Link href={`${tugasHref}/${result.submission?.id ?? assignId}/result`}>
               <Button className="bg-violet-600 hover:bg-violet-700 text-white w-full">Lihat Detail Jawaban</Button>
             </Link>
           )}
@@ -209,9 +239,11 @@ export default function QuizTakePage({ params }: { params: Promise<{ assignId: s
 
   const question = quizData.questions[currentQ];
   const soal = question?.soal;
-  const belum = (q: { id: string; soal?: { type?: string; options?: string[]; kanan?: string[] } | null }) => {
+  const optionList: string[] = Array.isArray(soal?.options) ? soal.options : Array.isArray(question?.customOptions) ? question.customOptions : [];
+  const customText = question?.sourceType === "CUSTOM" && optionList.length === 0;
+  const belum = (q: { id: string; sourceType?: string; customOptions?: string[] | null; soal?: { type?: string; options?: string[]; kanan?: string[] } | null }) => {
     const jenis = q.soal?.type;
-    if (jenis === "ISIAN_SINGKAT") return !(teksJawaban[q.id] ?? "").trim();
+    if (jenis === "ISIAN_SINGKAT" || (q.sourceType === "CUSTOM" && !q.customOptions?.length)) return !(teksJawaban[q.id] ?? "").trim();
     if (jenis === "MENJODOHKAN") {
       const perlu = q.soal?.options?.length ?? 0;
       const isi = jodoh[q.id] ?? [];
@@ -240,6 +272,7 @@ export default function QuizTakePage({ params }: { params: Promise<{ assignId: s
         )}
       </div>
 
+      {error && <p role="alert" className="mb-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{error}</p>}
       {/* Question Navigation */}
       <div className="flex flex-wrap gap-2 mb-6">
         {quizData.questions.map((q, i) => (
@@ -272,9 +305,9 @@ export default function QuizTakePage({ params }: { params: Promise<{ assignId: s
             </button>
           </div>
           <p className="text-lg font-medium text-slate-900 dark:text-slate-100 mb-6">{soal?.text || question.customText}</p>
-          {soal?.type === "ISIAN_SINGKAT" ? (
+          {soal?.type === "ISIAN_SINGKAT" || customText ? (
             <label className="block text-sm font-semibold text-slate-700 dark:text-slate-200">
-              Jawaban singkat
+              {customText ? "Jawaban (dinilai guru)" : "Jawaban singkat"}
               <input
                 className="mt-2 w-full rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-3 text-base text-slate-900 dark:text-slate-100"
                 value={teksJawaban[question.id] ?? ""}
@@ -311,9 +344,9 @@ export default function QuizTakePage({ params }: { params: Promise<{ assignId: s
               ))}
             </div>
           ) : null}
-          {soal?.type !== "ISIAN_SINGKAT" && soal?.type !== "MENJODOHKAN" && soal?.options && (
+          {soal?.type !== "ISIAN_SINGKAT" && soal?.type !== "MENJODOHKAN" && optionList.length > 0 && (
             <div className="space-y-3">
-              {soal.options.map((opt: string, i: number) => (
+              {optionList.map((opt: string, i: number) => (
                 <button
                   key={i}
                   onClick={() => selectAnswer(question.id, i)}
@@ -378,7 +411,7 @@ export default function QuizTakePage({ params }: { params: Promise<{ assignId: s
               <button onClick={() => setShowConfirm(false)} className="flex-1 py-2.5 border-2 border-slate-200 dark:border-slate-700 text-slate-600 font-bold rounded-xl">
                 Periksa Lagi
               </button>
-              <button onClick={handleSubmit} disabled={submitting} className="flex-1 py-2.5 bg-violet-600 text-white font-bold rounded-xl hover:bg-violet-700 disabled:opacity-50">
+              <button onClick={() => handleSubmit(false)} disabled={submitting} className="flex-1 py-2.5 bg-violet-600 text-white font-bold rounded-xl hover:bg-violet-700 disabled:opacity-50">
                 {submitting ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : "Ya, Kumpulkan"}
               </button>
             </div>

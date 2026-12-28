@@ -112,7 +112,7 @@ const faqs: { q: string; a: string; policyHref?: string }[] = [
   },
   {
     q: "Apakah siswa bisa menggunakan BahasaCerdas?",
-    a: "Ya. Siswa bisa bergabung melalui kode kelas yang diberikan guru. Mereka bisa mengerjakan tugas, mengikuti kuis multiplayer, menulis karya (puisi, cerpen, artikel), dan melihat progres belajar.",
+    a: "Ya. Murid dapat mencoba tiga soal di Belajar Dulu tanpa akun. Hasil latihan tamu tidak disimpan atau dikirim ke guru. Murid bisa memulai pendaftaran, lalu mengaktifkan akun setelah pemeriksaan usia dan persetujuan orang tua atau wali terverifikasi. Setelah itu, murid dapat bergabung dengan kode dari guru, mengerjakan tugas, mengikuti kuis, menulis karya, dan menyimpan progres.",
   },
   {
     q: "Bagaimana cara mendaftar sebagai guru?",

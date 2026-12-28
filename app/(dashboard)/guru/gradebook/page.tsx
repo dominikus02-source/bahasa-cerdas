@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState, useCallback } from "react"
 import { Button } from "@/components/ui/button"
+import { practiceGradebookCell } from "@/lib/penilaian/praktik-review"
+import { assignmentProgress, assignmentValue, gradebookCsv } from "@/lib/penilaian/gradebook-csv"
 import { QuizScores } from "./quiz-scores"
 import { BookOpen, Download, FileSpreadsheet, Search, Users, BarChart3, FileText, ChevronDown } from "lucide-react"
 
@@ -105,8 +107,8 @@ export default function GradebookPage() {
         }),
         s.overall ?? "",
       ])
-      const csv = [headers.join(","), ...rows.map((r: string[]) => r.join(","))].join("\n")
-      const blob = new Blob([csv], { type: "text/csv" })
+      const csv = gradebookCsv(headers, rows)
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8" })
       const url = URL.createObjectURL(blob)
       const a = document.createElement("a")
       a.href = url; a.download = `gradebook-${selectedGroup}-kategori.csv`; a.click()
@@ -116,12 +118,13 @@ export default function GradebookPage() {
       const rows = filteredStudents.map((s: any) => [
         s.fullName,
         ...data.penugasans.map((p: any) => {
-          const prog = s.progress.find((sp: any) => sp.unitId === p.unitId)
-          return prog?.completed ? (prog.score || "✓") : "-"
+          if(p.jenis==="PRAKTIK") return practiceGradebookCell(s.progress,p.id).value
+          const prog = assignmentProgress(s.progress, p.id)
+          return assignmentValue(prog)
         }),
       ])
-      const csv = [headers.join(","), ...rows.map((r: string[]) => r.join(","))].join("\n")
-      const blob = new Blob([csv], { type: "text/csv" })
+      const csv = gradebookCsv(headers, rows)
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8" })
       const url = URL.createObjectURL(blob)
       const a = document.createElement("a")
       a.href = url; a.download = `gradebook-${selectedGroup}-penugasan.csv`; a.click()
@@ -295,7 +298,13 @@ export default function GradebookPage() {
                               )
                             })
                           : data.penugasans.map((p: any) => {
-                              const prog = student.progress.find((sp: any) => sp.unitId === p.unitId)
+                              if(p.jenis==="PRAKTIK"){
+                                const cell=practiceGradebookCell(student.progress,p.id)
+                                return <td key={p.id} className="text-center py-2.5 px-2">
+                                  <span className={cell.graded && typeof cell.value==="number" ? `text-xs font-bold ${getColor(cell.value)}` : "text-xs text-gray-500"}>{cell.value}</span>
+                                </td>
+                              }
+                              const prog = assignmentProgress(student.progress, p.id)
                               return (
                                 <td key={p.id} className="text-center py-2.5 px-2">
                                   {prog?.completed ? (
@@ -303,7 +312,7 @@ export default function GradebookPage() {
                                       (prog.score || 0) >= 80 ? "text-emerald-600" :
                                       (prog.score || 0) >= 60 ? "text-amber-600" : "text-red-500"
                                     }`}>
-                                      {prog.score || "✓"}
+                                      {assignmentValue(prog)}
                                     </span>
                                   ) : (
                                     <span className="text-xs text-gray-300">—</span>

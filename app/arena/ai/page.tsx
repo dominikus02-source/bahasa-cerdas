@@ -1,3 +1,5 @@
+import { promptNaraBuku } from "@/lib/buku/handoff-menengah";
+import { focusTask, validFocus } from "@/lib/learning-focus";
 import { getUser } from "@/lib/supabase/server";
 import { getBcHints } from "@/lib/ai-bc/context";
 import { NEUTRAL_PERSONA, STUDENT_PERSONA } from "@/src/ai/bc/personas";
@@ -28,9 +30,12 @@ export const metadata = {
  * netral + saran umum — sama dengan persona yang dipilih server untuk chat
  * (getPersonaForUser → NEUTRAL_PERSONA), tanpa konteks kelas/sekolah.
  */
-export default async function ArenaAiPage() {
+export default async function ArenaAiPage({ searchParams }: { searchParams: Promise<{ fokus?: string | string[]; buku?: string | string[] }> }) {
+  const params = await searchParams;
+  const focus = validFocus(params.fokus);
   const user = await getUser();
   const umum = user ? isUmum(user.role) : false;
+  const bukuDraft = promptNaraBuku(params.buku,user,"murid");
   // roleOverride="student": hints murid dipaksa, walau user-nya guru.
   // UMUM → saran umum ("general").
   const hints = user
@@ -44,6 +49,7 @@ export default async function ArenaAiPage() {
         userName={userName}
         personaTitle={NEUTRAL_PERSONA.title}
         greeting={NEUTRAL_PERSONA.greeting}
+        initialDraft={bukuDraft}
         hints={hints}
       />
     );
@@ -52,6 +58,7 @@ export default async function ArenaAiPage() {
   return (
     <AiBcArenaWorkspace
       userName={userName}
+      initialDraft={bukuDraft || (focus ? focusTask(focus).prompt : "")}
       personaTitle={STUDENT_PERSONA.title}
       greeting={STUDENT_PERSONA.greeting}
       hints={hints}

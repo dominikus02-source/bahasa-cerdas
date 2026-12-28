@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import "@/app/arena/player-theme.css";
 import { HomeDataProvider } from "@/components/student-home/home-data";
+import { ClassAgenda } from "@/components/student-home/ClassAgenda";
 import { HomeShortcuts } from "@/components/shell/HomeShortcuts";
 import { StudentHomeHero } from "@/components/student-home/StudentHomeHero";
 import { MentorHomeCard } from "@/components/student-home/MentorHomeCard";
@@ -55,6 +56,7 @@ function HomeContent() {
       {/* JUMPA: "Gabung JUMPA" di paling atas saat kelas berlangsung; kartu tetap + banner di bawah hero. Tersembunyi bila flag mati. */}
       <JumpaBerandaCard role="MURID" show="live" />
       <StudentHomeHero />
+      <ClassAgenda />
       <HomeShortcuts audience="murid" />
       <JumpaBerandaCard role="MURID" show="idle" />
 

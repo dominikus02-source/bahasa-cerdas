@@ -36,7 +36,7 @@ function save(key: string, value: string) {
     localStorage.setItem("bk_" + key, value);
   } catch {}
 }
-export default function BermainKataGame() {
+export default function BermainKataGame({ guestMode = false, backHref = "/arena/game" }: { guestMode?: boolean; backHref?: string } = {}) {
   const [mode, setMode] = useState<Mode>("susun");
   const [level, setLevel] = useState<Level>("mudah");
   const [theme, setTheme] = useState("langit");
@@ -54,6 +54,8 @@ export default function BermainKataGame() {
   const [voice, setVoice] = useState(false);
   const [review, setReview] = useState(false);
   useEffect(() => {
+    // Public learning mode has no account, storage or device speech service.
+    if (guestMode) return;
     setVoice(
       "speechSynthesis" in window && "SpeechSynthesisUtterance" in window,
     );
@@ -66,7 +68,7 @@ export default function BermainKataGame() {
         setStickers(album.filter((x) => typeof x === "string"));
     } catch {}
     return () => window.speechSynthesis?.cancel();
-  }, []);
+  }, [guestMode]);
   const q = deck[index],
     assemble = mode === "susun";
   const text = chosen.map((i) => q.options[i]).join("");
@@ -76,7 +78,7 @@ export default function BermainKataGame() {
       ? text.slice(0, split) + "-" + text.slice(split)
       : text;
   function reset() {
-    window.speechSynthesis?.cancel();
+    if (!guestMode) window.speechSynthesis?.cancel();
     setChosen([]);
     setWrong([]);
     setHelp(false);
@@ -105,7 +107,7 @@ export default function BermainKataGame() {
     setDone(true);
   }
   function next() {
-    if (index + 1 === deck.length && !review) {
+    if (!guestMode && index + 1 === deck.length && !review) {
       const record = Math.max(score, best);
       setBest(record);
       save("best", String(record));
@@ -123,6 +125,7 @@ export default function BermainKataGame() {
     setIndex(index + 1);
   }
   function speak() {
+    if (guestMode) return;
     const part = new SpeechSynthesisUtterance(
       done ? q.why : q.prompt.replace("___", "titik titik"),
     );
@@ -146,6 +149,7 @@ export default function BermainKataGame() {
   return (
     <main className={s.page} data-theme-bk={theme}>
       <div className={s.wrap}>
+        {guestMode && <p role="status" className="rounded-xl bg-bc-field p-3 text-sm text-bc-text-2">Gim solo tanpa akun aktif. Poin hanya berlaku selama permainan ini dan tidak disimpan ke profil, XP, atau nilai kelas.</p>}
         <header className={s.row}>
           {deck.length ? (
             <Button variant="ghost" onClick={back}>
@@ -155,10 +159,11 @@ export default function BermainKataGame() {
           ) : (
             <Link
               className={buttonClass({ variant: "ghost" })}
-              href="/arena/game"
+              href={backHref}
+              prefetch={guestMode ? false : undefined}
             >
               <ArrowLeft size={17} />
-              Arena
+              {guestMode ? "Ruang belajar" : "Arena"}
             </Link>
           )}
           {q ? (
@@ -172,7 +177,7 @@ export default function BermainKataGame() {
               onClick={() => {
                 const t = themes[(themes.indexOf(theme) + 1) % 3];
                 setTheme(t);
-                save("theme", t);
+                if (!guestMode) save("theme", t);
               }}
             >
               <Palette size={19} />
@@ -225,7 +230,7 @@ export default function BermainKataGame() {
                 );
               })}
             </div>
-            <details className={s.album}>
+            {!guestMode && <details className={s.album}>
               <summary>
                 Stiker kata ({stickers.length}) · Rekor {best} poin
               </summary>
@@ -242,7 +247,7 @@ export default function BermainKataGame() {
                   mendapat stiker.
                 </p>
               )}
-            </details>
+            </details>}
           </>
         ) : !q ? (
           <section className={s.card} aria-live="polite">
@@ -306,7 +311,7 @@ export default function BermainKataGame() {
                   }
                 />
                 <h2 aria-live="polite">{q.prompt}</h2>
-                {voice && (
+                {!guestMode && voice && (
                   <Button
                     variant="secondary"
                     size="icon"

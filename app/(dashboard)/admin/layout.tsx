@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { lingkupLaporanAktivasi } from "@/lib/buku/pilot-access";
 import { isSuperFounder } from "@/lib/auth/super-founder";
 import { redirect } from "next/navigation";
@@ -17,20 +16,25 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const user = await getUser();
   if (!user || (user.role !== "ADMIN" && !user.isFounder)) redirect("/login");
 
+  const permissions = {
+    activationReport: Boolean(lingkupLaporanAktivasi(user)),
+    batchPrint: isSuperFounder(user),
+  };
+
   return (
     <ShellLayout
-      rootClassName="bg-slate-50 dark:bg-slate-950"
+      rootClassName="bg-bc-bg"
       mainClassName="bc-admin min-w-0 flex-1 px-4 md:px-6 py-6 pb-24 md:pb-8 mx-auto max-w-[1440px] w-full"
       sidebar={
         <>
-          <AdminSidebar user={{ fullName: user.fullName, avatar: user.avatar }} />
+          <AdminSidebar user={{ fullName: user.fullName, avatar: user.avatar }} permissions={permissions} />
           <div className="p-3 border-t border-slate-100 dark:border-slate-800 flex justify-end">
             <ShellSidebarToggle />
           </div>
         </>
       }
       header={
-        <header className="shrink-0 sticky top-0 z-30 flex items-center justify-between gap-2 px-4 md:px-6 h-14 bg-white/80 backdrop-blur-xl border-b border-gray-100/50 dark:bg-slate-900/80 dark:border-slate-800">
+        <header className="bc-founder-header sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-2 border-b border-bc-line bg-bc-surface px-4 md:px-6">
           <div className="flex items-center gap-2 min-w-0">
             <BackHome href="/admin" />
             <span className="hidden md:inline-flex items-center gap-1.5 text-sm font-bold text-bc-text truncate">
@@ -38,13 +42,11 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             </span>
           </div>
           <div className="flex shrink-0 items-center gap-2">
-            {lingkupLaporanAktivasi(user) ? <Link href="/admin/buku-interaktif/aktivasi" className="inline-flex min-h-11 items-center px-2 text-xs font-semibold text-bc-text underline underline-offset-4">Aktivasi Buku</Link>
-              : isSuperFounder(user) && <Link href="/admin/buku-interaktif" className="inline-flex min-h-11 items-center px-2 text-xs font-semibold text-bc-text underline underline-offset-4">Batch Cetak</Link>}
             <FounderDashboardSwitcher user={user} compact /><ThemeToggle />
           </div>
         </header>
       }
-      bottomNav={<AdminMobileNav />}
+      bottomNav={<AdminMobileNav permissions={permissions} />}
     >
       {children}
     </ShellLayout>

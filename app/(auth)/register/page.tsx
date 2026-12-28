@@ -14,6 +14,7 @@ import { createClient } from "@/lib/supabase/client";
 import { loginWithBrowserPassword } from "@/lib/auth/browser-password-login";
 import { guestLearningHref } from "@/lib/auth/guest-learning";
 import { isSafeNext } from "@/lib/auth/redirect";
+import { tujuanBukuDariNext } from "@/lib/buku/akses";
 import { BRAND_ICON, BRAND_ICON_DARK, BRAND_TAGLINE } from "@/lib/brand";
 import BatikAccent from "@/components/decorations/BatikAccent";
 import { useRoleUmumAvailable } from "@/components/auth/useRoleUmumAvailable";
@@ -248,6 +249,7 @@ export default function RegisterPage() {
           password,
           fullName: fullName.trim(),
           role,
+          bukuNext: tujuanBukuDariNext(next) ?? undefined,
         }),
       });
 
@@ -455,7 +457,7 @@ export default function RegisterPage() {
                 )}
                 <Alert tone="info" className="text-left">
                   Buka tautan konfirmasi di email. Jika belum terlihat, cek folder Spam.
-                  {role === "MURID" && " Untuk memakai akun murid, selesaikan persetujuan orang tua atau wali jika diminta."}
+                  {role === "MURID" && " Setelah email dikonfirmasi, pilih Murid dan ikuti petunjuk pemeriksaan akun bersama orang tua atau wali."}
                 </Alert>
                 {role === "MURID" && (
                   <Link href={guestLearningHref(next, isMobileApp, true)} className={buttonClass({ block: true })}>
@@ -487,6 +489,17 @@ export default function RegisterPage() {
 
                 {error && (
                   <Alert tone="danger" className="mb-4">{error}</Alert>
+                )}
+
+                {step === 1 && (
+                  <div className="mb-5 space-y-2 rounded-2xl border border-bc-line bg-bc-field p-3">
+                    <p className="text-sm font-bold text-bc-text">Murid? Langsung belajar dulu.</p>
+                    <p className="text-xs text-bc-text-2">Coba 3 soal tanpa akun. Nilai latihan tamu tidak disimpan.</p>
+                    <Link href={guestLearningHref(next, isMobileApp)} prefetch={false}
+                      className={buttonClass({ block: true, variant: "murid" })}>
+                      Mulai belajar tanpa akun
+                    </Link>
+                  </div>
                 )}
 
                 {/* Step 1: Pilih Peran */}
@@ -551,16 +564,11 @@ export default function RegisterPage() {
                   </div>
                 )}
 
-                {step === 1 && (
-                  <p className="mt-4 text-center text-sm text-bc-text">
-                    Ingin mencoba dulu?{" "}
-                    <Link href="/belajar-dulu" prefetch={false} className="font-semibold text-bc-accent-strong underline">Jawab 3 soal tanpa akun</Link>
-                  </p>
-                )}
+
 
                 {/* Step 2: Formulir */}
                 {step === 2 && config && (
-                  <form onSubmit={goToStep3} noValidate className="space-y-4">
+                  <form method="post" onSubmit={goToStep3} noValidate className="space-y-4">
                     <div className="flex items-center gap-2">
                       <button type="button" onClick={() => setStep(1)} className="text-slate-400 transition-colors hover:text-slate-600 dark:hover:text-slate-300" aria-label="Kembali ke pilihan peran">
                         <ArrowLeft className="h-5 w-5" />
@@ -573,6 +581,11 @@ export default function RegisterPage() {
 
                     {isStudentRole && (
                       <div className="space-y-3">
+                        <div className="rounded-xl bg-bc-field p-3 text-sm text-bc-text-2">
+                          <p className="font-semibold text-bc-text">Belum bersama orang tua? Tidak apa-apa.</p>
+                          <p className="mt-1">Coba 3 soal sekarang tanpa akun. Untuk mengaktifkan akun, membuka kelas dan menyimpan nilai, pemeriksaan usia dan persetujuan wali tetap diperlukan.</p>
+                          <Link href={guestLearningHref(next, isMobileApp)} className={buttonClass({ block: true, variant: "murid", className: "mt-3" })}>Mulai belajar tanpa akun</Link>
+                        </div>
                         {googleRegisterButton(true)}
                         <p className="text-center text-sm text-bc-text-2">atau daftar dengan email</p>
                       </div>
@@ -786,7 +799,7 @@ export default function RegisterPage() {
 
                 {/* Step 4: Konfirmasi Data */}
                 {step === 4 && config && role && (
-                  <form onSubmit={handleRegister} className="space-y-5">
+                  <form method="post" onSubmit={handleRegister} className="space-y-5">
                     <div className="flex items-center gap-2">
                       <button type="button" onClick={() => setStep(isStudentRole ? 2 : 3)} className="text-slate-400 transition-colors hover:text-slate-600 dark:hover:text-slate-300" aria-label={isStudentRole ? "Kembali ke formulir" : "Kembali ke konfirmasi peran"}>
                         <ArrowLeft className="h-5 w-5" />
@@ -841,7 +854,7 @@ export default function RegisterPage() {
                     <div className="flex gap-3 pt-2">
                       <button
                         type="button"
-                        onClick={() => setStep(3)}
+                        onClick={() => setStep(isStudentRole ? 2 : 3)}
                         className="h-12 flex-1 rounded-xl border border-slate-200 bg-white font-semibold text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
                       >
                         Kembali

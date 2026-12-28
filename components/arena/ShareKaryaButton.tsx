@@ -59,7 +59,7 @@ export default function ShareKaryaButton({
   const getUrl = () =>
     `${typeof window !== "undefined" ? window.location.origin : "https://bahasacerdas.com"}/arena/feed/${karyaId}`
 
-  const shareText = () => `Lihat karya "${title}" di BahasaCerdas! ${getUrl()}`
+  const shareText = () => `Karya BahasaCerdas — masuk untuk melihat karya yang dapat kamu akses. ${getUrl()}`
 
   const targets: ShareTarget[] = [
     {
@@ -95,7 +95,7 @@ export default function ShareKaryaButton({
       label: "Email",
       icon: <Mail size={24} className="text-gray-600 dark:text-slate-300" />,
       href: (text, url) =>
-        `mailto:?subject=${encodeURIComponent(`Karya di BahasaCerdas: ${title}`)}&body=${encodeURIComponent(text)}`,
+        `mailto:?subject=${encodeURIComponent("Karya BahasaCerdas")}&body=${encodeURIComponent(text)}`,
  bg: "bg-gray-50 dark:bg-slate-800/60 hover:bg-gray-100 ",
     },
     {
@@ -137,7 +137,7 @@ export default function ShareKaryaButton({
   const shareNative = () => {
     if (typeof navigator !== "undefined" && navigator.share) {
       navigator
-        .share({ title: `Karya: ${title}`, text: shareText(), url: getUrl() })
+        .share({ title: "Karya BahasaCerdas", text: shareText(), url: getUrl() })
         .catch(() => {})
     }
   }

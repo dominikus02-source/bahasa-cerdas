@@ -5,6 +5,7 @@ import type { PlayerProfileResponse } from "@/lib/gamification/client-types";
 import type { LearnerSkillState } from "@/lib/learner-state/types";
 
 export interface MeUser {
+  id?: string;
   displayName?: string;
   fullName?: string;
   avatar?: string;
@@ -21,6 +22,7 @@ export interface MeUser {
 }
 
 export interface SummaryRow {
+  tugas?: { id: string; jenis: "KUIS" | "MATERI"; judul: string; tenggat: string | null }[];
   pengumuman: { id: string; judul: string; guru: string; createdAt: string; link: string }[];
   materi: { id: string; judul: string; guru: string; link: string }[];
   totalTugas: number;

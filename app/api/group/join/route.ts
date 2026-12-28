@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isUmum, UMUM_FORBIDDEN_MESSAGE } from "@/lib/auth/roles";
 import { createClient } from "@/lib/supabase/server";
+import { hasStudentConsentAccess, STUDENT_CONSENT_REQUIRED } from "@/lib/auth/student-consent-access";
 import { db } from "@/lib/db";
 import { ensureAttributionOnClassJoin } from "@/lib/commission/attribution";
 import { recordRiskSignal } from "@/lib/guru/risk/signals";
@@ -19,6 +20,11 @@ export async function POST(req: NextRequest) {
     if (!dbUser) return NextResponse.json({ error: "User not found" }, { status: 404 });
     // UMUM: fitur multipemain/kelas khusus guru & murid sekolah (lib/auth/roles.ts).
     if (isUmum(dbUser.role)) return NextResponse.json({ error: UMUM_FORBIDDEN_MESSAGE }, { status: 403 });
+
+    // Same consent policy as other student server routes; check before any class lookup.
+    if (!(await hasStudentConsentAccess(dbUser.role, user.id))) {
+      return NextResponse.json(STUDENT_CONSENT_REQUIRED, { status: 403 });
+    }
 
     const body = await req.json();
     const { accessCode } = body;

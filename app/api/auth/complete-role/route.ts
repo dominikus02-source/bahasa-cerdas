@@ -1,3 +1,4 @@
+import { tujuanBukuDariNext } from "@/lib/buku/akses";
 import { requiresStudentVerification, STUDENT_VERIFICATION_REQUIRED } from "@/lib/auth/student-provisioning";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
@@ -9,6 +10,9 @@ import {
   resolvePostAuthDestination,
 } from "@/lib/auth/role-intent";
 import { findApplicationUser, provisionGoogleUser } from "@/lib/auth/google-provision";
+
+// Account-scoped UI preference only. Never used for provisioning, consent, age, or role authority.
+const PENDING_STUDENT_UI = "bc_pending_student_registration";
 
 /**
  * POST /api/auth/complete-role { role: "GURU" | "MURID" | "UMUM", kategoriUmum?, next? }
@@ -54,7 +58,7 @@ export async function POST(req: Request) {
     // resolves to the dashboard (never the public landing page).
     redirect: existing
       ? resolvePostAuthDestination(existing.role, body.next)
-      : dashboardForRole(selection.role),
+      : tujuanBukuDariNext(body.next) ?? dashboardForRole(selection.role),
   });
   res.headers.append("Set-Cookie", intentClearCookie());
 
@@ -77,7 +81,20 @@ export async function POST(req: Request) {
     role: selection.role,
     kategoriUmum: selection.kategoriUmum,
   });
-  if (!provisioned) return NextResponse.json(STUDENT_VERIFICATION_REQUIRED, { status: 403 });
+  if (!provisioned) {
+    // Record explicit choice on this authenticated Auth identity, not in the
+    // browser. This mutable metadata affects only which UI is shown on return.
+    // Failure to save the preference must never weaken the consent check.
+    if (authUser.user_metadata?.[PENDING_STUDENT_UI] !== true) {
+      try {
+        await supabase.auth.updateUser({ data: { [PENDING_STUDENT_UI]: true } });
+      } catch {}
+    }
+    return NextResponse.json({
+      ...STUDENT_VERIFICATION_REQUIRED,
+      reference: authUser.id,
+    }, { status: 403, headers: { "Cache-Control": "private, no-store" } });
+  }
   return res;
 }
 
@@ -94,7 +111,16 @@ export async function GET() {
     return NextResponse.json({ session: false, provisioned: false });
   }
   const existing = await findApplicationUser({ supabaseId: authUser.id, email: authUser.email });
-  if (!existing) return NextResponse.json({ session: true, provisioned: false });
+  if (!existing) {
+    const pendingStudent = requiresStudentVerification("MURID")
+      && Boolean(authUser.email_confirmed_at)
+      && authUser.user_metadata?.[PENDING_STUDENT_UI] === true;
+    return NextResponse.json({
+      session: true,
+      provisioned: false,
+      ...(pendingStudent ? { pendingStudent: true, reference: authUser.id } : {}),
+    }, { headers: { "Cache-Control": "private, no-store" } });
+  }
   return NextResponse.json({
     session: true,
     provisioned: true,

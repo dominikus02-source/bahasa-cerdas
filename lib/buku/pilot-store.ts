@@ -61,7 +61,10 @@ export async function klaimPilot(account: string, raw: string, simulasiPremiumSa
     let bonusUntil: Date | null = null;
     if (hit.manfaat === PREMIUM_MONTH) {
       const prior = (await tx.$queryRaw<{ last: Date | null }[]>`
-        SELECT max(bonus_until) last FROM bc_book_serial.code WHERE claimed_by=${account}`)[0]?.last;
+        SELECT max(c.bonus_until) last
+        FROM bc_book_serial.code c JOIN bc_book_serial.batch b ON b.id=c.batch_id
+        WHERE c.claimed_by=${account} AND c.claimed_at IS NOT NULL
+          AND b.pilot AND b.released_at IS NOT NULL AND NOT c.voided`)[0]?.last;
       bonusFrom = new Date(Math.max(claimedAt.valueOf(), prior?.valueOf() ?? 0, simulasiPremiumSampai?.valueOf() ?? 0));
       bonusUntil = satuBulanWib(bonusFrom);
     }

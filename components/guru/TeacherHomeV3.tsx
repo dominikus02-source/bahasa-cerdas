@@ -49,7 +49,9 @@ const CARD = "rounded-bc-card border border-bc-border bg-bc-surface shadow-bc-1"
 function TeacherHero({
   greeting,
   fullName,
+  classLinks,
 }: {
+  classLinks?: React.ReactNode;
   greeting: string;
   fullName: string;
 }) {
@@ -77,11 +79,12 @@ function TeacherHero({
       </div>
       <Image src="/brand/dunia-aksi/kelasku.webp" alt="" width={220} height={220} priority
         className="bc-home-art hidden h-auto w-full max-w-[220px] justify-self-center object-contain sm:block" />
+      {classLinks}
     </section>
   );
 }
 
-function DailyMissionCard({ status }: { status: MisiGuruStatus | null }) {
+function DailyMissionCard({ status, failed }: { status: MisiGuruStatus | null; failed: boolean }) {
   const focus = useMemo(() => {
     if (!status) return [];
     const belum = MISI_GURU.filter(
@@ -116,7 +119,9 @@ function DailyMissionCard({ status }: { status: MisiGuruStatus | null }) {
         <progress className="bc-home-progress" aria-label="Misi minggu ini yang selesai"
           value={status.totalSelesai} max={status.totalMisi} />
       )}
-      {!status ? (
+      {failed ? (
+        <p role="status" className="text-sm text-bc-text-2">Misi belum bisa dimuat. Buka daftar misi untuk mencobanya lagi.</p>
+      ) : !status ? (
         <div className="space-y-2">
           {[0, 1, 2].map((i) => (
             <div key={i} className="h-14 animate-pulse rounded-bc-tile bg-bc-surface-2" />
@@ -307,7 +312,11 @@ export default function TeacherHomeV3({
   fullName,
   misiStatus,
   userKey = null,
+  classLinks,
+  missionFailed = false,
 }: {
+  classLinks?: React.ReactNode;
+  missionFailed?: boolean;
   greeting: string;
   fullName: string;
   misiStatus: MisiGuruStatus | null;
@@ -318,9 +327,9 @@ export default function TeacherHomeV3({
     <div className="mx-auto w-full max-w-[1320px] space-y-5 sm:space-y-6">
       <JumpaBerandaCard role="GURU" show="live" />
       <div className="bc-home-workspace">
-        <TeacherHero greeting={greeting} fullName={fullName} />
+        <TeacherHero greeting={greeting} fullName={fullName} classLinks={classLinks} />
         <HomeShortcuts audience="guru" />
-        <DailyMissionCard status={misiStatus} />
+        <DailyMissionCard status={misiStatus} failed={missionFailed} />
       </div>
       <JumpaBerandaCard role="GURU" show="idle" />
 

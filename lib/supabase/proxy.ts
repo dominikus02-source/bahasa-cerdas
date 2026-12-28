@@ -53,6 +53,9 @@ const publicPaths = [
   // Parents install the APK before anyone has an account — gating this behind
   // login would put the download on the far side of the thing it unlocks.
   "/unduh",
+  // Katalog aplikasi mandiri (JUMPA dulu). Publik agar orang tua/guru bisa
+  // memasang aplikasi sebelum masuk.
+  "/aplikasi",
   // Demo Android (Appetize) — publik, tidak perlu login.
   "/android-demo",
   "/robots.txt", "/sitemap.xml", "/manifest.webmanifest", "/opengraph-image",
@@ -312,7 +315,8 @@ export async function updateSession(request: NextRequest, nonce?: string) {
       return supabaseResponse;
     }
 
-    const response = NextResponse.redirect(new URL(loginPath, request.url));
+    const buku = request.method === "GET" && (pathname === "/b" || pathname.startsWith("/b/")) ? pathname + request.nextUrl.search : null;
+    const response = NextResponse.redirect(new URL(buku ? loginUrlWithNext(buku, loginPath) : loginPath, request.url));
     request.cookies.getAll()
       .filter((c) => c.name.startsWith("sb-") || c.name.startsWith("supabase-"))
       .forEach((c) => response.cookies.set(c.name, "", { maxAge: 0, path: "/" }));

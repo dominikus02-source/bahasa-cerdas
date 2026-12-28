@@ -5,9 +5,26 @@ on:
     paths:
       - ".github/workflows/student-verification-integration.yml"
       - "scripts/test-student-verification-auth-integration.ts"
+      - "scripts/qa-p12-buku.mjs"
+      - "app/b/**"
+      - "lib/buku/**"
+      - "app/(auth)/confirm/page.tsx"
+      - "app/auth/pilih-peran/page.tsx"
+      - "app/auth/callback/route.ts"
+      - "app/api/auth/callback/route.ts"
+      - "app/api/auth/complete-role/route.ts"
       - "lib/auth/student-provisioning.ts"
       - "package-lock.json"
       - "app/api/auth/guardian-consent/route.ts"
+      - "app/api/auth/guardian-access/route.ts"
+      - "app/api/auth/guardian-link-requests/**"
+      - "app/api/admin/guardian-link-requests/**"
+      - "app/api/cron/guardian-link-cleanup/**"
+      - "app/auth/guardian-consent/page.tsx"
+      - "app/(dashboard)/admin/guardian-consent/**"
+      - "prisma/migrations/20261225181000_guardian_link_request/**"
+      - "prisma/schema.prisma"
+      - "ops/vps/cron/root.crontab"
       - "lib/jumpa/student-consent.ts"
       - "lib/jumpa/background.ts"
       - "scripts/test-jumpa-student-consent.ts"
@@ -28,7 +45,7 @@ concurrency:
 jobs:
   isolated-auth:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 25
     env:
       DATABASE_URL: postgresql://postgres:local_fixture@127.0.0.1:55432/postgres?schema=public
       DIRECT_URL: postgresql://postgres:local_fixture@127.0.0.1:55432/postgres?schema=public
@@ -46,6 +63,9 @@ jobs:
             -e POSTGRES_PASSWORD=local_fixture postgres:16
           timeout 45s bash -c 'until docker exec student-qa-db pg_isready -h 127.0.0.1 -U postgres; do sleep 2; done'
           docker exec student-qa-db psql -v ON_ERROR_STOP=1 -U postgres -c 'CREATE SCHEMA auth;'
+          # Disposable SMTP sink: no relay, no outbound mail, loopback UI.
+          docker run -d --name student-qa-mail --network student-auth-qa -p 127.0.0.1:58025:8025 axllent/mailpit:v1.35.1
+          timeout 45s bash -c 'until curl -fsS --max-time 2 http://127.0.0.1:58025/api/v1/messages >/dev/null; do sleep 2; done'
           docker run -d --name student-qa-auth --network student-auth-qa -p 127.0.0.1:54999:9999 \
             -e API_EXTERNAL_URL=http://127.0.0.1:54999 \
             -e GOTRUE_SITE_URL=http://127.0.0.1:54999 \
@@ -56,8 +76,25 @@ jobs:
             -e GOTRUE_JWT_ADMIN_ROLES=service_role \
             -e GOTRUE_JWT_SECRET=ci-only-local-gotrue-fixture-signing-key-student-verification \
             -e GOTRUE_EXTERNAL_EMAIL_ENABLED=true \
+            -e GOTRUE_MAILER_AUTOCONFIRM=false \
+            -e GOTRUE_URI_ALLOW_LIST='http://127.0.0.1:3108/**' \
+            -e GOTRUE_SMTP_HOST=student-qa-mail -e GOTRUE_SMTP_PORT=1025 \
+            -e GOTRUE_SMTP_ADMIN_EMAIL=fixture@example.test -e GOTRUE_SMTP_SENDER_NAME=Fixture \
             supabase/gotrue:v2.197.0
           timeout 60s bash -c 'until curl -fsS --max-time 2 http://127.0.0.1:54999/health; do sleep 2; done'
+      - name: Verify additive guardian request migration and RLS on isolated database
+        run: |
+          docker exec student-qa-db createdb -U postgres guardian_migration_qa
+          docker exec -i student-qa-db psql -v ON_ERROR_STOP=1 -U postgres -d guardian_migration_qa < prisma/migrations/20261225181000_guardian_link_request/migration.sql
+          docker exec student-qa-db psql -v ON_ERROR_STOP=1 -U postgres -d guardian_migration_qa -c 'CREATE ROLE guardian_qa_reader NOLOGIN; GRANT SELECT, INSERT ON "GuardianLinkRequest" TO guardian_qa_reader;'
+          docker exec student-qa-db psql -v ON_ERROR_STOP=1 -U postgres -d guardian_migration_qa -c "INSERT INTO \"GuardianLinkRequest\" (\"id\",\"studentAuthId\",\"guardianAuthId\",\"expiresAt\") VALUES ('fixture','00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002', now() + interval '1 day');"
+          test "$(docker exec student-qa-db psql -At -U postgres -d guardian_migration_qa -c 'SELECT count(*) FROM "GuardianLinkRequest";')" = 1
+          test "$(docker exec student-qa-db psql -Atq -U postgres -d guardian_migration_qa -c 'SET ROLE guardian_qa_reader; SELECT count(*) FROM "GuardianLinkRequest";')" = 0
+          if docker exec student-qa-db psql -v ON_ERROR_STOP=1 -U postgres -d guardian_migration_qa -c "SET ROLE guardian_qa_reader; INSERT INTO \"GuardianLinkRequest\" (\"id\",\"studentAuthId\",\"guardianAuthId\",\"expiresAt\") VALUES ('denied','00000000-0000-4000-8000-000000000003','00000000-0000-4000-8000-000000000004', now() + interval '1 day');" > /tmp/guardian-rls.log 2>&1; then
+            echo "Unexpected public write"; exit 1
+          fi
+          grep -qi 'row-level security' /tmp/guardian-rls.log
+          echo "PASS: additive migration can be applied, owner access works, unprivileged access denied by RLS."
       - name: Initialize disposable application schema
         run: npx prisma db push
       - name: Verify server-only evidence and revocation
@@ -81,6 +118,19 @@ jobs:
           docker run -d --name student-qa-livekit --network host livekit/livekit-server:v1.13.10 --dev --bind 127.0.0.1
           timeout 45s bash -c 'until curl -fsS --max-time 2 http://127.0.0.1:7880/; do sleep 2; done'
           node --import tsx scripts/test-jumpa-student-consent.ts
+      - name: P12 actual QR entry browser integration (isolated GoTrue and DB)
+        if: ${{ hashFiles('scripts/qa-p12-buku.mjs') != '' }}
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: node scripts/qa-p12-buku.mjs
+      - name: Upload P12 synthetic browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p12-qr-browser-${{ github.sha }}
+          path: qa-output/p12-buku
+          retention-days: 7
+          if-no-files-found: ignore
       - name: Inspect disposable containers on failure
         if: failure()
         run: |
@@ -90,5 +140,5 @@ jobs:
       - name: Remove disposable containers
         if: always()
         run: |
-          docker rm -f student-qa-auth student-qa-db student-qa-livekit || true
+          docker rm -f student-qa-auth student-qa-db student-qa-livekit student-qa-mail || true
           docker network rm student-auth-qa || true
