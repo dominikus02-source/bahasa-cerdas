@@ -1,10 +1,10 @@
-import { identitySelect, resolveIdentity, type IdentitySource } from "@/lib/account/identity";
+import { identitySelect } from "@/lib/account/identity";
 import { NextRequest, NextResponse, after } from "next/server";
 import { getUser } from "@/lib/supabase/server";
 import { db } from "@/lib/db";
 import { awardCoins, trackQuestProgress, trackDailyStreak } from "@/lib/coins";
 import { commentSchema, sanitize } from "@/lib/validations";
-import { getDisplayName } from "@/lib/nickname";
+import { canUseKarya, accessibleKarya, audienceContains, karyaUser } from "@/lib/karya/access";
 import { awardGuruXp, getMuridGuruIds, notifyGuruMurid } from "@/lib/gamification/teacher-xp";
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -12,7 +12,11 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     const user = await getUser();
     if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
+    if (!canUseKarya(user)) return NextResponse.json({ error: "Akses tidak tersedia" }, { status: 403 });
     const { id } = await params;
+    const access = await accessibleKarya(user, id);
+    if (!access) return NextResponse.json({ error: "Karya tidak ditemukan" }, { status: 404 });
+    const { karya } = access;
     const body = await req.json();
 
     const parsed = commentSchema.safeParse({ konten: body.content });
@@ -32,20 +36,12 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     if (typeof body.parentId === "string" && body.parentId) {
       const parent = await db.studentKaryaComment.findUnique({
         where: { id: body.parentId },
-        select: { id: true, karyaId: true, parentId: true },
+        select: { id: true, karyaId: true, parentId: true, userId: true },
       });
-      if (!parent || parent.karyaId !== id) {
+      if (!parent || parent.karyaId !== id || !audienceContains(access.audience, parent.userId)) {
         return NextResponse.json({ error: "Komentar yang dibalas tidak ditemukan" }, { status: 400 });
       }
       parentId = parent.parentId || parent.id;
-    }
-
-    const karya = await db.studentKarya.findUnique({
-      where: { id },
-      select: { userId: true, title: true },
-    });
-    if (!karya) {
-      return NextResponse.json({ error: "Karya tidak ditemukan" }, { status: 404 });
     }
 
     const comment = await db.studentKaryaComment.create({
@@ -66,7 +62,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       },
     });
 
-    const commentWithDisplay = { ...comment, user: { ...comment.user, ...resolveIdentity(comment.user), displayName: getDisplayName(comment.user, "peer") } };
+    const commentWithDisplay = { ...comment, user: karyaUser(comment.user, user) };
 
     after(async () => {
       try {

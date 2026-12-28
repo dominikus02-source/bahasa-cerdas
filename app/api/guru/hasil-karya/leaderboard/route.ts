@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { getKaryaAudience, audienceWhere, karyaPrivateHeaders } from "@/lib/karya/access";
 import { getUser } from "@/lib/supabase/server";
 import { isTeacherOrStudent, getTeacherGroups } from "@/lib/teacher/students";
 import { RANK_META } from "@/lib/gamification/ranks";
@@ -48,11 +49,12 @@ export async function GET(req: NextRequest) {
 
     const scope = req.nextUrl.searchParams.get("scope") || "all";
     const since = weekStartWIB();
+    const permitted = audienceWhere(await getKaryaAudience(user));
 
     // 1) Karya minggu ini + agregat like/komentar (rentang sama)
     const [karyaList, likesAgg, commentsAgg] = await Promise.all([
       db.studentKarya.findMany({
-        where: { createdAt: { gte: since } },
+        where: { ...permitted, createdAt: { gte: since } },
         select: {
           id: true, title: true, type: true, likesCount: true, viewsCount: true, isFeatured: true,
           user: {
@@ -66,8 +68,8 @@ export async function GET(req: NextRequest) {
         orderBy: { createdAt: "desc" },
         take: 3000,
       }),
-      db.studentKaryaLike.groupBy({ by: ["karyaId"], where: { createdAt: { gte: since } }, _count: { _all: true } }),
-      db.studentKaryaComment.groupBy({ by: ["karyaId"], where: { createdAt: { gte: since } }, _count: { _all: true } }),
+      db.studentKaryaLike.groupBy({ by: ["karyaId"], where: { karya: permitted, createdAt: { gte: since } }, _count: { _all: true } }),
+      db.studentKaryaComment.groupBy({ by: ["karyaId"], where: { karya: permitted, createdAt: { gte: since } }, _count: { _all: true } }),
     ]);
 
     const likeMap = new Map(likesAgg.map((r) => [r.karyaId, r._count._all]));
@@ -193,7 +195,7 @@ export async function GET(req: NextRequest) {
 
     const week = { start: since.toISOString(), end: new Date().toISOString() };
 
-    return NextResponse.json({ week, topCreator, topSchools, topTeachers, leaderboard, scope, totalKarya: rows.length });
+    return NextResponse.json({ week, topCreator, topSchools, topTeachers, leaderboard, scope, totalKarya: rows.length }, { headers: karyaPrivateHeaders });
   } catch (error) {
     console.error("GET /api/guru/hasil-karya/leaderboard error:", error);
     return NextResponse.json({ error: "Internal error" }, { status: 500 });

@@ -1,4 +1,4 @@
-import { identitySelect, resolveIdentity } from "@/lib/account/identity";
+import { identitySelect } from "@/lib/account/identity";
 import { db } from "@/lib/db"
 import { getUser } from "@/lib/supabase/server"
 import { isUmum, UMUM_HOME } from "@/lib/auth/roles"
@@ -10,7 +10,7 @@ import ShareKaryaButton from "@/components/arena/ShareKaryaButton"
 import CommentSection from "@/components/arena/CommentSection"
 import DeleteKaryaButton from "@/components/arena/DeleteKaryaButton"
 import KaryaRewardToast from "@/components/arena/KaryaRewardToast"
-import { getDisplayName } from "@/lib/nickname"
+import { canUseKarya, accessibleKarya, audienceWhere, karyaUser, karyaMedia } from "@/lib/karya/access"
 import UserAvatar from "@/components/arena/UserAvatar"
 import UserName from "@/components/arena/UserName"
 
@@ -33,10 +33,13 @@ export default async function FeedDetailPage({ params }: { params: Promise<{ id:
   // Guard di level halaman karena layout tidak dirender ulang saat navigasi klien.
   if (isUmum(user.role)) redirect(UMUM_HOME)
 
+  if (!canUseKarya(user)) redirect("/arena/feed")
   const { id } = await params
+  const access = await accessibleKarya(user, id)
+  if (!access) redirect("/arena/feed")
 
-  const karya = await db.studentKarya.findUnique({
-    where: { id },
+  const karya = await db.studentKarya.findFirst({
+    where: { id, ...audienceWhere(access.audience) },
     include: {
       user: {
         select: {
@@ -52,11 +55,12 @@ export default async function FeedDetailPage({ params }: { params: Promise<{ id:
 
   if (!karya) redirect("/arena/feed")
 
-  const isGuruViewer = user.role === "GURU" || user.isFounder
-  const authorName = karya.user ? (isGuruViewer ? karya.user.fullName : getDisplayName(karya.user, "peer")) : "Pengguna"
+  const media = karyaMedia(karya, user)
+  const author = karyaUser(karya.user, user)
+  const authorName = author.displayName
 
   const rawComments = await db.studentKaryaComment.findMany({
-    where: { karyaId: id },
+    where: { karyaId: id, ...(access.audience.ids === null ? {} : { userId: { in: access.audience.ids } }) },
     include: {
       user: {
         select: {
@@ -72,7 +76,7 @@ export default async function FeedDetailPage({ params }: { params: Promise<{ id:
   const comments = rawComments.map(c => ({
     ...c,
     createdAt: c.createdAt.toISOString(),
-    user: { ...c.user, ...resolveIdentity(c.user), displayName: isGuruViewer ? c.user.fullName : getDisplayName(c.user, "peer") },
+    user: karyaUser(c.user, user),
   }))
 
   await db.studentKarya.update({ where: { id }, data: { viewsCount: { increment: 1 } } })
@@ -95,7 +99,7 @@ export default async function FeedDetailPage({ params }: { params: Promise<{ id:
             <>
               <UserAvatar
                 size={48}
-                avatar={karya.user.avatar}
+                avatar={author.avatar}
                 frame={karya.user.equippedFrame}
                 initials={authorName.charAt(0).toUpperCase() || "?"}
                 textClassName="text-base"
@@ -107,8 +111,8 @@ export default async function FeedDetailPage({ params }: { params: Promise<{ id:
                   badge={karya.user.equippedBadge}
                   className="font-bold text-gray-900 dark:text-slate-100 text-base"
                   badgeSize={16}
-                  isFounder={karya.user.isFounder}
-                  isPremium={karya.user.isPremium} badgeKind={resolveIdentity(karya.user).badgeKind}
+                  isFounder={author.isFounder}
+                  isPremium={author.isPremium} badgeKind={author.badgeKind}
                 />
                 <p className="text-sm text-gray-500 dark:text-slate-400">
                   {typeLabel[karya.type] || karya.type}
@@ -128,9 +132,9 @@ export default async function FeedDetailPage({ params }: { params: Promise<{ id:
 
         <h1 className="text-xl font-extrabold text-gray-900 dark:text-slate-100 mb-4 arena-balance">{karya.title}</h1>
 
-        {karya.coverImage && (
+        {media.coverImage && (
           <img
-            src={karya.coverImage}
+            src={media.coverImage}
             alt={karya.title}
             className="w-full rounded-2xl border border-gray-100 dark:border-slate-800 mb-5 object-cover max-h-96"
           />
@@ -140,9 +144,9 @@ export default async function FeedDetailPage({ params }: { params: Promise<{ id:
           {karya.content}
         </div>
 
-        {karya.photos.length > 0 && (
+        {media.photos.length > 0 && (
           <div className="grid grid-cols-2 gap-2 mb-6">
-            {karya.photos.map((url) => (
+            {media.photos.map((url) => (
               <img key={url} src={url} alt={karya.title} className="w-full aspect-square rounded-xl border border-gray-100 dark:border-slate-800 object-cover" />
             ))}
           </div>

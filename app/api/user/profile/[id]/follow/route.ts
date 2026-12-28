@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getUser } from "@/lib/supabase/server";
-import { getDisplayName } from "@/lib/nickname";
+import { canUseKarya, getKaryaAudience, audienceContains } from "@/lib/karya/access";
 import { rateLimitRoute } from "@/lib/rate-limit";
 
 /**
@@ -30,6 +30,11 @@ export async function POST(
 
     const target = await db.user.findUnique({ where: { id }, select: { id: true, role: true, isFounder: true } });
     if (!target) return NextResponse.json({ error: "User tidak ditemukan" }, { status: 404 });
+
+    if ((me.role === "MURID" || target.role === "MURID") &&
+      (!canUseKarya(me) || !audienceContains(await getKaryaAudience(me), id))) {
+      return NextResponse.json({ error: "Akses tidak tersedia" }, { status: 403 });
+    }
 
     const existing = await db.follow.findUnique({
       where: { followerId_followingId: { followerId: me.id, followingId: id } },
@@ -69,7 +74,7 @@ export async function POST(
       const meFresh = await db.user
         .findUnique({ where: { id: me.id }, select: { fullName: true, nickname: true } })
         .catch(() => null);
-      const displayName = getDisplayName(meFresh ?? { fullName: me.fullName ?? "", nickname: null }, "peer");
+      const displayName = me.role === "MURID" ? meFresh?.nickname?.trim() || "Murid BahasaCerdas" : meFresh?.fullName || me.fullName;
       db.notifikasi
         .create({
           data: {

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { getKaryaAudience, audienceContains, karyaPrivateHeaders } from "@/lib/karya/access";
 import { getUser } from "@/lib/supabase/server";
 import { isTeacherOrStudent, getTeacherGroups } from "@/lib/teacher/students";
 import { RANK_META } from "@/lib/gamification/ranks";
@@ -59,7 +60,9 @@ export async function GET(req: NextRequest) {
     const members = groupIds.length
       ? scoped.flatMap((g) => g.members.filter((m) => m.role === "member").map((m) => m.userId))
       : [];
-    const memberSet = new Set(members);
+    const audience = await getKaryaAudience(user, groupId || null);
+    if (!audience.groupAllowed) return NextResponse.json({ error: "Akses tidak tersedia" }, { status: 403, headers: karyaPrivateHeaders });
+    const memberSet = new Set(members.filter(id => audienceContains(audience, id)));
 
     const whereKarya: any = memberSet.size ? { userId: { in: [...memberSet] } } : { userId: "__none__" };
 
@@ -68,7 +71,7 @@ export async function GET(req: NextRequest) {
       db.studentKarya.findMany({
         where: whereKarya,
         select: {
-          id: true, title: true, type: true, excerpt: true, content: true, coverImage: true,
+          id: true, title: true, type: true, excerpt: true, content: true,
           isFeatured: true, likesCount: true, viewsCount: true, createdAt: true,
           user: {
             select: {
@@ -161,7 +164,7 @@ export async function GET(req: NextRequest) {
     const populer = [...rows]
       .map((r) => ({
         id: r.id, title: r.title, type: r.type, excerpt: r.excerpt || "",
-        coverImage: r.coverImage ?? null, isFeatured: r.isFeatured,
+        coverImage: null, isFeatured: r.isFeatured,
         viewsCount: r.viewsCount, likesCount: r._likes, commentsCount: r._comments,
         createdAt: r.createdAt,
         engagement: r._likes + r._comments + Math.floor(r.viewsCount / 10),

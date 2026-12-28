@@ -1,20 +1,17 @@
-import { identitySelect, resolveIdentity, type IdentitySource } from "@/lib/account/identity";
+import { identitySelect, type IdentitySource } from "@/lib/account/identity";
 import { NextRequest, NextResponse } from "next/server";
 import { getUser } from "@/lib/supabase/server";
 import { db } from "@/lib/db";
-import { getDisplayName } from "@/lib/nickname";
+import { canUseKarya, accessibleKarya, audienceWhere, karyaUser, karyaMedia, karyaPrivateHeaders, type KaryaActor } from "@/lib/karya/access";
 import { RANK_META } from "@/lib/gamification/ranks";
 import { awardGuruXp } from "@/lib/gamification/teacher-xp";
 import type { PlayerRank } from "@prisma/client";
 
-const USER_RANK_SELECT = { playerProfile: { select: { currentRank: true } } } as const;
-
-function withRank<T extends IdentitySource & { playerProfile?: { currentRank?: string } | null }>(user: T) {
+function withRank<T extends IdentitySource & { id: string; fullName: string; nickname?: string | null; avatar?: string | null; playerProfile?: { currentRank?: string } | null }>(user: T, viewer: KaryaActor) {
   const rank = user.playerProfile?.currentRank ?? "BRONZE";
   const meta = RANK_META[rank as PlayerRank];
   return {
-    ...user,
-    ...resolveIdentity(user),
+    ...karyaUser(user, viewer),
     rank,
     rankLabel: meta?.label ?? rank,
     rankTitle: meta?.title ?? rank,
@@ -24,10 +21,14 @@ function withRank<T extends IdentitySource & { playerProfile?: { currentRank?: s
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
+    const viewer = await getUser();
+    if (!viewer) return NextResponse.json({ error: "Silakan login" }, { status: 401, headers: karyaPrivateHeaders });
+    if (!canUseKarya(viewer)) return NextResponse.json({ error: "Akses tidak tersedia" }, { status: 403, headers: karyaPrivateHeaders });
     const { id } = await params;
-
-    const karya = await db.studentKarya.findUnique({
-      where: { id },
+    const access = await accessibleKarya(viewer, id);
+    if (!access) return NextResponse.json({ error: "Karya tidak ditemukan" }, { status: 404, headers: karyaPrivateHeaders });
+    const karya = await db.studentKarya.findFirst({
+      where: { id, ...audienceWhere(access.audience) },
       include: {
         user: {
           select: {
@@ -35,10 +36,10 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
             equippedFrame: true, equippedNameColor: true, equippedBadge: true,
             ...identitySelect,
             playerProfile: { select: { currentRank: true } },
-            profile: { select: { school: true, city: true } },
           },
         },
         comments: {
+          ...(access.audience.ids === null ? {} : { where: { userId: { in: access.audience.ids } } }),
           include: {
             user: {
               select: {
@@ -64,16 +65,15 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     });
 
     const withDisplay = {
-      ...karya,
-      user: { ...withRank(karya.user), displayName: getDisplayName(karya.user, "peer") },
-      comments: karya.comments.map((c) => ({ ...c, user: { ...withRank(c.user), displayName: getDisplayName(c.user, "peer") } })),
+      ...karyaMedia(karya, viewer),
+      user: withRank(karya.user, viewer),
+      comments: karya.comments.map((c) => ({ ...c, user: withRank(c.user, viewer) })),
     };
 
-    const viewer = await getUser();
-    const liked = viewer ? await db.studentKaryaLike.findUnique({
+    const liked = await db.studentKaryaLike.findUnique({
       where: { karyaId_userId: { karyaId: id, userId: viewer.id } },
       select: { karyaId: true },
-    }) : null;
+    });
     return NextResponse.json({ karya: withDisplay, liked: Boolean(liked) },
       { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
@@ -96,6 +96,8 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       return NextResponse.json({ error: "isFeatured wajib diisi boolean" }, { status: 400 });
     }
 
+    const access = await accessibleKarya(user, id);
+    if (!access) return NextResponse.json({ error: "Karya tidak ditemukan" }, { status: 404 });
     const karya = await db.studentKarya.update({
       where: { id },
       data: { isFeatured: body.isFeatured },
