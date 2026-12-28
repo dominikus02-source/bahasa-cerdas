@@ -31,6 +31,7 @@ import { publishPolicy, receivePolicy, type DeviceClass, type PublishPolicy, typ
 import { writeMediaPrefs, type JumpaMediaPrefs } from "./media-prefs";
 import { VisibleTracks, shouldReceiveTrack, observeVisibleTrack as observeTile } from "./visible-subscriptions";
 import { changeCamera } from "./media-errors";
+import { MediaChangeQueue, switchDeviceWithDefaultRollback } from "./media-change-queue";
 import { useJumpa } from "./room-controller";
 
 export function captureOptions(pub: PublishPolicy, prefs: JumpaMediaPrefs): VideoCaptureOptions {
@@ -168,7 +169,8 @@ export function MediaProvider({ initial, device, tier, children }: { initial: Ju
   prefsRef.current = prefs;
   const { quality } = useConnectionQualityIndicator({ participant: room.localParticipant });
   const [degraded, setDegraded] = useState(false);
-  const cameraQualityQueue = useRef<Promise<void>>(Promise.resolve());
+  const [mediaQueue] = useState(() => new MediaChangeQueue(initial));
+  useEffect(() => mediaQueue.activate(), [mediaQueue]);
   const refreshSubscriptions = useRef<() => void>(() => undefined);
   const [visibleTracks] = useState(() => new VisibleTracks(() => refreshSubscriptions.current()));
   const observeVisibleTrack = useCallback((sid: string, element: HTMLElement) => observeTile(visibleTracks, sid, element), [visibleTracks]);
@@ -260,12 +262,11 @@ export function MediaProvider({ initial, device, tier, children }: { initial: Ju
   useEffect(() => {
     let disposed = false;
     const onReconnected = () => {
-      cameraQualityQueue.current = cameraQualityQueue.current.catch(() => undefined).then(() => {
-        if (disposed) return;
+      void mediaQueue.enqueue(async (active) => {
+        if (disposed || !active()) return;
         const current = prefsRef.current;
-        return syncCurrentCameraSender(room, publishPolicy(current.quality, device, tier.maxCameraHeight, tier.maxScreenHeight));
-      });
-      void cameraQualityQueue.current.catch(() => {
+        await syncCurrentCameraSender(room, publishPolicy(current.quality, device, tier.maxCameraHeight, tier.maxScreenHeight));
+      }).catch(() => {
         if (!disposed && room.localParticipant.isCameraEnabled) {
           toast("Kualitas kamera belum dipulihkan. Pilih lagi di Pengaturan.", "warn");
         }
@@ -276,7 +277,7 @@ export function MediaProvider({ initial, device, tier, children }: { initial: Ju
       disposed = true;
       room.off(RoomEvent.Reconnected, onReconnected);
     };
-  }, [room, device, tier.maxCameraHeight, tier.maxScreenHeight, toast]);
+  }, [room, device, tier.maxCameraHeight, tier.maxScreenHeight, toast, mediaQueue]);
 
   const applyPrefs = useCallback(
     (patch: Partial<JumpaMediaPrefs>) => {
@@ -284,33 +285,48 @@ export function MediaProvider({ initial, device, tier, children }: { initial: Ju
       const next = { ...prev, ...patch, devices: { ...prev.devices, ...(patch.devices ?? {}) } };
       prefsRef.current = next;
       setPrefs(next);
-      writeMediaPrefs(patch);
-      const lp = room.localParticipant;
-      void (async () => {
-        try {
-          for (const kind of ["videoinput", "audioinput", "audiooutput"] as const) {
-            const id = next.devices[kind];
-            if (id && id !== prev.devices[kind]) await room.switchActiveDevice(kind, id);
-          }
-          if (patch.noiseSuppression !== undefined && patch.noiseSuppression !== prev.noiseSuppression) {
-            const mic = lp.getTrackPublication(Track.Source.Microphone)?.track;
-            if (mic && "restartTrack" in mic) {
-              await mic.restartTrack({ deviceId: next.devices.audioinput, echoCancellation: true, autoGainControl: true, noiseSuppression: next.noiseSuppression });
-            }
-          }
-          if (patch.quality !== undefined) {
-            cameraQualityQueue.current = cameraQualityQueue.current.catch(() => undefined).then(() => {
-              const current = prefsRef.current;
-              return adjustCameraQuality(room, current, publishPolicy(current.quality, device, tier.maxCameraHeight, tier.maxScreenHeight));
-            });
-            await cameraQualityQueue.current;
-          }
-        } catch {
-          toast(patch.quality ? "Kualitas kamera belum berubah. Coba pilih lagi." : "Gagal menerapkan pengaturan. Coba lagi.", "warn");
+      const { devices, noiseSuppression, ...other } = patch;
+      if (Object.keys(other).length) writeMediaPrefs(other);
+      const io = {
+        getPrefs: () => prefsRef.current,
+        restore: (restored: Partial<JumpaMediaPrefs>) => {
+          const updated = { ...prefsRef.current, ...restored };
+          prefsRef.current = updated;
+          setPrefs(updated);
+        },
+        persist: writeMediaPrefs,
+        warn: (message: string) => toast(message, "warn"),
+      };
+      if (devices) {
+        for (const kind of ["videoinput", "audioinput", "audiooutput"] as const) {
+          const id = devices[kind];
+          if (!id || id === prev.devices[kind]) continue;
+          void mediaQueue.device(kind, id, (active) => switchDeviceWithDefaultRollback(room, kind, id, active), io);
         }
-      })();
+      }
+      const lp = room.localParticipant;
+      if (noiseSuppression !== undefined && noiseSuppression !== prev.noiseSuppression) {
+        void mediaQueue.noiseSuppression(noiseSuppression, async (confirmedMic, active) => {
+          // Resolve the track after any earlier device switch, not when queued.
+          const mic = lp.getTrackPublication(Track.Source.Microphone)?.track;
+          if (lp.isMicrophoneEnabled && mic && "restartTrack" in mic) {
+            await mic.restartTrack({ deviceId: confirmedMic, echoCancellation: true, autoGainControl: true, noiseSuppression });
+          }
+          if (active()) room.options.audioCaptureDefaults = { ...room.options.audioCaptureDefaults, noiseSuppression };
+        }, io);
+      }
+      if (patch.quality !== undefined) {
+        void mediaQueue.enqueue(async (active) => {
+          try {
+            const current = { ...prefsRef.current, devices: mediaQueue.confirmedDevices() };
+            await adjustCameraQuality(room, current, publishPolicy(current.quality, device, tier.maxCameraHeight, tier.maxScreenHeight));
+          } catch {
+            if (active()) toast("Kualitas kamera belum berubah. Coba pilih lagi.", "warn");
+          }
+        });
+      }
     },
-    [room, device, tier.maxCameraHeight, tier.maxScreenHeight, toast],
+    [room, device, tier.maxCameraHeight, tier.maxScreenHeight, toast, mediaQueue],
   );
 
   const mounted = useRef(false);

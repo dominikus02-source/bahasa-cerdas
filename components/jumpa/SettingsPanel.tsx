@@ -89,7 +89,7 @@ export default function SettingsPanel({ prefs, onChange, tier, refreshKey = 0, c
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const [speakerOk, setSpeakerOk] = useState(false);
   useEffect(() => setSpeakerOk(supportsSpeakerSelect()), []);
-  const setDevice = (kind: Kind, id: string) => onChange({ devices: { ...prefs.devices, [kind]: id } });
+  const setDevice = (kind: Kind, id: string) => onChange({ devices: { [kind]: id } });
   const hdLabel = `${tier.maxCameraHeight}p`;
 
   return (
