@@ -3,7 +3,8 @@
 import { useRef, useState, type ReactNode } from "react";
 import { Play } from "lucide-react";
 
-const introSource = "/brand/dunia-aksi/pengenalan-v4.mp4";
+const introSource = "/brand/dunia-aksi/pengenalan-v5-cinematic.mp4";
+const previousIntroSource = "/brand/dunia-aksi/pengenalan-v4.mp4";
 
 export default function LandingIntroVideo({ className, children }: {
   className: string;
@@ -79,7 +80,8 @@ export default function LandingIntroVideo({ className, children }: {
           Video belum bisa diputar.{" "}
           <button type="button" className="font-bold text-bc-accent" onClick={playIntro}>Coba lagi</button>
           {" atau "}
-          <a href={introSource} className="font-bold text-bc-accent">buka file video</a>.
+          <a href={introSource} className="font-bold text-bc-accent">buka file video</a>.{" "}
+          <a href={previousIntroSource} className="font-bold text-bc-accent">Putar versi sebelumnya</a>.
         </p>
       )}
       {children}
