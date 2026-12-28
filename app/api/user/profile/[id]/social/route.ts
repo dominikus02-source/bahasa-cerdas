@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getUser } from "@/lib/supabase/server";
-import { getDisplayName } from "@/lib/nickname";
+import { canUseKarya, getKaryaAudience, audienceContains, karyaPrivateHeaders } from "@/lib/karya/access";
 
 /**
  * GET /api/user/profile/[id]/social — data sosial profil (read-only).
@@ -19,13 +19,17 @@ export async function GET(
 ) {
   try {
     const { id } = await params;
-    const me = await getUser().catch(() => null);
+    const me = await getUser();
+    if (!me) return NextResponse.json({ error: "Silakan login" }, { status: 401, headers: karyaPrivateHeaders });
+    const audience = canUseKarya(me) ? await getKaryaAudience(me) : { ids: [], groupAllowed: false };
 
     const target = await db.user.findUnique({
       where: { id },
-      select: { id: true },
+      select: { id: true, role: true },
     });
     if (!target) return NextResponse.json({ error: "User tidak ditemukan" }, { status: 404 });
+
+    if (target.role === "MURID" && !audienceContains(audience, id)) return NextResponse.json({ error: "User tidak ditemukan" }, { status: 404, headers: karyaPrivateHeaders });
 
     const [followerCount, followingCount, profileLikeCount, followers, following, viewerFollow, viewerLike] =
       await Promise.all([
@@ -33,7 +37,7 @@ export async function GET(
         db.follow.count({ where: { followerId: id } }),
         db.profileLike.count({ where: { targetId: id } }),
         db.follow.findMany({
-          where: { followingId: id },
+          where: { followingId: id, ...(audience.ids === null ? {} : { OR: [{ follower: { role: { not: "MURID" } } }, { followerId: { in: audience.ids } }] }) },
           orderBy: { createdAt: "desc" },
           take: 6,
           select: {
@@ -41,6 +45,7 @@ export async function GET(
               select: {
                 id: true,
                 fullName: true,
+                role: true,
                 nickname: true,
                 avatar: true,
                 playerProfile: { select: { currentRank: true } },
@@ -49,7 +54,7 @@ export async function GET(
           },
         }),
         db.follow.findMany({
-          where: { followerId: id },
+          where: { followerId: id, ...(audience.ids === null ? {} : { OR: [{ following: { role: { not: "MURID" } } }, { followingId: { in: audience.ids } }] }) },
           orderBy: { createdAt: "desc" },
           take: 6,
           select: {
@@ -57,6 +62,7 @@ export async function GET(
               select: {
                 id: true,
                 fullName: true,
+                role: true,
                 nickname: true,
                 avatar: true,
                 playerProfile: { select: { currentRank: true } },
@@ -76,17 +82,17 @@ export async function GET(
       isLiked: me ? !!viewerLike : null,
       followers: followers.map((f) => ({
         id: f.follower.id,
-        displayName: getDisplayName(f.follower, "peer"),
-        avatar: f.follower.avatar,
+        displayName: f.follower.role === "MURID" ? f.follower.nickname?.trim() || "Murid BahasaCerdas" : f.follower.fullName,
+        avatar: f.follower.role === "MURID" ? null : f.follower.avatar,
         rank: f.follower.playerProfile?.currentRank ?? "BRONZE",
       })),
       following: following.map((f) => ({
         id: f.following.id,
-        displayName: getDisplayName(f.following, "peer"),
-        avatar: f.following.avatar,
+        displayName: f.following.role === "MURID" ? f.following.nickname?.trim() || "Murid BahasaCerdas" : f.following.fullName,
+        avatar: f.following.role === "MURID" ? null : f.following.avatar,
         rank: f.following.playerProfile?.currentRank ?? "BRONZE",
       })),
-    });
+    }, { headers: karyaPrivateHeaders });
   } catch (error) {
     console.error("Error fetching social profile:", error);
     return NextResponse.json({ error: "Gagal memuat data sosial" }, { status: 500 });

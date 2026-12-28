@@ -531,7 +531,7 @@ function FeedContent({
           <div className="flex flex-wrap items-end justify-between gap-3 mb-3">
             <div>
               <h2 className="text-lg font-extrabold text-bc-text">Jelajahi Karya</h2>
-              <p className="text-xs text-bc-text-3 mt-0.5">Temukan dan beri apresiasi karya murid dari seluruh Indonesia.</p>
+              <p className="text-xs text-bc-text-3 mt-0.5">Temukan dan beri apresiasi karya dari kelas terhubung.</p>
             </div>
             <div className="hidden md:block w-72">{searchControl}</div>
           </div>
@@ -556,8 +556,8 @@ function FeedContent({
         {isGuruViewer && (
           <div className="flex gap-2 mb-4 overflow-x-auto pb-1 scrollbar-hide">
             {([
-              { v: "global", label: "Semua Indonesia" },
-              { v: "school", label: "Sekolahku" },
+              { v: "global", label: "Karya Terhubung" },
+
               { v: "students", label: "Muridku" },
             ] as const).map(s => (
               <button key={s.v} onClick={() => setScope(s.v)}
@@ -604,13 +604,13 @@ function FeedContent({
           </div>
         )}
 
-        {/* Scope — GLOBAL DISCOVERY (guru): Semua Indonesia / Sekolahku / Muridku.
+        {/* Scope — GLOBAL DISCOVERY (guru): Karya Terhubung / Kelas Terhubung / Muridku.
             Murid tetap melihat feed nasional seperti sebelumnya (tanpa nav scope). */}
         {isGuruViewer && (
           <div className="flex gap-2 mb-4 overflow-x-auto pb-1 scrollbar-hide">
             {([
-              { v: "global", label: "Semua Indonesia" },
-              { v: "school", label: "Sekolahku" },
+              { v: "global", label: "Karya Terhubung" },
+
               { v: "students", label: "Muridku" },
             ] as const).map(s => (
               <button key={s.v} onClick={() => setScope(s.v)}
@@ -656,7 +656,7 @@ function FeedContent({
                 <p>Belum ada karya dari sekolahmu.</p>
                 <p className="text-sm mt-1">Karya murid sekolahmu akan muncul di sini.</p>
                 <button onClick={() => setScope("global")} className="inline-block mt-3 px-4 py-2 bg-violet-600 text-white rounded-xl text-sm font-bold hover:bg-violet-700 transition-all">
-                  Jelajahi Semua Indonesia →
+                  Lihat karya terhubung →
                 </button>
               </>
             ) : (
@@ -706,7 +706,7 @@ export default function KaryaFeed({
           <div className="flex items-center justify-between mb-5">
             <div>
               <h1 className="text-xl font-extrabold text-bc-text">Jelajah Karya</h1>
-              <p className="text-sm text-bc-text-3">Temukan karya murid dari seluruh Indonesia</p>
+              <p className="text-sm text-bc-text-3">Temukan karya dari kelas terhubung</p>
             </div>
             <Link href={tulisHref} className="flex items-center gap-1.5 px-4 py-2.5 bg-violet-600 text-white rounded-xl text-sm font-bold hover:bg-violet-700 transition-all shadow-sm">
               <PenLine size={16} /> Tulis

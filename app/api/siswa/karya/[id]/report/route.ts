@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { canUseKarya, accessibleKarya } from "@/lib/karya/access";
 import { getUser } from "@/lib/supabase/server";
 
 // POST /api/siswa/karya/[id]/report
@@ -9,15 +10,14 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     const user = await getUser();
     if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
+    if (!canUseKarya(user)) return NextResponse.json({ error: "Akses tidak tersedia" }, { status: 403 });
     const { id } = await params;
     const body = await req.json().catch(() => ({}));
     const alasan = typeof body.alasan === "string" ? body.alasan.trim().slice(0, 500) : "";
 
-    const karya = await db.studentKarya.findUnique({
-      where: { id },
-      select: { id: true, title: true, userId: true },
-    });
-    if (!karya) return NextResponse.json({ error: "Karya tidak ditemukan" }, { status: 404 });
+    const access = await accessibleKarya(user, id);
+    if (!access) return NextResponse.json({ error: "Karya tidak ditemukan" }, { status: 404 });
+    const { karya } = access;
 
     const founders = await db.user.findMany({
       where: { OR: [{ role: "ADMIN" }, { isFounder: true }] },
