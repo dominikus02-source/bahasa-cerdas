@@ -3,6 +3,7 @@ import { updateSession } from "@/lib/supabase/proxy";
 import { rateLimit } from "@/lib/rate-limit";
 import { getClientKey } from "@/lib/security";
 import { livekitCspOrigins } from "@/lib/jumpa/config";
+import { supabaseCspConnectOrigins } from "@/lib/csp-auth-origins";
 
 // Content-Security-Policy with a per-request nonce for inline scripts.
 // script-src uses 'nonce-<value>' (NO 'unsafe-inline') so injected inline scripts
@@ -18,6 +19,10 @@ import { livekitCspOrigins } from "@/lib/jumpa/config";
 // Recompute if the JSON-LD body changes:
 //   python3 -c 'import hashlib,re,base64,pathlib; b=pathlib.Path("public/company-profile/index.html").read_bytes(); m=re.search(rb"<script type=\"application/ld\\+json\">([\\s\\S]*?)</script>", b); print(base64.b64encode(hashlib.sha256(m.group(1)).digest()).decode())'
 const COMPANY_PROFILE_JSONLD_HASH = "'sha256-BHh3WHkXXLITVRwQWhdv53lK0Jm8jLQf5jq7Z7F6fZg='";
+
+function uniqueCspSources(values: string[]): string[] {
+  return [...new Set(values)];
+}
 
 function isCompanyProfileDocument(pathname: string): boolean {
   return (
@@ -55,7 +60,7 @@ function buildCsp(nonce: string, pathname: string): string {
     "font-src": ["'self'", "https://fonts.gstatic.com"],
     // JUMPA: origin server media (wss + https) dari NEXT_PUBLIC_LIVEKIT_WS_URL,
     // default wss://jumpa.bahasacerdas.com — lib/jumpa/config.ts.
-    "connect-src": ["'self'", "https://supabase.bahasacerdas.com", ...livekitCspOrigins(), "https://*.supabase.co", "wss://*.supabase.co", "https://api.midtrans.com", "https://app.midtrans.com", "https://api.sandbox.midtrans.com", "https://app.sandbox.midtrans.com", "wss://game.bahasacerdas.com", "https://game.bahasacerdas.com", "wss://game-vps.bahasacerdas.com", "https://game-vps.bahasacerdas.com", "https://api.unsplash.com"],
+    "connect-src": uniqueCspSources(["'self'", "https://supabase.bahasacerdas.com", ...supabaseCspConnectOrigins(), ...livekitCspOrigins(), "https://*.supabase.co", "wss://*.supabase.co", "https://api.midtrans.com", "https://app.midtrans.com", "https://api.sandbox.midtrans.com", "https://app.sandbox.midtrans.com", "wss://game.bahasacerdas.com", "https://game.bahasacerdas.com", "wss://game-vps.bahasacerdas.com", "https://game-vps.bahasacerdas.com", "https://api.unsplash.com"]),
     "frame-src": ["'self'", "https://app.midtrans.com", "https://app.sandbox.midtrans.com", "https://www.youtube.com", "https://*.supabase.co", "https://view.officeapps.live.com", "https://appetize.io"],
     "worker-src": ["'self'", "blob:"],
     "object-src": ["'none'"],

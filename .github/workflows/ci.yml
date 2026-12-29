@@ -208,6 +208,9 @@ jobs:
       - name: Unified login routing regression
         run: npm run test:login-unified
 
+      - name: CSP connect-src includes configured auth origin
+        run: npm run test:csp-auth-origins
+
       - name: Android Google OAuth handoff regression
         run: npm run test:mobile-oauth-handoff
 

@@ -468,6 +468,7 @@
     "test:tts-eligibility": "npx tsx scripts/test-tts-eligibility.ts",
     "test:diagnostic-baseline-v2": "npx tsx scripts/test-diagnostic-baseline-v2.ts",
     "test:login-unified": "npx tsx scripts/test-unified-login-routing.ts",
+    "test:csp-auth-origins": "npx tsx scripts/test-csp-auth-origins.ts",
     "test:mobile-oauth-handoff": "npx tsx scripts/test-mobile-oauth-handoff.ts",
     "test:founder-role-labels": "npx tsx scripts/test-founder-role-labels.tsx",
     "test:jumpa-permissions": "npx tsx scripts/test-jumpa-permissions.ts",
