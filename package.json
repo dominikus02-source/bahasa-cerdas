@@ -250,6 +250,7 @@
     "test:reward-integrity": "tsx scripts/test-reward-integrity.ts",
     "test:no-emoji-icons": "tsx scripts/test-no-emoji-icons.ts",
     "test:avatar-unlock": "tsx scripts/test-avatar-unlock.ts",
+    "test:profile-search-access": "npx tsx scripts/test-profile-search-access.ts",
     "test:game-question-quality": "npx tsx scripts/test-game-question-quality.ts",
     "test:game-question-shuffle": "npx tsx scripts/test-game-question-shuffle.ts",
     "test:soal-answer-key": "npx tsx scripts/test-soal-answer-key.ts",

@@ -2,24 +2,32 @@ import { NextRequest, NextResponse } from "next/server";
 import { getUser } from "@/lib/supabase/server";
 import { db } from "@/lib/db";
 import { isCatalogAvatar, findAvatar } from "@/lib/avatar/katalog";
+import {
+  normalizeProfileSearchQuery,
+  profileSearchHeaders,
+  searchVisibleUsers,
+} from "@/lib/user/profile-search";
 
 export async function GET(req: NextRequest) {
   try {
     const user = await getUser();
-    if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    if (!user) {
+      return NextResponse.json({ error: "Silakan masuk terlebih dahulu." }, { status: 401, headers: profileSearchHeaders });
+    }
 
-    const { searchParams } = new URL(req.url);
-    const query = searchParams.get("q");
+    const query = normalizeProfileSearchQuery(new URL(req.url).searchParams.get("q"));
+    if (!query) {
+      return NextResponse.json(
+        { error: "Ketik minimal 2 huruf untuk mencari." },
+        { status: 400, headers: profileSearchHeaders },
+      );
+    }
 
-    const users = await db.user.findMany({
-      where: query ? { fullName: { contains: query, mode: "insensitive" } } : undefined,
-      select: { id: true, fullName: true, avatar: true, role: true, xp: true, level: true, streak: true, league: true },
-      take: 20,
-    });
-
-    return NextResponse.json({ users });
+    const users = await searchVisibleUsers(user, query);
+    return NextResponse.json({ users }, { headers: profileSearchHeaders });
   } catch (error) {
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+    console.error("Profile search error:", error);
+    return NextResponse.json({ error: "Pencarian belum tersedia." }, { status: 500, headers: profileSearchHeaders });
   }
 }
 

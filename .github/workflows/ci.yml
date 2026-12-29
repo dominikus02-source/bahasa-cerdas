@@ -186,6 +186,9 @@ jobs:
       - name: Classroom work audience regression
         run: node --test scripts/test-karya-audience.mjs
 
+      - name: Profile search privacy regression (PP TUNAS KK06)
+        run: npm run test:profile-search-access
+
       - name: P15 membership denial versus empty and stale-response regression
         run: node --test scripts/test-p15-membership-list-ux.mjs
 
