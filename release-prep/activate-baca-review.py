@@ -20,11 +20,11 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 opener=urllib.request.build_opener(NoRedirect)
 def fetch(url,headers=None,method='GET'):
  try:
-  with opener.open(urllib.request.Request(url,headers=headers or {},method=method),timeout=20) as r:return r.status,r.read(150000),dict(r.headers)
+  with opener.open(urllib.request.Request(url,headers={'User-Agent':'Mozilla/5.0 BACA health check',**(headers or {})},method=method),timeout=20) as r:return r.status,r.read(150000),dict(r.headers)
  except urllib.error.HTTPError as e:return e.code,e.read(150000),dict(e.headers)
 def assert_broker():
- s,_,_=fetch('https://www.bahasacerdas.com/api/baca/sso/introspect',{'Authorization':'Bearer '+('f'*43)})
- need(s==403,'BC founder broker invalid token denial not confirmed')
+ s,body,_=fetch('https://www.bahasacerdas.com/api/baca/sso/introspect',{'Authorization':'Bearer '+('f'*43)})
+ need(s==403 and json.loads(body).get('error')=='Akses BACA tidak tersedia.','BC founder broker JSON invalid token denial not confirmed')
  s,_,_=fetch('https://www.bahasacerdas.com/api/health');need(s==200,'BC public health not ready')
  s,_,_=fetch('https://www.bahasacerdas.com/auth/baca/authorize');need(s==400,'BC malformed authorize did not fail closed')
 def health(n):
@@ -35,7 +35,7 @@ def health(n):
   time.sleep(3)
  raise RuntimeError('review candidate failed health deadline')
 def validate_inner(n):
- code="""const http=require('node:http');const get=(p,h)=>new Promise((ok,fail)=>http.get({host:'127.0.0.1',port:3080,path:p,headers:h},r=>{r.resume();r.on('end',()=>ok(r.statusCode))}).on('error',fail));(async()=>{const h={host:'baca.bahasacerdas.com','x-forwarded-proto':'https'};if(await get('/',h)!==200||await get('/',{host:'evil.invalid'})!==403)throw Error();for(const p of ['/api/books','/api/private/books','/books/catalog.json','/api/books/states'])if(await get(p,h)!==401)throw Error();const r=await fetch('https://www.bahasacerdas.com/api/baca/sso/introspect',{headers:{Authorization:'Bearer '+'f'.repeat(43)}});if(r.status!==403)throw Error()})().catch(()=>process.exit(1));"""
+ code="""const http=require('node:http');const get=(p,h)=>new Promise((ok,fail)=>http.get({host:'127.0.0.1',port:3080,path:p,headers:h},r=>{r.resume();r.on('end',()=>ok(r.statusCode))}).on('error',fail));(async()=>{const h={host:'baca.bahasacerdas.com','x-forwarded-proto':'https'};if(await get('/',h)!==200||await get('/',{host:'evil.invalid'})!==403)throw Error();for(const p of ['/api/books','/api/private/books','/books/catalog.json','/api/books/states'])if(await get(p,h)!==401)throw Error();const r=await fetch('https://www.bahasacerdas.com/api/baca/sso/introspect',{headers:{Authorization:'Bearer '+'f'.repeat(43)}});if(r.status!==403||(await r.json()).error!=='Akses BACA tidak tersedia.')throw Error()})().catch(()=>process.exit(1));"""
  run('docker','exec',n,'node','-e',code,timeout=45)
 def write_exact(p,data):
  with p.open('r+b') as f:
