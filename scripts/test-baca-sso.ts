@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { randomBytes, createHash } from "node:crypto";
 import { needsFounderTotp } from "../lib/auth/founder-mfa";
 import { BACA_AUTHORIZE_PATH, BACA_CALLBACK, BACA_PROD_CALLBACK, BACA_PROD_ORIGIN, BACA_CLIENT_ID, bacaMfaHref, bacaMfaReturn, parseBacaAuthorize } from "../lib/auth/baca-sso-navigation";
-import { configuredBacaMode, createBacaBroker, BACA_CODE_TTL, BACA_TOKEN_TTL, type BacaStore } from "../lib/baca/sso-core";
+import { bacaEmailFounderMatches, configuredBacaMode, createBacaBroker, BACA_CODE_TTL, BACA_TOKEN_TTL, type BacaStore } from "../lib/baca/sso-core";
 const random = () => randomBytes(32).toString("base64url");
 const verifier = random(), challenge = createHash("sha256").update(verifier).digest("base64url"), state = random();
 const founder = { id: "synthetic-founder", isFounder: true };
@@ -117,4 +117,13 @@ test("production scoped tokens independent from staging and invalidated by accou
  const t2=await production.exchange({...body,code:new URL(fresh).searchParams.get("code")});assert(t2);
  assert(await production.introspect(t2.access_token));
 });
-test("BACA policy requires AAL2 TOTP for a founder excluded by legacy pilot",()=>{const user={isFounder:true,email:"synthetic@example.test"};assert.equal(needsFounderTotp(user,{aal:"aal1"},"other@example.test"),false);assert.equal(needsFounderTotp(user,{aal:"aal1"},""),true);assert.equal(needsFounderTotp(user,{aal:"aal2",amr:[{method:"totp"}]},""),false)});
+test("Staging BACA policy requires AAL2 TOTP independently of legacy pilot",()=>{const user={isFounder:true,email:"synthetic@example.test"};assert.equal(needsFounderTotp(user,{aal:"aal1"},"other@example.test"),false);assert.equal(needsFounderTotp(user,{aal:"aal1"},""),true);assert.equal(needsFounderTotp(user,{aal:"aal2",amr:[{method:"totp"}]},""),false)});
+
+test("BACA production only accepts real confirmed email mapped to current founder",()=>{
+ const auth={id:"real-identity",email:"Founder@BahasaCerdas.test",email_confirmed_at:"2026-12-30T12:00:00Z"};
+ const account={id:"founder",supabaseId:"real-identity",email:"founder@bahasacerdas.test",isFounder:true};
+ assert.equal(bacaEmailFounderMatches(auth,account),true);
+ for(const a of [null,{...auth,email_confirmed_at:undefined},{...auth,id:"another-identity"},{...auth,email:"unmatched@example.test"},{...auth,email:undefined}]) assert.equal(bacaEmailFounderMatches(a,account),false);
+ for(const u of [null,{...account,isFounder:false},{...account,supabaseId:null},{...account,email:"wrong@example.test"},{...account,id:undefined}]) assert.equal(bacaEmailFounderMatches(auth,u),false);
+ assert.equal(bacaEmailFounderMatches({...auth,email:"founder@account.invalid"},{...account,email:"founder@account.invalid"}),false);
+});

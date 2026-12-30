@@ -1,5 +1,5 @@
-import { bacaFounderVerificationState, getUser } from "@/lib/supabase/server";
-import { bacaMfaHref, bacaMfaReturn, parseBacaAuthorize } from "@/lib/auth/baca-sso-navigation";
+import { bacaEmailFounderAuthorization, bacaFounderVerificationState, getUser } from "@/lib/supabase/server";
+import { BACA_PROD_CALLBACK, bacaMfaHref, bacaMfaReturn, parseBacaAuthorize } from "@/lib/auth/baca-sso-navigation";
 import { bacaBroker, bacaDenied, bacaDisabled, bacaHeaders, bacaInvalid } from "@/lib/baca/sso-server";
 
 export const runtime = "nodejs";
@@ -16,6 +16,16 @@ export async function GET(request: Request) {
   // Browser entry only, no bearer identity accepted on this endpoint.
   if (request.headers.has("authorization")) return bacaDenied();
   try {
+    // The founder-approved BACA production reader accepts the verified BC
+    // email login, without requiring a separate TOTP enrollment. Staging
+    // and every non-BACA founder route retain their existing MFA policy.
+    if (broker.callback === BACA_PROD_CALLBACK) {
+      const scoped = await bacaEmailFounderAuthorization();
+      if (scoped.state === "anonymous") return go("/login?next=" + encodeURIComponent(continuation));
+      if (scoped.state !== "complete" || !scoped.user) return bacaDenied();
+      const location = await broker.issue(scoped.user, values.state, values.challenge);
+      return location ? go(location) : bacaDenied();
+    }
     const state = await bacaFounderVerificationState();
     if (state === "anonymous") return go("/login?next=" + encodeURIComponent(continuation));
     if (state === "required") return go(bacaMfaHref(continuation));

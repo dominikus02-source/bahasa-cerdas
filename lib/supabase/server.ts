@@ -1,4 +1,5 @@
 import { needsFounderTotp } from "@/lib/auth/founder-mfa";
+import { bacaEmailFounderMatches } from "@/lib/baca/sso-core";
 import { redirect } from "next/navigation";
 import { hasStudentConsentAccess } from "@/lib/auth/student-consent-access";
 import { identitySelect, normalizedIdentity } from "@/lib/account/identity";
@@ -181,6 +182,30 @@ export async function bacaFounderVerificationState() {
   if (!identity) return "anonymous";
   if (identity.user.isFounder !== true) return "forbidden";
   return identity.bacaNeedsTotp ? "required" : "complete";
+}
+
+/** Production BACA only: authenticate the real Supabase cookie and confirmed email.
+ * Does not alter the global founder MFA policy, dashboard access, or native bearer auth.
+ * Only the exact BACA production callback route may consume this scoped identity. */
+export async function bacaEmailFounderAuthorization() {
+  if ((await headers()).has("authorization")) return { state: "forbidden" as const, user: null };
+  if (process.env.NODE_ENV !== "production" || process.env.BC_BACA_SSO_MODE !== "founder-review" ||
+      process.env.NEXT_PUBLIC_SITE_URL !== "https://www.bahasacerdas.com") {
+    return { state: "forbidden" as const, user: null };
+  }
+  try {
+    const supabase = await createClient();
+    const { data, error } = await supabase.auth.getUser();
+    if (!data?.user) return { state: error && Number(error.status) >= 429 ? "forbidden" as const : "anonymous" as const, user: null };
+    if (error) return { state: "forbidden" as const, user: null };
+    const auth = data.user;
+    const account = await db.user.findUnique({ where: { supabaseId: auth.id },
+      select: { id: true, supabaseId: true, email: true, isFounder: true } });
+    if (!account || !bacaEmailFounderMatches(auth, account)) return { state: "forbidden" as const, user: null };
+    return { state: "complete" as const, user: { id: account.id, isFounder: true as const } };
+  } catch {
+    return { state: "forbidden" as const, user: null };
+  }
 }
 
 /** Only the verified cookie identity, even if this founder is still at AAL1. */
