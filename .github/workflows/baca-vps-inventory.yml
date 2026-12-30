@@ -1,5 +1,5 @@
 # Founder approved controlled internal founder-only release after access and rollback gates.
-name: BACA controlled founder-only release
+name: BACA live broker read-only diagnostic
 on:
   push:
     branches: ['audit/dom-baca-vps-inventory-20261230']
@@ -14,7 +14,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Validate live BC and switch only BACA route with rollback
+      - name: Check HTTPS status and response type without credentials
         shell: bash
         env:
           VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
@@ -31,5 +31,13 @@ jobs:
           103.129.222.182 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBM8sIodzsWzoCvuZHcL93rr8gXroyEOVm2EPll6y7/2
           KNOWN
           opts=(-i "$tmp/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$tmp/known_hosts" -o HostKeyAlgorithms=ssh-ed25519 -o ConnectTimeout=15 -o ClearAllForwardings=yes)
-          scp -q "${opts[@]}" release-prep/activate-baca-review.py bcadmin@103.129.222.182:baca-founder-review-20261230/deploy-prep/
-          ssh -T "${opts[@]}" bcadmin@103.129.222.182 'set -eu; umask 077; python3 "$HOME/baca-founder-review-20261230/deploy-prep/activate-baca-review.py"'
+          ssh -T "${opts[@]}" bcadmin@103.129.222.182 'set -eu; for path in /api/health /api/baca/sso/introspect /auth/baca/authorize; do printf "%s " "$path"; curl --silent --show-error --max-time 20 --output /dev/null --write-out "%{http_code} %{content_type}\n" "https://www.bahasacerdas.com$path"; done; python3 - <<'"'"'PY'"'"'
+import urllib.request,urllib.error
+for agent in ["Python-urllib/3.11","Mozilla/5.0 BACA health check","curl/8.0"]:
+ for path in ["/api/health","/api/baca/sso/introspect","/auth/baca/authorize"]:
+  req=urllib.request.Request("https://www.bahasacerdas.com"+path,headers={"User-Agent":agent})
+  try:
+   with urllib.request.urlopen(req,timeout=15) as r:print(agent,path,r.status,r.headers.get("Content-Type"))
+  except urllib.error.HTTPError as e:print(agent,path,e.code,e.headers.get("Content-Type"))
+  except Exception as e:print(agent,path,type(e).__name__)
+PY'
