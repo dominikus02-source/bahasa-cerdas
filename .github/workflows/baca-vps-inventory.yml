@@ -1,4 +1,4 @@
-name: BACA source-only recovery (approved encrypted transfer)
+name: BACA sanitized held-source references (approved encrypted transfer)
 on:
   push:
     branches: ['audit/dom-baca-vps-inventory-20261230']
@@ -80,7 +80,19 @@ jobs:
               if any(p.search(text) for p in patterns): return 'credential_or_personal_literal'
               for match in literal_re.finditer(text):
                   val=match.group(1)
-                  if rel=='package-lock.json' and re.match(r'^sha(?:256|384|512)-[A-Za-z0-9+/=]+$',val): continue
+                  if rel=='package-lock.json' and re.match(r'^sha(?:256|384|512)-[A-Za-z0-9+/=]+
+          REMOTE
+          test -s "$tmp/source.zip"
+          unzip -tq "$tmp/source.zip" >/dev/null 2>&1
+          openssl cms -encrypt -binary -aes-256-gcm -in "$tmp/source.zip" -outform DER -out "$RUNNER_TEMP/baca-sanitized-reference.cms" "$tmp/recipient.pem"
+          printf 'Code-only encrypted archive prepared; no plaintext uploaded.\n'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: baca-vps-encrypted-sanitized-reference
+          path: ${{ runner.temp }}/baca-sanitized-reference.cms
+          retention-days: 1
+          if-no-files-found: error
+,val): continue
                   if re.fullmatch(r'[a-fA-F0-9]{40,128}',val): continue
                   # Base64-like or token-like high-entropy strings are intentionally quarantined.
                   counts={c:val.count(c) for c in set(val)}
@@ -94,45 +106,78 @@ jobs:
               if parts[0] not in allowed: return False
               name=parts[-1]
               return Path(name).suffix.lower() in allowed[parts[0]] or (parts[0]=='deploy' and name.startswith('Dockerfile'))
-          assert root.is_dir()
-          files=[]; held=[]; total=0
-          for folder,dirs,names in os.walk(root,followlinks=False):
-              folder=Path(folder)
-              dirs[:]=sorted(d for d in dirs if not d.startswith('.') and not forbidden.search(d) and (folder!=root or d in allowed) and not (folder/d).is_symlink() and d not in ('node_modules','dist','data','public','books','covers','assets','logs','__pycache__'))
-              for name in sorted(names):
-                  path=folder/name
-                  rel=path.relative_to(root).as_posix()
-                  if not permitted(rel): continue
-                  st=path.lstat()
-                  if not stat.S_ISREG(st.st_mode) or path.is_symlink() or root not in path.resolve().parents:
-                      held.append({'path':rel,'reason':'not_regular'}); continue
-                  if st.st_size>2_000_000:
-                      held.append({'path':rel,'reason':'size_cap'});continue
-                  fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW)
-                  with os.fdopen(fd,'rb') as f: data=f.read(2_000_001)
-                  if len(data)>2_000_000 or b'\x00' in data: held.append({'path':rel,'reason':'binary_or_size_cap'});continue
-                  try: text=data.decode('utf-8')
-                  except UnicodeError: held.append({'path':rel,'reason':'not_utf8'});continue
-                  reason=credential_reason(text,rel)
-                  if reason: held.append({'path':rel,'reason':reason});continue
-                  if total+len(data)>12_000_000: held.append({'path':rel,'reason':'total_cap'});continue
-                  total+=len(data);files.append((rel,data))
-          assert files, 'no clean code files found'
-          manifest={'schema':1,'scope':'screened source code only; assets, PDFs, user data, secrets, builds and env excluded','selected_files':[{'path':p,'sha256':hashlib.sha256(b).hexdigest(),'size':len(b)} for p,b in files], 'held_files':held,'total_bytes':total}
+          
+          # For the four held files, never emit original bytes. Only emit a scrubbed,
+          # non-production recovery reference after re-testing known secret and PII patterns.
+          held_paths=['package-lock.json','src/auth/sessionStore.ts','src/auth/supabaseAuth.ts','src/components/LoginSheet.tsx']
+          assignment=re.compile(r'(?i)((?:api[_-]?key|apikey|client[_-]?secret|access[_-]?token|refresh[_-]?token|auth[_-]?token|anon[_-]?key|service[_-]?role[_-]?key|password|passwd|secret|token|credential|username|email|phone|user[_-]?id|account[_-]?id|student[_-]?id|name|address|birth[_-]?date|nisn|nik)s?["\x27]?\s*[:=]\s*)(["\x27])([^"\x27\r\n]{1,})(\2)')
+          deep_sensitive=re.compile(r'(?i)(?:\b(?:password|passphrase|api[_-]?key|secret|token|email|phone|username|user[_-]?id|account[_-]?id|student[_-]?id|nisn|nik|address|birth[_-]?date)["\x27]?\s*[:=]\s*["\x27][^"\x27\r\n]{2,}["\x27])')
+          def redact_text(s,rel):
+              if patterns[0].search(s): return None,0
+              count=0
+              # Replace specific credential and personally-identifying forms, then named fields.
+              for idx in (1,2,3,4,6,7,8):
+                  s,n=patterns[idx].subn('REDACTED',s);count+=n
+              s,n=assignment.subn(lambda m:m.group(1)+m.group(2)+m.group(2),s);count+=n
+              # Environment assignment that appears to contain a literal: drop full match.
+              s,n=patterns[9].subn('REDACTED',s);count+=n
+              def repl(m):
+                  nonlocal count
+                  val=m.group(1)
+                  if rel=='package-lock.json' and re.match(r'^sha(?:256|384|512)-[A-Za-z0-9+/=]+
+          REMOTE
+          test -s "$tmp/source.zip"
+          unzip -tq "$tmp/source.zip" >/dev/null 2>&1
+          openssl cms -encrypt -binary -aes-256-gcm -in "$tmp/source.zip" -outform DER -out "$RUNNER_TEMP/baca-sanitized-reference.cms" "$tmp/recipient.pem"
+          printf 'Code-only encrypted archive prepared; no plaintext uploaded.\n'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: baca-vps-encrypted-source-only
+          path: ${{ runner.temp }}/baca-sanitized-reference.cms
+          retention-days: 1
+          if-no-files-found: error
+,val): return m.group(0)
+                  if re.fullmatch(r'[a-fA-F0-9]{40,128}',val): return m.group(0)
+                  cs={c:val.count(c) for c in set(val)}
+                  ent=-sum((n/len(val))*math.log2(n/len(val)) for n in cs.values())
+                  if ent>=4.2:
+                      count+=1
+                      return m.group(0)[0]+m.group(0)[-1]
+                  return m.group(0)
+              s=literal_re.sub(repl,s)
+              if credential_reason(s,rel) or deep_sensitive.search(s): return None,count
+              if rel=='package-lock.json':
+                  try: json.loads(s)
+                  except ValueError: return None,count
+              return s,count
+          files=[];held=[];total=0
+          for rel in held_paths:
+              path=root/rel
+              if not path.exists() or path.is_symlink() or not path.is_file() or root not in path.resolve().parents:
+                  held.append({'path':rel,'reason':'missing_or_nonregular'});continue
+              if path.stat().st_size>2_000_000: held.append({'path':rel,'reason':'size_cap'});continue
+              with os.fdopen(os.open(path,os.O_RDONLY|os.O_NOFOLLOW),'rb') as f: data=f.read(2_000_001)
+              try: s=data.decode('utf-8')
+              except UnicodeError: held.append({'path':rel,'reason':'not_utf8'});continue
+              clean,count=redact_text(s,rel)
+              if clean is None or clean==s:
+                  held.append({'path':rel,'reason':'still_held_or_no_safe_redaction','redactions':count});continue
+              b=clean.encode('utf-8');total+=len(b);files.append((rel,b,count))
+          manifest={'schema':1,'scope':'sanitized references only, not deployable; original held files stay on VPS','selected_files':[{'path':p,'sha256':hashlib.sha256(b).hexdigest(),'size':len(b),'redactions':n} for p,b,n in files],'held_files':held,'total_bytes':total}
           buf=io.BytesIO()
           with zipfile.ZipFile(buf,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=6) as z:
-              z.writestr('manifest.json',json.dumps(manifest,indent=2,ensure_ascii=True))
-              for p,b in files:z.writestr('source/'+p,b)
+              z.writestr('manifest.json',json.dumps(manifest,indent=2))
+              for p,b,n in files:z.writestr('sanitized/'+p,b)
           sys.stdout.buffer.write(buf.getvalue())
           PY
           REMOTE
           test -s "$tmp/source.zip"
           unzip -tq "$tmp/source.zip" >/dev/null 2>&1
-          openssl cms -encrypt -binary -aes-256-gcm -in "$tmp/source.zip" -outform DER -out "$RUNNER_TEMP/baca-source-only.cms" "$tmp/recipient.pem"
+          openssl cms -encrypt -binary -aes-256-gcm -in "$tmp/source.zip" -outform DER -out "$RUNNER_TEMP/baca-sanitized-reference.cms" "$tmp/recipient.pem"
           printf 'Code-only encrypted archive prepared; no plaintext uploaded.\n'
       - uses: actions/upload-artifact@v4
         with:
           name: baca-vps-encrypted-source-only
-          path: ${{ runner.temp }}/baca-source-only.cms
+          path: ${{ runner.temp }}/baca-sanitized-reference.cms
           retention-days: 1
           if-no-files-found: error
