@@ -80,19 +80,7 @@ jobs:
               if any(p.search(text) for p in patterns): return 'credential_or_personal_literal'
               for match in literal_re.finditer(text):
                   val=match.group(1)
-                  if rel=='package-lock.json' and re.match(r'^sha(?:256|384|512)-[A-Za-z0-9+/=]+
-          REMOTE
-          test -s "$tmp/source.zip"
-          unzip -tq "$tmp/source.zip" >/dev/null 2>&1
-          openssl cms -encrypt -binary -aes-256-gcm -in "$tmp/source.zip" -outform DER -out "$RUNNER_TEMP/baca-sanitized-reference.cms" "$tmp/recipient.pem"
-          printf 'Code-only encrypted archive prepared; no plaintext uploaded.\n'
-      - uses: actions/upload-artifact@v4
-        with:
-          name: baca-vps-encrypted-sanitized-reference
-          path: ${{ runner.temp }}/baca-sanitized-reference.cms
-          retention-days: 1
-          if-no-files-found: error
-,val): continue
+                  if rel=='package-lock.json' and re.match(r'^sha(?:256|384|512)-[A-Za-z0-9+/=]+$',val): continue
                   if re.fullmatch(r'[a-fA-F0-9]{40,128}',val): continue
                   # Base64-like or token-like high-entropy strings are intentionally quarantined.
                   counts={c:val.count(c) for c in set(val)}
@@ -124,19 +112,7 @@ jobs:
               def repl(m):
                   nonlocal count
                   val=m.group(1)
-                  if rel=='package-lock.json' and re.match(r'^sha(?:256|384|512)-[A-Za-z0-9+/=]+
-          REMOTE
-          test -s "$tmp/source.zip"
-          unzip -tq "$tmp/source.zip" >/dev/null 2>&1
-          openssl cms -encrypt -binary -aes-256-gcm -in "$tmp/source.zip" -outform DER -out "$RUNNER_TEMP/baca-sanitized-reference.cms" "$tmp/recipient.pem"
-          printf 'Code-only encrypted archive prepared; no plaintext uploaded.\n'
-      - uses: actions/upload-artifact@v4
-        with:
-          name: baca-vps-encrypted-source-only
-          path: ${{ runner.temp }}/baca-sanitized-reference.cms
-          retention-days: 1
-          if-no-files-found: error
-,val): return m.group(0)
+                  if rel=='package-lock.json' and re.match(r'^sha(?:256|384|512)-[A-Za-z0-9+/=]+$',val): return m.group(0)
                   if re.fullmatch(r'[a-fA-F0-9]{40,128}',val): return m.group(0)
                   cs={c:val.count(c) for c in set(val)}
                   ent=-sum((n/len(val))*math.log2(n/len(val)) for n in cs.values())
@@ -177,7 +153,7 @@ jobs:
           printf 'Code-only encrypted archive prepared; no plaintext uploaded.\n'
       - uses: actions/upload-artifact@v4
         with:
-          name: baca-vps-encrypted-source-only
+          name: baca-vps-encrypted-sanitized-reference
           path: ${{ runner.temp }}/baca-sanitized-reference.cms
           retention-days: 1
           if-no-files-found: error
