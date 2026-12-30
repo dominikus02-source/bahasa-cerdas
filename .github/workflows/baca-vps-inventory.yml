@@ -1,4 +1,4 @@
-name: BACA isolated canary read-only verification
+name: BACA isolated staging refresh preparation
 on:
   push:
     branches: ['audit/dom-baca-vps-inventory-20261230']
@@ -6,11 +6,11 @@ on:
 permissions:
   contents: read
 jobs:
-  verify:
+  prepare:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
-      - name: Verify isolated canary and existing BACA; no writes
+      - name: Prepare private transport key for approved two-edition staging refresh
         shell: bash
         env:
           VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
@@ -28,17 +28,20 @@ jobs:
           KNOWN
           ssh -T -i "$tmp/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$tmp/known_hosts" -o HostKeyAlgorithms=ssh-ed25519 -o ConnectTimeout=15 -o ClearAllForwardings=yes bcadmin@103.129.222.182 'bash -s' <<'REMOTE'
           set -eu
-          name=baca-v24-canary
-          test "$(docker inspect --format '{{.State.Running}}' "$name")" = true
-          test "$(docker inspect --format '{{.HostConfig.NetworkMode}}' "$name")" = none
-          test "$(docker inspect --format '{{.HostConfig.ReadonlyRootfs}}' "$name")" = true
-          test "$(docker inspect --format '{{.Config.User}}' "$name")" = node
-          test "$(docker inspect --format '{{len .HostConfig.PortBindings}}' "$name")" = 0
-          test "$(docker inspect --format '{{len .HostConfig.Binds}}' "$name")" = 0
+          umask 077
+          base="$HOME/baca-v24-staging"
+          dir="$base/update-f2870f0bad94"
+          test "$(cat "$base/scope")" = BACA_V24_STAGING_ONLY
+          test "$(docker inspect --format '{{.State.Running}}' baca-v24-canary)" = true
+          test "$(docker inspect --format '{{.HostConfig.NetworkMode}}' baca-v24-canary)" = none
           test "$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' baca-v24-canary:43185198e50a)" = 43185198e50a1f79043968c3e33739881fbaa008
-          docker exec "$name" node -e 'Promise.all([fetch("http://127.0.0.1:4175/api/session"),fetch("http://127.0.0.1:4175/api/books")]).then(async([a,b])=>{let s=await a.json();if(a.status!==200||s.mode!=="locked"||s.identity!==null||b.status!==401)process.exit(1)}).catch(()=>process.exit(1))' >/dev/null 2>&1
-          test ! -e "$HOME/baca-v24-staging/transport-private.pem"
-          echo 'Isolated canary exact revision, locked and no public exposure: PASS'
-          if test "$(docker inspect --format '{{.State.Running}}' baca-web 2>/dev/null || true)" = true; then echo 'Existing BACA container remains running: PASS'; else echo 'Existing BACA container status not confirmed'; fi
-          test "$(df -PB1 "$HOME" | awk 'NR==2{print $4}')" -ge 8000000000 && echo 'Remaining disk threshold: PASS'
+          test "$(df -PB1 "$HOME" | awk 'NR==2{print $4}')" -ge 8000000000
+          test ! -e "$dir"
+          mkdir -m 700 "$dir"
+          printf 'BACA_V24_STAGING_REFRESH_ONLY\n' > "$dir/scope"
+          openssl req -x509 -newkey rsa:3072 -nodes -keyout "$dir/transport-private.pem" -out "$dir/transport-public.pem" -days 2 -subj '/CN=BACA two-edition staging refresh' >/dev/null 2>&1
+          chmod 600 "$dir/transport-private.pem"
+          echo 'Isolated staging refresh transport prepared; current canary still running'
+          cat "$dir/transport-public.pem"
+          openssl x509 -noout -fingerprint -sha256 -in "$dir/transport-public.pem"
           REMOTE
