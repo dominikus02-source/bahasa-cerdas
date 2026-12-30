@@ -1,7 +1,7 @@
 name: BACA SSO isolated QA
 on:
   push:
-    branches: [staging/dom-baca-sso-20261230]
+    branches: [staging/dom-baca-sso-20261230, release/dom-baca-founder-20261230]
 permissions:
   contents: read
 jobs:

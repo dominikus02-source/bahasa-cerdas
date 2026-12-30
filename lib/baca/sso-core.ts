@@ -1,5 +1,11 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
-import { BACA_CALLBACK, BACA_CLIENT_ID, isBacaOpaque } from "../auth/baca-sso-navigation";
+import { BACA_CALLBACK, BACA_PROD_CALLBACK, BACA_CLIENT_ID, allowedBacaCallback, isBacaOpaque } from "../auth/baca-sso-navigation";
+export function configuredBacaMode(env: { NODE_ENV?: string; BC_BACA_SSO_MODE?: string; NEXT_PUBLIC_SITE_URL?: string }, redisAvailable: boolean) {
+  if (env.NODE_ENV !== "production" || !redisAvailable) return null;
+  if (env.BC_BACA_SSO_MODE === "staging-only" && env.NEXT_PUBLIC_SITE_URL === "https://staging.bahasacerdas.com") return "staging";
+  if (env.BC_BACA_SSO_MODE === "founder-review" && env.NEXT_PUBLIC_SITE_URL === "https://www.bahasacerdas.com") return "founder-review";
+  return null;
+}
 export const BACA_CODE_TTL = 60;
 export const BACA_TOKEN_TTL = 600;
 const random = () => randomBytes(32).toString("base64url");
@@ -13,28 +19,32 @@ export type BacaStore = {
   get: (key: string) => Promise<string | null>;
   del: (key: string) => Promise<void>;
 };
-type Stored = { hash: string; id: string; challenge?: string; scope: string; callback: string; expires: number };
+type Stored = { hash: string; id: string; challenge?: string; scope: string; callback: string; expires: number; revocationVersion?: string | null };
 const decode = (raw: string | null): Stored | null => {
   if (!raw || raw.length > 2048) return null;
   try { const v = JSON.parse(raw); return v && typeof v === "object" ? v : null; } catch { return null; }
 };
-const key = (kind: "code" | "session", digest: string) => "bc:baca:sso:staging:v1:" + kind + ":" + digest;
-export function createBacaBroker({ store, findFounder, now = Date.now }: {
-  store: BacaStore; findFounder: (id: string) => Promise<boolean>; now?: () => number;
+export function createBacaBroker({ store, findFounder, now = Date.now, callback = BACA_CALLBACK, revocationVersion = async () => null }: {
+  store: BacaStore; findFounder: (id: string) => Promise<boolean>; now?: () => number; callback?: string; revocationVersion?: (id: string) => Promise<string | null>;
 }) {
+  if (!allowedBacaCallback(callback)) throw new Error("Unrecognized BACA callback");
+  const namespace = callback === BACA_PROD_CALLBACK ? "founder-review" : "staging";
+  const key = (kind: "code" | "session", digest: string) => "bc:baca:sso:" + namespace + ":v1:" + kind + ":" + digest;
   const verified = async (id: unknown): Promise<boolean> => validId(id) && await findFounder(id) === true;
   const matching = (rec: Stored | null, digest: string): rec is Stored => !!rec && eq(rec.hash, digest) &&
-    validId(rec.id) && rec.callback === BACA_CALLBACK && rec.scope === BACA_CLIENT_ID &&
+    validId(rec.id) && rec.callback === callback && rec.scope === BACA_CLIENT_ID &&
     Number.isFinite(rec.expires) && rec.expires > now();
   return {
+    callback,
     async issue(identity: BacaIdentity | null, state: string, challenge: string) {
       if (identity?.isFounder !== true || !isBacaOpaque(state) || !isBacaOpaque(challenge)) return null;
       try {
         if (!await verified(identity.id)) return null;
+        const version = await revocationVersion(identity.id);
         const code = random(), digest = hash(code);
-        const record: Stored = { hash: digest, id: identity.id, callback: BACA_CALLBACK, challenge, scope: BACA_CLIENT_ID, expires: now() + BACA_CODE_TTL * 1000 };
+        const record: Stored = { hash: digest, id: identity.id, callback, challenge, scope: BACA_CLIENT_ID, expires: now() + BACA_CODE_TTL * 1000, revocationVersion: version };
         if (!await store.put(key("code", digest), JSON.stringify(record), BACA_CODE_TTL)) return null;
-        const url = new URL(BACA_CALLBACK);
+        const url = new URL(callback);
         url.search = new URLSearchParams({ code, state }).toString();
         return url.toString();
       } catch { return null; }
@@ -42,15 +52,15 @@ export function createBacaBroker({ store, findFounder, now = Date.now }: {
     async exchange(body: unknown) {
       if (!body || typeof body !== "object" || Array.isArray(body)) return null;
       const b = body as Record<string, unknown>;
-      if (Object.keys(b).length !== 4 || b.client_id !== BACA_CLIENT_ID || b.redirect_uri !== BACA_CALLBACK ||
+      if (Object.keys(b).length !== 4 || b.client_id !== BACA_CLIENT_ID || b.redirect_uri !== callback ||
           !isBacaOpaque(b.code) || !isBacaOpaque(b.code_verifier)) return null;
       try {
         const digest = hash(b.code);
         // Consume atomically even when PKCE does not match. Never reuse a code.
         const rec = decode(await store.take(key("code", digest)));
-        if (!matching(rec, digest) || !eq(rec.challenge, hash(b.code_verifier)) || !await verified(rec.id)) return null;
+        if (!matching(rec, digest) || !eq(rec.challenge, hash(b.code_verifier)) || !await verified(rec.id) || rec.revocationVersion !== await revocationVersion(rec.id)) return null;
         const token = random(), sessionDigest = hash(token);
-        const session: Stored = { hash: sessionDigest, id: rec.id, callback: BACA_CALLBACK, scope: BACA_CLIENT_ID, expires: now() + BACA_TOKEN_TTL * 1000 };
+        const session: Stored = { hash: sessionDigest, id: rec.id, callback, scope: BACA_CLIENT_ID, expires: now() + BACA_TOKEN_TTL * 1000, revocationVersion: rec.revocationVersion };
         if (!await store.put(key("session", sessionDigest), JSON.stringify(session), BACA_TOKEN_TTL)) return null;
         return { access_token: token, token_type: "Bearer", scope: BACA_CLIENT_ID, expires_in: BACA_TOKEN_TTL };
       } catch { return null; }
@@ -60,7 +70,7 @@ export function createBacaBroker({ store, findFounder, now = Date.now }: {
       try {
         const digest = hash(token), sessionKey = key("session", digest);
         const rec = decode(await store.get(sessionKey));
-        if (!matching(rec, digest) || !await verified(rec.id)) {
+        if (!matching(rec, digest) || !await verified(rec.id) || rec.revocationVersion !== await revocationVersion(rec.id)) {
           await store.del(sessionKey);
           return null;
         }

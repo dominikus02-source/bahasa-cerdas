@@ -94,7 +94,7 @@ const getSessionIdentity = cache(async () => {
       const user = await db.user.findUnique({ where: { supabaseId: e2eSub }, include: { subscriptions: identitySelect.subscriptions } });
       if (!user || user.email.endsWith("@account.invalid")) return null;
       if (!(await hasStudentConsentAccess(user.role, e2eSub))) return null;
-      return { user: normalizedIdentity(user), needsTotp: false as const };
+      return { user: normalizedIdentity(user), needsTotp: false as const, bacaNeedsTotp: true as const };
     } catch {
       return null;
     }
@@ -158,7 +158,7 @@ const getSessionIdentity = cache(async () => {
     const user = await db.user.findUnique({ where: { supabaseId }, include: { subscriptions: identitySelect.subscriptions } });
     if (!user || user.email.endsWith("@account.invalid")) return null;
     if (!(await hasStudentConsentAccess(user.role, supabaseId))) return null;
-    return { user: normalizedIdentity(user), needsTotp: needsFounderTotp(user, assurance) };
+    return { user: normalizedIdentity(user), needsTotp: needsFounderTotp(user, assurance), bacaNeedsTotp: needsFounderTotp(user, assurance, "") };
   } catch (error: any) {
     console.error("AUTH_DB_USER_LOOKUP_FAILED", {
       error: error?.message || String(error),
@@ -171,6 +171,23 @@ export async function founderVerificationState() {
   const identity = await getSessionIdentity();
   if (!identity) return "anonymous";
   return identity.needsTotp ? "required" : "complete";
+}
+
+/** BACA requires MFA for every founder, independently of the historical BC pilot.
+ * For browser authorization only; never issue from a bearer or a local test session. */
+export async function bacaFounderVerificationState() {
+  if ((await headers()).has("authorization")) return "forbidden";
+  const identity = await getSessionIdentity();
+  if (!identity) return "anonymous";
+  if (identity.user.isFounder !== true) return "forbidden";
+  return identity.bacaNeedsTotp ? "required" : "complete";
+}
+
+/** Only the verified cookie identity, even if this founder is still at AAL1. */
+export async function bacaAccountForLogout() {
+  if ((await headers()).has("authorization")) return null;
+  const identity = await getSessionIdentity();
+  return identity?.user.isFounder === true ? identity.user.id : null;
 }
 
 /** Id auth (sub) dari sesi uji lokal, cookie Supabase, atau Bearer native. */

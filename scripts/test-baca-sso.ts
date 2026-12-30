@@ -1,8 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { randomBytes, createHash } from "node:crypto";
-import { BACA_AUTHORIZE_PATH, BACA_CALLBACK, BACA_CLIENT_ID, bacaMfaHref, bacaMfaReturn, parseBacaAuthorize } from "../lib/auth/baca-sso-navigation";
-import { createBacaBroker, BACA_CODE_TTL, BACA_TOKEN_TTL, type BacaStore } from "../lib/baca/sso-core";
+import { needsFounderTotp } from "../lib/auth/founder-mfa";
+import { BACA_AUTHORIZE_PATH, BACA_CALLBACK, BACA_PROD_CALLBACK, BACA_PROD_ORIGIN, BACA_CLIENT_ID, bacaMfaHref, bacaMfaReturn, parseBacaAuthorize } from "../lib/auth/baca-sso-navigation";
+import { configuredBacaMode, createBacaBroker, BACA_CODE_TTL, BACA_TOKEN_TTL, type BacaStore } from "../lib/baca/sso-core";
 const random = () => randomBytes(32).toString("base64url");
 const verifier = random(), challenge = createHash("sha256").update(verifier).digest("base64url"), state = random();
 const founder = { id: "synthetic-founder", isFounder: true };
@@ -83,3 +84,37 @@ test("arbitrary/general bearer, Redis failure, and invalid store record fail clo
   const bad: BacaStore={async put(){throw Error("offline")},async take(){throw Error("offline")},async get(){return '{"hash":"invalid"}'},async del(){throw Error("offline")}};
   const b=fixture(bad);assert.equal(await b.broker.issue(founder,state,challenge),null);assert.equal(await b.broker.exchange(b.body(random())),null);assert.equal(await b.broker.introspect(random()),null);assert.equal(await b.broker.revoke(random()),false);
 });
+
+test("production flag defaults denied and requires exact official site; no staging overlap",()=>{
+ const env={NODE_ENV:"production",NEXT_PUBLIC_SITE_URL:BACA_PROD_ORIGIN};
+ assert.equal(configuredBacaMode(env,true),null);
+ assert.equal(configuredBacaMode({...env,BC_BACA_SSO_MODE:"founder-review"},false),null);
+ assert.equal(configuredBacaMode({...env,BC_BACA_SSO_MODE:"founder-review"},true),"founder-review");
+ assert.equal(configuredBacaMode({...env,BC_BACA_SSO_MODE:"staging-only"},true),null);
+ assert.equal(configuredBacaMode({...env,BC_BACA_SSO_MODE:"founder-review",NEXT_PUBLIC_SITE_URL:"https://evil.example"},true),null);
+ const p=query();p.set("redirect_uri",BACA_PROD_CALLBACK);
+ assert.equal(parseBacaAuthorize(p),null);assert.deepEqual(parseBacaAuthorize(p,BACA_PROD_CALLBACK),{state,challenge});
+ assert.equal(bacaMfaReturn(BACA_AUTHORIZE_PATH+"?"+p.toString()),BACA_AUTHORIZE_PATH+"?"+p.toString());
+});
+test("production scoped tokens independent from staging and invalidated by account logout marker",async()=>{
+ const values=new Map<string,string>();let marker:string|null=null;
+ const store:BacaStore={async put(k,v){if(values.has(k))return false;values.set(k,v);return true},async take(k){const v=values.get(k);values.delete(k);return v??null},async get(k){return values.get(k)??null},async del(k){values.delete(k)}};
+ const config={store,findFounder:async id=>id===founder.id,revocationVersion:async()=>marker};
+ const production=createBacaBroker({...config,callback:BACA_PROD_CALLBACK}),stage=createBacaBroker(config);
+ const issue=await production.issue(founder,state,challenge);assert(issue);
+ assert.equal(new URL(issue).origin,"https://baca.bahasacerdas.com");
+ const code=new URL(issue).searchParams.get("code");
+ const body={client_id:BACA_CLIENT_ID,redirect_uri:BACA_PROD_CALLBACK,code,code_verifier:verifier};
+ assert.equal(await stage.exchange({...body,redirect_uri:BACA_CALLBACK}),null);
+ const t=await production.exchange(body);assert(t);
+ assert.equal(await stage.introspect(t.access_token),null);
+ assert(await production.introspect(t.access_token));
+ const pending=await production.issue(founder,state,challenge);assert(pending);
+ marker="invalidated-on-BC-logout";
+ assert.equal(await production.introspect(t.access_token),null);
+ assert.equal(await production.exchange({...body,code:new URL(pending).searchParams.get("code")}),null);
+ const fresh=await production.issue(founder,state,challenge);assert(fresh);
+ const t2=await production.exchange({...body,code:new URL(fresh).searchParams.get("code")});assert(t2);
+ assert(await production.introspect(t2.access_token));
+});
+test("BACA policy requires AAL2 TOTP for a founder excluded by legacy pilot",()=>{const user={isFounder:true,email:"synthetic@example.test"};assert.equal(needsFounderTotp(user,{aal:"aal1"},"other@example.test"),false);assert.equal(needsFounderTotp(user,{aal:"aal1"},""),true);assert.equal(needsFounderTotp(user,{aal:"aal2",amr:[{method:"totp"}]},""),false)});
