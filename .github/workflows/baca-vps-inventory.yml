@@ -1,5 +1,5 @@
 # Founder approved controlled internal founder-only release after access and rollback gates.
-name: BACA controlled founder-only release verified probe
+name: BACA dispose ephemeral transfer key after successful review activation
 on:
   push:
     branches: ['audit/dom-baca-vps-inventory-20261230']
@@ -14,7 +14,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Validate live BC and switch only BACA route with rollback
+      - name: Verify live review marker and remove only generated transport private key
         shell: bash
         env:
           VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
@@ -31,5 +31,4 @@ jobs:
           103.129.222.182 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBM8sIodzsWzoCvuZHcL93rr8gXroyEOVm2EPll6y7/2
           KNOWN
           opts=(-i "$tmp/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$tmp/known_hosts" -o HostKeyAlgorithms=ssh-ed25519 -o ConnectTimeout=15 -o ClearAllForwardings=yes)
-          scp -q "${opts[@]}" release-prep/activate-baca-review.py bcadmin@103.129.222.182:baca-founder-review-20261230/deploy-prep/
-          ssh -T "${opts[@]}" bcadmin@103.129.222.182 'set -eu; umask 077; python3 "$HOME/baca-founder-review-20261230/deploy-prep/activate-baca-review.py"'
+          ssh -T "${opts[@]}" bcadmin@103.129.222.182 'set -eu; umask 077; root="$HOME/baca-founder-review-20261230"; test "$(cat "$root/marker")" = BACA_FOUNDER_REVIEW_PREP_ONLY; test -s "$root/release-verified.json"; test "$(docker inspect --format "{{.State.Running}}" baca-founder-review-next)" = true; test "$(sha256sum "$root/source.zip" | awk "{print \$1}")" = faf80d06f60d2e062bae924670afebbc4027e41f4ad68598db0fd46f60053508; test -s "$root/source.verified"; test -s "$root/secret/session.key"; test -s "$root/baca-route.before-review"; test -s "$root/web.env.before-baca-review"; test "$(find "$root/payload/objects" -maxdepth 1 -type f -name "*.pdf" | wc -l)" -eq 53; rm -f "$root/transport-private.pem"; test ! -e "$root/transport-private.pem"; echo "Ephemeral transfer private key removed; application key, verified sources, payload and backups retained PASS"'
