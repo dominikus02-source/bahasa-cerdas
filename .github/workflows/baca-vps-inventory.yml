@@ -1,4 +1,4 @@
-name: BACA founder release capacity preflight
+name: BACA isolated founder review transport preparation
 on:
   push:
     branches: ['audit/dom-baca-vps-inventory-20261230']
@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
-      - name: Read-only release capacity and running services
+      - name: Create only isolated ephemeral review transfer cert
         shell: bash
         env:
           VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
@@ -28,19 +28,17 @@ jobs:
           KNOWN
           ssh -T -i "$tmp/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$tmp/known_hosts" -o HostKeyAlgorithms=ssh-ed25519 -o ConnectTimeout=15 -o ClearAllForwardings=yes bcadmin@103.129.222.182 'bash -s' <<'REMOTE'
           set -eu
-          name=baca-v24-canary
-          test "$(docker inspect --format '{{.State.Running}}' "$name")" = true
-          test "$(docker inspect --format '{{.HostConfig.NetworkMode}}' "$name")" = none
-          test "$(docker inspect --format '{{.HostConfig.ReadonlyRootfs}}' "$name")" = true
-          test "$(docker inspect --format '{{.Config.User}}' "$name")" = node
-          test "$(docker inspect --format '{{len .HostConfig.PortBindings}}' "$name")" = 0
-          test "$(docker inspect --format '{{len .HostConfig.Binds}}' "$name")" = 0
-          test "$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' baca-v24-canary:f2870f0bad94)" = f2870f0bad94c9ffde86c0bce9805997020d5250
-          docker exec "$name" node -e 'Promise.all([fetch("http://127.0.0.1:4175/api/session"),fetch("http://127.0.0.1:4175/api/books")]).then(async([a,b])=>{let s=await a.json();if(a.status!==200||s.mode!=="locked"||s.identity!==null||b.status!==401)process.exit(1)}).catch(()=>process.exit(1))' >/dev/null 2>&1
-          test ! -e "$HOME/baca-v24-staging/update-f2870f0bad94/transport-private.pem"
-          echo 'Isolated canary exact revision, locked and no public exposure: PASS'
-          if test "$(docker inspect --format '{{.State.Running}}' baca-web 2>/dev/null || true)" = true; then echo 'Existing BACA container remains running: PASS'; else echo 'Existing BACA container status not confirmed'; fi
-          if test "$(df -PB1 "$HOME" | awk 'NR==2{print $4}')" -ge 12000000000; then echo 'Release prebuild disk reserve: PASS'; else echo 'Release prebuild disk reserve: FAIL'; fi
-          if awk '/^MemAvailable:/{exit !($2>=6000000)}' /proc/meminfo; then echo 'Release RAM reserve: PASS'; else echo 'Release RAM reserve: FAIL'; fi
-          echo 'Read-only capacity preflight complete; no writes'
+          umask 077
+          root="$HOME/baca-founder-review-20261230"
+          test "$(df -PB1 "$HOME" | awk 'NR==2{print $4}')" -ge 12000000000
+          mkdir -p -m 700 "$root"
+          test ! -e "$root/transport-private.pem"
+          printf '%s\n' BACA_FOUNDER_REVIEW_PREP_ONLY > "$root/marker"
+          chmod 600 "$root/marker"
+          openssl req -new -x509 -newkey rsa:3072 -nodes -days 2 -subj '/CN=BACA-Founder-Review-Transfer-20261230' -keyout "$root/transport-private.pem" -out "$root/transport-public.pem" >/dev/null 2>&1
+          chmod 600 "$root/transport-private.pem"
+          echo 'BEGIN BACA REVIEW PUBLIC CERT ONLY'
+          cat "$root/transport-public.pem"
+          echo 'END BACA REVIEW PUBLIC CERT ONLY'
+          echo 'Private key retained only on VPS; no books or production services changed'
           REMOTE
