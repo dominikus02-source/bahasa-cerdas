@@ -1,4 +1,4 @@
-name: BACA isolated two-edition staging refresh
+name: BACA isolated canary read-only verification
 on:
   push:
     branches: ['audit/dom-baca-vps-inventory-20261230']
@@ -6,11 +6,11 @@ on:
 permissions:
   contents: read
 jobs:
-  refresh:
+  verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 3
     steps:
-      - name: Transfer encrypted generic update and replace only isolated locked canary
+      - name: Verify isolated canary and existing BACA; no writes
         shell: bash
         env:
           VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
@@ -26,91 +26,19 @@ jobs:
           cat > "$tmp/known_hosts" <<'KNOWN'
           103.129.222.182 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBM8sIodzsWzoCvuZHcL93rr8gXroyEOVm2EPll6y7/2
           KNOWN
-          ssh -T -i "$tmp/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$tmp/known_hosts" -o HostKeyAlgorithms=ssh-ed25519 -o ConnectTimeout=15 -o ServerAliveInterval=15 -o ServerAliveCountMax=4 -o ClearAllForwardings=yes bcadmin@103.129.222.182 'bash -s' <<'REMOTE'
-          set -euo pipefail
-          umask 077
-          base="$HOME/baca-v24-staging"
-          dir="$base/update-f2870f0bad94"
+          ssh -T -i "$tmp/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$tmp/known_hosts" -o HostKeyAlgorithms=ssh-ed25519 -o ConnectTimeout=15 -o ClearAllForwardings=yes bcadmin@103.129.222.182 'bash -s' <<'REMOTE'
+          set -eu
           name=baca-v24-canary
-          backup=baca-v24-canary-rollback-43185198
-          oldimage=baca-v24-canary:43185198e50a
-          image=baca-v24-canary:f2870f0bad94
-          test "$(cat "$base/scope")" = BACA_V24_STAGING_ONLY
-          test "$(cat "$dir/scope")" = BACA_V24_STAGING_REFRESH_ONLY
-          test "$(df -PB1 "$HOME" | awk 'NR==2{print $4}')" -ge 8000000000
           test "$(docker inspect --format '{{.State.Running}}' "$name")" = true
-          test "$(docker inspect --format '{{.HostConfig.NetworkMode}}' "$name")" = none
-          test "$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$oldimage")" = 43185198e50a1f79043968c3e33739881fbaa008
-          if docker container inspect "$backup" >/dev/null 2>&1 || docker image inspect "$image" >/dev/null 2>&1 || test -e "$dir/source"; then echo 'Unexpected staging state; safely stopped'; exit 1; fi
-          test -f "$dir/transport-private.pem"
-          oldStopped=0; oldRenamed=0; created=0; passed=0
-          rollback(){
-            rc=$?
-            if [ "$rc" -ne 0 ] && [ "$passed" -eq 0 ]; then
-              if [ "$created" -eq 1 ]; then docker rm -f "$name" >/dev/null 2>&1 || true; fi
-              if [ "$oldRenamed" -eq 1 ]; then docker rename "$backup" "$name" >/dev/null 2>&1 || true; fi
-              if [ "$oldStopped" -eq 1 ]; then docker start "$name" >/dev/null 2>&1 || true; fi
-            fi
-          }
-          trap rollback EXIT
-          # Temporary scoped reference to encrypted code only, as authorized for this staging task.
-          if ! curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-redirs 3 --max-time 120 --retry 1 'https://sdmntpritalynorth.oaiusercontent.com/files/00000000-6d80-9246-9a5e-cf528d91057b/raw?se=2026-12-30T12%3A45%3A45Z&sp=r&sv=2026-06-06&sr=b&scid=3d0e26bf-5f85-4274-a90b-8bc56860175a&skoid=82a3371f-2f6c-4f81-8a78-2701b362559b&sktid=a48cca56-e6da-484e-a814-9c849652bcb3&skt=2026-12-30T01%3A44%3A01Z&ske=2026-12-31T01%3A44%3A01Z&sks=b&skv=2026-06-06&sig=Mx8NJPJ2uxYEpPklZPyTFVEsIlmGht8FGAHat/TYedw%3D' -o "$dir/transport.zip.partial" 2>"$dir/transfer.log"; then echo 'Encrypted refresh transport unavailable; existing canary unchanged'; exit 1; fi
-          printf '%s  %s\n' '8158ced5354c21f212c22fd3b0882405431c6f83b7a59a47c3531a7c0eb161f8' "$dir/transport.zip.partial" | sha256sum -c - >/dev/null
-          mv "$dir/transport.zip.partial" "$dir/transport.zip"
-          python3 - "$dir" <<'PY'
-          import sys,zipfile,pathlib
-          p=pathlib.Path(sys.argv[1])
-          with zipfile.ZipFile(p/'transport.zip') as z:
-              assert z.namelist()==['baca-v24-staging-refresh.cms']
-              assert z.infolist()[0].file_size<5_000_000
-              (p/'transport.cms').write_bytes(z.read(z.namelist()[0]))
-          PY
-          printf '%s  %s\n' 'cd280e7d3b1255d68c0be6e453e29d784b35f59be3150e4b5e387ce4c633a0b4' "$dir/transport.cms" | sha256sum -c - >/dev/null
-          openssl cms -decrypt -binary -inform DER -in "$dir/transport.cms" -recip "$dir/transport-public.pem" -inkey "$dir/transport-private.pem" -out "$dir/source.zip"
-          printf '%s  %s\n' '9656e50458202869b5cf513f98c5ef6e30a342f33e41e316b8273466a0fa7442' "$dir/source.zip" | sha256sum -c - >/dev/null
-          python3 - "$dir" <<'PY'
-          import sys,zipfile,pathlib,stat
-          d=pathlib.Path(sys.argv[1]); dest=d/'source'
-          with zipfile.ZipFile(d/'source.zip') as z:
-              entries=z.infolist();assert len(entries)==48 and len(set(i.filename for i in entries))==len(entries)
-              assert sum(i.file_size for i in entries)<12_000_000
-              for i in entries:
-                  p=pathlib.PurePosixPath(i.filename)
-                  assert not p.is_absolute() and p.parts[0]=='baca' and '..' not in p.parts and len(p.parts)>1 and not i.is_dir()
-                  assert not stat.S_ISLNK(i.external_attr>>16) and i.file_size<3_000_000
-                  assert not any(part in ('.env','.git','node_modules','books','data','secrets') for part in p.parts)
-                  assert not i.filename.lower().endswith(('.pdf','.pem','.key'))
-              assert z.testzip() is None
-              dest.mkdir(mode=0o700)
-              for i in entries:
-                  p=dest.joinpath(*pathlib.PurePosixPath(i.filename).parts)
-                  p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(z.read(i))
-          PY
-          echo 'Encrypted refresh source and exact SHA: PASS'
-          printf 'Source commit f2870f0bad94c9ffde86c0bce9805997020d5250\nSource SHA256 9656e50458202869b5cf513f98c5ef6e30a342f33e41e316b8273466a0fa7442\n' > "$dir/source-verified.txt"
-          if ! timeout 480 docker build --label org.opencontainers.image.revision=f2870f0bad94c9ffde86c0bce9805997020d5250 --label bc.scope=baca-isolated-staging --tag "$image" --file "$dir/source/baca/docs/Dockerfile.locked-staging" "$dir/source/baca" > "$dir/build.log" 2>&1; then echo 'Isolated refresh build failed; old canary unchanged'; exit 1; fi
-          echo 'Isolated refresh image build: PASS'
-          test "$(df -PB1 "$HOME" | awk 'NR==2{print $4}')" -ge 8000000000
-          docker stop "$name" >/dev/null
-          oldStopped=1
-          docker rename "$name" "$backup"
-          oldRenamed=1
-          docker run -d --name "$name" --label bc.scope=baca-isolated-staging --network none --memory 512m --cpus 0.5 --pids-limit 100 --read-only --tmpfs /tmp:rw,nosuid,noexec,size=64m --cap-drop ALL --security-opt no-new-privileges:true --restart=no "$image" >/dev/null
-          created=1
-          status=0
-          for i in $(seq 1 12); do
-            if docker exec "$name" node -e 'Promise.all([fetch("http://127.0.0.1:4175/api/session"),fetch("http://127.0.0.1:4175/api/books"),fetch("http://127.0.0.1:4175/")]).then(async([a,b,c])=>{let s=await a.json();let t=await c.text();if(a.status!==200||s.mode!=="locked"||s.identity!==null||b.status!==401||c.status!==200||!t.includes("BACA"))process.exit(1)}).catch(()=>process.exit(1))' >/dev/null 2>&1; then status=1; break; fi
-            sleep 3
-          done
-          test "$status" = 1
           test "$(docker inspect --format '{{.HostConfig.NetworkMode}}' "$name")" = none
           test "$(docker inspect --format '{{.HostConfig.ReadonlyRootfs}}' "$name")" = true
           test "$(docker inspect --format '{{.Config.User}}' "$name")" = node
           test "$(docker inspect --format '{{len .HostConfig.PortBindings}}' "$name")" = 0
           test "$(docker inspect --format '{{len .HostConfig.Binds}}' "$name")" = 0
-          passed=1
-          docker rm "$backup" >/dev/null
-          rm -f "$dir/transport-private.pem" "$dir/transport.zip" "$dir/transport.cms" "$dir/source.zip" "$dir/transfer.log"
-          echo 'Both-story edition locked canary: RUNNING; exact revision and no public exposure'
-          echo 'Old staging image preserved for rollback; no live service changed'
+          test "$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' baca-v24-canary:f2870f0bad94)" = f2870f0bad94c9ffde86c0bce9805997020d5250
+          docker exec "$name" node -e 'Promise.all([fetch("http://127.0.0.1:4175/api/session"),fetch("http://127.0.0.1:4175/api/books")]).then(async([a,b])=>{let s=await a.json();if(a.status!==200||s.mode!=="locked"||s.identity!==null||b.status!==401)process.exit(1)}).catch(()=>process.exit(1))' >/dev/null 2>&1
+          test ! -e "$HOME/baca-v24-staging/update-f2870f0bad94/transport-private.pem"
+          echo 'Isolated canary exact revision, locked and no public exposure: PASS'
+          if test "$(docker inspect --format '{{.State.Running}}' baca-web 2>/dev/null || true)" = true; then echo 'Existing BACA container remains running: PASS'; else echo 'Existing BACA container status not confirmed'; fi
+          test "$(df -PB1 "$HOME" | awk 'NR==2{print $4}')" -ge 8000000000 && echo 'Remaining disk threshold: PASS'
           REMOTE
