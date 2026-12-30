@@ -1,4 +1,4 @@
-name: BACA isolated staging prerequisites
+name: BACA isolated staging transport preparation
 on:
   push:
     branches: ['audit/dom-baca-vps-inventory-20261230']
@@ -6,11 +6,11 @@ on:
 permissions:
   contents: read
 jobs:
-  check:
+  prepare:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
-      - name: Check isolated staging prerequisites and authorized existing Git access
+      - name: Prepare isolated staging directory and temporary encryption certificate
         shell: bash
         env:
           VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
@@ -28,21 +28,17 @@ jobs:
           KNOWN
           ssh -T -i "$tmp/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$tmp/known_hosts" -o HostKeyAlgorithms=ssh-ed25519 -o ConnectTimeout=15 -o ClearAllForwardings=yes bcadmin@103.129.222.182 'bash -s' <<'REMOTE'
           set -eu
-          freebytes="$(df -PB1 /opt/bahasacerdas | awk 'NR==2{print $4}')"
-          test "$freebytes" -ge 10000000000 || { echo 'Staging free-space threshold: BLOCKED'; exit 1; }
-          docker info >/dev/null 2>&1 || { echo 'Docker access: BLOCKED'; exit 1; }
-          echo 'Disk and Docker prerequisites: PASS'
-          if docker container inspect baca-v24-canary >/dev/null 2>&1 || test -e /opt/bahasacerdas/staging/baca-v24; then
-            echo 'Dedicated staging namespace: ALREADY PRESENT (no changes made)'
-          else
-            echo 'Dedicated staging namespace: AVAILABLE'
-          fi
-          expected=43185198e50a1f79043968c3e33739881fbaa008
-          ref=refs/heads/staging/baca-v24-private-pdf-20261230
-          export GIT_TERMINAL_PROMPT=0
-          got="$(timeout 20 git ls-remote --exit-code https://github.com/dominikus02-source/Publikasi-BC.git "$ref" 2>/dev/null | awk '{print $1}' || true)"
-          if test "$got" = "$expected"; then echo 'Authorized source access: HTTPS PASS'; exit 0; fi
-          got="$(GIT_SSH_COMMAND='ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=10' timeout 20 git ls-remote --exit-code git@github.com:dominikus02-source/Publikasi-BC.git "$ref" 2>/dev/null | awk '{print $1}' || true)"
-          if test "$got" = "$expected"; then echo 'Authorized source access: SSH PASS'; exit 0; fi
-          echo 'Authorized source access: UNAVAILABLE; no credential requested or copied'
+          umask 077
+          dir=/opt/bahasacerdas/staging/baca-v24
+          test "$(df -PB1 /opt/bahasacerdas | awk 'NR==2{print $4}')" -ge 10000000000
+          test ! -e "$dir"
+          command -v openssl >/dev/null
+          mkdir -p /opt/bahasacerdas/staging
+          mkdir -m 700 "$dir"
+          printf 'BACA_V24_STAGING_ONLY\n' > "$dir/scope"
+          openssl req -x509 -newkey rsa:3072 -nodes -keyout "$dir/transport-private.pem" -out "$dir/transport-public.pem" -days 2 -subj '/CN=BACA isolated staging transport' >/dev/null 2>&1
+          chmod 600 "$dir/transport-private.pem"
+          echo 'Dedicated staging preparation: PASS; no containers changed'
+          cat "$dir/transport-public.pem"
+          openssl x509 -noout -fingerprint -sha256 -in "$dir/transport-public.pem"
           REMOTE
