@@ -1,7 +1,7 @@
 # User approved specifically "Ya, transfer referensi terenkripsi" (22:01 WIB),
 # reply to question explaining GitHub only carries VPS-key-sealed references,
 # VPS pulls directly from private Drive, no plaintext/reference or book on GitHub.
-name: BACA private founder-review sealed source transfer
+name: BACA fresh encrypted private download canary
 on:
   push:
     branches: ['audit/dom-baca-vps-inventory-20261230']
@@ -16,7 +16,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Send sealed references only; VPS pulls private sources
+      - name: Test fresh sealed references on one approved PDF only
         shell: bash
         env:
           VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
@@ -34,7 +34,7 @@ jobs:
           KNOWN
           opts=(-i "$tmp/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$tmp/known_hosts" -o HostKeyAlgorithms=ssh-ed25519 -o ConnectTimeout=15 -o ClearAllForwardings=yes)
           for p in transfer/*.cms.b64; do base64 -d "$p" > "$tmp/$(basename "$p" .b64)"; done
-          test "$(find "$tmp" -name '*.cms' -type f | wc -l)" -eq 9
-          ssh -T "${opts[@]}" bcadmin@103.129.222.182 'set -eu; umask 077; root="$HOME/baca-founder-review-20261230"; test "$(cat "$root/marker")" = BACA_FOUNDER_REVIEW_PREP_ONLY; mkdir -p -m 700 "$root/transfer-inbox"; test -f "$root/transport-private.pem"'
-          scp -q "${opts[@]}" "$tmp/"*.cms transfer/pull-review.py bcadmin@103.129.222.182:baca-founder-review-20261230/transfer-inbox/
-          ssh -T "${opts[@]}" bcadmin@103.129.222.182 'set -eu; umask 077; python3 "$HOME/baca-founder-review-20261230/transfer-inbox/pull-review.py"'
+          test "$(find "$tmp" -name '*.cms' -type f | wc -l)" -eq 3
+          ssh -T "${opts[@]}" bcadmin@103.129.222.182 'set -eu; umask 077; root="$HOME/baca-founder-review-20261230"; test "$(cat "$root/marker")" = BACA_FOUNDER_REVIEW_PREP_ONLY; mkdir -p -m 700 "$root/transfer-inbox"; test -f "$root/transport-private.pem"; rm -f "$root/transfer-inbox"/pdf-batch-*.cms "$root/transfer-inbox/metadata-download.cms"'
+          scp -q "${opts[@]}" "$tmp/"*.cms transfer/pull-canary.py bcadmin@103.129.222.182:baca-founder-review-20261230/transfer-inbox/
+          ssh -T "${opts[@]}" bcadmin@103.129.222.182 'set -eu; umask 077; python3 "$HOME/baca-founder-review-20261230/transfer-inbox/pull-canary.py"'
