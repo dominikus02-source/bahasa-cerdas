@@ -1,0 +1,105 @@
+name: BACA read-only VPS inventory
+on:
+  push:
+    branches: ['audit/dom-baca-vps-inventory-20261230']
+    paths: ['.github/workflows/baca-vps-inventory.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Audit existing endpoint with pinned observed host key; encrypt output
+        shell: bash
+        env:
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          test -n "$VPS_SSH_KEY"
+          printf '%s\n' "$VPS_SSH_KEY" | tr -d '\r' > "$tmp/key"
+          chmod 600 "$tmp/key"
+          unset VPS_SSH_KEY
+          ssh-keygen -y -f "$tmp/key" >/dev/null 2>&1
+          cat > "$tmp/known_hosts" <<'KNOWN'
+          103.129.222.182 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBM8sIodzsWzoCvuZHcL93rr8gXroyEOVm2EPll6y7/2
+          KNOWN
+          cat > "$tmp/recipient.pem" <<'CERT'
+          -----BEGIN CERTIFICATE-----
+          MIIELTCCApWgAwIBAgIUUoESU3TypUG32Ud4plA9Sp5BTGswDQYJKoZIhvcNAQEL
+          BQAwJjEkMCIGA1UEAwwbQkMgVlBTIGludmVudG9yeSBlbmNyeXB0aW9uMB4XDTI2
+          MTIzMDEwNTEyM1oXDTI3MDEwMTEwNTEyM1owJjEkMCIGA1UEAwwbQkMgVlBTIGlu
+          dmVudG9yeSBlbmNyeXB0aW9uMIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKC
+          AYEAtISDEQDGSg+NgjGn59HKTkeEARrYkDJkQn+je4Xu8iY3Q9lR238zwiKQmBUe
+          74d/a1ruZN3VUjQjce3PkqEiWyGKxPNyagzrYFCFnuEE/RwMtitTpV12/04Uv83Q
+          BIggGkcpz+aLSYTs/wcqAGUITaK06TXuVN+DHjMM0Zpae10lIgEbXyh2iFDJdziO
+          WHpKs1BPHD87V0tUw9gkKoZRklbrjxTdcuAzxwkF53lNaVpHaDdPybHUxAeVxgnR
+          NaQGcoXpVrnB2csbY1xxAsQeg2tZPw2MoFPZVnK5keTGey4PxJadfFX1tCdadWRQ
+          NdQ2VFGQ+x4F/bL7Oh8tFpyaYSr6zNW6cdKn4tcXyIZ5A0rq/uog/U51ZhYoaWGg
+          8szzekKEBgRCAxYflgdctHAn8AOd81CqSIHHkcRbe1xyKBdW8WYH2tETEEgkm+KR
+          pkVjksIJr4kKztwtIr4m8+a0Z9lOn1rftLwjgaoBIMFa4V2Rvhr1gqvUnvfGuxa1
+          +O/NAgMBAAGjUzBRMB0GA1UdDgQWBBSC34O6H4E/Oe7u+RWiZQpqMS/K2TAfBgNV
+          HSMEGDAWgBSC34O6H4E/Oe7u+RWiZQpqMS/K2TAPBgNVHRMBAf8EBTADAQH/MA0G
+          CSqGSIb3DQEBCwUAA4IBgQBUAnOsbmj0Bg1LGr71U5ZvicYFYvfeHaJLwDwEfxCo
+          OmpnJveEytKEHH7Ng/bblNXv/mwr4Gqjv2QX5RpdBRi6x16+3xNx0+r/wnT5XR1b
+          PHwbKM3OVSGZvN3sRzC7C8UofaLulOZGrAOE42sQPc/flliM5leh7SdN7K6FrDLK
+          jKtuhmGaqchj0+EcoGyfiQv2GseWjFj3DG+ABz8OeNyzo8HLUuIB0WcokjAinb2e
+          QwSkMZyPcbjDE1lMseTiMw1+9jVliEhLcpfP38pn2xDv+Yl3sxjvqwjI99a/xl8E
+          CfSSS8I+2kYMCOad+Yhne3LdTH2TGXhjNPJq9kN6kzWwLVbPiAGdVGsUE0xbQXNC
+          3CuqSCWOYbUKv5J1I3yiBb35ls0IaFXeEpJZUE2uJeOHxrD7+y9X3KAtvmT79I08
+          zydqCIMSRHP28cmDQI5Cd6HqfgVtQElqkwZAwxBJ/C3xCK5OGDvVg392kPUzuSKX
+          f5sMUvR15b1niU7GCe1Kd2I=
+          -----END CERTIFICATE-----
+          CERT
+          code=0
+          ssh -T -i "$tmp/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$tmp/known_hosts" -o HostKeyAlgorithms=ssh-ed25519 -o ConnectTimeout=15 -o ServerAliveInterval=10 -o ServerAliveCountMax=2 -o ClearAllForwardings=yes bcadmin@103.129.222.182 'bash -s' > "$tmp/report.txt" 2>&1 <<'REMOTE' || code=$?
+          set -u
+          printf '[identity]\n'
+          id -un
+          printf '[resource summary]\n'
+          df -h / /opt 2>/dev/null || true
+          free -m 2>/dev/null || true
+          printf '[versions]\n'
+          for cmd in node npm git docker caddy; do
+            if command -v "$cmd" >/dev/null 2>&1; then printf '%s: ' "$cmd"; "$cmd" --version 2>/dev/null | head -n1 || true; else printf '%s: absent\n' "$cmd"; fi
+          done
+          printf '[candidate directories: relevant names only]\n'
+          for root in /opt /srv /var/www; do
+            if test -d "$root"; then
+              find "$root" -maxdepth 4 \( -name node_modules -o -name .git -o -name data -o -name backups \) -prune -o -type d \( -iname '*baca*' -o -iname '*publikasi*' -o -iname '*bahasacerdas*' \) -print 2>/dev/null | head -n 70
+            fi
+          done
+          printf '[relevant services]\n'
+          if command -v docker >/dev/null; then
+            if docker ps --format '{{.Names}}' >/dev/null 2>&1; then
+              docker ps --format '{{.Names}}|{{.Image}}|{{.Ports}}' | grep -Ei 'baca|publikasi|flipbook|caddy|nginx|proxy|bahasacerdas' || true
+              docker ps --format '{{.Names}}' | grep -Ei 'baca|publikasi|flipbook' | while IFS= read -r name; do
+                docker inspect --format '{{.Name}}|{{.Config.WorkingDir}}|{{range .Mounts}}{{.Source}}:{{.Destination}};{{end}}' "$name" 2>/dev/null || true
+              done
+            else printf 'docker inventory unavailable to this user\n'; fi
+          fi
+          printf '[BACA staging port]\n'
+          if command -v ss >/dev/null; then
+            if ss -ltnH | awk '$4 ~ /:4175$/{found=1}END{exit !found}'; then printf '4175 listener present\n'; else printf '4175 listener not found\n'; fi
+          else printf 'listener check unavailable\n'; fi
+          printf '[proxy config candidates, path only]\n'
+          for f in /etc/caddy/Caddyfile /opt/bahasacerdas/Caddyfile /opt/bahasacerdas/apps/bahasa-cerdas/ops/vps/Caddyfile; do
+            if test -r "$f" && grep -qF 'baca.bahasacerdas.com' "$f"; then printf '%s\n' "$f"; fi
+          done
+          printf '[audit completed: read only]\n'
+          REMOTE
+          printf '\n[ssh_exit=%s]\n' "$code" >> "$tmp/report.txt"
+          openssl cms -encrypt -binary -aes-256-gcm -in "$tmp/report.txt" -outform DER -out "$RUNNER_TEMP/baca-audit.cms" "$tmp/recipient.pem"
+          printf '%s\n' "$code" > "$RUNNER_TEMP/baca-audit-exit"
+          printf 'Encrypted inventory prepared; SSH exit status %s. No plaintext output.\n' "$code"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: baca-vps-encrypted-inventory
+          path: ${{ runner.temp }}/baca-audit.cms
+          retention-days: 1
+          if-no-files-found: error
+      - name: Check SSH result
+        run: test "$(cat "$RUNNER_TEMP/baca-audit-exit")" = 0
