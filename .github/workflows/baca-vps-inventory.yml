@@ -1,4 +1,4 @@
-name: BACA sanitized held-source references (approved encrypted transfer)
+name: BACA isolated staging prerequisites
 on:
   push:
     branches: ['audit/dom-baca-vps-inventory-20261230']
@@ -6,11 +6,11 @@ on:
 permissions:
   contents: read
 jobs:
-  source-recovery:
+  check:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 3
     steps:
-      - name: Screen source on VPS, transfer encrypted code only
+      - name: Check isolated staging prerequisites and authorized existing Git access
         shell: bash
         env:
           VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
@@ -23,137 +23,26 @@ jobs:
           printf '%s\n' "$VPS_SSH_KEY" | tr -d '\r' > "$tmp/key"
           unset VPS_SSH_KEY
           chmod 600 "$tmp/key"
-          ssh-keygen -y -f "$tmp/key" >/dev/null 2>&1
           cat > "$tmp/known_hosts" <<'KNOWN'
           103.129.222.182 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBM8sIodzsWzoCvuZHcL93rr8gXroyEOVm2EPll6y7/2
           KNOWN
-          cat > "$tmp/recipient.pem" <<'CERT'
-          -----BEGIN CERTIFICATE-----
-          MIIELTCCApWgAwIBAgIUUoESU3TypUG32Ud4plA9Sp5BTGswDQYJKoZIhvcNAQEL
-          BQAwJjEkMCIGA1UEAwwbQkMgVlBTIGludmVudG9yeSBlbmNyeXB0aW9uMB4XDTI2
-          MTIzMDEwNTEyM1oXDTI3MDEwMTEwNTEyM1owJjEkMCIGA1UEAwwbQkMgVlBTIGlu
-          dmVudG9yeSBlbmNyeXB0aW9uMIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKC
-          AYEAtISDEQDGSg+NgjGn59HKTkeEARrYkDJkQn+je4Xu8iY3Q9lR238zwiKQmBUe
-          74d/a1ruZN3VUjQjce3PkqEiWyGKxPNyagzrYFCFnuEE/RwMtitTpV12/04Uv83Q
-          BIggGkcpz+aLSYTs/wcqAGUITaK06TXuVN+DHjMM0Zpae10lIgEbXyh2iFDJdziO
-          WHpKs1BPHD87V0tUw9gkKoZRklbrjxTdcuAzxwkF53lNaVpHaDdPybHUxAeVxgnR
-          NaQGcoXpVrnB2csbY1xxAsQeg2tZPw2MoFPZVnK5keTGey4PxJadfFX1tCdadWRQ
-          NdQ2VFGQ+x4F/bL7Oh8tFpyaYSr6zNW6cdKn4tcXyIZ5A0rq/uog/U51ZhYoaWGg
-          8szzekKEBgRCAxYflgdctHAn8AOd81CqSIHHkcRbe1xyKBdW8WYH2tETEEgkm+KR
-          pkVjksIJr4kKztwtIr4m8+a0Z9lOn1rftLwjgaoBIMFa4V2Rvhr1gqvUnvfGuxa1
-          +O/NAgMBAAGjUzBRMB0GA1UdDgQWBBSC34O6H4E/Oe7u+RWiZQpqMS/K2TAfBgNV
-          HSMEGDAWgBSC34O6H4E/Oe7u+RWiZQpqMS/K2TAPBgNVHRMBAf8EBTADAQH/MA0G
-          CSqGSIb3DQEBCwUAA4IBgQBUAnOsbmj0Bg1LGr71U5ZvicYFYvfeHaJLwDwEfxCo
-          OmpnJveEytKEHH7Ng/bblNXv/mwr4Gqjv2QX5RpdBRi6x16+3xNx0+r/wnT5XR1b
-          PHwbKM3OVSGZvN3sRzC7C8UofaLulOZGrAOE42sQPc/flliM5leh7SdN7K6FrDLK
-          jKtuhmGaqchj0+EcoGyfiQv2GseWjFj3DG+ABz8OeNyzo8HLUuIB0WcokjAinb2e
-          QwSkMZyPcbjDE1lMseTiMw1+9jVliEhLcpfP38pn2xDv+Yl3sxjvqwjI99a/xl8E
-          CfSSS8I+2kYMCOad+Yhne3LdTH2TGXhjNPJq9kN6kzWwLVbPiAGdVGsUE0xbQXNC
-          3CuqSCWOYbUKv5J1I3yiBb35ls0IaFXeEpJZUE2uJeOHxrD7+y9X3KAtvmT79I08
-          zydqCIMSRHP28cmDQI5Cd6HqfgVtQElqkwZAwxBJ/C3xCK5OGDvVg392kPUzuSKX
-          f5sMUvR15b1niU7GCe1Kd2I=
-          -----END CERTIFICATE-----
-          CERT
-          ssh -T -i "$tmp/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$tmp/known_hosts" -o HostKeyAlgorithms=ssh-ed25519 -o ConnectTimeout=15 -o ServerAliveInterval=10 -o ServerAliveCountMax=2 -o ClearAllForwardings=yes bcadmin@103.129.222.182 'bash -s' > "$tmp/source.zip" 2> "$tmp/ssh.stderr" <<'REMOTE'
-          python3 - <<'PY'
-          import os, re, stat, json, hashlib, zipfile, io, math, sys
-          from pathlib import Path
-          root=Path('/opt/bahasacerdas/apps/baca').resolve()
-          allowed={'src':{'.ts','.tsx','.js','.jsx','.mjs','.cjs','.css','.scss','.html','.py'},'scripts':{'.ts','.js','.mjs','.cjs','.py','.sh'},'deploy':{'.yml','.yaml','.sh','.conf','.ts','.js','.mjs','.py'}}
-          root_names={'package.json','package-lock.json','pnpm-lock.yaml','yarn.lock','tsconfig.json','tsconfig.app.json','tsconfig.node.json','index.html','vite.config.ts','vite.config.js','postcss.config.js','postcss.config.cjs','tailwind.config.js','tailwind.config.ts','Dockerfile'}
-          forbidden=re.compile(r'(?i)(^|[._-])(env|secret|secrets|credential|credentials|password|key|keys|private|account|accounts|users|userdata|user-data|student-data|database|backup|dump|fixture|fixtures|sample-data)([._-]|$)')
-          credential_patterns=[
-           r'-----BEGIN (?:[A-Z ]+ )?PRIVATE KEY-----',
-           r'\b(?:gh[pousr]_[A-Za-z0-9_]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-(?:proj-)?[A-Za-z0-9_-]{16,}|AKIA[A-Z0-9]{16}|ASIA[A-Z0-9]{16}|AIza[A-Za-z0-9_-]{25,}|xox[baprs]-[A-Za-z0-9-]{10,})\b',
-           r'\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b',
-           r'(?i)\b(?:[a-z][a-z0-9+.-]*://)[^/\s@]+:[^/\s@]+@',
-           r'(?i)\b(?:bearer|basic)\s+[A-Za-z0-9+/_=-]{12,}',
-           r'(?i)(?:api[_-]?key|apikey|client[_-]?secret|access[_-]?token|refresh[_-]?token|auth[_-]?token|anon[_-]?key|service[_-]?role[_-]?key|password|passwd|secret|token|credential)s?["\x27]?\s*[:=]\s*["\x27][^"\x27\r\n]{4,}["\x27]',
-           r'(?i)[?&](?:token|access_token|api_key|signature|secret|password)=[^&\s"\x27]+',
-           r'(?i)\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b',
-           r'(?<![A-Za-z0-9])(?:\+62|62|0)8[0-9][0-9 -]{8,14}(?![A-Za-z0-9])',
-           r'(?i)(?:SUPABASE_SERVICE_ROLE_KEY|VPS_SSH_KEY|DATABASE_URL|STRIPE_SECRET_KEY|OPENAI_API_KEY)\s*=\s*[^$\s\r\n][^\r\n]{3,}'
-          ]
-          patterns=[re.compile(p) for p in credential_patterns]
-          literal_re=re.compile(r'["\x27]([A-Za-z0-9_+/=-]{28,})["\x27]')
-          def credential_reason(text, rel):
-              if any(p.search(text) for p in patterns): return 'credential_or_personal_literal'
-              for match in literal_re.finditer(text):
-                  val=match.group(1)
-                  if rel=='package-lock.json' and re.match(r'^sha(?:256|384|512)-[A-Za-z0-9+/=]+$',val): continue
-                  if re.fullmatch(r'[a-fA-F0-9]{40,128}',val): continue
-                  # Base64-like or token-like high-entropy strings are intentionally quarantined.
-                  counts={c:val.count(c) for c in set(val)}
-                  entropy=-sum((n/len(val))*math.log2(n/len(val)) for n in counts.values())
-                  if entropy>=4.2 and len(val)>=28: return 'high_entropy_literal'
-              return None
-          def permitted(rel):
-              parts=Path(rel).parts
-              if any(x.startswith('.') or forbidden.search(x) or not re.fullmatch(r'[A-Za-z0-9_.@+-]+',x) for x in parts): return False
-              if len(parts)==1: return parts[0] in root_names
-              if parts[0] not in allowed: return False
-              name=parts[-1]
-              return Path(name).suffix.lower() in allowed[parts[0]] or (parts[0]=='deploy' and name.startswith('Dockerfile'))
-          
-          # For the four held files, never emit original bytes. Only emit a scrubbed,
-          # non-production recovery reference after re-testing known secret and PII patterns.
-          held_paths=['package-lock.json','src/auth/sessionStore.ts','src/auth/supabaseAuth.ts','src/components/LoginSheet.tsx']
-          assignment=re.compile(r'(?i)((?:api[_-]?key|apikey|client[_-]?secret|access[_-]?token|refresh[_-]?token|auth[_-]?token|anon[_-]?key|service[_-]?role[_-]?key|password|passwd|secret|token|credential|username|email|phone|user[_-]?id|account[_-]?id|student[_-]?id|name|address|birth[_-]?date|nisn|nik)s?["\x27]?\s*[:=]\s*)(["\x27])([^"\x27\r\n]{1,})(\2)')
-          deep_sensitive=re.compile(r'(?i)(?:\b(?:password|passphrase|api[_-]?key|secret|token|email|phone|username|user[_-]?id|account[_-]?id|student[_-]?id|nisn|nik|address|birth[_-]?date)["\x27]?\s*[:=]\s*["\x27][^"\x27\r\n]{2,}["\x27])')
-          def redact_text(s,rel):
-              if patterns[0].search(s): return None,0
-              count=0
-              # Replace specific credential and personally-identifying forms, then named fields.
-              for idx in (1,2,3,4,6,7,8):
-                  s,n=patterns[idx].subn('REDACTED',s);count+=n
-              s,n=assignment.subn(lambda m:m.group(1)+m.group(2)+m.group(2),s);count+=n
-              # Environment assignment that appears to contain a literal: drop full match.
-              s,n=patterns[9].subn('REDACTED',s);count+=n
-              def repl(m):
-                  nonlocal count
-                  val=m.group(1)
-                  if rel=='package-lock.json' and re.match(r'^sha(?:256|384|512)-[A-Za-z0-9+/=]+$',val): return m.group(0)
-                  if re.fullmatch(r'[a-fA-F0-9]{40,128}',val): return m.group(0)
-                  cs={c:val.count(c) for c in set(val)}
-                  ent=-sum((n/len(val))*math.log2(n/len(val)) for n in cs.values())
-                  if ent>=4.2:
-                      count+=1
-                      return m.group(0)[0]+m.group(0)[-1]
-                  return m.group(0)
-              s=literal_re.sub(repl,s)
-              if credential_reason(s,rel) or deep_sensitive.search(s): return None,count
-              if rel=='package-lock.json':
-                  try: json.loads(s)
-                  except ValueError: return None,count
-              return s,count
-          files=[];held=[];total=0
-          for rel in held_paths:
-              path=root/rel
-              if not path.exists() or path.is_symlink() or not path.is_file() or root not in path.resolve().parents:
-                  held.append({'path':rel,'reason':'missing_or_nonregular'});continue
-              if path.stat().st_size>2_000_000: held.append({'path':rel,'reason':'size_cap'});continue
-              with os.fdopen(os.open(path,os.O_RDONLY|os.O_NOFOLLOW),'rb') as f: data=f.read(2_000_001)
-              try: s=data.decode('utf-8')
-              except UnicodeError: held.append({'path':rel,'reason':'not_utf8'});continue
-              clean,count=redact_text(s,rel)
-              if clean is None or clean==s:
-                  held.append({'path':rel,'reason':'still_held_or_no_safe_redaction','redactions':count});continue
-              b=clean.encode('utf-8');total+=len(b);files.append((rel,b,count))
-          manifest={'schema':1,'scope':'sanitized references only, not deployable; original held files stay on VPS','selected_files':[{'path':p,'sha256':hashlib.sha256(b).hexdigest(),'size':len(b),'redactions':n} for p,b,n in files],'held_files':held,'total_bytes':total}
-          buf=io.BytesIO()
-          with zipfile.ZipFile(buf,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=6) as z:
-              z.writestr('manifest.json',json.dumps(manifest,indent=2))
-              for p,b,n in files:z.writestr('sanitized/'+p,b)
-          sys.stdout.buffer.write(buf.getvalue())
-          PY
+          ssh -T -i "$tmp/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$tmp/known_hosts" -o HostKeyAlgorithms=ssh-ed25519 -o ConnectTimeout=15 -o ClearAllForwardings=yes bcadmin@103.129.222.182 'bash -s' <<'REMOTE'
+          set -eu
+          freebytes="$(df -PB1 /opt/bahasacerdas | awk 'NR==2{print $4}')"
+          test "$freebytes" -ge 10000000000 || { echo 'Staging free-space threshold: BLOCKED'; exit 1; }
+          docker info >/dev/null 2>&1 || { echo 'Docker access: BLOCKED'; exit 1; }
+          echo 'Disk and Docker prerequisites: PASS'
+          if docker container inspect baca-v24-canary >/dev/null 2>&1 || test -e /opt/bahasacerdas/staging/baca-v24; then
+            echo 'Dedicated staging namespace: ALREADY PRESENT (no changes made)'
+          else
+            echo 'Dedicated staging namespace: AVAILABLE'
+          fi
+          expected=43185198e50a1f79043968c3e33739881fbaa008
+          ref=refs/heads/staging/baca-v24-private-pdf-20261230
+          export GIT_TERMINAL_PROMPT=0
+          got="$(timeout 20 git ls-remote --exit-code https://github.com/dominikus02-source/Publikasi-BC.git "$ref" 2>/dev/null | awk '{print $1}' || true)"
+          if test "$got" = "$expected"; then echo 'Authorized source access: HTTPS PASS'; exit 0; fi
+          got="$(GIT_SSH_COMMAND='ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=10' timeout 20 git ls-remote --exit-code git@github.com:dominikus02-source/Publikasi-BC.git "$ref" 2>/dev/null | awk '{print $1}' || true)"
+          if test "$got" = "$expected"; then echo 'Authorized source access: SSH PASS'; exit 0; fi
+          echo 'Authorized source access: UNAVAILABLE; no credential requested or copied'
           REMOTE
-          test -s "$tmp/source.zip"
-          unzip -tq "$tmp/source.zip" >/dev/null 2>&1
-          openssl cms -encrypt -binary -aes-256-gcm -in "$tmp/source.zip" -outform DER -out "$RUNNER_TEMP/baca-sanitized-reference.cms" "$tmp/recipient.pem"
-          printf 'Code-only encrypted archive prepared; no plaintext uploaded.\n'
-      - uses: actions/upload-artifact@v4
-        with:
-          name: baca-vps-encrypted-sanitized-reference
-          path: ${{ runner.temp }}/baca-sanitized-reference.cms
-          retention-days: 1
-          if-no-files-found: error
