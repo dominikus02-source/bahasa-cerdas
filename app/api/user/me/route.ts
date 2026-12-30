@@ -5,6 +5,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getGravatarUrl } from "@/lib/avatar";
 import { createClient } from "@/lib/supabase/server";
+import { headers } from "next/headers";
+import { extractBearerToken } from "@/lib/supabase/bearer";
+import { roleLabel } from "@/lib/auth/roles";
+import { loadJumpaAccountPlan } from "@/lib/jumpa/account-plan";
 
 import cache from "@/lib/redis";
 import { err } from "@/lib/api/response";
@@ -12,13 +16,13 @@ import { ERR } from "@/lib/api/errors";
 
 const AUTH_VERIFY_TIMEOUT_MS = 8000;
 
-async function getClaimsBounded(supabase: any, context: string) {
+async function getClaimsBounded(supabase: any, context: string, accessToken?: string) {
   const startedAt = Date.now();
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   try {
     const result = await Promise.race([
-      supabase.auth.getClaims(),
+      accessToken ? supabase.auth.getClaims(accessToken) : supabase.auth.getClaims(),
       new Promise<never>((_, reject) => {
         timer = setTimeout(() => {
           const error = new Error("AUTH_VERIFY_TIMEOUT");
@@ -140,7 +144,34 @@ export async function GET(request: NextRequest) {
       throw error;
     }
 
-    const { data, error } = claimsResult;
+    let { data, error } = claimsResult;
+    // Klien native (aplikasi JUMPA) tidak membawa cookie. Bila sesi cookie
+    // tidak menghasilkan identitas, verifikasi Authorization: Bearer.
+    if (error || !data?.claims?.sub) {
+      const bearer = extractBearerToken((await headers()).get("authorization"));
+      if (bearer) {
+        try {
+          claimsResult = await getClaimsBounded(supabase, "GET /api/user/me bearer", bearer);
+          ({ data, error } = claimsResult);
+        } catch (bearerError: any) {
+          if (bearerError?.name === "AUTH_VERIFY_TIMEOUT" || bearerError?.message === "AUTH_VERIFY_TIMEOUT") {
+            return NextResponse.json(
+              {
+                success: false,
+                user: null,
+                error: "Layanan autentikasi sedang lambat. Silakan coba lagi.",
+                code: "AUTH_TEMPORARILY_UNAVAILABLE",
+              },
+              {
+                status: 503,
+                headers: { "Cache-Control": "private, no-store", "Retry-After": "3" },
+              }
+            );
+          }
+          throw bearerError;
+        }
+      }
+    }
     if (error || !data?.claims?.sub) {
       return NextResponse.json({ success: true, user: null, data: { user: null } });
     }
@@ -212,12 +243,20 @@ export async function GET(request: NextRequest) {
     }
 
     const profile = await db.profile.findUnique({ where: { userId: found.id } });
+    const accountPlan = await loadJumpaAccountPlan(synced.id);
     const result = {
       ...synced,
       ...profile,
       ...normalizedIdentity(synced),
       id: synced.id,
       avatar: synced.avatar || "",
+      // Label tampilan. `role` tetap nilai akun (ADMIN/GURU/MURID/UMUM).
+      roleLabel: roleLabel(synced.role, synced.isFounder === true),
+      jumpaTier: accountPlan.jumpaTier,
+      jumpaTierLabel: accountPlan.jumpaTierLabel,
+      plan: accountPlan.plan,
+      planExpiresAt: accountPlan.planExpiresAt,
+      planTrial: accountPlan.planTrial,
     };
 
     // Cache by immutable Supabase ID, not email. Email changes therefore do
