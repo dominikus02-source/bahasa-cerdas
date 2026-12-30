@@ -7,7 +7,7 @@
     "build": "node scripts/generate-breadcrumb-routes.mjs && node scripts/copy-mediapipe-wasm.mjs && prisma generate && next build",
     "start": "next start",
     "lint": "eslint . --ext .ts,.tsx,.js,.jsx",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "NODE_OPTIONS=--max-old-space-size=6144 tsc --noEmit",
     "typecheck:scripts": "tsc --noEmit -p tsconfig.scripts.json",
     "test:notif-panel": "npx tsx scripts/test-notif-panel-posisi.ts",
     "test:supabase-bearer-auth": "npx tsx scripts/test-supabase-bearer-auth.ts",

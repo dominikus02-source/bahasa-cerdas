@@ -148,7 +148,7 @@ jobs:
           npm run test:ai-bc-arena-ux
       - name: Typecheck
         env:
-          NODE_OPTIONS: --max-old-space-size=4096
+          NODE_OPTIONS: --max-old-space-size=6144
         run: npm run typecheck
       - name: BACA scoped founder email authorization regression
         run: node --import tsx --test scripts/test-baca-sso.ts
