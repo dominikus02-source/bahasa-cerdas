@@ -1,4 +1,4 @@
-name: BACA isolated canary read-only verification
+name: BACA founder release capacity preflight
 on:
   push:
     branches: ['audit/dom-baca-vps-inventory-20261230']
@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
-      - name: Verify isolated canary and existing BACA; no writes
+      - name: Read-only release capacity and running services
         shell: bash
         env:
           VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
@@ -40,5 +40,7 @@ jobs:
           test ! -e "$HOME/baca-v24-staging/update-f2870f0bad94/transport-private.pem"
           echo 'Isolated canary exact revision, locked and no public exposure: PASS'
           if test "$(docker inspect --format '{{.State.Running}}' baca-web 2>/dev/null || true)" = true; then echo 'Existing BACA container remains running: PASS'; else echo 'Existing BACA container status not confirmed'; fi
-          test "$(df -PB1 "$HOME" | awk 'NR==2{print $4}')" -ge 8000000000 && echo 'Remaining disk threshold: PASS'
+          if test "$(df -PB1 "$HOME" | awk 'NR==2{print $4}')" -ge 12000000000; then echo 'Release prebuild disk reserve: PASS'; else echo 'Release prebuild disk reserve: FAIL'; fi
+          if awk '/^MemAvailable:/{exit !($2>=6000000)}' /proc/meminfo; then echo 'Release RAM reserve: PASS'; else echo 'Release RAM reserve: FAIL'; fi
+          echo 'Read-only capacity preflight complete; no writes'
           REMOTE
