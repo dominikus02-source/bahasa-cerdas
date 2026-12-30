@@ -13,5 +13,5 @@ export default async function JumpaAbsensiPage({ params }: { params: Promise<{ c
   if (!user) redirect(`/login?next=${encodeURIComponent(`/jumpa/riwayat/${code}/absensi`)}`);
   const sheet = await loadMeetingAttendance(user, code);
   if ("ok" in sheet) notFound();
-  return <AttendanceSheet initial={sheet} backHref={`/jumpa/riwayat/${code}`} />;
+  return <AttendanceSheet initial={sheet} backHref={`/jumpa/riwayat/${code}`} backLabel={sheet.place ? `Riwayat · ${sheet.place}` : "Riwayat"} />;
 }

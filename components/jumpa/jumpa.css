@@ -664,7 +664,8 @@
 .jumpa-mark-sm { width: 22px; height: 22px; border-radius: 7px; font-size: 12px; }
 .jumpa-logo { display: block; width: 32px; height: 32px; border-radius: 10px; object-fit: cover; flex-shrink: 0; }
 .jumpa-logo-sm { width: 22px; height: 22px; border-radius: 7px; }
-.jumpa-donut { --p: 0; width: 92px; height: 92px; border-radius: 50%; display: grid; place-items: center; background: conic-gradient(var(--clr-accent) calc(var(--p) * 1%), var(--clr-surface-2) 0); }
+.jumpa-donut { --hadir: 0; --telat: 0; width: 92px; height: 92px; flex-shrink: 0; border-radius: 50%; display: grid; place-items: center; background: conic-gradient(var(--clr-success) 0 calc(var(--hadir) * 1%), var(--clr-warning) calc(var(--hadir) * 1%) calc((var(--hadir) + var(--telat)) * 1%), var(--clr-danger) calc((var(--hadir) + var(--telat)) * 1%) 100%); }
+.jumpa-absen-avatar { width: 36px; height: 36px; border-radius: 999px; display: grid; place-items: center; flex-shrink: 0; background: var(--clr-info-soft); color: var(--clr-info); font-size: 12px; font-weight: 800; }
 .jumpa-donut strong { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: var(--clr-surface); color: var(--clr-text); font-size: 18px; }
 .jumpa-absen-chip { flex: 0 0 auto; min-height: 36px; border-radius: 999px; border: 1px solid var(--clr-border); background: var(--clr-surface); color: var(--clr-text); padding: 0 12px; font-size: 13px; font-weight: 700; }
 .jumpa-absen-chip[data-on="true"] { background: var(--clr-text); color: var(--clr-bg); }
@@ -673,8 +674,12 @@
 .jumpa-absen-pill[data-tone="warning"] { background: var(--clr-warning-soft); color: var(--clr-warning-strong); }
 .jumpa-absen-pill[data-tone="danger"] { background: var(--clr-danger-soft); color: var(--clr-danger); }
 .jumpa-absen-pill[data-tone="info"] { background: var(--clr-info-soft); color: var(--clr-info); }
-.jumpa-react-tray, .jumpa-hand-queue { margin: 0 auto 8px; max-width: 28rem; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 8px; border-radius: 16px; background: var(--clr-surface); border: 1px solid var(--clr-border); }
-.jumpa-hand-queue { justify-content: space-between; font-size: 13px; font-weight: 700; }
+.jumpa-react-tray { margin: 0 auto 8px; max-width: 28rem; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 8px; border-radius: 16px; background: var(--clr-surface); border: 1px solid var(--clr-border); }
+.jumpa-hand-queue { margin: 0 auto 8px; width: min(100%, 28rem); padding: 10px 12px; border-radius: 16px; background: var(--clr-surface); border: 1px solid var(--clr-border); }
+.jumpa-hand-queue-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 700; }
+.jumpa-hand-queue ol { display: grid; gap: 6px; margin-top: 8px; }
+.jumpa-hand-queue li { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 650; }
+.jumpa-hand-rank { width: 22px; height: 22px; border-radius: 999px; display: grid; place-items: center; background: var(--clr-warning-soft); color: var(--clr-warning-strong); font-size: 12px; }
 .jumpa-brand {
   display: inline-flex;
   align-items: center;
@@ -859,6 +864,12 @@
   background: linear-gradient(90deg, transparent, var(--clr-accent), var(--clr-violet), transparent);
 }
 .jumpa-dock-group { display: contents; }
+@media (max-width: 767px) {
+  .jumpa-dock { gap: 0; padding: 8px 4px 6px; }
+  .jumpa-dock .jumpa-ctl { flex: 1 1 0; min-width: 0; }
+  .jumpa-dock .jumpa-key { width: 44px; height: 44px; }
+  .jumpa-dock .jumpa-ctl-label { font-size: 10px; }
+}
 .jumpa-dock-sep { display: none; }
 @media (min-width: 768px) {
   .jumpa-dock { width: auto; max-width: none; justify-content: center; gap: 6px; padding: 10px 14px 8px; }
@@ -1736,7 +1747,7 @@ html:not(.dark) .jumpa-panggung-room .jumpa-key[data-tone="data"][data-on="true"
   .jumpa-panggung-dock .jumpa-dock {
     justify-content: center;
     display: grid;
-    grid-template-columns: repeat(5, minmax(44px, 1fr));
+    grid-template-columns: repeat(6, minmax(40px, 1fr));
     gap: 3px;
     max-width: 26rem;
   }

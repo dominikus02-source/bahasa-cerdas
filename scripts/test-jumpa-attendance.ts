@@ -44,6 +44,9 @@ check("API absensi memakai getUser", read("app/api/jumpa/absensi/[code]/route.ts
 check("Ekspor menyediakan csv, xlsx, pdf", read("app/api/jumpa/absensi/[code]/ekspor/route.ts").includes("xlsx") && read("app/api/jumpa/absensi/[code]/ekspor/route.ts").includes("pdf"));
 check("Bisukan semua dan turunkan tangan ada di moderasi", read("app/api/jumpa/rooms/[code]/moderation/route.ts").includes("MUTE_ALL") && read("lib/jumpa/room-actions.ts").includes("LOWER_HANDS"));
 check("Kontrol HP memuat Layar, Tangan, Reaksi", read("components/jumpa/JumpaRoomView.tsx").includes("jumpa-ctl-label\">Layar") && read("components/jumpa/JumpaRoomView.tsx").includes(">Reaksi<"));
+check("Antrean tangan HP punya Beri giliran", read("components/jumpa/JumpaRoomView.tsx").includes("Beri giliran"));
+check("Jam masuk pertama dicatat saat peserta benar-benar masuk", read("lib/jumpa/background.ts").includes("firstJoinedAt: at"));
+check("Absensi memakai durasi ruang dan detik yang masih berjalan", read("lib/jumpa/attendance.ts").includes("maxDurationMin") && read("lib/jumpa/attendance.ts").includes("presentSeconds"));
 check("Logo resmi di ruang dan absensi", read("components/jumpa/JumpaRoomView.tsx").includes("JumpaLogo") && read("components/jumpa/AttendanceSheet.tsx").includes("JumpaLogo"));
 
 console.log(`\n${failed === 0 ? "LULUS" : "GAGAL"} ${passed} lulus, ${failed} gagal\n`);

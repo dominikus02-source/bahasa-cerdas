@@ -111,7 +111,14 @@ export async function handleJumpaWebhook(evt: JumpaWebhookEvent, now = new Date(
   const next = evt.event === "participant_joined" ? attendanceOnJoin(p, at) : attendanceOnLeave(p, at);
   await db.jumpaParticipant.update({
     where: { id: p.id },
-    data: { lastJoinedAt: next.lastJoinedAt, lastLeftAt: next.lastLeftAt, totalSeconds: next.totalSeconds, joinCount: next.joinCount },
+    data: {
+      lastJoinedAt: next.lastJoinedAt,
+      lastLeftAt: next.lastLeftAt,
+      totalSeconds: next.totalSeconds,
+      joinCount: next.joinCount,
+      // firstJoinedAt bawaan adalah waktu baris dibuat. Absensi memakai jam masuk pertama yang sungguhan.
+      ...(evt.event === "participant_joined" && p.joinCount === 0 ? { firstJoinedAt: at } : {}),
+    },
   });
   return "ok";
 }

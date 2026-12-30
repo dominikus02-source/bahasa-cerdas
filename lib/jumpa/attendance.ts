@@ -21,8 +21,10 @@ export interface AttendanceRow {
   minutesLate: number;
   minutesPresent: number;
   rejoinCount: number;
+  joinCount: number;
   firstJoinedAt: string | null;
   lastLeftAt: string | null;
+  note: string | null;
   manual: boolean;
 }
 
@@ -34,6 +36,7 @@ export interface MeetingAttendance {
   scheduledAt: string | null;
   startedAt: string | null;
   endedAt: string | null;
+  maxDurationMin: number;
   percent: number;
   counts: { hadir: number; terlambat: number; sebagian: number; tidakHadir: number; izin: number; sakit: number };
   rows: AttendanceRow[];
@@ -55,10 +58,18 @@ async function canSeeAttendance(user: JumpaUserLike, room: { id: string; created
   return Boolean(me && !me.removedAt && (me.roomRole === "HOST" || me.roomRole === "COHOST"));
 }
 
-function meetingWindow(room: { scheduledAt: Date | null; startedAt: Date | null; endedAt: Date | null; createdAt: Date }, now: Date) {
+function meetingWindow(room: { scheduledAt: Date | null; startedAt: Date | null; endedAt: Date | null; createdAt: Date; maxDurationMin: number }, now: Date) {
   const start = room.scheduledAt ?? room.startedAt ?? room.createdAt;
-  const end = room.endedAt ?? now;
+  const plannedEnd = new Date(start.getTime() + Math.max(1, room.maxDurationMin) * 60_000);
+  const end = room.endedAt ?? (now.getTime() > start.getTime() && now.getTime() < plannedEnd.getTime() ? plannedEnd : now);
   return { start, end: end.getTime() > start.getTime() ? end : new Date(start.getTime() + 60_000) };
+}
+
+function presentSeconds(p: { lastJoinedAt: Date | null; lastLeftAt: Date | null; totalSeconds: number }, now: Date): number {
+  const open = p.lastJoinedAt && (!p.lastLeftAt || p.lastLeftAt < p.lastJoinedAt)
+    ? Math.max(0, Math.round((now.getTime() - p.lastJoinedAt.getTime()) / 1000))
+    : 0;
+  return p.totalSeconds + open;
 }
 
 export async function loadMeetingAttendance(user: JumpaUserLike, code: string, now = new Date()): Promise<MeetingAttendance | Fail> {
@@ -67,9 +78,9 @@ export async function loadMeetingAttendance(user: JumpaUserLike, code: string, n
     where: { code },
     select: {
       id: true, code: true, title: true, kind: true, groupId: true, createdById: true,
-      scheduledAt: true, startedAt: true, endedAt: true, createdAt: true,
+      scheduledAt: true, startedAt: true, endedAt: true, createdAt: true, maxDurationMin: true,
       participants: { select: { userId: true, firstJoinedAt: true, lastJoinedAt: true, lastLeftAt: true, totalSeconds: true, joinCount: true } },
-      attendanceOverrides: { select: { userId: true, status: true } },
+      attendanceOverrides: { select: { userId: true, status: true, note: true } },
     },
   });
   if (!room) return { ok: false, status: 404, code: "NOT_FOUND", message: "Ruang tidak ditemukan." };
@@ -89,20 +100,22 @@ export async function loadMeetingAttendance(user: JumpaUserLike, code: string, n
   }
 
   const byParticipant = new Map(room.participants.map((p) => [p.userId, p]));
-  const overrides = new Map(room.attendanceOverrides.filter((o) => isAttendanceStatus(o.status)).map((o) => [o.userId, o.status as AttendanceStatus]));
+  const overrides = new Map(room.attendanceOverrides.filter((o) => isAttendanceStatus(o.status)).map((o) => [o.userId, o]));
   const { start, end } = meetingWindow(room, now);
   const names = new Map(people.map((p) => [p.id, (p.nickname || p.fullName || "Peserta").slice(0, 60)]));
 
   const rows: AttendanceRow[] = [...allowed].map((userId) => {
     const p = byParticipant.get(userId);
+    const joined = Boolean(p && (p.joinCount > 0 || p.totalSeconds > 0));
+    const override = overrides.get(userId);
     const computed = computeAttendance({
-      firstJoinedAt: p && (p.joinCount > 0 || p.totalSeconds > 0) ? (p.firstJoinedAt ?? p.lastJoinedAt) : null,
+      firstJoinedAt: joined ? (p?.firstJoinedAt ?? p?.lastJoinedAt ?? null) : null,
       lastLeftAt: p?.lastLeftAt ?? null,
-      totalSeconds: p?.totalSeconds ?? 0,
+      totalSeconds: p ? presentSeconds(p, now) : 0,
       joinCount: p?.joinCount ?? 0,
       meetingStart: start,
       meetingEnd: end,
-      override: overrides.get(userId) ?? null,
+      override: override && isAttendanceStatus(override.status) ? override.status : null,
     });
     return {
       userId,
@@ -112,8 +125,10 @@ export async function loadMeetingAttendance(user: JumpaUserLike, code: string, n
       minutesLate: computed.minutesLate,
       minutesPresent: computed.minutesPresent,
       rejoinCount: computed.rejoinCount,
-      firstJoinedAt: p?.firstJoinedAt?.toISOString() ?? p?.lastJoinedAt?.toISOString() ?? null,
-      lastLeftAt: p?.lastLeftAt?.toISOString() ?? null,
+      joinCount: joined ? Math.max(1, p?.joinCount ?? 1) : 0,
+      firstJoinedAt: joined ? (p?.firstJoinedAt ?? p?.lastJoinedAt)?.toISOString() ?? null : null,
+      lastLeftAt: joined ? p?.lastLeftAt?.toISOString() ?? null : null,
+      note: override?.note ?? null,
       manual: computed.manual,
     };
   }).sort((a, b) => a.name.localeCompare(b.name, "id"));
@@ -135,6 +150,7 @@ export async function loadMeetingAttendance(user: JumpaUserLike, code: string, n
     scheduledAt: room.scheduledAt?.toISOString() ?? null,
     startedAt: room.startedAt?.toISOString() ?? null,
     endedAt: room.endedAt?.toISOString() ?? null,
+    maxDurationMin: room.maxDurationMin,
     percent: attendancePercent(rows),
     counts,
     rows,

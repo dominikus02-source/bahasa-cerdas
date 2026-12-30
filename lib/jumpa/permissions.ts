@@ -407,6 +407,7 @@ const GURU_COHOST_ACTIONS: readonly JumpaModerationAction[] = [
   "UNLOCK",
   "DELETE_CHAT",
   "MUTE_ALL",
+  "LOWER_HANDS",
 ];
 const MURID_HOST_ACTIONS: readonly JumpaModerationAction[] = ["LOCK", "UNLOCK", "END"];
 
