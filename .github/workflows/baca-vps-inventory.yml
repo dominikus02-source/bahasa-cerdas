@@ -1,4 +1,4 @@
-name: BACA read-only VPS inventory
+name: BACA source-only recovery (approved encrypted transfer)
 on:
   push:
     branches: ['audit/dom-baca-vps-inventory-20261230']
@@ -6,11 +6,11 @@ on:
 permissions:
   contents: read
 jobs:
-  audit:
+  source-recovery:
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    timeout-minutes: 5
     steps:
-      - name: Audit existing endpoint with pinned observed host key; encrypt output
+      - name: Screen source on VPS, transfer encrypted code only
         shell: bash
         env:
           VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
@@ -21,8 +21,8 @@ jobs:
           trap 'rm -rf "$tmp"' EXIT
           test -n "$VPS_SSH_KEY"
           printf '%s\n' "$VPS_SSH_KEY" | tr -d '\r' > "$tmp/key"
-          chmod 600 "$tmp/key"
           unset VPS_SSH_KEY
+          chmod 600 "$tmp/key"
           ssh-keygen -y -f "$tmp/key" >/dev/null 2>&1
           cat > "$tmp/known_hosts" <<'KNOWN'
           103.129.222.182 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBM8sIodzsWzoCvuZHcL93rr8gXroyEOVm2EPll6y7/2
@@ -54,40 +54,85 @@ jobs:
           f5sMUvR15b1niU7GCe1Kd2I=
           -----END CERTIFICATE-----
           CERT
-          code=0
-          ssh -T -i "$tmp/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$tmp/known_hosts" -o HostKeyAlgorithms=ssh-ed25519 -o ConnectTimeout=15 -o ServerAliveInterval=10 -o ServerAliveCountMax=2 -o ClearAllForwardings=yes bcadmin@103.129.222.182 'bash -s' > "$tmp/report.txt" 2>&1 <<'REMOTE' || code=$?
-          set -u
-          p=/opt/bahasacerdas/apps/baca
-          printf '[BACA source directory]\n'
-          if test -d "$p"; then
-            ls -ld "$p"
-            printf '[candidate source folders only]\n'
-            find "$p" -maxdepth 2 \( -name node_modules -o -name .git -o -name data -o -name backups \) -prune -o -type d -print 2>/dev/null | head -n 50
-            printf '[expected build files presence; no contents]\n'
-            for name in package.json package-lock.json pnpm-lock.yaml yarn.lock Dockerfile docker-compose.yml compose.yml docker-compose.yaml compose.yaml src app public dist server.mjs vite.config.ts vite.config.js; do
-              if test -e "$p/$name"; then printf '%s present\n' "$name"; fi
-            done
-            printf '[repository root only; no remote credentials]\n'
-            git -C "$p" rev-parse --show-toplevel 2>/dev/null || printf 'not a detected Git checkout\n'
-          fi
-          printf '[baca container deployment paths; no environment]\n'
-          docker inspect --format '{{.Name}}|{{.State.Status}}|{{.Image}}|{{.Config.WorkingDir}}' baca-web 2>/dev/null || true
-          docker inspect --format '{{index .Config.Labels "com.docker.compose.project.working_dir"}}|{{index .Config.Labels "com.docker.compose.project.config_files"}}' baca-web 2>/dev/null || true
-          printf '[baca container port and mounts]\n'
-          docker inspect --format '{{range $p, $v := .NetworkSettings.Ports}}{{$p}} {{end}}|{{range .Mounts}}{{.Source}}:{{.Destination}};{{end}}' baca-web 2>/dev/null || true
-          printf '[proxy mount paths only]\n'
-          docker inspect --format '{{range .Mounts}}{{.Source}}:{{.Destination}};{{end}}' bahasacerdas-prod-caddy-1 2>/dev/null || true
-          printf '[audit completed: read only]\n'
+          ssh -T -i "$tmp/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$tmp/known_hosts" -o HostKeyAlgorithms=ssh-ed25519 -o ConnectTimeout=15 -o ServerAliveInterval=10 -o ServerAliveCountMax=2 -o ClearAllForwardings=yes bcadmin@103.129.222.182 'bash -s' > "$tmp/source.zip" 2> "$tmp/ssh.stderr" <<'REMOTE'
+          python3 - <<'PY'
+          import os, re, stat, json, hashlib, zipfile, io, math, sys
+          from pathlib import Path
+          root=Path('/opt/bahasacerdas/apps/baca').resolve()
+          allowed={'src':{'.ts','.tsx','.js','.jsx','.mjs','.cjs','.css','.scss','.html','.py'},'scripts':{'.ts','.js','.mjs','.cjs','.py','.sh'},'deploy':{'.yml','.yaml','.sh','.conf','.ts','.js','.mjs','.py'}}
+          root_names={'package.json','package-lock.json','pnpm-lock.yaml','yarn.lock','tsconfig.json','tsconfig.app.json','tsconfig.node.json','index.html','vite.config.ts','vite.config.js','postcss.config.js','postcss.config.cjs','tailwind.config.js','tailwind.config.ts','Dockerfile'}
+          forbidden=re.compile(r'(?i)(^|[._-])(env|secret|secrets|credential|credentials|password|key|keys|private|account|accounts|users|userdata|user-data|student-data|database|backup|dump|fixture|fixtures|sample-data)([._-]|$)')
+          credential_patterns=[
+           r'-----BEGIN (?:[A-Z ]+ )?PRIVATE KEY-----',
+           r'\b(?:gh[pousr]_[A-Za-z0-9_]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-(?:proj-)?[A-Za-z0-9_-]{16,}|AKIA[A-Z0-9]{16}|ASIA[A-Z0-9]{16}|AIza[A-Za-z0-9_-]{25,}|xox[baprs]-[A-Za-z0-9-]{10,})\b',
+           r'\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b',
+           r'(?i)\b(?:[a-z][a-z0-9+.-]*://)[^/\s@]+:[^/\s@]+@',
+           r'(?i)\b(?:bearer|basic)\s+[A-Za-z0-9+/_=-]{12,}',
+           r'(?i)(?:api[_-]?key|apikey|client[_-]?secret|access[_-]?token|refresh[_-]?token|auth[_-]?token|anon[_-]?key|service[_-]?role[_-]?key|password|passwd|secret|token|credential)s?["\x27]?\s*[:=]\s*["\x27][^"\x27\r\n]{4,}["\x27]',
+           r'(?i)[?&](?:token|access_token|api_key|signature|secret|password)=[^&\s"\x27]+',
+           r'(?i)\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b',
+           r'(?<![A-Za-z0-9])(?:\+62|62|0)8[0-9][0-9 -]{8,14}(?![A-Za-z0-9])',
+           r'(?i)(?:SUPABASE_SERVICE_ROLE_KEY|VPS_SSH_KEY|DATABASE_URL|STRIPE_SECRET_KEY|OPENAI_API_KEY)\s*=\s*[^$\s\r\n][^\r\n]{3,}'
+          ]
+          patterns=[re.compile(p) for p in credential_patterns]
+          literal_re=re.compile(r'["\x27]([A-Za-z0-9_+/=-]{28,})["\x27]')
+          def credential_reason(text, rel):
+              if any(p.search(text) for p in patterns): return 'credential_or_personal_literal'
+              for match in literal_re.finditer(text):
+                  val=match.group(1)
+                  if rel=='package-lock.json' and re.match(r'^sha(?:256|384|512)-[A-Za-z0-9+/=]+$',val): continue
+                  if re.fullmatch(r'[a-fA-F0-9]{40,128}',val): continue
+                  # Base64-like or token-like high-entropy strings are intentionally quarantined.
+                  counts={c:val.count(c) for c in set(val)}
+                  entropy=-sum((n/len(val))*math.log2(n/len(val)) for n in counts.values())
+                  if entropy>=4.2 and len(val)>=28: return 'high_entropy_literal'
+              return None
+          def permitted(rel):
+              parts=Path(rel).parts
+              if any(x.startswith('.') or forbidden.search(x) or not re.fullmatch(r'[A-Za-z0-9_.@+-]+',x) for x in parts): return False
+              if len(parts)==1: return parts[0] in root_names
+              if parts[0] not in allowed: return False
+              name=parts[-1]
+              return Path(name).suffix.lower() in allowed[parts[0]] or (parts[0]=='deploy' and name.startswith('Dockerfile'))
+          assert root.is_dir()
+          files=[]; held=[]; total=0
+          for folder,dirs,names in os.walk(root,followlinks=False):
+              folder=Path(folder)
+              dirs[:]=sorted(d for d in dirs if not d.startswith('.') and not forbidden.search(d) and (folder!=root or d in allowed) and not (folder/d).is_symlink() and d not in ('node_modules','dist','data','public','books','covers','assets','logs','__pycache__'))
+              for name in sorted(names):
+                  path=folder/name
+                  rel=path.relative_to(root).as_posix()
+                  if not permitted(rel): continue
+                  st=path.lstat()
+                  if not stat.S_ISREG(st.st_mode) or path.is_symlink() or root not in path.resolve().parents:
+                      held.append({'path':rel,'reason':'not_regular'}); continue
+                  if st.st_size>2_000_000:
+                      held.append({'path':rel,'reason':'size_cap'});continue
+                  fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW)
+                  with os.fdopen(fd,'rb') as f: data=f.read(2_000_001)
+                  if len(data)>2_000_000 or b'\x00' in data: held.append({'path':rel,'reason':'binary_or_size_cap'});continue
+                  try: text=data.decode('utf-8')
+                  except UnicodeError: held.append({'path':rel,'reason':'not_utf8'});continue
+                  reason=credential_reason(text,rel)
+                  if reason: held.append({'path':rel,'reason':reason});continue
+                  if total+len(data)>12_000_000: held.append({'path':rel,'reason':'total_cap'});continue
+                  total+=len(data);files.append((rel,data))
+          assert files, 'no clean code files found'
+          manifest={'schema':1,'scope':'screened source code only; assets, PDFs, user data, secrets, builds and env excluded','selected_files':[{'path':p,'sha256':hashlib.sha256(b).hexdigest(),'size':len(b)} for p,b in files], 'held_files':held,'total_bytes':total}
+          buf=io.BytesIO()
+          with zipfile.ZipFile(buf,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=6) as z:
+              z.writestr('manifest.json',json.dumps(manifest,indent=2,ensure_ascii=True))
+              for p,b in files:z.writestr('source/'+p,b)
+          sys.stdout.buffer.write(buf.getvalue())
+          PY
           REMOTE
-          printf '\n[ssh_exit=%s]\n' "$code" >> "$tmp/report.txt"
-          openssl cms -encrypt -binary -aes-256-gcm -in "$tmp/report.txt" -outform DER -out "$RUNNER_TEMP/baca-audit.cms" "$tmp/recipient.pem"
-          printf '%s\n' "$code" > "$RUNNER_TEMP/baca-audit-exit"
-          printf 'Encrypted inventory prepared; SSH exit status %s. No plaintext output.\n' "$code"
+          test -s "$tmp/source.zip"
+          unzip -tq "$tmp/source.zip" >/dev/null 2>&1
+          openssl cms -encrypt -binary -aes-256-gcm -in "$tmp/source.zip" -outform DER -out "$RUNNER_TEMP/baca-source-only.cms" "$tmp/recipient.pem"
+          printf 'Code-only encrypted archive prepared; no plaintext uploaded.\n'
       - uses: actions/upload-artifact@v4
         with:
-          name: baca-vps-encrypted-inventory
-          path: ${{ runner.temp }}/baca-audit.cms
+          name: baca-vps-encrypted-source-only
+          path: ${{ runner.temp }}/baca-source-only.cms
           retention-days: 1
           if-no-files-found: error
-      - name: Check SSH result
-        run: test "$(cat "$RUNNER_TEMP/baca-audit-exit")" = 0
