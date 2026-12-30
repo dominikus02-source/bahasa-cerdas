@@ -1,7 +1,5 @@
-# User approved specifically "Ya, transfer referensi terenkripsi" (22:01 WIB),
-# reply to question explaining GitHub only carries VPS-key-sealed references,
-# VPS pulls directly from private Drive, no plaintext/reference or book on GitHub.
-name: BACA founder-review isolated source-only candidate and route preflight
+# Founder approved controlled internal founder-only release after access and rollback gates.
+name: BACA founder-review prepare backed-up BC runtime flag
 on:
   push:
     branches: ['audit/dom-baca-vps-inventory-20261230']
@@ -16,7 +14,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Build locked-private candidate and inspect existing route only
+      - name: Prepare exact single runtime flag after private candidate passed
         shell: bash
         env:
           VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
@@ -33,6 +31,5 @@ jobs:
           103.129.222.182 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBM8sIodzsWzoCvuZHcL93rr8gXroyEOVm2EPll6y7/2
           KNOWN
           opts=(-i "$tmp/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$tmp/known_hosts" -o HostKeyAlgorithms=ssh-ed25519 -o ConnectTimeout=15 -o ClearAllForwardings=yes)
-          ssh -T "${opts[@]}" bcadmin@103.129.222.182 'set -eu; umask 077; root="$HOME/baca-founder-review-20261230"; test "$(cat "$root/marker")" = BACA_FOUNDER_REVIEW_PREP_ONLY; mkdir -p -m 700 "$root/deploy-prep"; rm -f "$root/transfer-inbox"/pdf-batch-*.cms "$root/transfer-inbox"/metadata-download*.cms "$root/transfer-inbox"/code-download*.cms "$root/transfer-inbox"/pdf-canary*.cms'
-          scp -q "${opts[@]}" release-prep/build-review-candidate.sh release-prep/inspect-baca-route.py bcadmin@103.129.222.182:baca-founder-review-20261230/deploy-prep/
-          ssh -T "${opts[@]}" bcadmin@103.129.222.182 'set -eu; umask 077; bash "$HOME/baca-founder-review-20261230/deploy-prep/build-review-candidate.sh"; python3 "$HOME/baca-founder-review-20261230/deploy-prep/inspect-baca-route.py"'
+          scp -q "${opts[@]}" release-prep/prepare-bc-review-env.py bcadmin@103.129.222.182:baca-founder-review-20261230/deploy-prep/
+          ssh -T "${opts[@]}" bcadmin@103.129.222.182 'set -eu; umask 077; python3 "$HOME/baca-founder-review-20261230/deploy-prep/prepare-bc-review-env.py"'
