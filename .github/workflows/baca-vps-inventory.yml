@@ -1,5 +1,5 @@
 # Founder approved controlled internal founder-only release after access and rollback gates.
-name: BACA email login deployment read-only status
+name: BACA email login production final read-only smoke
 on:
   push:
     branches: ['audit/dom-baca-vps-inventory-20261230']
@@ -14,7 +14,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Check exact active deploy status without changing server
+      - name: Verify official login redirect and anonymous access denial
         shell: bash
         env:
           VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
@@ -31,4 +31,27 @@ jobs:
           103.129.222.182 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBM8sIodzsWzoCvuZHcL93rr8gXroyEOVm2EPll6y7/2
           KNOWN
           opts=(-i "$tmp/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$tmp/known_hosts" -o HostKeyAlgorithms=ssh-ed25519 -o ConnectTimeout=15 -o ClearAllForwardings=yes)
-          ssh -T "${opts[@]}" bcadmin@103.129.222.182 'set -eu; log=/tmp/bc-deploy-gh-52798264453-1.log; donefile=/tmp/bc-deploy-gh-52798264453-1.exit; if test -f "$donefile"; then printf "Deploy exit code: "; cat "$donefile"; else echo "Deploy exit marker pending"; fi; if test -f "$log"; then printf "Deploy log last modification: "; stat -c %y "$log"; printf "Known migration/build/handoff markers: "; grep -Ec "^==>|Candidate healthy|Web health OK|Production smoke|rollback|ERROR:|^#[0-9]+ DONE" "$log" || true; tail -n 75 "$log" | grep -E "^==>|^#[0-9]+ DONE|Candidate healthy|Web health OK|Production smoke|^ERROR:|rollback" | cut -c1-150 || true; fi; printf "BC checkout commit: "; git -C /opt/bahasacerdas/apps/bahasa-cerdas rev-parse --short HEAD; printf "VPS free bytes: "; df -PB1 /opt/bahasacerdas | awk "NR==2 {print \$4}"; for path in /api/health /api/baca/sso/introspect; do printf "%s " "$path"; curl --silent --show-error --max-time 15 --output /dev/null --write-out "%{http_code} %{content_type}\n" "https://www.bahasacerdas.com$path"; done; printf "BACA session status: "; curl --silent --show-error --max-time 15 --output /dev/null --write-out "%{http_code} %{content_type}\n" https://baca.bahasacerdas.com/api/session'
+          ssh -T "${opts[@]}" bcadmin@103.129.222.182 'set -eu; test "$(git -C /opt/bahasacerdas/apps/bahasa-cerdas rev-parse HEAD)" = 481e03da3849c5936165bcb6e1a4d35a53a9e6cf; test "$(docker inspect --format "{{.State.Running}}" baca-founder-review-next)" = true; python3 - <<'"'"'PY'"'"'
+          import json,urllib.request,urllib.error
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+           def redirect_request(self,*a,**kw):return None
+          opener=urllib.request.build_opener(NoRedirect)
+          def request(url,method='GET',headers=None):
+           req=urllib.request.Request(url,method=method,headers={'User-Agent':'Mozilla/5.0 BACA health check',**(headers or {})})
+           try:
+            with opener.open(req,timeout=20) as r:return r.status,r.read(150000),r.headers
+           except urllib.error.HTTPError as e:return e.code,e.read(150000),e.headers
+          bc='https://www.bahasacerdas.com';baca='https://baca.bahasacerdas.com'
+          status,body,_=request(bc+'/api/health');assert status==200 and isinstance(json.loads(body),dict)
+          status,body,_=request(bc+'/api/baca/sso/introspect',headers={'Authorization':'Bearer '+'f'*43});assert status==403 and json.loads(body).get('error')=='Akses BACA tidak tersedia.'
+          status,_,_=request(bc+'/auth/baca/authorize');assert status==400
+          print('BC health, exact broker invalid-token JSON denial and malformed request rejection PASS')
+          status,body,_=request(baca+'/api/session');v=json.loads(body);assert status==200 and v.get('mode')=='founder-review' and v.get('identity') is None and v.get('ssoEnabled') is True
+          for p in ('/api/books','/api/private/books','/books/catalog.json','/api/books/states'):
+           status,_,_=request(baca+p);assert status==401
+          print('BACA founder-review mode active; all four private paths denied anonymously PASS')
+          status,_,headers=request(baca+'/auth/baca/start','POST',{'Origin':baca});dest=headers.get('Location','');assert status==303 and dest.startswith(bc+'/auth/baca/authorize?')
+          status,_,headers=request(dest);loc=headers.get('Location','');assert status in (302,303,307) and (loc.startswith(bc+'/login?') or loc.startswith('/login?'))
+          status,_,_=request(baca+'/auth/baca/start','POST',{'Origin':'https://evil.invalid'});assert status==403
+          print('Official BahasaCerdas login entry and foreign-origin rejection PASS')
+          PY'
