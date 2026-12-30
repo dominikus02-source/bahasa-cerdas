@@ -31,7 +31,7 @@ jobs:
           103.129.222.182 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBM8sIodzsWzoCvuZHcL93rr8gXroyEOVm2EPll6y7/2
           KNOWN
           opts=(-i "$tmp/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$tmp/known_hosts" -o HostKeyAlgorithms=ssh-ed25519 -o ConnectTimeout=15 -o ClearAllForwardings=yes)
-          ssh -T "${opts[@]}" bcadmin@103.129.222.182 'set -eu; test "$(git -C /opt/bahasacerdas/apps/bahasa-cerdas rev-parse HEAD)" = 481e03da3849c5936165bcb6e1a4d35a53a9e6cf; test "$(docker inspect --format "{{.State.Running}}" baca-founder-review-next)" = true; python3 - <<'"'"'PY'"'"'
+          ssh -T "${opts[@]}" bcadmin@103.129.222.182 'set -eu; test "$(git -C /opt/bahasacerdas/apps/bahasa-cerdas rev-parse HEAD)" = 481e03da3849c5936165bcb6e1a4d35a53a9e6cf; test "$(docker inspect --format "{{.State.Running}}" baca-founder-review-next)" = true; python3 -' <<'PY'
           import json,urllib.request,urllib.error
           class NoRedirect(urllib.request.HTTPRedirectHandler):
            def redirect_request(self,*a,**kw):return None
@@ -54,4 +54,4 @@ jobs:
           status,_,headers=request(dest);loc=headers.get('Location','');assert status in (302,303,307) and (loc.startswith(bc+'/login?') or loc.startswith('/login?'))
           status,_,_=request(baca+'/auth/baca/start','POST',{'Origin':'https://evil.invalid'});assert status==403
           print('Official BahasaCerdas login entry and foreign-origin rejection PASS')
-          PY'
+          PY
