@@ -83,3 +83,15 @@ export function createBacaBroker({ store, findFounder, now = Date.now, callback 
     },
   };
 }
+
+// Production BACA uses only the actual authenticated, email-confirmed BC account
+// and a currently assigned founder role. No email address typed by a visitor,
+// test identity, unconfirmed account, or ordinary admin can issue BACA access.
+export function bacaEmailFounderMatches(auth: { id?: string; email?: string; email_confirmed_at?: string } | null,
+  account: { id?: string; supabaseId?: string | null; email?: string; isFounder?: boolean } | null) {
+  const authEmail = auth?.email?.trim().toLowerCase();
+  const dbEmail = account?.email?.trim().toLowerCase();
+  return !!auth?.id && !!authEmail && !!auth.email_confirmed_at &&
+    !!account?.id && account.supabaseId === auth.id && account.isFounder === true &&
+    authEmail === dbEmail && !authEmail.endsWith("@account.invalid");
+}
