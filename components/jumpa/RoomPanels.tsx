@@ -296,6 +296,16 @@ export function PeoplePanel({ onInvite }: { onInvite: () => void }) {
               <span className="jumpa-switch ml-auto" data-on={Boolean(t.on)} aria-hidden />
             </button>
           ))}
+          {can("MUTE_ALL") && (
+            <button type="button" className="jumpa-menu-item" disabled={busy !== null} onClick={() => void run("MUTE_ALL", undefined, "Bisukan semua peserta kecuali pemandu?")}>
+              Bisukan semua
+            </button>
+          )}
+          {can("LOWER_HANDS") && (
+            <button type="button" className="jumpa-menu-item" disabled={busy !== null} onClick={() => void run("LOWER_HANDS", undefined, "Turunkan semua tangan?")}>
+              Turunkan semua tangan
+            </button>
+          )}
           {canInviteAny && (
             <button type="button" className="jumpa-menu-item" onClick={onInvite}>
               <UserPlus size={18} /> Undang peserta
@@ -316,7 +326,7 @@ export function PeoplePanel({ onInvite }: { onInvite: () => void }) {
                 <span className="min-w-0 flex-1 truncate text-sm font-semibold">{h.p.isLocal ? "Kamu" : h.p.name || "Peserta"}</span>
                 {isHostish && !h.p.isLocal && (
                   <button type="button" className="jumpa-chip" onClick={() => lowerHand(h.userId)}>
-                    Turunkan
+                    Beri giliran
                   </button>
                 )}
               </li>

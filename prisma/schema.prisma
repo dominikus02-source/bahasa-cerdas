@@ -4401,6 +4401,8 @@ model JumpaRoom {
   messages     JumpaChatMessage[]
   reports      JumpaReport[]
   notices      JumpaNotice[]
+  attendanceOverrides JumpaAttendanceOverride[]
+  attendanceAudits    JumpaAttendanceAudit[]
 
   @@index([createdById])
   @@index([groupId])
@@ -4433,6 +4435,38 @@ model JumpaParticipant {
 
   @@unique([roomId, userId])
   @@index([userId])
+}
+
+/// Koreksi status absensi oleh guru. Satu baris per peserta per ruang.
+model JumpaAttendanceOverride {
+  id          String   @id @default(cuid())
+  roomId      String
+  userId      String
+  /// HADIR | TERLAMBAT | SEBAGIAN | TIDAK_HADIR | IZIN | SAKIT
+  status      String
+  note        String?
+  changedById String
+  changedAt   DateTime @default(now())
+
+  room JumpaRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+
+  @@unique([roomId, userId])
+  @@index([userId])
+}
+
+/// Jejak siapa mengubah status absensi.
+model JumpaAttendanceAudit {
+  id          String   @id @default(cuid())
+  roomId      String
+  userId      String
+  fromStatus  String
+  toStatus    String
+  changedById String
+  createdAt   DateTime @default(now())
+
+  room JumpaRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+
+  @@index([roomId, createdAt])
 }
 
 /// Audit log ruang (join diberikan/ditolak, moderasi di fase berikut).

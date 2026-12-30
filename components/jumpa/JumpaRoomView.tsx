@@ -78,6 +78,7 @@ import { buildRoomOptions, MediaProvider, useMedia } from "./media-controller";
 import { JumpaRoomProvider, useJumpa, type EndedReason, type JumpaRoomInfo, type JumpaSelf } from "./room-controller";
 import { ChatPanel, InvitePanel, PanelFrame, PeoplePanel, ReportPanel, type PanelName } from "./RoomPanels";
 import SettingsPanel from "./SettingsPanel";
+import JumpaLogo from "./JumpaLogo";
 import ConfirmDialog from "./ConfirmDialog";
 import ShareSheet, { type ShareTarget } from "./ShareSheet";
 import { CountdownChip, TierBadge, TimeLimitWatcher } from "./TierUi";
@@ -314,7 +315,7 @@ function RoomShell(props: ViewProps & { deviceNote: string | null; clearDeviceNo
     <>
       <header className="jumpa-header jumpa-panggung-header">
         <div className="flex min-w-0 items-center gap-3">
-          <span className="jumpa-mark" aria-hidden>J</span>
+          <JumpaLogo size={32} />
           <div className="min-w-0">
             <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[.16em] text-[var(--jp-accent)]">
               <span className="jumpa-live-dot" role="img" aria-label="Berlangsung" />
@@ -725,6 +726,8 @@ function ControlBar({
     }
   };
   const [shareOpen, setShareOpen] = useState(false);
+  const [reactOpen, setReactOpen] = useState(false);
+  const { hands } = useJumpa();
   const [endAsk, setEndAsk] = useState(false);
   const [ending, setEnding] = useState(false);
   const cancelEnd = useCallback(() => setEndAsk(false), []);
@@ -948,6 +951,21 @@ function ControlBar({
         </>
       )}
 
+      {!wide && isGuruHost && hands.size > 0 && (
+        <div className="jumpa-hand-queue" aria-label="Antrean angkat tangan">
+          <p>Antrean angkat tangan · {hands.size}</p>
+          <button type="button" className="jumpa-chip" onClick={() => { if (window.confirm("Turunkan semua tangan?")) void moderate("LOWER_HANDS"); }}>Turunkan semua</button>
+        </div>
+      )}
+      {reactOpen && !wide && (
+        <div className="jumpa-react-tray" role="group" aria-label="Kirim reaksi">
+          {(Object.keys(REACTION_ICONS) as JumpaReaction[]).map((r) => (
+            <button key={r} type="button" className="jumpa-react-btn" data-r={r} aria-label={`Reaksi ${REACTION_ICONS[r].label}`} onClick={() => { react(r); setReactOpen(false); }}>
+              {REACTION_ICONS[r].icon(22)}
+            </button>
+          ))}
+        </div>
+      )}
       {stageBlocked && (
         <p role="status" className="mx-auto mb-2 max-w-xl rounded-xl border border-[var(--jp-accent)]/30 bg-[var(--jp-accent)]/10 px-4 py-2 text-center text-xs font-semibold text-[var(--jp-text-2)]">
           {connected ? "Izin media belum tersedia. Keluar lalu gabung kembali untuk memperbarui sesi." : "Menghubungkan ke ruang…"}
@@ -979,7 +997,31 @@ function ControlBar({
             </button>
             <span className="jumpa-ctl-label">Hemat</span>
           </div>
-          {wide && canScreen && (
+          {!wide && canScreen && (
+          <div className="jumpa-ctl">
+            <button type="button" className="jumpa-key" data-on={screenOn} aria-pressed={screenOn} aria-label={screenOn ? "Hentikan berbagi layar" : "Bagikan layar"} onClick={toggleScreen} disabled={busy.has("screen")}>
+              <MonitorUp size={22} />
+            </button>
+            <span className="jumpa-ctl-label">Layar</span>
+          </div>
+        )}
+        {!wide && (
+          <div className="jumpa-ctl">
+            <button type="button" className="jumpa-key" data-on={myHand} data-tone="hand" aria-pressed={myHand} aria-label={myHand ? "Turunkan tangan" : "Angkat tangan"} onClick={toggleHand}>
+              <Hand size={22} />
+            </button>
+            <span className="jumpa-ctl-label">Tangan</span>
+          </div>
+        )}
+        {!wide && (
+          <div className="jumpa-ctl">
+            <button type="button" className="jumpa-key" data-on={reactOpen} aria-pressed={reactOpen} aria-label="Reaksi" onClick={() => setReactOpen((v) => !v)}>
+              <Laugh size={22} />
+            </button>
+            <span className="jumpa-ctl-label">Reaksi</span>
+          </div>
+        )}
+        {wide && canScreen && (
             <div className="jumpa-ctl">
               <button type="button" className="jumpa-key" data-on={screenOn} aria-pressed={screenOn} aria-label={screenOn ? "Hentikan berbagi layar" : "Bagikan layar"} onClick={toggleScreen} disabled={busy.has("screen")}>
                 <MonitorUp size={22} />

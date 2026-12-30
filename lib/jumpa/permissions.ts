@@ -371,7 +371,9 @@ export type JumpaModerationAction =
   | "ALLOW_STAGE"
   | "REMOVE_STAGE"
   | "DELETE_CHAT"
-  | "TOGGLE_CHAT";
+  | "TOGGLE_CHAT"
+  | "MUTE_ALL"
+  | "LOWER_HANDS";
 
 export const TARGETED_ACTIONS: readonly JumpaModerationAction[] = [
   "MUTE_AUDIO",
@@ -404,6 +406,7 @@ const GURU_COHOST_ACTIONS: readonly JumpaModerationAction[] = [
   "LOCK",
   "UNLOCK",
   "DELETE_CHAT",
+  "MUTE_ALL",
 ];
 const MURID_HOST_ACTIONS: readonly JumpaModerationAction[] = ["LOCK", "UNLOCK", "END"];
 

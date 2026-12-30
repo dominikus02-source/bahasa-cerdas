@@ -17,7 +17,7 @@ export default async function JumpaRingkasanPage({ params }: { params: Promise<{
   const heading = s.endReason === "CANCELLED" ? "JUMPA dibatalkan" : s.status === "ENDED" ? "Ringkasan JUMPA" : s.status === "LIVE" ? "Sedang berlangsung" : "Belum dimulai";
   return (
     <main className="mx-auto grid min-h-[100dvh] w-full max-w-md place-items-center px-4 py-8">
-      <MeetingSummaryView s={s} heading={heading} />
+      <MeetingSummaryView s={s} heading={heading} extra={s.attendance ? <a href={`/jumpa/riwayat/${code}/absensi`} className="jumpa-primary w-full">Lihat absensi</a> : null} />
     </main>
   );
 }

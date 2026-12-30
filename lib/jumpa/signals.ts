@@ -34,7 +34,8 @@ export type ServerSignal =
   | { t: "room.warning"; endsAt: string }
   | { t: "room.screen"; allowMurid: boolean }
   | { t: "room.chat"; enabled: boolean }
-  | { t: "room.role"; userId: string; roomRole: "HOST" | "COHOST" | "MEMBER" };
+  | { t: "room.role"; userId: string; roomRole: "HOST" | "COHOST" | "MEMBER" }
+  | { t: "hand.lowerAll" };
 
 export type PeerSignal =
   | { t: "hand"; raised: boolean; at: number }
@@ -91,6 +92,7 @@ export function parseServerSignal(topic: string | undefined, payload: Uint8Array
   if (t === "room.role" && typeof v.userId === "string" && (v.roomRole === "HOST" || v.roomRole === "COHOST" || v.roomRole === "MEMBER")) {
     return { t, userId: v.userId, roomRole: v.roomRole };
   }
+  if (t === "hand.lowerAll") return { t };
   return null;
 }
 

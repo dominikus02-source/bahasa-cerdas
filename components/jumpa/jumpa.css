@@ -664,6 +664,17 @@
 .jumpa-mark-sm { width: 22px; height: 22px; border-radius: 7px; font-size: 12px; }
 .jumpa-logo { display: block; width: 32px; height: 32px; border-radius: 10px; object-fit: cover; flex-shrink: 0; }
 .jumpa-logo-sm { width: 22px; height: 22px; border-radius: 7px; }
+.jumpa-donut { --p: 0; width: 92px; height: 92px; border-radius: 50%; display: grid; place-items: center; background: conic-gradient(var(--clr-accent) calc(var(--p) * 1%), var(--clr-surface-2) 0); }
+.jumpa-donut strong { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: var(--clr-surface); color: var(--clr-text); font-size: 18px; }
+.jumpa-absen-chip { flex: 0 0 auto; min-height: 36px; border-radius: 999px; border: 1px solid var(--clr-border); background: var(--clr-surface); color: var(--clr-text); padding: 0 12px; font-size: 13px; font-weight: 700; }
+.jumpa-absen-chip[data-on="true"] { background: var(--clr-text); color: var(--clr-bg); }
+.jumpa-absen-pill { flex-shrink: 0; border-radius: 999px; padding: 4px 8px; font-size: 12px; font-weight: 700; }
+.jumpa-absen-pill[data-tone="success"] { background: var(--clr-success-soft); color: var(--clr-success); }
+.jumpa-absen-pill[data-tone="warning"] { background: var(--clr-warning-soft); color: var(--clr-warning-strong); }
+.jumpa-absen-pill[data-tone="danger"] { background: var(--clr-danger-soft); color: var(--clr-danger); }
+.jumpa-absen-pill[data-tone="info"] { background: var(--clr-info-soft); color: var(--clr-info); }
+.jumpa-react-tray, .jumpa-hand-queue { margin: 0 auto 8px; max-width: 28rem; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 8px; border-radius: 16px; background: var(--clr-surface); border: 1px solid var(--clr-border); }
+.jumpa-hand-queue { justify-content: space-between; font-size: 13px; font-weight: 700; }
 .jumpa-brand {
   display: inline-flex;
   align-items: center;

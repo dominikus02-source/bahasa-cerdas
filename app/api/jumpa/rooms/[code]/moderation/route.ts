@@ -28,6 +28,8 @@ const bodySchema = z.object({
     "ALLOW_STAGE",
     "REMOVE_STAGE",
     "TOGGLE_CHAT",
+    "MUTE_ALL",
+    "LOWER_HANDS",
   ]),
   targetUserId: z.string().min(1).max(64).optional(),
 });

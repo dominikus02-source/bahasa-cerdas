@@ -285,6 +285,7 @@ jobs:
           npm run test:jumpa-no-english
           npm run test:jumpa-flow
           npm run test:jumpa-history
+          npm run test:jumpa-attendance
           npm run test:jumpa-input
 
       - name: Artikel/puisi indentation + sanitization gate
