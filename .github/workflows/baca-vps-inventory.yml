@@ -1,4 +1,7 @@
-name: BACA isolated founder review transport preparation
+# User approved specifically "Ya, transfer referensi terenkripsi" (22:01 WIB),
+# reply to question explaining GitHub only carries VPS-key-sealed references,
+# VPS pulls directly from private Drive, no plaintext/reference or book on GitHub.
+name: BACA private founder-review sealed source transfer
 on:
   push:
     branches: ['audit/dom-baca-vps-inventory-20261230']
@@ -6,11 +9,14 @@ on:
 permissions:
   contents: read
 jobs:
-  verify:
+  transfer:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 25
     steps:
-      - name: Create only isolated ephemeral review transfer cert
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Send sealed references only; VPS pulls private sources
         shell: bash
         env:
           VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
@@ -26,19 +32,9 @@ jobs:
           cat > "$tmp/known_hosts" <<'KNOWN'
           103.129.222.182 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBM8sIodzsWzoCvuZHcL93rr8gXroyEOVm2EPll6y7/2
           KNOWN
-          ssh -T -i "$tmp/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$tmp/known_hosts" -o HostKeyAlgorithms=ssh-ed25519 -o ConnectTimeout=15 -o ClearAllForwardings=yes bcadmin@103.129.222.182 'bash -s' <<'REMOTE'
-          set -eu
-          umask 077
-          root="$HOME/baca-founder-review-20261230"
-          test "$(df -PB1 "$HOME" | awk 'NR==2{print $4}')" -ge 12000000000
-          mkdir -p -m 700 "$root"
-          test ! -e "$root/transport-private.pem"
-          printf '%s\n' BACA_FOUNDER_REVIEW_PREP_ONLY > "$root/marker"
-          chmod 600 "$root/marker"
-          openssl req -new -x509 -newkey rsa:3072 -nodes -days 2 -subj '/CN=BACA-Founder-Review-Transfer-20261230' -keyout "$root/transport-private.pem" -out "$root/transport-public.pem" >/dev/null 2>&1
-          chmod 600 "$root/transport-private.pem"
-          echo 'BEGIN BACA REVIEW PUBLIC CERT ONLY'
-          cat "$root/transport-public.pem"
-          echo 'END BACA REVIEW PUBLIC CERT ONLY'
-          echo 'Private key retained only on VPS; no books or production services changed'
-          REMOTE
+          opts=(-i "$tmp/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$tmp/known_hosts" -o HostKeyAlgorithms=ssh-ed25519 -o ConnectTimeout=15 -o ClearAllForwardings=yes)
+          for p in transfer/*.cms.b64; do base64 -d "$p" > "$tmp/$(basename "$p" .b64)"; done
+          test "$(find "$tmp" -name '*.cms' -type f | wc -l)" -eq 9
+          ssh -T "${opts[@]}" bcadmin@103.129.222.182 'set -eu; umask 077; root="$HOME/baca-founder-review-20261230"; test "$(cat "$root/marker")" = BACA_FOUNDER_REVIEW_PREP_ONLY; mkdir -p -m 700 "$root/transfer-inbox"; test -f "$root/transport-private.pem"'
+          scp -q "${opts[@]}" "$tmp/"*.cms transfer/pull-review.py bcadmin@103.129.222.182:baca-founder-review-20261230/transfer-inbox/
+          ssh -T "${opts[@]}" bcadmin@103.129.222.182 'set -eu; umask 077; python3 "$HOME/baca-founder-review-20261230/transfer-inbox/pull-review.py"'
