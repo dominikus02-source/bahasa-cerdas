@@ -196,7 +196,7 @@ check("Migrasi: dedupeKey unik", /UNIQUE INDEX "JumpaNotice_dedupeKey_key"/.test
 check("jumpa-setup.sh memuat migrasi baru", read("ops/vps/jumpa-setup.sh").includes("20261019000000_jumpa_flow"))
 const schema = read("prisma/schema.prisma")
 check("Schema: model JumpaNotice", /model JumpaNotice \{[\s\S]*dedupeKey\s+String\s+@unique/.test(schema))
-for (const p of ["app/api/jumpa/jadwal/route.ts", "app/api/jumpa/rooms/[code]/jadwal/route.ts", "app/api/jumpa/orang/route.ts", "app/api/jumpa/kelas/[groupId]/route.ts", "app/api/jumpa/beranda/route.ts", "app/api/jumpa/rooms/[code]/ringkasan/route.ts"]) {
+for (const p of ["app/api/jumpa/jadwal/route.ts", "app/api/jumpa/rooms/[code]/jadwal/route.ts", "app/api/jumpa/orang/route.ts", "app/api/jumpa/kelas/[groupId]/route.ts", "app/api/jumpa/beranda/route.ts", "app/api/jumpa/rooms/history/route.ts", "app/api/jumpa/rooms/[code]/ringkasan/route.ts"]) {
   const src = read(p)
   check(`${p}: digerbang flag + login`, src.includes("jumpaDisabledResponse()") && src.includes("getUser()"))
 }

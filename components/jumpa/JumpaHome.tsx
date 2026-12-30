@@ -13,8 +13,9 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { parseRoomInput } from "./format";
 import JumpaThemeToggle from "./JumpaThemeToggle";
+import JumpaLogo from "./JumpaLogo";
 
-export default function JumpaHome({ data, displayName, dashboardHref }: { data: JumpaHomeData; displayName: string; dashboardHref: string }) {
+export default function JumpaHome({ data, displayName, dashboardHref, accountPlan }: { data: JumpaHomeData; displayName: string; dashboardHref: string; accountPlan?: { label: "Free" | "Premium"; trial: boolean; expiresLabel: string | null } }) {
   const router = useRouter();
   const [code, setCode] = useState("");
   const [invalidCode, setInvalidCode] = useState(false);
@@ -53,11 +54,15 @@ export default function JumpaHome({ data, displayName, dashboardHref }: { data: 
   return (
     <main className="jumpa-home mx-auto flex min-h-[100dvh] w-full max-w-3xl flex-col gap-5 px-4 pb-10 pt-6 sm:px-6">
       <header className="flex items-center justify-between gap-3">
-        <p className="jumpa-brand"><span className="jumpa-mark jumpa-mark-sm" aria-hidden>J</span>JUMPA</p>
-        <div className="flex items-center gap-2"><JumpaThemeToggle /><Link href={dashboardHref} className="ui-btn ui-btn--ghost">Dasbor</Link></div>
+        <p className="jumpa-brand"><JumpaLogo size={22} className="jumpa-logo-sm" />JUMPA</p>
+        <div className="flex items-center gap-2"><JumpaThemeToggle /><Link href="/jumpa/akun" className="ui-btn ui-btn--ghost">Akun</Link><Link href={dashboardHref} className="ui-btn ui-btn--ghost">Dasbor</Link></div>
       </header>
       <section className="py-4">
-        <h1 className="text-2xl font-bold">Halo, {displayName.split(" ")[0]}</h1>
+        <div className="flex flex-wrap items-center gap-2">
+          <h1 className="text-2xl font-bold">Halo, {displayName.split(" ")[0]}</h1>
+          {accountPlan && <Badge tone={accountPlan.label === "Premium" ? "premium" : "neutral"}>{accountPlan.trial ? "Premium uji coba" : accountPlan.label}</Badge>}
+        </div>
+        {accountPlan?.expiresLabel && <p className="mt-1 text-sm text-bc-text-2">Berlaku sampai {accountPlan.expiresLabel}</p>}
         <p className="mt-2 text-sm text-bc-text-2">Periksa mikrofon dan kamera sebelum mengikuti pertemuan.</p>
       </section>
       {error && <p role="alert" className="text-sm text-bc-danger">{error}</p>}
