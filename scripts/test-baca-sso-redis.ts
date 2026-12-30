@@ -1,0 +1,21 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { randomBytes, createHash } from "node:crypto";
+import { bacaRedisStore } from "../lib/baca/sso-store";
+import { createBacaBroker } from "../lib/baca/sso-core";
+import { BACA_CALLBACK, BACA_CLIENT_ID } from "../lib/auth/baca-sso-navigation";
+test("real Redis SET NX, GETDEL and scoped revocation, concurrency",async()=>{
+  assert(process.env.REDIS_URL?.startsWith("redis://127.0.0.1:"));
+  const verifier=randomBytes(32).toString("base64url"), state=randomBytes(32).toString("base64url"), challenge=createHash("sha256").update(verifier).digest("base64url");
+  const id="qa-"+randomBytes(12).toString("hex");
+  const broker=createBacaBroker({store:bacaRedisStore,findFounder:async userId=>userId===id});
+  const loc=await broker.issue({id,isFounder:true},state,challenge);assert(loc);
+  const code=new URL(loc).searchParams.get("code")!;
+  const body={client_id:BACA_CLIENT_ID,redirect_uri:BACA_CALLBACK,code,code_verifier:verifier};
+  const results=await Promise.all(Array.from({length:20},()=>broker.exchange(body)));
+  const valid=results.filter(x=>x!==null);
+  assert.equal(valid.length,1);
+  assert.equal((await broker.introspect(valid[0].access_token))?.id,id);
+  assert.equal(await broker.revoke(valid[0].access_token),true);
+  assert.equal(await broker.introspect(valid[0].access_token),null);
+});

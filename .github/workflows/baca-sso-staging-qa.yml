@@ -1,0 +1,26 @@
+name: BACA SSO isolated QA
+on:
+  push:
+    branches: [staging/dom-baca-sso-20261230]
+permissions:
+  contents: read
+jobs:
+  isolated:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      REDIS_URL: redis://127.0.0.1:6379
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run isolated synthetic and real Redis test
+        run: npx --yes tsx@4.20.6 --test scripts/test-baca-sso.ts scripts/test-baca-sso-redis.ts

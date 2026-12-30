@@ -16,6 +16,7 @@ import { resumeLoginSession } from "@/lib/auth/resume-login-session";
 import { loginWithBrowserPassword } from "@/lib/auth/browser-password-login";
 import { pendingStudentRoleHref } from "@/lib/auth/pending-student-registration";
 import { isSafeNext, resolvePostAuthDestinationForUser } from "@/lib/auth/redirect";
+import { bacaMfaHref } from "@/lib/auth/baca-sso-navigation";
 import { BRAND_ICON, BRAND_ICON_DARK } from "@/lib/brand";
 import styles from "./login.module.css";
 import { SwRegister } from "@/components/SwRegister";
@@ -150,7 +151,7 @@ export default function LoginPage() {
           return;
         }
         if (result.requiresFounderMfa) {
-          window.location.replace("/auth/verifikasi-founder");
+          window.location.replace(bacaMfaHref(next));
           return;
         }
         setError(result.error);

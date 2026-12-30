@@ -239,6 +239,29 @@ export const standaloneKv = {
   },
 };
 
+/**
+ * Security-critical single-command path, isolated from the shared cache queue.
+ * A fresh connection per operation prevents a late RESP reply being assigned
+ * to a later request after timeout. No permissive return when Redis is absent.
+ */
+export async function standaloneSecurityCommand(...args: string[]): Promise<RedisValue> {
+  const url = redisStandaloneUrl();
+  if (!url) throw new Error("Security store unavailable");
+  const redis = new StandaloneRedis(parseRedisStandaloneUrl(url));
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      redis.command(...args),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error("Security store timeout")), 3000);
+      }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+    redis.close();
+  }
+}
+
 /** Test-only: reset the singleton after env changes. */
 export function resetStandaloneRedisClient(): void {
   client?.close();

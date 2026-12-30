@@ -7,7 +7,7 @@ import { Card } from "@/components/ui/card";
 import { Select } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 
-export function FounderVerification() {
+export function FounderVerification({ next = "/admin" }: { next?: string }) {
   const [factor, setFactor] = useState("");
   const [secret, setSecret] = useState("");
   const [choices, setChoices] = useState<{ id: string; friendly_name?: string }[]>([]);
@@ -24,7 +24,7 @@ export function FounderVerification() {
       if (factor) {
         const result = await mfa.challengeAndVerify({ factorId: factor, code });
         if (result.error) throw result.error;
-        window.location.replace("/admin");
+        window.location.replace(next);
         return;
       }
       const factors = await mfa.listFactors();
