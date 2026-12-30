@@ -29,11 +29,10 @@ jobs:
           ssh -T -i "$tmp/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$tmp/known_hosts" -o HostKeyAlgorithms=ssh-ed25519 -o ConnectTimeout=15 -o ClearAllForwardings=yes bcadmin@103.129.222.182 'bash -s' <<'REMOTE'
           set -eu
           umask 077
-          dir=/opt/bahasacerdas/staging/baca-v24
-          test "$(df -PB1 /opt/bahasacerdas | awk 'NR==2{print $4}')" -ge 10000000000
+          dir="$HOME/baca-v24-staging"
+          test "$(df -PB1 "$HOME" | awk 'NR==2{print $4}')" -ge 10000000000
           test ! -e "$dir"
           command -v openssl >/dev/null
-          mkdir -p /opt/bahasacerdas/staging
           mkdir -m 700 "$dir"
           printf 'BACA_V24_STAGING_ONLY\n' > "$dir/scope"
           openssl req -x509 -newkey rsa:3072 -nodes -keyout "$dir/transport-private.pem" -out "$dir/transport-public.pem" -days 2 -subj '/CN=BACA isolated staging transport' >/dev/null 2>&1
