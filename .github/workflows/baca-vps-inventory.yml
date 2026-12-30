@@ -32,12 +32,12 @@ jobs:
           KNOWN
           opts=(-i "$tmp/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$tmp/known_hosts" -o HostKeyAlgorithms=ssh-ed25519 -o ConnectTimeout=15 -o ClearAllForwardings=yes)
           ssh -T "${opts[@]}" bcadmin@103.129.222.182 'set -eu; for path in /api/health /api/baca/sso/introspect /auth/baca/authorize; do printf "%s " "$path"; curl --silent --show-error --max-time 20 --output /dev/null --write-out "%{http_code} %{content_type}\n" "https://www.bahasacerdas.com$path"; done; python3 - <<'"'"'PY'"'"'
-import urllib.request,urllib.error
-for agent in ["Python-urllib/3.11","Mozilla/5.0 BACA health check","curl/8.0"]:
- for path in ["/api/health","/api/baca/sso/introspect","/auth/baca/authorize"]:
-  req=urllib.request.Request("https://www.bahasacerdas.com"+path,headers={"User-Agent":agent})
-  try:
-   with urllib.request.urlopen(req,timeout=15) as r:print(agent,path,r.status,r.headers.get("Content-Type"))
-  except urllib.error.HTTPError as e:print(agent,path,e.code,e.headers.get("Content-Type"))
-  except Exception as e:print(agent,path,type(e).__name__)
-PY'
+          import urllib.request,urllib.error
+          for agent in ["Python-urllib/3.11","Mozilla/5.0 BACA health check","curl/8.0"]:
+           for path in ["/api/health","/api/baca/sso/introspect","/auth/baca/authorize"]:
+            req=urllib.request.Request("https://www.bahasacerdas.com"+path,headers={"User-Agent":agent})
+            try:
+             with urllib.request.urlopen(req,timeout=15) as r:print(agent,path,r.status,r.headers.get("Content-Type"))
+            except urllib.error.HTTPError as e:print(agent,path,e.code,e.headers.get("Content-Type"))
+            except Exception as e:print(agent,path,type(e).__name__)
+          PY'
