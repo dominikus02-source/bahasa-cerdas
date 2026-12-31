@@ -8,6 +8,7 @@ import { readLandingSession } from "@/lib/auth/landing-session";
 import { BRAND_ICON, BRAND_ICON_DARK } from "@/lib/brand";
 import { BOOK_CATALOG_URL, NEW_TAB_LINK_PROPS } from "@/lib/public-links";
 import { Menu, X, ShoppingCart, Package, ChevronDown } from "lucide-react";
+import UnduhAplikasiNav, { UnduhAplikasiLembar } from "@/components/public/UnduhAplikasiNav";
 
 const navLinks = [
   { href: "/#produk", label: "Produk" },
@@ -42,6 +43,7 @@ export default function PageNavbar({ landing = false, className }: { landing?: b
   const [cartCount, setCartCount] = useState(0);
   const [user, setUser] = useState<{ fullName: string; role: string } | null>(null);
   const [userLoading, setUserLoading] = useState(true);
+  const [unduhBuka, setUnduhBuka] = useState(false);
   const audienceRef = useRef<HTMLDivElement>(null);
 
   const showMarketplaceNav = isMarketplacePage(pathname);
@@ -78,12 +80,14 @@ export default function PageNavbar({ landing = false, className }: { landing?: b
   useEffect(() => {
     setMobileOpen(false);
     setAudienceOpen(false);
+    setUnduhBuka(false);
   }, [pathname]);
 
   const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
     if (e.key === "Escape") {
       setMobileOpen(false);
       setAudienceOpen(false);
+      setUnduhBuka(false);
     }
   }, []);
 
@@ -225,6 +229,7 @@ export default function PageNavbar({ landing = false, className }: { landing?: b
 
         {/* Desktop Actions */}
         <div className="hidden lg:flex items-center gap-2 xl:gap-3 shrink-0">
+          <UnduhAplikasiNav tampilan="bilah" />
           {userLoading ? (
             <div className="h-10 w-36" aria-hidden="true" />
           ) : user ? (
@@ -327,6 +332,16 @@ export default function PageNavbar({ landing = false, className }: { landing?: b
                   {link.label}
                 </Link>
               ))}
+              <div className="pt-2">
+                <UnduhAplikasiNav
+                  tampilan="menu"
+                  onPilih={() => setMobileOpen(false)}
+                  onMintaLembar={() => {
+                    setMobileOpen(false);
+                    setUnduhBuka(true);
+                  }}
+                />
+              </div>
               {showMarketplaceNav && (
                 <>
                   <Link
@@ -376,6 +391,7 @@ export default function PageNavbar({ landing = false, className }: { landing?: b
           </div>
         </div>
       )}
+      <UnduhAplikasiLembar buka={unduhBuka} onClose={() => setUnduhBuka(false)} />
     </header>
   );
 }

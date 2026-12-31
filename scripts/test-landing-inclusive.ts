@@ -138,6 +138,11 @@ test("11. FAQ dan Tentang tidak di navbar, ada di footer", () =>
   footer.includes('href: "/tentang"'));
 test("12. tombol Masuk dan Mulai Gratis tetap di navbar", () =>
   nav.includes("Masuk") && nav.includes("Mulai Gratis"));
+test("12b. navbar memuat Unduh Aplikasi di desktop dan menu HP", () =>
+  nav.includes("UnduhAplikasiNav") &&
+  nav.includes('tampilan="bilah"') &&
+  nav.includes('tampilan="menu"') &&
+  read("components/public/UnduhAplikasiNav.tsx").includes("Unduh Aplikasi"));
 test("13. pengguna UMUM diarahkan ke /umum, bukan dasbor guru", () =>
   nav.includes('role === "UMUM"') && nav.includes('return "/umum"'));
 
