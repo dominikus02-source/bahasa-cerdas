@@ -1,5 +1,5 @@
 # Founder approved controlled internal founder-only release after access and rollback gates.
-name: BACA responsive controlled activation
+name: BACA verified transfer retirement
 on:
   push:
     branches: ['audit/dom-baca-vps-inventory-20261230']
@@ -14,7 +14,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Activate verified isolated responsive image with rollback
+      - name: Retire only temporary transfer encryption material
         shell: bash
         env:
           VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
@@ -31,6 +31,5 @@ jobs:
           103.129.222.182 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBM8sIodzsWzoCvuZHcL93rr8gXroyEOVm2EPll6y7/2
           KNOWN
           opts=(-i "$tmp/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$tmp/known_hosts" -o HostKeyAlgorithms=ssh-ed25519 -o ConnectTimeout=15 -o ClearAllForwardings=yes)
-          ssh -T "${opts[@]}" bcadmin@103.129.222.182 'set -eu; umask 077; root="$HOME/baca-responsive-20261231"; test "$(cat "$root/marker")" = BACA_RESPONSIVE_PREP_ONLY; test -s "$root/candidate-verified.json"'
-          scp -q "${opts[@]}" release-prep/activate-responsive.py bcadmin@103.129.222.182:baca-responsive-20261231/deploy-prep/
-          ssh -T "${opts[@]}" bcadmin@103.129.222.182 'set -eu; umask 077; root="$HOME/baca-responsive-20261231"; python3 "$root/deploy-prep/activate-responsive.py"'
+          scp -q "${opts[@]}" release-prep/retire-responsive-transfer.py bcadmin@103.129.222.182:baca-responsive-20261231/deploy-prep/
+          ssh -T "${opts[@]}" bcadmin@103.129.222.182 'set -eu; umask 077; python3 "$HOME/baca-responsive-20261231/deploy-prep/retire-responsive-transfer.py"'
