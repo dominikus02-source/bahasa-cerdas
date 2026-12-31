@@ -46,6 +46,7 @@ EXPECTED_IP="${EXPECTED_IP:-103.129.222.182}"
 SYSCTL_FILE="${JUMPA_SYSCTL_FILE:-/etc/sysctl.d/99-livekit.conf}"
 MIGRATION_NAME="20261018000000_jumpa_phase1"   # rollback DB: lihat header file ini
 MIGRATIONS=("20261018000000_jumpa_phase1" "20261018120000_jumpa_phase2" "20261019000000_jumpa_flow" "20261031120000_jumpa_webinar_stage")
+# Absensi: jalankan manual SQL prisma/migrations/manual/2026-12-30_jumpa_attendance.sql sebelum memakai halaman absensi.
 TURN_DOMAIN="${TURN_DOMAIN:-turn.bahasacerdas.com}"
 TURN_CRON_FILE="${JUMPA_TURN_CRON_FILE:-/etc/cron.d/bahasacerdas-jumpa-turn}"
 PRISMA_VERSION="5.22.0"

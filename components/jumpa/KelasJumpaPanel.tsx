@@ -88,6 +88,7 @@ export default function KelasJumpaPanel({ groupId, role, className = "" }: { gro
           <StartJumpaButton groupId={groupId} variant="grad" className="max-[479px]:w-full" notifyClass={notify} />
         )}
         <Link href={`/jumpa/jadwal?kelas=${encodeURIComponent(groupId)}`} className="jpe-ghost"><CalendarPlus size={16} aria-hidden /> Jadwalkan</Link>
+        {role === "GURU" && <Link href={`/jumpa/kelas/${encodeURIComponent(groupId)}/absensi`} className="jpe-ghost"><ClipboardList size={16} aria-hidden /> Absensi</Link>}
         {live && (
           <button type="button" className="jpe-ghost" onClick={() => setShare(live)}><Share2 size={16} aria-hidden /> Bagikan</button>
         )}

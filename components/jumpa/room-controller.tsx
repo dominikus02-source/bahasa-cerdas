@@ -223,6 +223,14 @@ export function JumpaRoomProvider({ initial, self, children }: { initial: JumpaR
               toast(server.roomRole === "COHOST" ? "Kamu sekarang wakil pemandu." : "Kamu bukan wakil pemandu lagi.", "ok");
             }
             break;
+          case "hand.lowerAll":
+            setHands(new Map());
+            if (myHandAt.current) {
+              setMyHand(false);
+              myHandAt.current = null;
+              toast("Pemandu menurunkan semua tangan.");
+            }
+            break;
         }
         return;
       }

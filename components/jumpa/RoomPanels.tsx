@@ -5,6 +5,7 @@
  * kontrol host), Undang, Laporkan. Desktop: panel samping. Mobile: sheet.
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import ConfirmDialog from "./ConfirmDialog";
 import { useParticipants as useAllParticipants } from "@livekit/components-react";
 import { isScreenIdentity } from "@/lib/jumpa/screen-identity";
 
@@ -239,6 +240,7 @@ export function PeoplePanel({ onInvite }: { onInvite: () => void }) {
   const { self, info, hands, lowerHand, moderate, toast } = useJumpa();
   const [openFor, setOpenFor] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [ask, setAsk] = useState<"mute" | "hands" | null>(null);
   const actor: ModerationActor = { userId: self.userId, roomRole: self.roomRole, effective: self.bcRole };
   const can = (action: JumpaModerationAction, target?: Participant) => {
     const meta = target ? parseParticipantMeta(target.metadata) : null;
@@ -296,6 +298,16 @@ export function PeoplePanel({ onInvite }: { onInvite: () => void }) {
               <span className="jumpa-switch ml-auto" data-on={Boolean(t.on)} aria-hidden />
             </button>
           ))}
+          {can("MUTE_ALL") && (
+            <button type="button" className="jumpa-menu-item" disabled={busy !== null} onClick={() => setAsk("mute")}>
+              Bisukan semua
+            </button>
+          )}
+          {can("LOWER_HANDS") && (
+            <button type="button" className="jumpa-menu-item" disabled={busy !== null} onClick={() => setAsk("hands")}>
+              Turunkan semua tangan
+            </button>
+          )}
           {canInviteAny && (
             <button type="button" className="jumpa-menu-item" onClick={onInvite}>
               <UserPlus size={18} /> Undang peserta
@@ -316,7 +328,7 @@ export function PeoplePanel({ onInvite }: { onInvite: () => void }) {
                 <span className="min-w-0 flex-1 truncate text-sm font-semibold">{h.p.isLocal ? "Kamu" : h.p.name || "Peserta"}</span>
                 {isHostish && !h.p.isLocal && (
                   <button type="button" className="jumpa-chip" onClick={() => lowerHand(h.userId)}>
-                    Turunkan
+                    Beri giliran
                   </button>
                 )}
               </li>
@@ -404,6 +416,20 @@ export function PeoplePanel({ onInvite }: { onInvite: () => void }) {
         >
           <PhoneOff size={18} /> Akhiri untuk semua
         </button>
+      )}
+      {ask && (
+        <ConfirmDialog
+          title={ask === "mute" ? "Bisukan semua?" : "Turunkan semua tangan?"}
+          body={ask === "mute" ? "Mikrofon peserta dimatikan. Pemandu dan wakil pemandu tetap bisa bicara." : "Semua tangan yang terangkat akan diturunkan."}
+          confirmLabel={ask === "mute" ? "Bisukan semua" : "Turunkan semua"}
+          busy={busy !== null}
+          onConfirm={() => {
+            const action = ask === "mute" ? "MUTE_ALL" : "LOWER_HANDS";
+            setAsk(null);
+            void run(action);
+          }}
+          onCancel={() => setAsk(null)}
+        />
       )}
     </div>
   );

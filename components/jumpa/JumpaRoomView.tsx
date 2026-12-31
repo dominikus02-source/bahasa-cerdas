@@ -78,7 +78,9 @@ import { buildRoomOptions, MediaProvider, useMedia } from "./media-controller";
 import { JumpaRoomProvider, useJumpa, type EndedReason, type JumpaRoomInfo, type JumpaSelf } from "./room-controller";
 import { ChatPanel, InvitePanel, PanelFrame, PeoplePanel, ReportPanel, type PanelName } from "./RoomPanels";
 import SettingsPanel from "./SettingsPanel";
+import JumpaLogo from "./JumpaLogo";
 import ConfirmDialog from "./ConfirmDialog";
+import { handQueue } from "@/lib/jumpa/signals";
 import ShareSheet, { type ShareTarget } from "./ShareSheet";
 import { CountdownChip, TierBadge, TimeLimitWatcher } from "./TierUi";
 
@@ -314,7 +316,7 @@ function RoomShell(props: ViewProps & { deviceNote: string | null; clearDeviceNo
     <>
       <header className="jumpa-header jumpa-panggung-header">
         <div className="flex min-w-0 items-center gap-3">
-          <span className="jumpa-mark" aria-hidden>J</span>
+          <JumpaLogo size={32} />
           <div className="min-w-0">
             <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[.16em] text-[var(--jp-accent)]">
               <span className="jumpa-live-dot" role="img" aria-label="Berlangsung" />
@@ -424,16 +426,21 @@ function MediaReadout() {
   );
 }
 
-function RoomSettings() {
+function RoomSettings({ onReport }: { onReport: () => void }) {
   const { prefs, update, tier, degraded } = useMedia();
-  return <SettingsPanel prefs={prefs} onChange={update} tier={tier} degraded={degraded} connection={<MediaReadout />} />;
+  return (
+    <div className="grid gap-3">
+      <SettingsPanel prefs={prefs} onChange={update} tier={tier} degraded={degraded} connection={<MediaReadout />} />
+      <button type="button" className="jumpa-menu-item" onClick={onReport}><Flag size={18} /> Laporkan masalah</button>
+    </div>
+  );
 }
 
 function PanelBody({ panel, setPanel }: { panel: PanelName; setPanel: (p: PanelName | null) => void }) {
   if (panel === "chat") return <ChatPanel />;
   if (panel === "people") return <PeoplePanel onInvite={() => setPanel("invite")} />;
   if (panel === "invite") return <InvitePanel />;
-  if (panel === "settings") return <RoomSettings />;
+  if (panel === "settings") return <RoomSettings onReport={() => setPanel("report")} />;
   return <ReportPanel onDone={() => setPanel(null)} />;
 }
 
@@ -688,9 +695,52 @@ function MicKey({ on, busy, onToggle }: { on: boolean; busy: boolean; onToggle: 
       <button type="button" className="jumpa-key" data-off={!on} data-speaking={on && speaking} aria-pressed={on} aria-label={on ? "Matikan mikrofon" : "Nyalakan mikrofon"} onClick={onToggle} disabled={busy}>
         {on ? <Mic size={22} /> : <MicOff size={22} />}
       </button>
-      <span className="jumpa-ctl-label">Mikrofon</span>
+      <span className="jumpa-ctl-label">Mik</span>
     </div>
   );
+}
+
+function HandQueue({
+  hands,
+  participants,
+  onLowerAll,
+  onTurn,
+}: {
+  hands: Map<string, number>;
+  participants: Array<{ identity: string; name?: string }>;
+  onLowerAll: () => void;
+  onTurn: (userId: string) => void;
+}) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, []);
+  const names = new Map(participants.map((p) => [p.identity, p.name || "Peserta"]));
+  const queue = handQueue([...hands.entries()].map(([userId, at]) => ({ userId, at })));
+  return (
+    <section className="jumpa-hand-queue" aria-label="Antrean angkat tangan">
+      <div className="jumpa-hand-queue-head">
+        <p>Antrean angkat tangan · {queue.length}</p>
+        <button type="button" className="jumpa-chip" onClick={onLowerAll}>Turunkan semua</button>
+      </div>
+      <ol>
+        {queue.map((h, i) => (
+          <li key={h.userId}>
+            <span className="jumpa-hand-rank">{i + 1}</span>
+            <span className="min-w-0 flex-1 truncate">{names.get(h.userId) ?? "Peserta"}</span>
+            <span className="tabular-nums text-[var(--jp-text-3)]">{waitLabel(now - h.at)}</span>
+            {i === 0 && <button type="button" className="jumpa-chip" onClick={() => onTurn(h.userId)}>Beri giliran</button>}
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+function waitLabel(ms: number): string {
+  const sec = Math.max(0, Math.floor(ms / 1000));
+  return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
 }
 
 function ControlBar({
@@ -710,7 +760,8 @@ function ControlBar({
 }) {
   const { localParticipant, isMicrophoneEnabled, isCameraEnabled, isScreenShareEnabled } = useLocalParticipant();
   const permissions = useLocalParticipantPermissions();
-  const { info, self, myHand, toggleHand, react, moderate, toast } = useJumpa();
+  const { info, self, myHand, toggleHand, react, moderate, toast, hands, lowerHand } = useJumpa();
+  const participants = useParticipants();
   const { prefs, update, device, tier } = useMedia();
   const [busy, setBusy] = useState<ReadonlySet<"mic" | "camera" | "screen">>(new Set());
   const mediaBusy = useRef(new Set<"mic" | "camera" | "screen">());
@@ -725,6 +776,9 @@ function ControlBar({
     }
   };
   const [shareOpen, setShareOpen] = useState(false);
+  const [reactOpen, setReactOpen] = useState(false);
+  const [ask, setAsk] = useState<"mute" | "hands" | null>(null);
+  const [askBusy, setAskBusy] = useState(false);
   const [endAsk, setEndAsk] = useState(false);
   const [ending, setEnding] = useState(false);
   const cancelEnd = useCallback(() => setEndAsk(false), []);
@@ -948,6 +1002,36 @@ function ControlBar({
         </>
       )}
 
+      {!wide && isGuruHost && hands.size > 0 && (
+        <HandQueue
+          hands={hands}
+          participants={participants}
+          onLowerAll={() => setAsk("hands")}
+          onTurn={(userId) => lowerHand(userId)}
+        />
+      )}
+      {ask && (
+        <ConfirmDialog
+          title={ask === "mute" ? "Bisukan semua?" : "Turunkan semua tangan?"}
+          body={ask === "mute" ? "Mikrofon peserta dimatikan. Pemandu dan wakil pemandu tetap bisa bicara." : "Semua tangan yang terangkat akan diturunkan."}
+          confirmLabel={ask === "mute" ? "Bisukan semua" : "Turunkan semua"}
+          busy={askBusy}
+          onConfirm={() => {
+            setAskBusy(true);
+            void moderate(ask === "mute" ? "MUTE_ALL" : "LOWER_HANDS").finally(() => { setAskBusy(false); setAsk(null); });
+          }}
+          onCancel={() => setAsk(null)}
+        />
+      )}
+      {reactOpen && !wide && (
+        <div className="jumpa-react-tray" role="group" aria-label="Kirim reaksi">
+          {(Object.keys(REACTION_ICONS) as JumpaReaction[]).map((r) => (
+            <button key={r} type="button" className="jumpa-react-btn" data-r={r} aria-label={`Reaksi ${REACTION_ICONS[r].label}`} onClick={() => { react(r); setReactOpen(false); }}>
+              {REACTION_ICONS[r].icon(22)}
+            </button>
+          ))}
+        </div>
+      )}
       {stageBlocked && (
         <p role="status" className="mx-auto mb-2 max-w-xl rounded-xl border border-[var(--jp-accent)]/30 bg-[var(--jp-accent)]/10 px-4 py-2 text-center text-xs font-semibold text-[var(--jp-text-2)]">
           {connected ? "Izin media belum tersedia. Keluar lalu gabung kembali untuk memperbarui sesi." : "Menghubungkan ke ruang…"}
@@ -965,7 +1049,7 @@ function ControlBar({
         </div>
         {wide && <span className="jumpa-dock-sep" aria-hidden />}
         <div className="jumpa-dock-group">
-          <div className="jumpa-ctl">
+          {wide && <div className="jumpa-ctl">
             <button
               type="button"
               className="jumpa-key"
@@ -978,8 +1062,32 @@ function ControlBar({
               <Leaf size={22} aria-hidden />
             </button>
             <span className="jumpa-ctl-label">Hemat</span>
+          </div>}
+          {!wide && canScreen && (
+          <div className="jumpa-ctl">
+            <button type="button" className="jumpa-key" data-on={screenOn} aria-pressed={screenOn} aria-label={screenOn ? "Hentikan berbagi layar" : "Bagikan layar"} onClick={toggleScreen} disabled={busy.has("screen")}>
+              <MonitorUp size={22} />
+            </button>
+            <span className="jumpa-ctl-label">Layar</span>
           </div>
-          {wide && canScreen && (
+        )}
+        {!wide && (
+          <div className="jumpa-ctl">
+            <button type="button" className="jumpa-key" data-on={myHand} data-tone="hand" aria-pressed={myHand} aria-label={myHand ? "Turunkan tangan" : "Angkat tangan"} onClick={toggleHand}>
+              <Hand size={22} />
+            </button>
+            <span className="jumpa-ctl-label">Tangan</span>
+          </div>
+        )}
+        {!wide && (
+          <div className="jumpa-ctl">
+            <button type="button" className="jumpa-key" data-on={reactOpen} aria-pressed={reactOpen} aria-label="Reaksi" onClick={() => setReactOpen((v) => !v)}>
+              <Laugh size={22} />
+            </button>
+            <span className="jumpa-ctl-label">Reaksi</span>
+          </div>
+        )}
+        {wide && canScreen && (
             <div className="jumpa-ctl">
               <button type="button" className="jumpa-key" data-on={screenOn} aria-pressed={screenOn} aria-label={screenOn ? "Hentikan berbagi layar" : "Bagikan layar"} onClick={toggleScreen} disabled={busy.has("screen")}>
                 <MonitorUp size={22} />
@@ -1005,12 +1113,12 @@ function ControlBar({
               <span className="jumpa-ctl-label">Setelan</span>
             </div>
           )}
-          <div className="jumpa-ctl">
+          {wide && <div className="jumpa-ctl">
             <button ref={moreRef} type="button" className="jumpa-key" aria-haspopup="menu" aria-expanded={menuOpen} aria-label="Lainnya" onClick={() => setMenuOpen((v) => !v)}>
               <MoreHorizontal size={22} />
             </button>
             <span className="jumpa-ctl-label">Lainnya</span>
-          </div>
+          </div>}
         </div>
         {wide && <span className="jumpa-dock-sep" aria-hidden />}
         <div className="jumpa-ctl jumpa-ctl-leave">

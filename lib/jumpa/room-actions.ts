@@ -167,6 +167,22 @@ export async function moderate(
         await sendServerSignal(lk, JUMPA_TOPICS.moderation, { t: "mod.muted", source }, [target!.userId]);
         break;
       }
+      case "MUTE_ALL": {
+        const connected = await listLivekitIdentities(lk);
+        for (const p of connected) {
+          if (isScreenIdentity(p.identity) || p.identity === user.id) continue;
+          let meta: { roomRole?: JumpaRoomRole } = {};
+          try { meta = JSON.parse(p.metadata || "{}"); } catch { meta = {}; }
+          if (meta.roomRole === "HOST" || meta.roomRole === "COHOST") continue;
+          await muteParticipantSource(lk, p.identity, "microphone");
+          await sendServerSignal(lk, JUMPA_TOPICS.moderation, { t: "mod.muted", source: "microphone" }, [p.identity]);
+        }
+        break;
+      }
+      case "LOWER_HANDS": {
+        await sendServerSignal(lk, JUMPA_TOPICS.room, { t: "hand.lowerAll" });
+        break;
+      }
       case "REMOVE": {
         await db.jumpaParticipant.update({
           where: { roomId_userId: { roomId: room.id, userId: target!.userId } },
