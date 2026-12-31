@@ -1,5 +1,5 @@
 # Founder approved controlled internal founder-only release after access and rollback gates.
-name: BACA responsive maintenance read-only capacity
+name: BACA responsive code-only encrypted transfer preflight
 on:
   push:
     branches: ['audit/dom-baca-vps-inventory-20261230']
@@ -14,7 +14,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Check current reader, rollback and resource capacity without writes
+      - name: Prepare isolated short-lived responsive source transport certificate
         shell: bash
         env:
           VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
@@ -31,4 +31,4 @@ jobs:
           103.129.222.182 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBM8sIodzsWzoCvuZHcL93rr8gXroyEOVm2EPll6y7/2
           KNOWN
           opts=(-i "$tmp/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$tmp/known_hosts" -o HostKeyAlgorithms=ssh-ed25519 -o ConnectTimeout=15 -o ClearAllForwardings=yes)
-          ssh -T "${opts[@]}" bcadmin@103.129.222.182 'set -eu; root="$HOME/baca-founder-review-20261230"; test -s "$root/release-verified.json"; test -s "$root/secret/session.key"; test -s "$root/baca-route.before-review"; test "$(find "$root/payload/objects" -maxdepth 1 -type f -name "*.pdf" | wc -l)" -eq 53; echo "Manifest, application key, rollback and 53 private objects retained"; printf "Current reader active: "; docker inspect --format "{{.State.Running}}" baca-founder-review-next; printf "Original reader rollback active: "; docker inspect --format "{{.State.Running}}" baca-web; printf "Current reader image revision: "; docker inspect --format "{{index .Config.Labels \"org.opencontainers.image.revision\"}}" baca-founder-review-next 2>/dev/null || true; printf "Disk free bytes: "; df -PB1 "$HOME" | awk "NR==2 {print \$4}"; printf "RAM available kB: "; awk "/^MemAvailable:/{print \$2}" /proc/meminfo; if flock -n /tmp/bahasacerdas-deploy.lock true; then echo "BC deployment lock available"; else echo "BC deployment lock busy"; fi; printf "BC health: "; curl --max-time 20 --silent --show-error --output /dev/null --write-out "%{http_code}\n" https://www.bahasacerdas.com/api/health; printf "BACA anonymous: "; curl --max-time 20 --silent --show-error --output /dev/null --write-out "%{http_code}\n" https://baca.bahasacerdas.com/api/books'
+          ssh -T "${opts[@]}" bcadmin@103.129.222.182 'set -eu; umask 077; old="$HOME/baca-founder-review-20261230"; root="$HOME/baca-responsive-20261231"; test -s "$old/release-verified.json"; test "$(docker inspect --format "{{.State.Running}}" baca-founder-review-next)" = true; test "$(df -PB1 "$HOME" | awk "NR==2{print \$4}")" -ge 8000000000; mkdir -p -m 700 "$root"; if test -e "$root/marker"; then test "$(cat "$root/marker")" = BACA_RESPONSIVE_PREP_ONLY; else printf "BACA_RESPONSIVE_PREP_ONLY\n" > "$root/marker"; fi; if test ! -e "$root/transport-private.pem" && test ! -e "$root/transport-public.pem"; then openssl req -x509 -nodes -newkey rsa:3072 -keyout "$root/transport-private.pem" -out "$root/transport-public.pem" -days 2 -subj "/CN=BACA Responsive Private Code Transfer" >/dev/null 2>&1; fi; test -s "$root/transport-private.pem"; chmod 600 "$root/transport-private.pem"; openssl x509 -in "$root/transport-public.pem" -noout -fingerprint -sha256; cat "$root/transport-public.pem"; echo "Isolated responsive transfer certificate ready; no live route or book mutation"'
