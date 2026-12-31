@@ -73,7 +73,7 @@ try:
    for v in x.values():walk(v,now)
   elif isinstance(x,list):
    for v in x:walk(v,chosen)
- walk(cfg);need(dials==[old+':3080'],'BACA upstream changed or ambiguous')
+ walk(cfg);need(len(dials)==2 and dials.count(old+':3080')==1,'BACA reader upstream changed or ambiguous')
  prev=json.loads((oldroot/'release-verified.json').read_bytes());plan=json.loads((oldroot/'route-plan.json').read_bytes());route=pathlib.Path(plan['routeFile'])
  need(str(route).startswith('/opt/bahasacerdas/') and route.is_file() and not route.is_symlink() and os.access(route,os.W_OK),'exact route file invalid')
  original=route.read_bytes();need(sha(original)==prev['routeAfterSha'],'previous BACA route changed; stop safely')
@@ -93,6 +93,20 @@ try:
  need(inspect(old)['State']['Running'],'old before cutover unavailable')
  txt=original.decode();txt,n=re.subn(r'(\breverse_proxy\s+)'+re.escape(old+':3080')+r'(?=\s|$)',r'\g<1>'+new+':3080',txt);need(n==1,'upstream replacement ambiguous')
  changed=True;write_exact(route,txt.encode());caddy_validate(cid)
+ # Compare the complete adapted config, not just the raw text. Exactly one
+ # reader dial may change; the other BACA upstream and every other route
+ # (including the auth path and its logging) must remain byte-semantically equal.
+ expected_cfg=json.loads(json.dumps(cfg));replaced=0
+ def replace_dial(x):
+  global replaced
+  if isinstance(x,dict):
+   if x.get('dial')==old+':3080':x['dial']=new+':3080';replaced+=1
+   for v in x.values():replace_dial(v)
+  elif isinstance(x,list):
+   for v in x:replace_dial(v)
+ replace_dial(expected_cfg)
+ postcfg=json.loads(run('docker','exec',cid,'caddy','adapt','--config','/etc/caddy/Caddyfile','--adapter','caddyfile'))
+ need(replaced==1 and postcfg==expected_cfg,'adapted Caddy route must differ by exactly one reader dial')
  # Brief cutover: no two authorized writers use the encrypted state.
  run('docker','stop','-t','15',old,timeout=30);old_stopped=True
  statebackup=root/'state.before-responsive';need(not statebackup.exists(),'state backup already exists')
