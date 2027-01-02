@@ -72,3 +72,80 @@
 @media(prefers-reduced-motion:reduce){.world *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 
 .bandNote{font-size:13px;line-height:1.5;font-weight:750;color:var(--bc-junior-hero-ink);margin:-4px 3px 15px}.bandNote span{font-weight:500;color:var(--bc-junior-section-meta)}
+
+/* Original colorful playground direction. Scoped to this founder preview.
+   Keep all actions live DOM and art decorative, never text baked into images. */
+.world {
+  --bc-junior-canvas: var(--bc-junior-play-canvas);
+  --bc-junior-paper: var(--bc-junior-play-paper);
+  --bc-junior-ink: var(--bc-junior-play-ink);
+  --bc-junior-hero-ink: var(--bc-junior-play-ink);
+  --bc-junior-hero-body: var(--bc-junior-play-body);
+  --bc-junior-hero-meta: var(--bc-junior-play-body);
+  --bc-junior-hero-start: var(--bc-junior-play-hero-cream);
+  --bc-junior-hero-end: var(--bc-junior-play-hero-mint);
+  --bc-junior-cta: var(--bc-junior-play-mango);
+  --bc-junior-cta-depth: var(--bc-junior-play-mango-depth);
+  --bc-junior-cta-hover: var(--bc-junior-play-mango-hover);
+  --bc-junior-action: var(--bc-junior-play-action);
+  --bc-junior-action-ink: var(--bc-junior-play-action-ink);
+  --bc-junior-action-hover: var(--bc-junior-play-action-hover);
+  --bc-junior-focus: var(--bc-junior-play-focus);
+  --bc-junior-hero-line: var(--bc-junior-play-line);
+  font-family: ui-rounded,"Arial Rounded MT Bold",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+}
+.wrap{max-width:1200px}
+.header{margin-bottom:17px}
+.brand strong{font-size:clamp(24px,3.2vw,32px);line-height:.95;color:var(--bc-junior-play-ink);letter-spacing:-.05em;font-weight:900}
+.brand span{font-size:11px;margin-top:5px;font-weight:750;line-height:1.25}
+.brand img{width:40px;height:40px}
+.mainNav{display:flex;align-items:center;gap:5px;margin-inline:auto;min-width:0}
+.mainNav a{min-height:44px;padding:10px 13px;border-radius:99px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;color:var(--bc-junior-play-ink);white-space:nowrap}
+.mainNav a[aria-current=page]{background:var(--bc-junior-play-teal);color:var(--bc-junior-play-white)}
+.pilot{background:var(--bc-junior-play-badge);color:var(--bc-junior-play-badge-ink)}
+.tabs{background:var(--bc-junior-play-tabs)}
+.hero{grid-template-columns:minmax(0,1fr) minmax(0,1.16fr);min-height:320px;border-radius:36px;box-shadow:0 10px 22px var(--bc-junior-play-hero-shadow)}
+.heroCopy{padding:clamp(23px,4vw,46px);z-index:2}
+.heroCopy .greeting{margin:17px 0 0;font-weight:850;font-size:clamp(15px,2vw,21px);color:var(--bc-junior-play-greeting)}
+.hero h1{margin:6px 0 12px;line-height:1.04}
+.heroCopy>.primary{color:var(--bc-junior-play-cta-ink);box-shadow:0 5px 0 var(--bc-junior-play-mango-depth);letter-spacing:-.02em}
+.heroArt{overflow:visible}
+.heroWithArt{background:var(--bc-junior-play-hero-cream)}
+.garden{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:right center;z-index:-2;mask-image:linear-gradient(to right,transparent 0%,var(--bc-junior-play-black) 18%)}
+.mascotPair{position:absolute;inset:8% 0 0 0;display:flex;align-items:flex-end;justify-content:center;gap:0;padding:0 2% 0 0;z-index:2}
+.mascotPair img{height:99%;width:51%;object-fit:contain;object-position:bottom;filter:drop-shadow(0 7px 6px var(--bc-junior-play-mascot-shadow));transform-origin:center bottom}
+.bird{animation:helloBird 1850ms ease-out 1 both}
+.deer{animation:helloDeer 2200ms ease-out 1 both}
+@keyframes helloBird{0%{transform:translateY(9px) rotate(-3deg)}45%{transform:translateY(-5px) rotate(2deg)}100%{transform:translateY(0) rotate(0)}}
+@keyframes helloDeer{0%,15%{transform:translateY(8px) rotate(2deg)}58%{transform:translateY(-4px) rotate(-2deg)}100%{transform:translateY(0) rotate(0)}}
+.heroWithArt .tileOne,.heroWithArt .tileTwo,.heroWithArt .tileThree{z-index:1}
+.skillSection{margin:30px 0 18px}
+.skillSection h2{font-size:clamp(25px,3vw,35px);font-weight:900;letter-spacing:-.045em;text-align:center;margin:0 0 15px;color:var(--bc-junior-play-ink)}
+.skillGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.skillTile{position:relative;display:flex;flex-direction:column;align-items:center;min-width:0;text-align:center;padding:8px 12px 15px;border-radius:26px;background:var(--bc-junior-play-cyan);border:2px solid var(--bc-junior-play-cyan-depth);color:var(--bc-junior-play-ink);overflow:hidden;box-shadow:0 5px 0 var(--bc-junior-play-cyan-depth);transition:transform .18s ease,box-shadow .18s ease}
+.skillTile[data-color=gold]{background:var(--bc-junior-play-gold);border-color:var(--bc-junior-play-gold-depth);box-shadow:0 5px 0 var(--bc-junior-play-gold-depth)}
+.skillTile[data-color=violet]{background:var(--bc-junior-play-violet);border-color:var(--bc-junior-play-violet-depth);box-shadow:0 5px 0 var(--bc-junior-play-violet-depth)}
+.skillTile[data-color=green]{background:var(--bc-junior-play-green);border-color:var(--bc-junior-play-green-depth);box-shadow:0 5px 0 var(--bc-junior-play-green-depth)}
+.skillImage{width:100%;height:112px;display:flex;align-items:center;justify-content:center;position:relative;gap:2px}
+.skillImage img{width:57%;height:100%;object-fit:contain}
+.skillIcon{display:grid;place-items:center;width:58px;height:58px;border-radius:19px;color:var(--bc-junior-play-icon-ink);background:var(--bc-junior-play-icon-bg);border:2px solid var(--bc-junior-play-icon-line);box-shadow:0 5px 0 var(--bc-junior-play-icon-depth),0 7px 9px var(--bc-junior-play-icon-shadow);transform:rotate(6deg);flex:none}
+.skillTile strong{display:block;font-size:clamp(20px,2.5vw,29px);font-weight:900;letter-spacing:-.04em;line-height:1.1}
+.skillTile small{font-size:12px;color:var(--bc-junior-play-body);font-weight:650;line-height:1.4;margin-top:5px;max-width:100%}
+.guidedPanel{padding:19px 22px;border-radius:24px;border:1px solid var(--bc-junior-play-line);background:var(--bc-junior-play-guided-bg);scroll-margin-top:20px;color:var(--bc-junior-play-guided-ink)}
+.guidedPanel h2,.guidedPanel h3{display:flex;align-items:center;gap:9px;font-size:20px;font-weight:850;line-height:1.2;color:var(--bc-junior-play-ink)}
+.guidedPanel p{margin:9px 0 0;line-height:1.55;font-size:15px}
+.guidedPanel small{display:block;margin-top:7px;font-size:12px;color:var(--bc-junior-play-guided-meta)}
+.listenLinks{display:flex;flex-wrap:wrap;gap:8px;margin-top:15px}
+.listenLinks a{display:flex;align-items:center;gap:10px;min-height:46px;border-radius:14px;padding:10px 12px;background:var(--bc-junior-play-teal);color:white;font-weight:750}
+.guidedSection{margin:30px 0;scroll-margin-top:20px}
+.guidedSection>h2{font-size:26px;font-weight:850;letter-spacing:-.035em}
+.guidedSection>p{font-size:14px;color:var(--bc-junior-play-body);margin:8px 0 14px;line-height:1.5}
+.guidedGrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.guidedGrid .guidedPanel:first-child{background:var(--bc-junior-play-speak-bg);border-color:var(--bc-junior-play-speak-line)}
+.guidedGrid .guidedPanel:last-child{background:var(--bc-junior-play-write-bg);border-color:var(--bc-junior-play-write-line)}
+.infoGrid{margin:20px 0 28px}
+@media(hover:hover){.skillTile:hover{transform:translateY(-3px)}.skillTile:active{transform:translateY(3px);box-shadow:none}.mainNav a:hover{background:var(--bc-junior-play-hover);color:var(--bc-junior-play-ink)}}
+@media(max-width:850px){.header{flex-wrap:wrap}.brand{flex:1}.mainNav{order:3;flex:1 0 100%;justify-content:center}.mainNav a{font-size:14px}.hero{min-height:275px}.skillImage{height:98px}.skillIcon{width:49px;height:49px}.skillIcon svg{width:29px;height:29px}}
+@media(max-width:680px){.hero{grid-template-columns:1fr;min-height:0;border-radius:26px}.heroCopy{padding:24px 20px 0}.heroArt{max-width:100%;height:220px;min-height:220px;justify-self:stretch;overflow:hidden}.garden{mask-image:linear-gradient(to bottom,transparent 0%,var(--bc-junior-play-black) 26%);object-position:center right}.mascotPair{inset:5% 9% 0 7%}.mascotPair img{height:95%;width:50%}.heroWithArt .tileOne{left:12%;top:6%}.heroWithArt .tileTwo{right:8%;top:9%}.heroWithArt .tileThree{right:3%;bottom:10%}.skillGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.skillTile{border-radius:22px}.skillImage{height:100px}.skillSection{margin:23px 0 18px}.guidedGrid{grid-template-columns:1fr}.mainNav{gap:3px;justify-content:space-between}.mainNav a{padding:9px 8px;font-size:13px}.hero h1{font-size:38px}.brand img{width:34px;height:34px}.pilot{font-size:10px}}
+@media(max-width:360px){.mainNav a{font-size:12px;padding:8px 6px}.hero h1{font-size:34px}.heroArt{height:195px;min-height:195px}.skillImage{height:84px}.skillIcon{width:42px;height:42px}.skillIcon svg{width:26px;height:26px}.skillTile small{font-size:11px}.skillTile{padding:8px 6px 12px}}
+@media(prefers-reduced-motion:reduce){.bird,.deer,.skillTile{animation:none!important;transition:none!important;transform:none!important}}

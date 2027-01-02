@@ -62,5 +62,5 @@ test("pilot routes gated on server; no writes, payment, voice or NALAR pupil ent
   assert.match(readFileSync(files[2],"utf8"),/guestMode/)
   assert.match(readFileSync(files[3],"utf8"),/sanitasiSoal\(/)
   assert.match(readFileSync(files[4],"utf8"),/xpDiberikan: 0, pratinjau: true/)
-  assert.match(readFileSync(files[0],"utf8"),/href="\/nalar"/)
+  assert.match(readFileSync(files[0],"utf8"),/href="\/junior\/nalar"/)
 })

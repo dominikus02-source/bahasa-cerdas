@@ -73,3 +73,24 @@
   .floatNote { top:7%; font-size:.76rem; padding:8px; }
   .sceneCaption { font-size:.73rem; }
 }
+
+/* Adult-facing landing, distinct from authenticated playground.
+   Keep public visuals limited to assets already published in BC. */
+.site{background:var(--bc-junior-play-canvas);color:var(--bc-junior-play-ink);--clr-text:var(--bc-junior-play-ink);--clr-text-2:var(--bc-junior-play-landing-body);--clr-surface:var(--bc-junior-play-paper);--clr-surface-2:var(--bc-junior-play-landing-surface);--clr-accent-strong:var(--bc-junior-play-teal);--clr-accent-soft:var(--bc-junior-play-landing-accent);--clr-info-soft:var(--bc-junior-play-landing-blue);--clr-violet-soft:var(--bc-junior-play-landing-violet);--clr-line:var(--bc-junior-play-landing-line)}
+.site .header{min-height:82px}
+.site .hero{gap:32px;align-items:center}
+.site .hero h1{font-family:ui-rounded,"Arial Rounded MT Bold",system-ui,sans-serif;font-weight:900;letter-spacing:-.05em;color:var(--bc-junior-play-ink)}
+.site .hero h1 em{color:var(--bc-junior-play-teal)}
+.site .scene{border-radius:36px;background:radial-gradient(ellipse at 68% 15%,var(--bc-junior-play-sun) 0%,transparent 47%),linear-gradient(155deg,var(--bc-junior-play-sky),var(--bc-junior-play-leaf-light) 57%,var(--bc-junior-play-leaf) 94%);border:2px solid var(--bc-junior-play-scene-line);box-shadow:0 9px 0 var(--bc-junior-play-scene-depth)}
+.site .sceneMain{animation:landingHello 2s ease-out 1 both}
+.site .sceneSide{animation:landingHello 2200ms ease-out 1 both}
+@keyframes landingHello{from{opacity:.8;translate:0 8px}45%{translate:0 -4px}to{opacity:1;translate:0 0}}
+.site .band{border:0;margin-top:16px;background:var(--bc-junior-play-band);border-radius:40px 40px 0 0}
+.site .lane{border-radius:26px;border:2px solid var(--bc-junior-play-lane-mint);box-shadow:0 5px 0 var(--bc-junior-play-lane-mint);background:var(--bc-junior-play-paper)}
+.site .lane:nth-child(2){border-color:var(--bc-junior-play-lane-gold);box-shadow:0 5px 0 var(--bc-junior-play-lane-gold);background:var(--bc-junior-play-lane-cream)}
+.site .lane:nth-child(3){border-color:var(--bc-junior-play-lane-lilac);box-shadow:0 5px 0 var(--bc-junior-play-lane-lilac);background:var(--bc-junior-play-lane-light)}
+.site .laneIcon{width:60px;height:60px;border-radius:18px}
+.site .adults{padding-block:56px}
+.site .footer{background:var(--bc-junior-play-footer);border-top:0}
+@media(max-width:800px){.site .hero{gap:22px}.site .adults{padding-block:38px}.site .band{border-radius:28px 28px 0 0}}
+@media(prefers-reduced-motion:reduce){.site .sceneMain,.site .sceneSide{animation:none!important}}

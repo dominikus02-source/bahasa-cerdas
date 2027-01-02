@@ -1,0 +1,14 @@
+# Optional separate read-only teacher practice; no student or Junior access.
+services:
+  web:
+    environment:
+      NALAR_TEACHER_PRACTICE_ENABLED: "true"
+      NALAR_TEACHER_ROOT: /run/nalar-teacher-v22
+      NALAR_TEACHER_MANIFEST_SHA256: f5ae34ec538305e8226beb729def87a5de65108ed52480ad0b48795b70604779
+    volumes:
+      - type: bind
+        source: ${BC_NALAR_TEACHER_HOST_ROOT:?validated teacher practice mount required}
+        target: /run/nalar-teacher-v22
+        read_only: true
+        bind:
+          create_host_path: false

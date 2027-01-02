@@ -152,7 +152,7 @@ jobs:
         run: npm run typecheck
       - name: Arena Junior founder-only candidate, domain, audience and legacy regressions
         run: |
-          node --import tsx --test scripts/test-arena-junior-pilot.test.ts
+          node --import tsx --test scripts/test-arena-junior-pilot.test.ts scripts/test-junior-playground-art.test.ts
           node --import tsx --test scripts/test-junior-domain.test.ts scripts/test-arena-audience-policy.test.ts scripts/test-arena-regular-audience-entry.test.ts
           node --test scripts/test-nalar-founder-preview.mjs
           node --import tsx scripts/test-arena-junior-soal.ts
@@ -436,6 +436,7 @@ jobs:
           bash scripts/ci/test-buku-original-compose-config.sh
           bash scripts/ci/test-buku-original-pg-restore.sh
           bash scripts/ci/test-nalar-founder-compose.sh
+          node --test scripts/test-nalar-founder-preview.mjs
 
   # Boots the real production build against a throwaway Postgres and fails on
   # any 5xx. `next build` alone passed on 30 Oct while every request returned
@@ -481,6 +482,30 @@ jobs:
         run: |
           npx prisma generate
           npx tsx scripts/test-learning-retention-db.ts
+
+      - name: Game response authorization (isolated PostgreSQL fixtures)
+        env:
+          POSTGRES_SERVICE_ID: ${{ job.services.postgres.id }}
+        run: |
+          set -euo pipefail
+          docker exec "$POSTGRES_SERVICE_ID" createdb -U smoke katastra_privacy
+          docker exec "$POSTGRES_SERVICE_ID" createdb -U smoke room_privacy
+          (
+            export DATABASE_URL="postgresql://smoke:smoke@127.0.0.1:5432/katastra_privacy"
+            export DIRECT_URL="$DATABASE_URL"
+            export KATASTRA_PRIVACY_TEST=1
+            unset DATABASE_URL_POOLED KATASTRA_PRIVACY_HTTP_URL
+            npx prisma db push --skip-generate
+            npx tsx scripts/test-katastra-private-leaderboard.ts
+          )
+          (
+            export DATABASE_URL="postgresql://smoke:smoke@127.0.0.1:5432/room_privacy"
+            export DIRECT_URL="$DATABASE_URL"
+            export ROOM_PRIVACY_TEST=1
+            unset DATABASE_URL_POOLED ROOM_PRIVACY_HTTP_URL
+            npx prisma db push --skip-generate
+            npx tsx scripts/test-private-game-room-summary.ts
+          )
 
       - name: P12 practice grade PostgreSQL (throwaway DB, transaction rollback)
         env:

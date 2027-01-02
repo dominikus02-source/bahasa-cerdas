@@ -1,0 +1,32 @@
+import { juniorPilotAllowed } from "./pilot"
+import { ambilMedia, bukaMediaStore } from "./media-store"
+
+type Env = Record<string, string | undefined>
+type ArtUser = { id: string; isFounder: boolean } | null
+// Deliberately separate art pack, no item-bank IDs or arbitrary file names.
+const ids = {
+  rangkong: "d03a0000000000000000000000000001",
+  kancil: "d03a0000000000000000000000000002",
+  taman: "d03a0000000000000000000000000003",
+} as const
+export type PlaygroundArt = keyof typeof ids
+
+function artEnv(env: Env): Env {
+  return {
+    ARENA_JUNIOR_MEDIA_ROOT: env.ARENA_JUNIOR_PLAYGROUND_ART_ROOT,
+    ARENA_JUNIOR_MEDIA_MANIFEST_SHA256: env.ARENA_JUNIOR_PLAYGROUND_ART_MANIFEST_SHA256,
+    ARENA_JUNIOR_MEDIA_REQUIRE_MANIFEST_PIN: "true",
+  }
+}
+export async function readPlaygroundArt(user: ArtUser, name: string, env: Env = process.env) {
+  if (!juniorPilotAllowed(user, env) || env.ARENA_JUNIOR_PLAYGROUND_ART_ENABLED !== "true") return null
+  if (!Object.prototype.hasOwnProperty.call(ids, name)) return null
+  const store = await bukaMediaStore(artEnv(env))
+  if (!store) return null
+  const data = await ambilMedia(store, {id: ids[name as PlaygroundArt], kind:"frame"})
+  return data?.mime === "image/webp" ? data : null
+}
+export async function playgroundArtReady(user: ArtUser, env: Env = process.env) {
+  const all = await Promise.all(Object.keys(ids).map(id => readPlaygroundArt(user,id,env)))
+  return all.every(Boolean)
+}

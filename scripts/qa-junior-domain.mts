@@ -74,6 +74,11 @@ try {
   await page.getByRole("button",{name:"Masuk",exact:true}).click();
   await page.waitForURL(u=>u.pathname==="/junior/pratinjau",{timeout:90000});
   check("actual signed-local fixture founder reaches integrated canonical experience",await page.getByText(/Pratinjau pendiri/i).first().isVisible());
+  if(process.env.ARENA_JUNIOR_PLAYGROUND_ART_ENABLED==="true"){
+    await page.locator('img[src="/api/arena-junior/pratinjau/art/rangkong"]').first().waitFor();
+    check("private illustration on exact dedicated host",await page.locator('img[src="/api/arena-junior/pratinjau/art/rangkong"]').first().evaluate(async im=>{await (im as HTMLImageElement).decode();return (im as HTMLImageElement).naturalWidth>0}));
+  }
+  check("dedicated host refuses teacher NALAR and teacher asset route", (await anon.request.get(base+"/nalar",{maxRedirects:0})).status()===404 && (await anon.request.get(base+"/api/nalar/practice/index.html",{maxRedirects:0})).status()===404);
   await page.screenshot({path:output+"/founder-390x844.png",fullPage:true});
   await page.goto(base+"/guru/beranda");
   await page.waitForURL(u=>u.pathname==="/junior-website/kembali");

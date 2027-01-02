@@ -1,5 +1,5 @@
 import { db } from "@/lib/db"
-import { nilaiRilisJenjang, type ReleaseRow } from "@/lib/arena-junior/release"
+import { AUDIO_REQUIRED, STORYBOARD_REQUIRED, nilaiRilisJenjang, type ReleaseRow } from "@/lib/arena-junior/release"
 import type { Role } from "@prisma/client"
 import type { PilotGrade } from "@/lib/arena-junior/pilot"
 
@@ -18,6 +18,7 @@ export async function mapPilotCurriculum(grade: PilotGrade, rows: Row[], user: U
       minutes: row?.estimatedMinutes ?? planned.estimatedMinutes,
       ready: status === "siap" && ready && Boolean(row),
       reason,
+      stimulus: AUDIO_REQUIRED.has(planned.sourceKey) ? "audio" as const : STORYBOARD_REQUIRED.has(planned.sourceKey) ? "gambar" as const : "visual-teks" as const,
     })) }
   })
   return { source: rows.length ? "database" as const : "plan" as const, title: nodes[0]?.planned.stageTitle ?? "Jalur bahasa", units }

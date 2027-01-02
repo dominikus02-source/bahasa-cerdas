@@ -34,12 +34,12 @@ export function isJuniorSessionCookie(name: string, host: string | null | undefi
   return !!options && (name === options.name || name.startsWith(options.name + "."));
 }
 
-const pagePaths = new Set(["/", "/junior", "/junior/pratinjau", "/junior/pratinjau/bermain-kata", "/junior/nalar", "/nalar", JUNIOR_LOGIN, JUNIOR_ACCESS, JUNIOR_MFA, JUNIOR_EXIT]);
+const pagePaths = new Set(["/", "/junior", "/junior/pratinjau", "/junior/pratinjau/bermain-kata", "/junior/nalar", JUNIOR_LOGIN, JUNIOR_ACCESS, JUNIOR_MFA, JUNIOR_EXIT]);
 const legacyEntryPaths = new Set(["/login", "/arena/login", "/auth/arena-login"]);
 const legacyExitPaths = new Set(["/guru/beranda", "/admin", "/murid/pengaturan", "/murid/gabung-kelas", "/umum", "/arena", "/murid/beranda", "/auth/akses-ditolak"]);
 const juniorStatic = /^\/(?:junior\/(?:karakter|soal)\/[a-zA-Z0-9_./-]+\.(?:webp|png|jpg|jpeg|svg)|brand\/bc2026-[a-zA-Z0-9-]+\.png)$/;
 export function juniorStaticAllowed(path: string): boolean {
-  return juniorStatic.test(path) && !path.includes("..");
+  return (juniorStatic.test(path) || path === "/images/bermain-kata/bermain-kata.webp") && !path.includes("..");
 }
 
 export function juniorPathDecision(path: string, local: boolean): "landing" | "allow" | "login" | "mfa" | "exit" | "static" | "deny" {
@@ -50,6 +50,7 @@ export function juniorPathDecision(path: string, local: boolean): "landing" | "a
   if (juniorStaticAllowed(path) || path.startsWith("/_next/static/") || path === "/_next/image") return "static";
   if (pagePaths.has(path) || /^\/junior\/(?:pratinjau\/)?pelajaran\/[A-Za-z0-9_-]+$/.test(path)) return "allow";
   if (/^\/api\/arena-junior\/(?:kurikulum|(?:pratinjau\/)?pelajaran\/[A-Za-z0-9_-]+\/(?:submit|media\/[A-Za-z0-9_-]+))$/.test(path)) return "allow";
+  if (/^\/api\/arena-junior\/pratinjau\/art\/(rangkong|kancil|taman)$/.test(path)) return "allow";
   if (/^\/api\/junior\/nalar-preview\/[A-Za-z0-9_./-]+$/.test(path) && !path.includes("..")) return "allow";
   if (path === "/api/junior-domain/logout" || (local && path === "/api/e2e/masuk")) return "allow";
   return "deny";

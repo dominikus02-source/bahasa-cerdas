@@ -24,8 +24,8 @@ test("host-only distinct SSR storage namespace",()=>{
 });
 test("path allowlist: no regular UI, generic user API, signup, OAuth, callback or admin endpoints",()=>{
   assert.equal(juniorPathDecision("/",false),"landing");
-  for(const p of ["/junior","/junior/pratinjau","/junior/pratinjau/bermain-kata","/junior/pelajaran/cuid","/api/arena-junior/pelajaran/cuid/submit","/api/arena-junior/pelajaran/cuid/media/clip1","/nalar","/api/junior/nalar-preview/index.html","/junior-website/masuk","/api/junior-domain/logout"]) assert.equal(juniorPathDecision(p,false),"allow",p);
-  for(const p of ["/register","/auth/callback","/guru/game","/api/admin/users","/api/user/me","/api/auth/complete-role","/api/auth/login","/api/e2e/masuk","/api/arena-junior-new","/junior-website","/api/junior/nalar-preview/../secret","/manifest.json","/api/arena-junior/pelajaran/id/media/../../secret"]) assert.equal(juniorPathDecision(p,false),"deny",p);
+  for(const p of ["/junior","/junior/pratinjau","/junior/pratinjau/bermain-kata","/junior/pelajaran/cuid","/api/arena-junior/pelajaran/cuid/submit","/api/arena-junior/pelajaran/cuid/media/clip1","/junior/nalar","/api/arena-junior/pratinjau/art/rangkong","/api/junior/nalar-preview/index.html","/junior-website/masuk","/api/junior-domain/logout"]) assert.equal(juniorPathDecision(p,false),"allow",p);
+  for(const p of ["/nalar","/nalar/guru","/api/nalar/practice/index.html","/api/arena-junior/pratinjau/art/manifest.json","/api/arena-junior/pratinjau/art/../secret","/register","/auth/callback","/guru/game","/api/admin/users","/api/user/me","/api/auth/complete-role","/api/auth/login","/api/e2e/masuk","/api/arena-junior-new","/junior-website","/api/junior/nalar-preview/../secret","/manifest.json","/api/arena-junior/pelajaran/id/media/../../secret"]) assert.equal(juniorPathDecision(p,false),"deny",p);
   assert.equal(juniorPathDecision("/login",false),"login");
   assert.equal(juniorPathDecision("/auth/verifikasi-founder",false),"mfa");
   assert.equal(juniorPathDecision("/arena",false),"exit");
@@ -33,6 +33,8 @@ test("path allowlist: no regular UI, generic user API, signup, OAuth, callback o
   assert.ok(juniorStaticAllowed("/junior/karakter/zelby_wave.webp"));
   assert.ok(!juniorStaticAllowed("/junior/karakter/../secret.webp"));
   assert.ok(!juniorStaticAllowed("https://example.org/x.png"));
+  assert.ok(juniorStaticAllowed("/images/bermain-kata/bermain-kata.webp"));
+  assert.ok(!juniorStaticAllowed("/images/bermain-kata/secret.webp"));
 });
 test("mutations require exact origin; no sibling same-site CSRF",()=>{
   assert.ok(juniorMutationAllowed("POST","junior.bahasacerdas.com","https://junior.bahasacerdas.com",true));

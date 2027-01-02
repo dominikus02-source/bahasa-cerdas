@@ -77,6 +77,22 @@ try {
   await page.getByRole("heading",{name:"Ayo jelajah kata!"}).waitFor()
   check("canonical /junior founder redirects staging candidate; grade preserved",r?.status()===200&&page.url().includes("/junior/pratinjau?jenjang=K1"))
   check("actual-ready rows and grade-aware 40-level NALAR",await page.getByText("15 siap dicoba").isVisible()&&await page.getByRole("link",{name:"Buka pilot NALAR"}).isVisible())
+  check("Junior NALAR uses only its own old founder route",await page.getByRole("link",{name:"Buka pilot NALAR"}).getAttribute("href")==="/junior/nalar")
+  check("playground skills visible and guided practice explicit",await page.getByRole("heading",{name:"Pilih petualangan"}).isVisible()&&await page.getByText("Praktik sederhana, tanpa rekaman, penilaian otomatis, atau penyimpanan jawaban.").isVisible())
+  if(process.env.ARENA_JUNIOR_PLAYGROUND_ART_ENABLED==="true"){
+    const privateImages=page.locator('img[src^="/api/arena-junior/pratinjau/art/"]')
+    await privateImages.first().waitFor()
+    await page.waitForFunction(()=>[...document.querySelectorAll('img[src^="/api/arena-junior/pratinjau/art/"]')].filter(el=>(el as HTMLImageElement).loading!=="lazy").every(el=>(el as HTMLImageElement).naturalWidth>0))
+    check("private generated art is present and decoded",await privateImages.count()>=3)
+    const anonArt=await fetch(base+"/api/arena-junior/pratinjau/art/rangkong")
+    check("private art anonymous denied",anonArt.status===404)
+    const art=await ctx.request.get(base+"/api/arena-junior/pratinjau/art/rangkong")
+    check("founder private art route native 200 no-store",art.status()===200&&art.headers()["cache-control"]?.includes("no-store")&&art.headers()["content-type"]==="image/webp")
+    check("unknown private path denied",(await ctx.request.get(base+"/api/arena-junior/pratinjau/art/manifest.json")).status()===404)
+    await page.emulateMedia({reducedMotion:"reduce"})
+    check("reduced motion disables mascot animation",await privateImages.nth(1).evaluate(el=>getComputedStyle(el).animationName==="none"))
+    await page.emulateMedia({reducedMotion:"no-preference"})
+  }
   const shots=[[320,740],[390,844],[844,390],[820,1180],[1180,820],[1440,900]]
   for(const [width,height] of shots){
     await page.setViewportSize({width,height})
@@ -118,13 +134,16 @@ try {
   check("Bermain Kata actual candidate route; K1 only foundational two mechanics",page.url().includes("/bermain-kata?jenjang=K1")&&await page.getByRole("button",{name:/Kata Rumpang/}).isVisible()&&await page.getByRole("button",{name:/Makna Kata/}).count()===0)
   await page.getByRole("button",{name:/Kata Rumpang/}).click()
   for(let i=0;i<8;i++){
-    const options=page.getByRole("button",{name:/^[A-Z]$/})
-    for(let j=0;j<8;j++){
-      const right=page.getByRole("button",{name:i===7?"Lihat hasil":"Soal berikutnya"})
-      if(await right.isVisible()){await right.click();break}
-      const option=options.filter({visible:true}).locator("xpath=self::button[not(@disabled)]").first()
+    const right=page.getByRole("button",{name:i===7?"Lihat hasil":"Soal berikutnya"})
+    const option=page.getByRole("button",{name:/^[A-Z]$/}).filter({visible:true}).locator("xpath=self::button[not(@disabled)]").first()
+    for(let j=0;j<5;j++){
+      await right.or(option).first().waitFor({state:"visible"})
+      if(await right.isVisible()) break
       await option.click()
     }
+    await right.waitFor({state:"visible"})
+    await right.click()
+    await right.waitFor({state:"hidden"})
   }
   check("game all eight questions reach result",await page.getByRole("heading",{name:/dari 8 kata/}).isVisible())
   check("preview game stores no local BK data",(await page.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith("bk_")))).length===0)

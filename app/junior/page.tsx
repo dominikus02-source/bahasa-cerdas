@@ -92,7 +92,7 @@ export default async function ArenaJuniorPage({ searchParams }: { searchParams: 
               {ringkasan.adaPelajaranBelumTersedia && <p className="mt-2 text-sm font-semibold text-bc-text-2">Beberapa pelajaran masih disiapkan, termasuk media yang belum tersedia.</p>}
               <div className="mt-4"><JalurBelajar stages={stages} idAktif={ringkasan.pelajaranBerikutnya} /></div>
             </section>
-            {previewAllowed(user) && <Link href="/nalar" className={cardClass({ variant:"surface", interactive:true, className:"block" })}><p className="text-bc-small font-semibold text-bc-accent-strong">Pratinjau pendiri</p><h2 className="text-xl font-extrabold text-bc-text">NALAR</h2><p className="text-bc-text-2">Pilot 40 tingkat kelas I–IV; tidak tersedia untuk murid.</p></Link>}
+            {previewAllowed(user) && <Link href="/junior/nalar" className={cardClass({ variant:"surface", interactive:true, className:"block" })}><p className="text-bc-small font-semibold text-bc-accent-strong">Pratinjau pendiri</p><h2 className="text-xl font-extrabold text-bc-text">NALAR</h2><p className="text-bc-text-2">Pilot 40 tingkat kelas I–IV; tidak tersedia untuk murid.</p></Link>}
             <section className={cardClass({ variant:"surface" })}><h2 className="flex items-center gap-2 text-xl font-extrabold text-bc-text"><BookOpen aria-hidden size={22} /> Taman bermain</h2><p className="mt-2 text-bc-text-2">Permainan khusus Junior masih disiapkan. Arena reguler kelas VII–XII tetap terpisah.</p></section>
           </>
         )}
