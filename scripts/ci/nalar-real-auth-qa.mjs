@@ -31,14 +31,19 @@ function totp(secret){
  return String((h.readUInt32BE(offset)&0x7fffffff)%1000000).padStart(6,'0');
 }
 async function req(url,c,extra={}){return fetch(url,{redirect:'manual',headers:{...(c?{Cookie:c.cookie()}:{}),...extra}});}
-async function deny(c,label){const r=await req(base+path,c);assert.equal(r.status,404,label);assert(!(await r.text()).includes(marker),label);}
+async function deny(c,label){const r=await req(base+path,c);assert.equal(r.status,404,`${label} (HTTP ${r.status})`);assert(!(await r.text()).includes(marker),label);}
 try{
  assert.equal(process.env.DATABASE_URL.includes('127.0.0.1:5432/nalarqa'),true,'isolated database only');
  assert.equal(authBase,'http://127.0.0.1:9997');
  await deny(null,'anonymous');
  const founder=await realSession('fixture-founder','GURU',true);
  // Authentic Auth session at AAL1 must not receive founder content.
- await deny(founder,'founder before MFA');
+ const preMfa=await req(base+path,founder);
+ assert.equal(preMfa.status,403,`founder before MFA (HTTP ${preMfa.status})`);
+ assert(preMfa.headers.get('cache-control')?.includes('no-store'));
+ const preMfaBody=await preMfa.text();
+ assert(!preMfaBody.includes(marker));
+ assert.equal(JSON.parse(preMfaBody).code,'FOUNDER_MFA_REQUIRED');
  const enrolled=ensure(await founder.supabase.auth.mfa.enroll({factorType:'totp',friendlyName:'isolated-qa'}),'enroll fixture totp');
  const challenged=ensure(await founder.supabase.auth.mfa.challenge({factorId:enrolled.id}),'challenge fixture');
  if(Date.now()%30000>26000)await new Promise(r=>setTimeout(r,32000-Date.now()%30000));
@@ -55,5 +60,5 @@ try{
  const disabled=await req(disabledBase+path,founder);assert.equal(disabled.status,404);
  for(const [name,role] of [['fixture-murid','MURID'],['fixture-guru','GURU'],['fixture-admin','ADMIN'],['fixture-umum','UMUM']]){const c=await realSession(name,role);await deny(c,role);}
  const bad=await req(base+path,null,{Authorization:'Bearer not.a.valid-token'});assert.equal(bad.status,404);
- console.log('NALAR_REAL_AUTH_FIXTURE_PASS '+JSON.stringify({realAuth:'GoTrue sign-in and verified TOTP AAL2',founderPage:200,founderAsset:200,founderAudio:206,flagOff:404,founderBeforeMFA:404,nonfounderDenials:4,anonymous:404,invalidBearer:404,syntheticAssetOnly:true,productionAccess:false}));
+ console.log('NALAR_REAL_AUTH_FIXTURE_PASS '+JSON.stringify({realAuth:'GoTrue sign-in and verified TOTP AAL2',founderPage:200,founderAsset:200,founderAudio:206,flagOff:404,founderBeforeMFA:403,nonfounderDenials:4,anonymous:404,invalidBearer:404,syntheticAssetOnly:true,productionAccess:false}));
 } catch(e){console.error('NALAR_REAL_AUTH_FIXTURE_FAILED:', e?.message);process.exitCode=1;} finally{await db.$disconnect();}
