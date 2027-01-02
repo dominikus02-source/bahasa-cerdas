@@ -59,7 +59,7 @@ function destination(r,path){
   return s.includes("NEXT_REDIRECT")&&s.includes(path);
 }
 const marker=Buffer.concat([Buffer.from("RIFF"),Buffer.from([1,0,0,0]),Buffer.from("WEBP"),Buffer.from([...Array(20).keys()])]);
-async function denyAsset(c,label){const r=await req(asset,c);check(label,r.status===404&&!r.body.equals(marker));}
+async function denyAsset(c,label,expected=404){const r=await req(asset,c);check(label+" (HTTP "+r.status+")",r.status===expected&&!r.body.equals(marker)&&(expected!==403||JSON.parse(r.body.toString("utf8")).code==="FOUNDER_MFA_REQUIRED"));}
 try{
   assert.equal(process.env.DATABASE_URL,"postgresql://postgres:juniorqa@127.0.0.1:5432/juniorqa");
   assert.equal(process.env.DIRECT_URL,process.env.DATABASE_URL);
@@ -76,7 +76,7 @@ try{
   await denyAsset(null,"anonymous art denied");
   const founder=await realSession("fixture-founder","GURU",true);
   check("founder AAL1 access requires verification",destination(await req("/junior-website/akses",founder),"/junior-website/verifikasi"));
-  await denyAsset(founder,"AAL1 founder art denied");
+  await denyAsset(founder,"AAL1 founder art denied by existing MFA guard",403);
   const enrolled=ensure(await founder.auth.auth.mfa.enroll({factorType:"totp",friendlyName:"isolated-qa"}),"enroll fixture totp");
   const challenged=ensure(await founder.auth.auth.mfa.challenge({factorId:enrolled.id}),"challenge fixture totp");
   if(Date.now()%30000>26000)await new Promise(r=>setTimeout(r,32000-Date.now()%30000));
