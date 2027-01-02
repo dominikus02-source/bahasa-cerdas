@@ -1,4 +1,4 @@
-name: NALAR founder pilot preflight
+name: NALAR approved founder-only pilot activation
 on:
   push:
     branches: ['audit/dom-nalar-vps-transfer-20270102']
@@ -11,12 +11,12 @@ concurrency:
 jobs:
   prepare:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Verify production baseline and marker permissions, no writes
+      - name: Enable pinned founder-only NALAR after normal release and verify health
         shell: bash
         env:
           VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
@@ -34,20 +34,117 @@ jobs:
           KNOWN
           opts=(-i "$tmp/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$tmp/known_hosts" -o HostKeyAlgorithms=ssh-ed25519 -o ConnectTimeout=15 -o ClearAllForwardings=yes)
           ssh -T "${opts[@]}" bcadmin@103.129.222.182 'bash -s' <<'REMOTE'
-          set -euo pipefail
-          root="$HOME/nalar-founder-transfer-20270102-v07"
+          #!/usr/bin/env bash
+          # Founder-only activation of the existing pinned release. Run on authorized VPS
+          # only after main CI and default-off production release are verified.
+          set -Eeuo pipefail
+          umask 077
+          repo=/opt/bahasacerdas/apps/bahasa-cerdas
           config=/opt/bahasacerdas/config
-          test "$(cat "$root/marker")" = NALAR_FOUNDER_TRANSFER_V07_ONLY
-          test "$(stat -c %a "$root")" = 700
-          test ! -e "$config/nalar-founder.enabled" && test ! -L "$config/nalar-founder.enabled"
-          test "$(sha256sum "$root/mount-private-v07/manifest.json" | cut -d ' ' -f1)" = e2f4ec979f00015304d756f8542fa5a64789925777949150b7dd3800edcffaf7
-          test "$(find "$root/mount-private-v07/dist" -type f | wc -l)" -eq 554
-          test "$(docker inspect -f '{{.State.Health.Status}}' bahasacerdas-prod-web-1)" = healthy
-          curl -fsS --max-time 8 http://127.0.0.1:3000/api/health | python3 -c 'import json,sys;d=json.load(sys.stdin);assert d["status"]=="ok" and d["db"]=="up"'
-          test "$(git -C /opt/bahasacerdas/apps/bahasa-cerdas rev-parse HEAD)" = 65bf9352191cfe82736c72b6ab5d16224d29bc6d
-          if [[ -d "$config" && "$(realpath -e "$config")" == "$config" && -w "$config" ]]; then echo NALAR_CONFIG_MARKER_WRITABLE=true; else echo NALAR_CONFIG_MARKER_WRITABLE=false; fi
-          echo "NALAR_PROD_BASELINE_HEALTHY=true"
-          echo "NALAR_PROD_FLAG_ABSENT=true"
-          echo "NALAR_PINNED_MOUNT_FILES=554"
-          echo "NALAR_READ_ONLY_PREFLIGHT=true"
+          root="$HOME/nalar-founder-transfer-20270102-v07"
+          mount="$root/mount-private-v07"
+          marker="$config/nalar-founder.enabled"
+          digest=e2f4ec979f00015304d756f8542fa5a64789925777949150b7dd3800edcffaf7
+          expected=b9d9f78e89ddefa48e4a1f03f09ead239c8c7371
+          container=bahasacerdas-prod-web-1
+          bridge=bc-web-handoff
+          die(){ printf 'NALAR_PILOT_STOP=%s\n' "$1" >&2; exit 1; }
+          healthy(){
+            [[ "$(docker inspect -f '{{.State.Health.Status}}' "$container" 2>/dev/null)" == healthy ]] &&
+              curl -fsS --max-time 8 http://127.0.0.1:3000/api/health | python3 -c 'import json,sys;d=json.load(sys.stdin);assert d["status"]=="ok" and d["db"]=="up"' &&
+              curl -fsS --max-time 8 http://127.0.0.1:3000/ >/dev/null
+          }
+          flag(){ docker exec "$container" node -e 'const f=process.env.NALAR_FOUNDER_PREVIEW_ENABLED;console.log(f==="true"?"true":f==="false"?"false":"invalid")'; }
+          public_health(){
+            curl -4 -fsS --retry 2 --retry-all-errors --retry-delay 2 --max-time 15 https://www.bahasacerdas.com/api/health |
+              python3 -c 'import json,sys;d=json.load(sys.stdin);assert d["status"]=="ok" and d["db"]=="up"' &&
+            curl -4 -fsS --max-time 15 https://www.bahasacerdas.com/ >/dev/null
+          }
+          anonymous_check(){
+            local origin="$1" work="$2" code
+            code="$(curl -sS --max-time 15 -D "$work/headers" -o "$work/body" -w '%{http_code}' "$origin/api/junior/nalar-preview/index.html")" || return 1
+            [[ "$code" == 404 ]] || return 1
+            grep -qi '^cache-control:.*no-store' "$work/headers" || return 1
+            [[ ! -s "$work/body" ]] || return 1
+            code="$(curl -sS --max-time 15 -D "$work/headers" -o "$work/body" -w '%{http_code}' "$origin/junior/nalar")" || return 1
+            case "$code" in
+              404) ;;
+              302|303|307|308) grep -qi '^location:.*\(/login\|/auth/\)' "$work/headers" || return 1 ;;
+              *) return 1 ;;
+            esac
+            ! grep -q 'Buka pratinjau NALAR' "$work/body" || return 1
+          }
+          exec 9>/tmp/bahasacerdas-deploy.lock
+          flock -n 9 || die "another deployment holds lock"
+          [[ "$(git -C "$repo" rev-parse HEAD)" == "$expected" ]] || die "canonical release not exact"
+          git -C "$repo" diff --quiet HEAD -- ops/vps/deploy-web.sh ops/vps/docker-compose.yml ops/vps/compose.nalar-founder.yml ops/vps/lib-nalar-founder-compose.sh ops/vps/lib-buku-original-compose.sh || die "canonical release scripts changed"
+          [[ -d "$config" && "$(realpath -e "$config")" == "$config" && -w "$config" ]] || die "marker parent unavailable"
+          [[ ! -e "$marker" && ! -L "$marker" ]] || die "marker already exists"
+          [[ -d "$root" && ! -L "$root" && "$(stat -c %a "$root")" == 700 && "$(cat "$root/marker")" == NALAR_FOUNDER_TRANSFER_V07_ONLY ]] || die "private parent invalid"
+          ! docker inspect "$bridge" >/dev/null 2>&1 || die "bridge already present"
+          healthy || die "baseline unhealthy"
+          [[ "$(flag)" == false ]] || die "release is not default-off"
+          public_health || die "public baseline unhealthy"
+          work="$(mktemp -d "$root/activation-check.XXXXXX")"
+          chmod 700 "$work"
+          anonymous_check http://127.0.0.1:3000 "$work" || die "local anonymous baseline denial failed"
+          # Temporary same-directory marker validates exact mount before we enable.
+          temp="$(mktemp "$config/.nalar-founder-enabled.XXXXXX")"
+          inode=''
+          committed=false
+          remove_own_marker(){
+            if [[ -n "$inode" && -f "$marker" && ! -L "$marker" && "$(stat -c '%d:%i' "$marker")" == "$inode" && "$(cat "$marker")" == v07-40 ]]; then
+              rm -- "$marker"
+              printf 'NALAR_PILOT_MARKER_REMOVED=true\n'
+            fi
+          }
+          cleanup(){
+            local rc=$?
+            trap - EXIT
+            [[ ! -e "$temp" ]] || rm -- "$temp"
+            if [[ "$committed" != true ]]; then remove_own_marker; fi
+            rm -f -- "$work/headers" "$work/body"
+            exit "$rc"
+          }
+          trap cleanup EXIT
+          printf '%s\n' v07-40 > "$temp"
+          chmod 600 "$temp"
+          # shellcheck disable=SC1091
+          source "$repo/ops/vps/lib-nalar-founder-compose.sh"
+          nalar_mount_valid "$temp" "$mount" "$digest" "$(id -u bcadmin)" "$(id -g bcadmin)" || die "pinned mount preflight failed"
+          # Hard-link creation is atomic and fails if destination exists; never overwrite.
+          inode="$(stat -c '%d:%i' "$temp")"
+          ln -- "$temp" "$marker" || die "marker creation failed"
+          rm -- "$temp"
+          printf 'NALAR_PILOT_PINNED_MOUNT_VERIFIED=554\n'
+          redeploy_web(){
+            local log="$1"
+            ( cd "$repo/ops/vps"; BC_WEB_HANDOFF=1 REPO_DIR="$repo" BC_CONFIG_DIR="$config" bash ./deploy-web.sh ) >"$log" 2>&1
+          }
+          runtime_check(){
+            [[ "$(flag)" == true ]] &&
+              [[ "$(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/run/nalar-private-v07"}}{{.Type}} {{.RW}}{{end}}{{end}}' "$container")" == 'bind false' ]] &&
+              docker exec "$container" node -e 'const fs=require("fs"),c=require("crypto"); const raw=fs.readFileSync("/run/nalar-private-v07/manifest.json"); if(c.createHash("sha256").update(raw).digest("hex")!==process.argv[1]||Object.keys(JSON.parse(raw).files).length!==554)process.exit(1)' "$digest" &&
+              healthy && public_health &&
+              anonymous_check http://127.0.0.1:3000 "$work" &&
+              anonymous_check https://www.bahasacerdas.com "$work"
+          }
+          if redeploy_web "$work/activate.log" && runtime_check; then
+            committed=true
+            printf 'NALAR_PILOT_ACTIVE=true\nNALAR_PILOT_ASSETS=554\nNALAR_PILOT_MOUNT_READONLY=true\nNALAR_PILOT_ANONYMOUS_DENIED=true\nNALAR_PILOT_PROD_HEALTHY=true\n'
+            exit 0
+          fi
+          # If any activation/postcheck failed, remove only marker created above. Existing
+          # deploy-web already reverts image when needed; revert environment if enabled.
+          remove_own_marker
+          if healthy && ! docker inspect "$bridge" >/dev/null 2>&1; then
+            if [[ "$(flag)" == true ]]; then
+              if redeploy_web "$work/revert.log" && healthy && [[ "$(flag)" == false ]] && public_health; then
+                printf 'NALAR_PILOT_ROLLED_BACK_FLAG_OFF=true\n'
+              else printf 'NALAR_PILOT_ROLLBACK_REQUIRES_REVIEW=true\n' >&2; fi
+            else printf 'NALAR_PILOT_ROLLED_BACK_FLAG_OFF=true\n'; fi
+          else
+            printf 'NALAR_PILOT_ROLLBACK_REQUIRES_REVIEW=true\n' >&2
+          fi
+          die "activation incomplete; raw logs retained privately"
           REMOTE
