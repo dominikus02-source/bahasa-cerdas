@@ -1,4 +1,4 @@
-name: NALAR teacher read-only baseline response diagnosis
+name: NALAR approved teacher practice activation
 on:
   push:
     branches: ['audit/dom-nalar-guru-transfer-20270102']
@@ -11,12 +11,12 @@ concurrency:
 jobs:
   prepare:
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Diagnose denial responses without any production mutation
+      - name: Enable pinned teacher-only NALAR after normal release and verify health
         shell: bash
         env:
           VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
@@ -34,31 +34,148 @@ jobs:
           KNOWN
           opts=(-i "$tmp/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$tmp/known_hosts" -o HostKeyAlgorithms=ssh-ed25519 -o ConnectTimeout=15 -o ClearAllForwardings=yes)
           ssh -T "${opts[@]}" bcadmin@103.129.222.182 'bash -s' <<'REMOTE'
-          set -euo pipefail
+          #!/usr/bin/env bash
+          # Teacher-only activation of the existing pinned release. Run on authorized VPS
+          # only after main CI and default-off production release are verified.
+          set -Eeuo pipefail
           umask 077
-          tmp="$(mktemp -d)"
-          trap 'rm -rf "$tmp"' EXIT
+          repo=/opt/bahasacerdas/apps/bahasa-cerdas
+          config=/opt/bahasacerdas/config
+          root="$HOME/nalar-teacher-transfer-20270102-v22"
+          mount="$root/mount-private-v22-r2"
+          marker="$config/nalar-teacher.enabled"
+          digest=f5ae34ec538305e8226beb729def87a5de65108ed52480ad0b48795b70604779
+          expected=da5921f55e8d9d2bd543ac04235b170d0c306206
           container=bahasacerdas-prod-web-1
-          marker=/opt/bahasacerdas/config/nalar-teacher.enabled
-          [[ ! -e "$marker" && ! -L "$marker" ]] && echo NALAR_TEACHER_DIAG_MARKER_ABSENT=true || echo NALAR_TEACHER_DIAG_MARKER_ABSENT=false
-          [[ "$(docker inspect -f '{{.State.Health.Status}}' "$container")" == healthy ]] && echo NALAR_TEACHER_DIAG_HEALTHY=true || echo NALAR_TEACHER_DIAG_HEALTHY=false
-          flag="$(docker exec "$container" node -e 'const f=process.env.NALAR_TEACHER_PRACTICE_ENABLED;console.log(f==="true"?"true":f==="false"?"false":"invalid")')"
-          printf 'NALAR_TEACHER_DIAG_FLAG=%s\n' "$flag"
-          probe(){
-           local origin="$1" label="$2" path="$3"
-           local status cache=no login=no protected=no notfound=no
-           status="$(curl -sS --max-time 15 -D "$tmp/headers" -o "$tmp/body" -w '%{http_code}' "$origin$path")" || { printf 'NALAR_TEACHER_DIAG_%s=REQUEST_ERROR\n' "$label"; return; }
-           grep -qi '^cache-control:.*no-store' "$tmp/headers" && cache=yes
-           grep -qi '^location:.*\(/login\|/auth/\)' "$tmp/headers" && login=yes
-           grep -q 'Mainkan NALAR\|90 tingkat latihan kelas I' "$tmp/body" && protected=yes
-           grep -qi '404: This page could not be found\|Halaman tidak ditemukan\|NEXT_HTTP_ERROR_FALLBACK;404\|NEXT_NOT_FOUND' "$tmp/body" && notfound=yes
-           printf 'NALAR_TEACHER_DIAG_%s=status:%s,no_store:%s,bytes:%s,login_redirect:%s,protected_text:%s,notfound:%s\n' "$label" "$status" "$cache" "$(wc -c < "$tmp/body")" "$login" "$protected" "$notfound"
+          bridge=bc-web-handoff
+          die(){ printf 'NALAR_TEACHER_STOP=%s\n' "$1" >&2; exit 1; }
+          healthy(){
+            [[ "$(docker inspect -f '{{.State.Health.Status}}' "$container" 2>/dev/null)" == healthy ]] &&
+              curl -fsS --max-time 8 http://127.0.0.1:3000/api/health | python3 -c 'import json,sys;d=json.load(sys.stdin);assert d["status"]=="ok" and d["db"]=="up"' &&
+              curl -fsS --max-time 8 http://127.0.0.1:3000/ >/dev/null
           }
-          printf 'NALAR_TEACHER_DIAG_MAIN=%s\n' "$(git -C /opt/bahasacerdas/apps/bahasa-cerdas rev-parse HEAD)"
-          probe http://127.0.0.1:3000 LOCAL_ASSET /api/nalar/practice/index.html
-          probe http://127.0.0.1:3000 LOCAL_PAGE /nalar/guru
-          probe http://127.0.0.1:3000 LOCAL_CANONICAL /nalar
-          probe https://www.bahasacerdas.com PUBLIC_ASSET /api/nalar/practice/index.html
-          probe https://www.bahasacerdas.com PUBLIC_PAGE /nalar/guru
-          probe https://www.bahasacerdas.com PUBLIC_CANONICAL /nalar
+          flag(){ docker exec "$container" node -e 'const f=process.env.NALAR_TEACHER_PRACTICE_ENABLED;console.log(f==="true"?"true":f==="false"?"false":"invalid")'; }
+          public_health(){
+            curl -4 -fsS --retry 2 --retry-all-errors --retry-delay 2 --max-time 15 https://www.bahasacerdas.com/api/health |
+              python3 -c 'import json,sys;d=json.load(sys.stdin);assert d["status"]=="ok" and d["db"]=="up"' &&
+            curl -4 -fsS --max-time 15 https://www.bahasacerdas.com/ >/dev/null
+          }
+          anonymous_check(){
+            local origin="$1" work="$2" code
+            code="$(curl -sS --max-time 15 -D "$work/headers" -o "$work/body" -w '%{http_code}' "$origin/api/nalar/practice/index.html")" || return 1
+            [[ "$code" == 404 ]] || return 1
+            grep -qi '^cache-control:.*no-store' "$work/headers" || return 1
+            [[ ! -s "$work/body" ]] || return 1
+            local page
+            for page in /nalar /nalar/guru; do
+            code="$(curl -sS --max-time 15 -D "$work/headers" -o "$work/body" -w '%{http_code}' "$origin$page")" || return 1
+            # Next.js streamed notFound pages may carry HTTP 200. Require explicit
+            # not-found evidence plus no-store; asset denial above remains exact empty 404.
+            case "$code" in
+              200) grep -qi '^cache-control:.*no-store' "$work/headers" && grep -qi '404: This page could not be found\|Halaman tidak ditemukan\|NEXT_HTTP_ERROR_FALLBACK;404\|NEXT_NOT_FOUND' "$work/body" || return 1 ;;
+              404) grep -qi '^cache-control:.*no-store' "$work/headers" || return 1 ;;
+              302|303|307|308)
+                # Anonymous Next.js login redirects have no Cache-Control and only
+                # the login URL as their body. Require exact same-origin login and
+                # next target, reject public caching and any other response bytes.
+                python3 - "$origin" "$page" "$work/headers" "$work/body" <<'PYLOGIN' || return 1
+          import sys, urllib.parse as u
+          from pathlib import Path
+          origin,page,hpath,bpath=sys.argv[1:]
+          lines=Path(hpath).read_text().splitlines()
+          locations=[v.split(':',1)[1].strip() for v in lines if v.lower().startswith('location:')]
+          assert len(locations)==1
+          loc=locations[0]; dest=u.urlsplit(u.urljoin(origin,loc)); orig=u.urlsplit(origin)
+          assert (dest.scheme,dest.netloc)==(orig.scheme,orig.netloc)
+          assert dest.path=='/login' and not dest.fragment and u.parse_qsl(dest.query,keep_blank_values=True)==[('next',page)]
+          cache=[v.split(':',1)[1].lower() for v in lines if v.lower().startswith('cache-control:')]
+          assert not any('public' in v or 's-maxage=' in v for v in cache)
+          body=Path(bpath).read_bytes()
+          assert body in (b'',loc.encode(),('/login?next='+u.quote(page,safe='')).encode())
+          PYLOGIN
+                ;;
+              *) return 1 ;;
+            esac
+            ! grep -q 'Mainkan NALAR\|90 tingkat latihan kelas I' "$work/body" || return 1
+            done
+            return 0
+          }
+          founder_check(){
+            [[ "$(docker exec "$container" node -e 'console.log(process.env.NALAR_FOUNDER_PREVIEW_ENABLED==="true")')" == true ]] &&
+              [[ "$(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/run/nalar-private-v07"}}{{.Type}} {{.RW}}{{end}}{{end}}' "$container")" == 'bind false' ]] &&
+              docker exec "$container" node -e 'const fs=require("fs"),c=require("crypto");const b=fs.readFileSync("/run/nalar-private-v07/manifest.json");if(c.createHash("sha256").update(b).digest("hex")!=="e2f4ec979f00015304d756f8542fa5a64789925777949150b7dd3800edcffaf7"||Object.keys(JSON.parse(b).files).length!==554)process.exit(1)'
+          }
+          exec 9>/tmp/bahasacerdas-deploy.lock
+          flock -n 9 || die "another deployment holds lock"
+          [[ "$(git -C "$repo" rev-parse HEAD)" == "$expected" ]] || die "canonical release not exact"
+          git -C "$repo" diff --quiet HEAD -- ops/vps/deploy-web.sh ops/vps/docker-compose.yml ops/vps/compose.nalar-founder.yml ops/vps/compose.nalar-teacher.yml ops/vps/lib-nalar-founder-compose.sh ops/vps/lib-buku-original-compose.sh || die "canonical release scripts changed"
+          [[ -d "$config" && "$(realpath -e "$config")" == "$config" && -w "$config" ]] || die "marker parent unavailable"
+          [[ ! -e "$marker" && ! -L "$marker" ]] || die "marker already exists"
+          [[ -d "$root" && ! -L "$root" && "$(stat -c %a "$root")" == 700 && "$(cat "$root/marker")" == NALAR_TEACHER_TRANSFER_V22_ONLY ]] || die "private parent invalid"
+          ! docker inspect "$bridge" >/dev/null 2>&1 || die "bridge already present"
+          healthy && founder_check || die "baseline or existing founder mount unhealthy"
+          [[ "$(flag)" == false ]] || die "release is not default-off"
+          public_health || die "public baseline unhealthy"
+          work="$(mktemp -d "$root/activation-check.XXXXXX")"
+          chmod 700 "$work"
+          anonymous_check http://127.0.0.1:3000 "$work" || die "local anonymous baseline denial failed"
+          # Temporary same-directory marker validates exact mount before we enable.
+          temp="$(mktemp "$config/.nalar-teacher-enabled.XXXXXX")"
+          inode=''
+          committed=false
+          remove_own_marker(){
+            if [[ -n "$inode" && -f "$marker" && ! -L "$marker" && "$(stat -c '%d:%i' "$marker")" == "$inode" && "$(cat "$marker")" == v22-guru ]]; then
+              rm -- "$marker"
+              printf 'NALAR_TEACHER_MARKER_REMOVED=true\n'
+            fi
+          }
+          cleanup(){
+            local rc=$?
+            trap - EXIT
+            [[ ! -e "$temp" ]] || rm -- "$temp"
+            if [[ "$committed" != true ]]; then remove_own_marker; fi
+            rm -f -- "$work/headers" "$work/body"
+            exit "$rc"
+          }
+          trap cleanup EXIT
+          printf '%s\n' v22-guru > "$temp"
+          chmod 600 "$temp"
+          # shellcheck disable=SC1091
+          source "$repo/ops/vps/lib-nalar-founder-compose.sh"
+          nalar_mount_valid "$temp" "$mount" "$digest" "$(id -u bcadmin)" "$(id -g bcadmin)" 560 v22-guru nalar-2027-01-02-v22-guru || die "pinned mount preflight failed"
+          # Hard-link creation is atomic and fails if destination exists; never overwrite.
+          inode="$(stat -c '%d:%i' "$temp")"
+          ln -- "$temp" "$marker" || die "marker creation failed"
+          rm -- "$temp"
+          printf 'NALAR_TEACHER_PINNED_MOUNT_VERIFIED=560\n'
+          redeploy_web(){
+            local log="$1"
+            ( cd "$repo/ops/vps"; BC_WEB_HANDOFF=1 REPO_DIR="$repo" BC_CONFIG_DIR="$config" bash ./deploy-web.sh ) >"$log" 2>&1
+          }
+          runtime_check(){
+            [[ "$(flag)" == true ]] &&
+              [[ "$(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/run/nalar-teacher-v22"}}{{.Type}} {{.RW}}{{end}}{{end}}' "$container")" == 'bind false' ]] &&
+              docker exec "$container" node -e 'const fs=require("fs"),c=require("crypto"); const raw=fs.readFileSync("/run/nalar-teacher-v22/manifest.json"); if(c.createHash("sha256").update(raw).digest("hex")!==process.argv[1]||Object.keys(JSON.parse(raw).files).length!==560)process.exit(1)' "$digest" &&
+              healthy && founder_check && public_health &&
+              anonymous_check http://127.0.0.1:3000 "$work" &&
+              anonymous_check https://www.bahasacerdas.com "$work"
+          }
+          if redeploy_web "$work/activate.log" && runtime_check; then
+            committed=true
+            printf 'NALAR_TEACHER_ACTIVE=true\nNALAR_TEACHER_ASSETS=560\nNALAR_TEACHER_MOUNT_READONLY=true\nNALAR_TEACHER_ANONYMOUS_DENIED=true\nNALAR_TEACHER_PROD_HEALTHY=true\n'
+            exit 0
+          fi
+          # If any activation/postcheck failed, remove only marker created above. Existing
+          # deploy-web already reverts image when needed; revert environment if enabled.
+          remove_own_marker
+          if healthy && ! docker inspect "$bridge" >/dev/null 2>&1; then
+            if [[ "$(flag)" == true ]]; then
+              if redeploy_web "$work/revert.log" && healthy && founder_check && [[ "$(flag)" == false ]] && public_health; then
+                printf 'NALAR_TEACHER_ROLLED_BACK_FLAG_OFF=true\n'
+              else printf 'NALAR_TEACHER_ROLLBACK_REQUIRES_REVIEW=true\n' >&2; fi
+            else printf 'NALAR_TEACHER_ROLLED_BACK_FLAG_OFF=true\n'; fi
+          else
+            printf 'NALAR_TEACHER_ROLLBACK_REQUIRES_REVIEW=true\n' >&2
+          fi
+          die "activation incomplete; raw logs retained privately"
           REMOTE
