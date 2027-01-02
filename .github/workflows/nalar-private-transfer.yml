@@ -1,4 +1,4 @@
-name: NALAR teacher R2 private encrypted transfer
+name: NALAR teacher R2 persisted mount verification
 on:
   push:
     branches: ['audit/dom-nalar-guru-transfer-20270102']
@@ -9,19 +9,14 @@ concurrency:
   group: nalar-teacher-private-transport-preparation
   cancel-in-progress: false
 jobs:
-  transfer:
-    environment: nalar-transfer-v22-guru
+  prepare:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 8
     steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - name: Transfer sealed reference from restricted environment secret
+      - name: Verify private mount and retired transfer material
         shell: bash
         env:
           VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
-          NALAR_ENVELOPE: ${{ secrets.NALAR_V22_GURU_R2_TRANSFER_ENVELOPE }}
         run: |
           set -euo pipefail
           umask 077
@@ -35,15 +30,30 @@ jobs:
           103.129.222.182 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBM8sIodzsWzoCvuZHcL93rr8gXroyEOVm2EPll6y7/2
           KNOWN
           opts=(-i "$tmp/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$tmp/known_hosts" -o HostKeyAlgorithms=ssh-ed25519 -o ConnectTimeout=15 -o ClearAllForwardings=yes)
-          test -n "$NALAR_ENVELOPE"
-          printf '%s' "$NALAR_ENVELOPE" | base64 -d > "$tmp/sealed-reference-r2.cms"
-          unset NALAR_ENVELOPE
-          scp -q "${opts[@]}" release-prep/nalar-receive.py "$tmp/sealed-reference-r2.cms" bcadmin@103.129.222.182:nalar-teacher-transfer-20270102-v22/
           ssh -T "${opts[@]}" bcadmin@103.129.222.182 'bash -s' <<'REMOTE'
           set -euo pipefail
           umask 077
           root="$HOME/nalar-teacher-transfer-20270102-v22"
-          test "$(cat "$root/marker")" = NALAR_TEACHER_TRANSFER_V22_ONLY
-          chmod 600 "$root/sealed-reference-r2.cms"
-          python3 "$root/nalar-receive.py"
+          die(){ printf 'NALAR_TEACHER_MOUNT_STOP=%s\n' "$1" >&2; exit 1; }
+          [[ -d "$root" && "$(stat -c '%a' "$root")" == 700 ]] || die ROOT
+          [[ "$(cat "$root/marker")" == NALAR_TEACHER_TRANSFER_V22_ONLY ]] || die MARKER
+          [[ ! -e "$root/transport-r2-private.pem" && ! -e "$root/sealed-reference-r2.cms" ]] || die TRANSFER_NOT_RETIRED
+          [[ ! -e /opt/bahasacerdas/config/nalar-teacher.enabled ]] || die ALREADY_ACTIVE
+          mount="$root/mount-private-v22-r2"
+          [[ -d "$mount" && "$(stat -c '%a' "$mount")" == 755 ]] || die MOUNT
+          [[ -z "$(find "$mount" -type l -print -quit)" ]] || die SYMLINK
+          python3 - "$mount" <<'PY'
+          import hashlib,json,pathlib,sys
+          p=pathlib.Path(sys.argv[1]); b=(p/'manifest.json').read_bytes()
+          assert hashlib.sha256(b).hexdigest()=='f5ae34ec538305e8226beb729def87a5de65108ed52480ad0b48795b70604779'
+          d=json.loads(b); assert d['version']=='nalar-2027-01-02-v22-guru' and len(d['files'])==560
+          assert {x.relative_to(p/'dist').as_posix() for x in (p/'dist').rglob('*') if x.is_file()}==set(d['files'])
+          for name,v in d['files'].items():
+             f=p/'dist'/name; assert f.resolve()==f and f.stat().st_size==v['size'] and hashlib.sha256(f.read_bytes()).hexdigest()==v['sha256']
+          print('NALAR_TEACHER_PACKAGE_READY=560')
+          PY
+          [[ "$(docker inspect -f '{{.State.Health.Status}}' bahasacerdas-prod-web-1)" == healthy ]] || die HEALTH
+          echo NALAR_TEACHER_MARKER_ABSENT=true
+          echo NALAR_TEACHER_TRANSFER_RETIRED=true
+          echo NALAR_TEACHER_PROD_HEALTHY=true
           REMOTE
