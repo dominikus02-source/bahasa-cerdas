@@ -1,4 +1,4 @@
-name: NALAR isolated read-only mount QA
+name: NALAR inactive permanent private mount preparation
 on:
   push:
     branches: ['audit/dom-nalar-vps-transfer-20270102']
@@ -16,7 +16,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Verify actual VPS read-only bind under runtime UID
+      - name: Prepare only dedicated inactive private mount directory
         shell: bash
         env:
           VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
@@ -33,26 +33,42 @@ jobs:
           103.129.222.182 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBM8sIodzsWzoCvuZHcL93rr8gXroyEOVm2EPll6y7/2
           KNOWN
           opts=(-i "$tmp/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$tmp/known_hosts" -o HostKeyAlgorithms=ssh-ed25519 -o ConnectTimeout=15 -o ClearAllForwardings=yes)
-          scp -q "${opts[@]}" release-prep/preview-gate.mjs release-prep/nalar-mount-qa.mjs bcadmin@103.129.222.182:nalar-founder-transfer-20270102-v07/
           ssh -T "${opts[@]}" bcadmin@103.129.222.182 'bash -s' <<'REMOTE'
           set -euo pipefail
           umask 077
           root="$HOME/nalar-founder-transfer-20270102-v07"
           test "$(cat "$root/marker")" = NALAR_FOUNDER_TRANSFER_V07_ONLY
-          test ! -L "$root" && test "$(stat -c %a "$root")" = 700
-          src="$root/verified-private-v07"
-          dest="$root/mount-private-v07"
-          test -d "$src/dist" && test ! -e "$dest"
-          test -z "$(find "$src" -type l -print -quit)"
+          src="$root/mount-private-v07"
+          test -d "$src/dist" && test ! -L "$src"
           test "$(sha256sum "$src/manifest.json" | cut -d' ' -f1)" = e2f4ec979f00015304d756f8542fa5a64789925777949150b7dd3800edcffaf7
-          cp -a "$src" "$dest"
-          find "$dest" -type d -exec chmod 755 {} +
-          find "$dest" -type f -exec chmod 644 {} +
-          chmod 644 "$root/preview-gate.mjs" "$root/nalar-mount-qa.mjs"
-          image="$(docker inspect -f '{{.Image}}' bahasacerdas-prod-web-1)"
-          [[ "$image" =~ ^sha256:[0-9a-f]{64}$ ]]
+          base=/opt/bahasacerdas/private
+          test ! -e /opt/bahasacerdas/config/nalar-founder.enabled
+          if [[ ! -d "$base" || "$(realpath -e "$base")" != "$base" || ! -w "$base" ]]; then
+            printf 'NALAR_PERMANENT_PRIVATE_PARENT_AVAILABLE=false\n'
+            exit 0
+          fi
+          parent="$base/nalar-founder"
+          if [[ -e "$parent" || -L "$parent" ]]; then
+            printf 'NALAR_PERMANENT_DEST_ALREADY_EXISTS=true\n'
+            exit 0
+          fi
+          mkdir -m 700 "$parent"
+          cp -a "$src" "$parent/v07"
+          test "$(stat -c %a "$parent")" = 700 && test "$(stat -c %a "$parent/v07")" = 755
+          test -z "$(find "$parent/v07" -type l -print -quit)"
+          python3 - "$parent/v07" <<'PY'
+          import pathlib,json,hashlib,sys
+          p=pathlib.Path(sys.argv[1]);raw=(p/'manifest.json').read_bytes();manifest=json.loads(raw)
+          assert hashlib.sha256(raw).hexdigest()=='e2f4ec979f00015304d756f8542fa5a64789925777949150b7dd3800edcffaf7'
+          assert len(manifest['files'])==554
+          actual={f.relative_to(p/'dist').as_posix() for f in (p/'dist').rglob('*') if f.is_file()}
+          assert actual==set(manifest['files'])
+          for name,row in manifest['files'].items():
+              d=(p/'dist'/name).read_bytes()
+              assert len(d)==row['size'] and hashlib.sha256(d).hexdigest()==row['sha256']
+          print('NALAR_PERMANENT_INACTIVE_MOUNT_VERIFIED=554')
+          PY
+          test ! -e /opt/bahasacerdas/config/nalar-founder.enabled
           test "$(docker inspect -f '{{.State.Health.Status}}' bahasacerdas-prod-web-1)" = healthy
-          docker run --rm --pull never --network none --read-only --cap-drop ALL --security-opt no-new-privileges --cpus 1 --memory 256m --pids-limit 64 --user nextjs --mount "type=bind,src=$dest,dst=/run/nalar-private-v07,readonly" --mount "type=bind,src=$root/preview-gate.mjs,dst=/run/preview-gate.mjs,readonly" --mount "type=bind,src=$root/nalar-mount-qa.mjs,dst=/run/nalar-mount-qa.mjs,readonly" --entrypoint node "$image" /run/nalar-mount-qa.mjs
-          test "$(docker inspect -f '{{.State.Health.Status}}' bahasacerdas-prod-web-1)" = healthy
-          printf 'NALAR_PRODUCTION_HEALTH_AFTER=healthy\n'
+          printf 'NALAR_PRODUCTION_FLAG_UNCHANGED=true\n'
           REMOTE
