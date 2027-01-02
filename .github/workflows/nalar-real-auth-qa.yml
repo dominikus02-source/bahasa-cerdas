@@ -1,0 +1,111 @@
+name: NALAR founder discovery genuine auth QA
+on:
+  push:
+    branches: ['audit/dom-nalar-discovery-qa-20270102']
+    paths: ['.github/workflows/nalar-real-auth-qa.yml','scripts/ci/nalar-real-auth-qa.mjs','scripts/ci/nalar-auth-proxy.mjs']
+permissions:
+  contents: read
+jobs:
+  authenticated-fixture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: nalarqa
+          POSTGRES_DB: nalarqa
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      DATABASE_URL: postgresql://postgres:nalarqa@127.0.0.1:5432/nalarqa
+      DIRECT_URL: postgresql://postgres:nalarqa@127.0.0.1:5432/nalarqa
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:9997
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: isolated-nalar-fixture-anon-key
+      NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3300
+      FOUNDER_MFA_PILOT_EMAIL: fixture-founder@example.com
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - name: Create only throwaway schema
+        run: |
+          npx prisma generate
+          npx prisma db push --skip-generate --accept-data-loss
+          printf 'CREATE SCHEMA IF NOT EXISTS auth;\n' | npx prisma db execute --stdin --schema prisma/schema.prisma
+      - name: Run genuine local Auth service (no external identity or email)
+        shell: bash
+        run: |
+          set -euo pipefail
+          jwt="$(openssl rand -hex 32)"
+          echo "::add-mask::$jwt"
+          docker run -d --name nalar-auth-only-ci --network host \
+            -e GOTRUE_API_HOST=127.0.0.1 -e GOTRUE_API_PORT=9998 -e PORT=9998 \
+            -e API_EXTERNAL_URL=http://127.0.0.1:9997/auth/v1 \
+            -e GOTRUE_SITE_URL=http://127.0.0.1:3300 \
+            -e GOTRUE_DB_DRIVER=postgres -e DB_NAMESPACE=auth -e GOTRUE_DB_NAMESPACE=auth \
+            -e DATABASE_URL='postgres://postgres:nalarqa@127.0.0.1:5432/nalarqa?sslmode=disable&options=-csearch_path%3Dauth,public' \
+            -e GOTRUE_DB_DATABASE_URL='postgres://postgres:nalarqa@127.0.0.1:5432/nalarqa?sslmode=disable&options=-csearch_path%3Dauth,public' \
+            -e GOTRUE_JWT_SECRET="$jwt" -e GOTRUE_JWT_EXP=3600 \
+            -e GOTRUE_JWT_AUD=authenticated -e GOTRUE_JWT_DEFAULT_GROUP_NAME=authenticated \
+            -e GOTRUE_EXTERNAL_EMAIL_ENABLED=true -e GOTRUE_DISABLE_SIGNUP=false \
+            -e GOTRUE_MAILER_AUTOCONFIRM=true -e GOTRUE_RATE_LIMIT_EMAIL_SENT=100 \
+            -e GOTRUE_SMTP_ADMIN_EMAIL=fixture@example.com -e GOTRUE_LOG_LEVEL=warn \
+            supabase/auth:v2.176.0 >/dev/null
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:9998/health >/dev/null && exit 0; sleep 2; done
+          echo 'Isolated auth service failed readiness' >&2
+          docker inspect -f '{{.State.Status}} {{.State.ExitCode}}' nalar-auth-only-ci
+          docker logs --tail 20 nalar-auth-only-ci 2>&1 | grep -E 'error|fatal|migration' | sed -E 's#postgres(ql)?://[^ ]+#fixture-db-url#g' | cut -c1-500 || true
+          exit 1
+      - name: Build exact production candidate
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: npm run build
+      - name: Test real MFA cookie, founder page, asset gate and denial sessions
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          qa="$RUNNER_TEMP/nalar-auth-fixture"
+          mkdir -p "$qa/dist/assets"
+          printf '<html><body>NALAR_QA_SYNTHETIC_MARKER_ONLY</body></html>' > "$qa/dist/index.html"
+          python3 - "$qa" <<'PY'
+          import pathlib,hashlib,json,sys
+          p=pathlib.Path(sys.argv[1]);(p/'dist/assets/test.mp3').write_bytes(bytes(range(256)))
+          files={}
+          for f in (p/'dist').rglob('*'):
+             if f.is_file():
+                d=f.read_bytes();files[str(f.relative_to(p/'dist'))]={'size':len(d),'sha256':hashlib.sha256(d).hexdigest()}
+          (p/'manifest.json').write_text(json.dumps({'version':'nalar-2027-01-02-v07-40','files':files}))
+          PY
+          export NALAR_PREVIEW_ROOT="$qa"
+          export NALAR_PREVIEW_MANIFEST_SHA256="$(sha256sum "$qa/manifest.json" | cut -d' ' -f1)"
+          node scripts/ci/nalar-auth-proxy.mjs > "$RUNNER_TEMP/nalar-auth-gateway.log" 2>&1 &
+          authpid=$!
+          NALAR_FOUNDER_PREVIEW_ENABLED=true ./node_modules/.bin/next start -H 127.0.0.1 -p 3300 > "$RUNNER_TEMP/nalar-qa-web.log" 2>&1 &
+          webpid=$!
+          NALAR_FOUNDER_PREVIEW_ENABLED=false ./node_modules/.bin/next start -H 127.0.0.1 -p 3301 > "$RUNNER_TEMP/nalar-off-web.log" 2>&1 &
+          offpid=$!
+          trap 'kill "$authpid" "$webpid" "$offpid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 90); do
+            if curl -fsS http://127.0.0.1:9997/auth/v1/health >/dev/null && curl -fsS http://127.0.0.1:3300/api/health >/dev/null && curl -fsS http://127.0.0.1:3301/api/health >/dev/null; then break; fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:3300/api/health >/dev/null
+          curl -fsS http://127.0.0.1:3301/api/health >/dev/null
+          node scripts/ci/nalar-real-auth-qa.mjs
+      - name: Retire isolated auth service
+        if: always()
+        run: docker rm -f nalar-auth-only-ci >/dev/null 2>&1 || true
