@@ -1,40 +1,18 @@
-import { NextRequest, NextResponse } from "next/server";
-import { db } from "@/lib/db";
+import { NextResponse } from "next/server"
+import { getUser } from "@/lib/supabase/server"
+import { readOwnKatastraLeaderboard } from "@/lib/katastra/private-leaderboard"
 
-export async function GET(req: NextRequest) {
+export const dynamic = "force-dynamic"
+const headers = { "Cache-Control": "private, no-store, max-age=0", "Vary": "Cookie, Authorization" }
+
+/** Return the current eligible learner's own metrics. Client
+ * limit/type/identity parameters do not determine scope. */
+export async function GET() {
   try {
-    const { searchParams } = new URL(req.url);
-    const limit = parseInt(searchParams.get("limit") || "20");
-    const type = searchParams.get("type") || "global";
-
-    const users = await db.user.findMany({
-      where: { role: "MURID" },
-      orderBy: { xp: "desc" },
-      take: limit,
-      select: {
-        id: true,
-        fullName: true,
-        avatar: true,
-        xp: true,
-        level: true,
-        streak: true,
-        league: true,
-      },
-    });
-
-    const ranked = users.map((u, i) => ({
-      rank: i + 1,
-      name: u.fullName,
-      avatar: u.avatar,
-      xp: u.xp,
-      level: u.level,
-      streak: u.streak,
-      league: u.league,
-    }));
-
-    return NextResponse.json({ data: ranked });
-  } catch (error) {
-    console.error("Leaderboard error:", error);
-    return NextResponse.json({ error: "Internal error" }, { status: 500 });
+    const user = await getUser()
+    const result = await readOwnKatastraLeaderboard(user)
+    return NextResponse.json(result.body, { status: result.status, headers })
+  } catch {
+    return NextResponse.json({ error: "Kemajuan belum dapat dimuat." }, { status: 503, headers })
   }
 }

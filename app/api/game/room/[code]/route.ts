@@ -1,31 +1,25 @@
-import { db } from '@/lib/db';
-import { NextResponse } from 'next/server';
+import { getUser } from "@/lib/supabase/server"
+import { NextResponse } from "next/server"
+import { readPrivateRoomSummary, roomNotFound } from "@/lib/game/private-room-summary"
 
-export async function GET(request: Request) {
+export const dynamic = "force-dynamic"
+const headers = { "Cache-Control": "private, no-store, max-age=0", "Vary": "Cookie, Authorization" }
+
+export async function GET(request: Request, { params }: { params: Promise<{ code: string }> }) {
   try {
-    const { searchParams } = new URL(request.url);
-    const code = searchParams.get('code');
-
-    if (!code) {
-      return NextResponse.json({ error: 'Code required' }, { status: 400 });
+    const user = await getUser()
+    if (!user) return NextResponse.json({ error: "Masuk dahulu." }, { status: 401, headers })
+    const { code: pathCode } = await params
+    const code = pathCode.toUpperCase()
+    // The canonical path determines the resource. Preserve matching legacy
+    // query parameter only; never let it override the path.
+    const legacyCodes = new URL(request.url).searchParams.getAll("code")
+    if (legacyCodes.length > 1 || legacyCodes.some(value => value.toUpperCase() !== code)) {
+      return NextResponse.json(roomNotFound.body, { status: roomNotFound.status, headers })
     }
-
-    const room = await db.gameRoom.findUnique({
-      where: { code },
-      include: {
-        sessions: {
-          orderBy: { score: 'desc' },
-        },
-      },
-    });
-
-    if (!room) {
-      return NextResponse.json({ error: 'Room not found' }, { status: 404 });
-    }
-
-    return NextResponse.json({ room });
-  } catch (error) {
-    console.error('Error fetching room:', error);
-    return NextResponse.json({ error: 'Failed to fetch room' }, { status: 500 });
+    const result = await readPrivateRoomSummary(user, code)
+    return NextResponse.json(result.body, { status: result.status, headers })
+  } catch {
+    return NextResponse.json({ error: "Ruang belum dapat dimuat." }, { status: 503, headers })
   }
 }
