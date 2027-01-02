@@ -111,3 +111,5 @@
 .site .scene{background:linear-gradient(125deg,var(--bc-junior-play-hero-lavender),var(--bc-junior-play-pale-blue) 52%,var(--bc-junior-play-gold));}
 @media(max-width:850px){.site .featureGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.site .lanes{grid-template-columns:repeat(2,minmax(0,1fr))}.site .lane:last-child{grid-column:1/-1}}
 @media(max-width:420px){.site .featureGrid{gap:9px}.site .featureTile{padding:13px}.site .lane{padding:15px}}
+
+.site,.center,.site .hero h1{font-family:"Nunito Variable",ui-rounded,-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}

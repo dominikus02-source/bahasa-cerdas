@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRight, BookOpen, ChevronRight, Clock3, Gamepad2, Headph
 import { getUser } from "@/lib/supabase/server"
 import { loginUrlWithNext } from "@/lib/auth/login-next"
 import { JUNIOR_PREVIEW_PATH, PILOT_GRADES, PILOT_LABELS, juniorPilotAllowed, pilotBand, pilotGames, pilotGrade, pilotHref } from "@/lib/arena-junior/pilot"
+import { JUNIOR_BOOK_PREVIEW, listJuniorBookMetadata } from "@/lib/arena-junior/book-companion"
 import { playgroundArtReady } from "@/lib/arena-junior/playground-art"
 import { readPilotCurriculum } from "@/lib/arena-junior/pilot-curriculum"
 import { previewAllowed } from "@/lib/nalar/preview-gate.mjs"
@@ -132,6 +133,9 @@ export default async function JuniorPreviewPage({ searchParams }: { searchParams
               </span><strong>{name}</strong><small>{text}</small>
             </a>)}</div>
         </section>
+        <Link href={JUNIOR_BOOK_PREVIEW+"?jenjang="+grade} className={styles.bookShelfEntry} prefetch={false}>
+          <span className={styles.shelfIcon}><BookOpen size={30} aria-hidden/></span><span><strong>Buku &amp; Aktivitas</strong><small>{tk?"Cerita dan kegiatan dengan pendamping":listJuniorBookMetadata(grade).length+" kode QR buku SD untuk ditinjau"}</small></span><ChevronRight size={23} aria-hidden/>
+        </Link>
         <div className={styles.infoGrid}>
           <div><Map aria-hidden /><span><strong>{lessons.length} pelajaran</strong><small>{curriculum.source === "plan" ? "Peta kurikulum, belum tersedia" : "Dalam jenjang ini"}</small></span></div>
           <div><BookOpen aria-hidden /><span><strong>{ready.length} siap dicoba</strong><small>Soal tersedia di sistem</small></span></div>

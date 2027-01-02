@@ -34,7 +34,7 @@ export function isJuniorSessionCookie(name: string, host: string | null | undefi
   return !!options && (name === options.name || name.startsWith(options.name + "."));
 }
 
-const pagePaths = new Set(["/", "/junior", "/junior/pratinjau", "/junior/pratinjau/bermain-kata", "/junior/nalar", JUNIOR_LOGIN, JUNIOR_ACCESS, JUNIOR_MFA, JUNIOR_EXIT]);
+const pagePaths = new Set(["/", "/junior", "/junior/pratinjau", "/junior/pratinjau/bermain-kata", "/junior/pratinjau/buku", "/junior/nalar", JUNIOR_LOGIN, JUNIOR_ACCESS, JUNIOR_MFA, JUNIOR_EXIT]);
 const legacyEntryPaths = new Set(["/login", "/arena/login", "/auth/arena-login"]);
 const legacyExitPaths = new Set(["/guru/beranda", "/admin", "/murid/pengaturan", "/murid/gabung-kelas", "/umum", "/arena", "/murid/beranda", "/auth/akses-ditolak"]);
 const juniorStatic = /^\/(?:junior\/(?:karakter|soal)\/[a-zA-Z0-9_./-]+\.(?:webp|png|jpg|jpeg|svg)|brand\/bc2026-[a-zA-Z0-9-]+\.png)$/;
@@ -49,6 +49,7 @@ export function juniorPathDecision(path: string, local: boolean): "landing" | "a
   if (legacyExitPaths.has(path)) return "exit";
   if (juniorStaticAllowed(path) || path.startsWith("/_next/static/") || path === "/_next/image") return "static";
   if (pagePaths.has(path) || /^\/junior\/(?:pratinjau\/)?pelajaran\/[A-Za-z0-9_-]+$/.test(path)) return "allow";
+  if (/^\/junior\/pratinjau\/buku\/BC-K[1-6]-(?:B[0-9]+|S[12])-[0-9]+$/.test(path)) return "allow";
   if (/^\/api\/arena-junior\/(?:kurikulum|(?:pratinjau\/)?pelajaran\/[A-Za-z0-9_-]+\/(?:submit|media\/[A-Za-z0-9_-]+))$/.test(path)) return "allow";
   if (/^\/api\/arena-junior\/pratinjau\/art\/(cerdas|kata|baca|tulis|dengar-scene|bicara-scene|baca-scene|tulis-scene|grade-momo|grade-suku|grade-rara|grade-rima|grade-loka|grade-pijar|grade-aksa|hero-play)$/.test(path)) return "allow";
   if (/^\/api\/junior\/nalar-preview\/[A-Za-z0-9_./-]+$/.test(path) && !path.includes("..")) return "allow";

@@ -40,6 +40,8 @@ jobs:
           node-version: "22"
           cache: npm
       - run: npm ci
+      - name: Verify complete SD QR inventory and allowlist
+        run: node --import tsx --test scripts/test-junior-book-companion.test.ts scripts/test-junior-domain.test.ts scripts/test-junior-playground-art.test.ts
       - name: Create only throwaway schema
         run: |
           npx prisma generate

@@ -74,9 +74,13 @@ try{
   check("remote-image optimizer excluded",(await req("/_next/image?url=https%3A%2F%2Fexample.org%2Fa.png&w=640&q=75")).status===404);
   check("bearer excluded",(await req("/",null,{headers:{Authorization:"Bearer fixture"}})).status===404);
   await denyAsset(null,"anonymous art denied");
+  const bookPath="/junior/pratinjau/buku/BC-K1-B1-01";
+  const noBook=r=>!r.body.toString("utf8").includes("Tes Awal");
+  check("anonymous protected book denied",noBook(await req(bookPath)));
   const founder=await realSession("fixture-founder","GURU",true);
   check("founder AAL1 access requires verification",destination(await req("/junior-website/akses",founder),"/junior-website/verifikasi"));
   await denyAsset(founder,"AAL1 founder art denied by existing MFA guard",403);
+  check("AAL1 founder protected book denied",noBook(await req(bookPath,founder)));
   const enrolled=ensure(await founder.auth.auth.mfa.enroll({factorType:"totp",friendlyName:"isolated-qa"}),"enroll fixture totp");
   const challenged=ensure(await founder.auth.auth.mfa.challenge({factorId:enrolled.id}),"challenge fixture totp");
   if(Date.now()%30000>26000)await new Promise(r=>setTimeout(r,32000-Date.now()%30000));
@@ -86,6 +90,11 @@ try{
   const page=await req(preview,founder);
   const body=page.body.toString("utf8");
   check("AAL2 founder renders class I actual Junior preview",page.status===200&&body.includes("Ayo jelajah kata!")&&body.includes(asset)&&body.includes("Pratinjau pendiri"));
+  const bookIndex=await req("/junior/pratinjau/buku?jenjang=K1",founder);
+  check("AAL2 founder book index reads exact 84 source codes",bookIndex.status===200&&bookIndex.body.toString().includes("84 dari 84 kode terdaftar")&&bookIndex.body.toString().includes("Rak buku Junior"));
+  const book=await req(bookPath,founder);
+  check("AAL2 founder protected book detail is canonical",book.status===200&&book.body.toString().includes("Tes Awal")&&book.body.toString().includes("BC-K1-B1-01"));
+  check("SMP and legacy book routes excluded from Junior host",(await req("/junior/pratinjau/buku/BC-K7-B1-01",founder)).status===404&&(await req("/b/BC-K1-B1-01",founder)).status===404);
   check("teacher NALAR explicitly excluded from Junior host",(await req("/nalar/guru",founder)).status===404&&(await req("/api/nalar/practice/index.html",founder)).status===404);
   const art=await req(asset,founder);
   check("AAL2 founder gets exact protected bytes",art.status===200&&art.body.equals(marker)&&art.headers["cache-control"]?.includes("no-store")&&art.headers["cross-origin-resource-policy"]==="same-origin");
@@ -108,6 +117,7 @@ try{
     const ordinary=await realSession("fixture-"+name,role);
     await denyAsset(ordinary,role+" denied on founder private art");
     for(const scene of scenes)check(role+" denied on "+scene,(await req("/api/arena-junior/pratinjau/art/"+scene,ordinary)).status===404);
+    check(role+" denied on founder book detail",noBook(await req(bookPath,ordinary)));
     const protectedPage=await req(preview,ordinary);
     check(role+" denied on founder page",!protectedPage.body.toString("utf8").includes("Ayo jelajah kata!"));
   }
