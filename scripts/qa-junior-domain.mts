@@ -4,6 +4,7 @@ import { PrismaClient, type Role } from "@prisma/client";
 import { chromium } from "playwright";
 import { mkdirSync } from "node:fs";
 import { request as httpRequest } from "node:http";
+import { currentJuniorSchoolYear } from "../lib/arena-junior/domain";
 import { E2E_SESSION_COOKIE, signE2eSession } from "../lib/auth/e2e-local";
 
 const dbUrl = process.env.DATABASE_URL || "";
@@ -24,6 +25,17 @@ try {
   console.log("DB fixture empty");
   for(const [key,role,isFounder] of [["founder","GURU",true],["teacher","GURU",false],["admin","ADMIN",false],["student","MURID",false],["public","UMUM",false]] as [string,Role,boolean][])
     await db.user.create({data:{supabaseId:"e2e-local-junior-domain-"+key,email:key+"@e2e.bahasacerdas.local",fullName:"Uji "+key,emailConfirmed:true,onboarded:true,role,isFounder}});
+  const teacherEnabled=process.env.JUNIOR_TEACHER_HOME_ENABLED==="1";
+  const brandEnabled=process.env.ARENA_JUNIOR_BRAND_ART_ENABLED==="true";
+  let foreignId="";
+  if(teacherEnabled){
+    const teacher=await db.user.findUniqueOrThrow({where:{supabaseId:"e2e-local-junior-domain-teacher"}});
+    const founder=await db.user.findUniqueOrThrow({where:{supabaseId:"e2e-local-junior-domain-founder"}});
+    const year=currentJuniorSchoolYear();
+    for(const [name,grade,tahunAjaran,accessCode,isActive] of [["Kelas Uji I","I",year,"FixtureOwn1",true],["SMP Uji","VII",year,"FixtureOwn2",true],["Kelas Lama","VI","2000/2001","FixtureOwn3",true],["Kelas Nonaktif","II",year,"FixtureOwn4",false]] as const)
+      await db.group.create({data:{name,grade,tahunAjaran,accessCode,isActive,teacherId:teacher.id}});
+    foreignId=(await db.group.create({data:{name:"Kelas Guru Lain",grade:"I",tahunAjaran:year,accessCode:"FixtureForeign1",teacherId:founder.id}})).id;
+  }
   console.log("Fixture accounts ready");
   const anon=await browser.newContext({viewport:{width:390,height:844},hasTouch:true});
   const page=await anon.newPage();page.setDefaultTimeout(60000);
@@ -31,7 +43,7 @@ try {
   page.on("console",m=>{if(m.type()==="error")console.log("BROWSER_CONSOLE",m.text())});
   console.log("Open Junior landing");
   const result=await page.goto(base,{waitUntil:"domcontentloaded",timeout:120000});
-  await page.getByRole("heading",{name:"Belajar Bahasa Jadi Seru!"}).waitFor();
+  await page.getByRole("heading",{name:"Serunya belajar bahasa!"}).waitFor();
   check("Junior exact Host root renders dedicated landing",result?.status()===200 && page.url()===base+"/");
   for(const [width,height] of [[320,740],[390,844],[844,390],[820,1180],[1180,820],[1440,900]]) {
     await page.setViewportSize({width,height}); await page.waitForTimeout(150);
@@ -42,7 +54,7 @@ try {
     check("landing "+width+"x"+height+" no overflow/assets/buttons",metrics.overflow<=1&&metrics.broken===0&&metrics.buttons);
     await page.screenshot({path:output+"/landing-"+width+"x"+height+".png",fullPage:true});
   }
-  check("landing contains Playgroup, TK and all SD grade bands",await page.getByText("Playgroup",{exact:true}).isVisible()&&await page.getByText("TK A / TK B",{exact:true}).isVisible()&&await page.getByText("SD kelas I–II",{exact:true}).isVisible()&&await page.getByText("SD kelas III–IV",{exact:true}).isVisible()&&await page.getByText("SD kelas V–VI",{exact:true}).isVisible());
+  check("landing contains PAUD and all seven grade companions",await page.getByText("PAUD / TK",{exact:true}).isVisible()&&await page.getByText("Kelas I",{exact:true}).isVisible()&&await page.getByText("Kelas VI",{exact:true}).isVisible()&&await page.locator("details").count()>=7);
   // Node DNS does not resolve junior.localhost inside the execution sandbox;
   // Chromium resolves via host-resolver-rules. For raw HTTP checks preserve the
   // exact allowed Host while dialing only the disposable loopback TCP port.
@@ -55,7 +67,9 @@ try {
   });
   const safe=async (url:string, expected:number)=>check(url+" denied", (await hostRequest(url)).status===expected);
   await safe("/api/admin/users",404); await safe("/api/user/me",404); await safe("/register",404); await safe("/auth/callback?code=fake",404);
-  await safe("/guru/game",404);
+  await safe("/guru/game",404); await safe("/api/arena-junior/brand/hero-play",brandEnabled?200:404); await safe("/api/arena-junior/brand/manifest.json",404);
+  await page.goto(base+"/junior-website/daftar"); await page.getByRole("heading",{name:"Selamat datang di Junior!"}).waitFor(); check("registration guidance uses existing adult registration and guardian flow",await page.getByRole("link",{name:"Daftar Guru di BahasaCerdas"}).getAttribute("href")==="https://www.bahasacerdas.com/register?role=guru"&&await page.getByRole("link",{name:"Masuk bersama pendamping"}).isVisible());
+  await page.goto(base);
   check("external image optimizer denied",(await hostRequest("/_next/image?url=https%3A%2F%2Fexample.org%2Ffoo.png&w=640&q=75")).status===404);
   const legacy=await hostRequest("/login?next=https://evil.example");
   check("login ignores external next",legacy.status===307&&legacy.headers.get("location")===base+"/junior-website/masuk");
@@ -80,8 +94,9 @@ try {
     await page.locator('img[src="/api/arena-junior/pratinjau/art/hero-play"]').first().waitFor();
     check("private illustration on exact dedicated host",await page.locator('img[src="/api/arena-junior/pratinjau/art/hero-play"]').first().evaluate(async im=>{await (im as HTMLImageElement).decode();return (im as HTMLImageElement).naturalWidth>0}));
   }
+  await page.locator("summary").filter({hasText:/Uji pendiri: jenjang akun contoh/}).click();
   await page.getByRole("link",{name:/Kelas I · Suku/}).click();
-  await page.getByRole("heading",{name:"Ayo jelajah kata!"}).waitFor();
+  await page.getByRole("heading",{name:"Ayo belajar kata!"}).waitFor();
   check("Nunito bundled font loaded on Junior",await page.evaluate(async()=>{await document.fonts.ready;return [...document.fonts].some(f=>f.family.includes("Nunito Variable")&&f.status==="loaded")&&getComputedStyle(document.querySelector("main")!).fontFamily.includes("Nunito Variable")}));
   await page.getByRole("link",{name:/Buku & Aktivitas/}).click();
   await page.getByRole("heading",{name:"Rak buku Junior"}).waitFor();
@@ -98,6 +113,13 @@ try {
   await page.goto(base+"/junior/pratinjau/buku?jenjang=TK",{waitUntil:"domcontentloaded"});
   await page.getByRole("heading",{name:"Bersama pendamping"}).waitFor();
   check("PAUD no invented SD codes",await page.getByRole("heading",{name:"Bersama pendamping"}).isVisible()&&await page.locator('a[href^="/junior/pratinjau/buku/BC-"]').count()===0);
+  await page.goto(base+"/junior/pratinjau/guru?jenjang=K1",{waitUntil:"domcontentloaded"});
+  await page.getByRole("heading",{name:"Halo, Guru Cerdas!"}).waitFor();
+  check("founder teacher preview class and role boundary",await page.getByRole("heading",{name:"Kelasku"}).isVisible()&&await page.getByRole("link",{name:"Pratinjau Murid"}).isVisible());
+  await page.getByRole("link",{name:"Tugas & materi",exact:true}).click();
+  await page.getByRole("heading",{name:"Draf tugas contoh"}).waitFor();
+  const save=page.getByRole("button",{name:"Simpan draf contoh"});if(await save.count()&&await save.isEnabled()){await save.click();check("teacher draft local only",await page.getByRole("button",{name:"Hapus draf"}).isVisible());await page.getByRole("button",{name:"Hapus draf"}).click();}
+  await page.getByRole("link",{name:"Buku & aktivitas",exact:true}).click();await page.getByRole("link",{name:"Buka rak buku"}).waitFor();check("teacher uses canonical book metadata",await page.getByRole("link",{name:"Buka rak buku"}).isVisible());
   await page.goto(base+"/junior/pratinjau/buku?jenjang=K1",{waitUntil:"domcontentloaded"});
   await page.getByRole("textbox",{name:"Cari kode atau judul"}).fill("BC-K1-B1-01");
   await page.getByRole("button",{name:"Cari"}).click();
@@ -149,11 +171,30 @@ try {
     // confusing the synthetic child login with real consent verification.
     await ctx.addCookies([{name:E2E_SESSION_COOKIE,value:signE2eSession("e2e-local-junior-domain-"+key),url:base, httpOnly:true,sameSite:"Lax",secure:false}]);
     const p=await ctx.newPage();
+    if(key==="teacher"&&teacherEnabled){
+      await p.goto(base+"/junior-website/akses");
+      await p.waitForURL(u=>u.pathname==="/junior-website/guru");
+      check("teacher role auto routes to actual read-only home",await p.getByText("Pilot baca-saja",{exact:true}).isVisible());
+      check("teacher sees only own current junior class",await p.getByRole("link",{name:"Kelas Uji I · I",exact:true}).isVisible()&&await p.getByText(/SMP Uji|Kelas Lama|Kelas Nonaktif|Kelas Guru Lain/).count()===0);
+      await p.getByRole("link",{name:"Tugas & materi",exact:true}).click();
+      await p.getByRole("heading",{name:"Belum ada tugas"}).waitFor();
+      check("teacher read-only tasks no synthetic result",await p.getByRole("heading",{name:"Belum ada tugas"}).isVisible());
+      const denied=await p.goto(base+"/junior-website/guru?kelas="+foreignId,{waitUntil:"domcontentloaded"});
+      await p.getByRole("heading",{name:"Kelas tidak tersedia"}).waitFor();
+      check("foreign teacher class ID denied without revealing name",(denied?.status()===404||denied?.status()===200)&&await p.getByText("Kelas Guru Lain",{exact:true}).count()===0&&await p.getByRole("heading",{name:"Kelas tidak tersedia"}).isVisible());
+      const cookie=E2E_SESSION_COOKIE+"="+signE2eSession("e2e-local-junior-domain-teacher");
+      check("teacher not granted generic learner API",(await hostRequest("/api/arena-junior/kurikulum",{headers:{Cookie:cookie}})).status===401);
+      check("teacher not granted private art",(await hostRequest("/api/arena-junior/pratinjau/art/hero-play",{headers:{Cookie:cookie}})).status===404);
+    }
+    const closedPaths=key==="teacher"&&teacherEnabled?["/junior-website/guru"]:["/junior-website/akses","/junior-website/masuk"];
     await p.goto(base+"/junior/pratinjau",{waitUntil:"domcontentloaded"});
-    await p.waitForURL(u=>["/junior-website/akses","/junior-website/masuk"].includes(u.pathname),{timeout:60000});
-    check("nonfounder direct protected path denied "+key, (await p.getByRole("heading",{name:"Ayo jelajah kata!"}).count())===0);
+    await p.waitForURL(u=>closedPaths.includes(u.pathname),{timeout:60000});
+    check("nonfounder direct protected path denied "+key, (await p.getByRole("heading",{name:"Ayo belajar kata!"}).count())===0);
+    await p.goto(base+"/junior/pratinjau/guru",{waitUntil:"domcontentloaded"});
+    await p.waitForURL(u=>closedPaths.includes(u.pathname),{timeout:60000});
+    check("nonfounder denied guru preview "+key,!p.url().includes("/junior/pratinjau/guru"));
     await p.goto(base+"/junior/pratinjau/buku/BC-K1-B1-01",{waitUntil:"domcontentloaded"});
-    await p.waitForURL(u=>["/junior-website/akses","/junior-website/masuk"].includes(u.pathname),{timeout:60000});
+    await p.waitForURL(u=>closedPaths.includes(u.pathname),{timeout:60000});
     check("nonfounder protected book route denied "+key,(await p.getByText("Soal 1 dari",{exact:false}).count())===0);
     await ctx.close();
   }

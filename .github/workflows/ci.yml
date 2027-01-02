@@ -153,7 +153,7 @@ jobs:
       - name: Arena Junior founder-only candidate, domain, audience and legacy regressions
         run: |
           node --import tsx --test scripts/test-arena-junior-pilot.test.ts scripts/test-junior-playground-art.test.ts
-          node --import tsx --test scripts/test-junior-domain.test.ts scripts/test-arena-audience-policy.test.ts scripts/test-arena-regular-audience-entry.test.ts
+          node --import tsx --test scripts/test-junior-domain.test.ts scripts/test-junior-teacher-home.test.ts scripts/test-junior-book-companion.test.ts scripts/test-arena-audience-policy.test.ts scripts/test-arena-regular-audience-entry.test.ts
           node --test scripts/test-nalar-founder-preview.mjs
           node --import tsx scripts/test-arena-junior-soal.ts
 

@@ -1,7 +1,7 @@
 import Link from "next/link"
 import Image from "next/image"
 import { notFound, redirect } from "next/navigation"
-import { ArrowLeft, ArrowRight, BookOpen, ChevronRight, Clock3, Gamepad2, Headphones, LayoutGrid, Leaf, Lock, Map, MessageCircle, Pencil, ShieldCheck, Sprout } from "lucide-react"
+import { ArrowLeft, ArrowRight, BookOpen, ChevronRight, Clock3, Gamepad2, Headphones, LayoutGrid, Leaf, Lock, Map, MessageCircle, Pencil, ShieldCheck, Sprout, UsersRound, Star, Ellipsis } from "lucide-react"
 import { getUser } from "@/lib/supabase/server"
 import { loginUrlWithNext } from "@/lib/auth/login-next"
 import { JUNIOR_PREVIEW_PATH, PILOT_GRADES, PILOT_LABELS, juniorPilotAllowed, pilotBand, pilotGames, pilotGrade, pilotHref } from "@/lib/arena-junior/pilot"
@@ -71,25 +71,44 @@ export default async function JuniorPreviewPage({ searchParams }: { searchParams
         <header className={styles.header}>
           <Link href="/guru/beranda" className={styles.back} aria-label="Kembali ke Beranda Guru"><ArrowLeft size={22} /></Link>
           <div className={styles.brand}><Image src="/brand/bc2026-icon.png" alt="BahasaCerdas" width={42} height={42} /><div><strong>Junior</strong><span>dari BahasaCerdas</span></div></div>
-          <span className={styles.pilot}><ShieldCheck size={16} aria-hidden /> Pratinjau pendiri</span>
+          <Link href={"/junior/pratinjau/guru?jenjang="+grade} className={styles.teacherPreviewLink} prefetch={false}>Pratinjau Guru</Link><span className={styles.pilot}><ShieldCheck size={16} aria-hidden /> Pratinjau pendiri</span>
         </header>
         <div className={styles.stage}>
           <aside className={styles.sideRail}>
             <nav className={styles.mainNav} aria-label="Navigasi Junior">
               <a href="#beranda" aria-current="page"><LayoutGrid size={22} aria-hidden/><span>Beranda</span></a>
-              <a href="#jalur"><BookOpen size={22} aria-hidden/><span>Dunia Kata</span></a>
-              <a href="#permainan"><Gamepad2 size={22} aria-hidden/><span>Gim</span></a>
-              <a href="#panduan"><ShieldCheck size={22} aria-hidden/><span>Panduan</span></a>
+              <a href="#jalur"><Map size={22} aria-hidden/><span>Belajar</span></a>
+              <a href="#buku"><BookOpen size={22} aria-hidden/><span>Buku</span></a>
+              <a href="#permainan"><Gamepad2 size={22} aria-hidden/><span>Arena</span></a>
+              <a href="#kelasku" className={styles.desktopNav}><UsersRound size={22} aria-hidden/><span>Kelasku</span></a>
+              <a href="#karya" className={styles.desktopNav}><Pencil size={22} aria-hidden/><span>Karya</span></a>
+              <a href="#perjalanan" className={styles.desktopNav}><Star size={22} aria-hidden/><span>Perjalananku</span></a>
+              <a href="#ruang-lain" className={styles.mobileNav}><Ellipsis size={22} aria-hidden/><span>Lainnya</span></a>
             </nav>
           </aside>
           <div className={styles.workspace}>
-            <div className={styles.welcome}><p>RUANG BELAJAR JUNIOR</p><h2>Halo, Sahabat Kata!</h2></div>
+            <div className={styles.welcome}><p>BERANDA MURID</p><h2>Halo, Sahabat Kata!</h2></div>
+                          <details className={styles.founderGrade} aria-labelledby="program-title"><summary id="program-title">Uji pendiri: jenjang akun contoh · {PILOT_LABELS[grade]} · {gradeBuddies[grade].name}</summary>
+
+                <p>Pilih jenjang untuk pratinjau.</p>
+                <nav className={styles.gradeRoster} aria-label="Pilih jenjang pratinjau">
+                  {PILOT_GRADES.map(g=>{
+                    const buddy=gradeBuddies[g]
+                    return <Link key={g} href={pilotHref(g)} data-grade={g} aria-current={g === grade ? "page" : undefined} prefetch={false}>
+                      {artReady ? <>{/* eslint-disable-next-line @next/next/no-img-element */}<img src={artPath+buddy.art} alt="" width={52} height={52}/></> : <Sprout size={26} aria-hidden/>}
+                      <span><strong>{PILOT_LABELS[g]} · {buddy.name}</strong><small>{buddy.copy}</small></span>
+                      {g === grade && <span className={styles.gradeCheck} aria-hidden>✓</span>}
+                    </Link>
+                  })}
+                </nav>
+                <p className={styles.bandNote}>{pilotBand(grade)} <span>· Pilihan jenjang khusus pendiri; Arena reguler kelas VII–XII tetap terpisah.</span></p>
+              </details>
             <div className={styles.overview}>
         <section className={styles.hero + (artReady ? " " + styles.heroWithArt : "")}>
           <div className={styles.heroCopy}>
             <span className={styles.eyebrow}><Sprout size={17} aria-hidden /> {PILOT_LABELS[grade]} · {gradeBuddies[grade].name}</span>
-            <p className={styles.greeting}>PETUALANGAN BAHASA</p>
-            <h1>{tk ? "Ayo kenali dunia!" : "Ayo jelajah kata!"}</h1>
+            <p className={styles.greeting}>BELAJAR BAHASA</p>
+            <h1>{tk ? "Ayo kenali dunia!" : "Ayo belajar kata!"}</h1>
             <p>{copy}</p>
             {first ? <Link href={lessonHref(first.id)} className={styles.primary} prefetch={false}>Coba pelajaran <ArrowRight size={22} aria-hidden /></Link> : <a href={tk ? "#jalur" : "#permainan"} className={styles.primary}>Jelajahi latihan <ArrowRight size={22} aria-hidden /></a>}
             <span className={styles.heroNote}>Tanpa batas waktu. Berhenti kapan saja.</span>
@@ -107,20 +126,11 @@ export default async function JuniorPreviewPage({ searchParams }: { searchParams
             {!artReady&&<><span className={styles.tileOne} aria-hidden>A</span><span className={styles.tileTwo} aria-hidden>B</span><span className={styles.tileThree} aria-hidden>C</span></>}
           </div>
         </section>
-              <aside className={styles.programPanel} aria-labelledby="program-title">
-                <h2 id="program-title">Dunia belajar</h2>
-                <p>Pilih jenjang untuk pratinjau.</p>
-                <nav className={styles.gradeRoster} aria-label="Pilih jenjang pratinjau">
-                  {PILOT_GRADES.map(g=>{
-                    const buddy=gradeBuddies[g]
-                    return <Link key={g} href={pilotHref(g)} data-grade={g} aria-current={g === grade ? "page" : undefined} prefetch={false}>
-                      {artReady ? <>{/* eslint-disable-next-line @next/next/no-img-element */}<img src={artPath+buddy.art} alt="" width={52} height={52}/></> : <Sprout size={26} aria-hidden/>}
-                      <span><strong>{PILOT_LABELS[g]} · {buddy.name}</strong><small>{buddy.copy}</small></span>
-                      {g === grade && <span className={styles.gradeCheck} aria-hidden>✓</span>}
-                    </Link>
-                  })}
-                </nav>
-                <p className={styles.bandNote}>{pilotBand(grade)} <span>· Pilihan jenjang khusus pendiri; Arena reguler kelas VII–XII tetap terpisah.</span></p>
+              <aside className={styles.today}>
+                <p className={styles.kicker}>TEMAN BELAJARMU</p>
+                {artReady ? <>{/* eslint-disable-next-line @next/next/no-img-element */}<img src={artPath+gradeBuddies[grade].art} alt="" width={120} height={120}/></> : <Sprout size={54} aria-hidden/>}
+                <h2>{gradeBuddies[grade].name}</h2><p>{gradeBuddies[grade].copy}</p>
+                {tk?<small>Belajar bersama pendamping, tanpa skor.</small>:<><span className={styles.todayMeta}>{ready.length} dari {lessons.length} pelajaran siap ditinjau</span><a href="#jalur" className={styles.gameButton}>Jelajahi pelajaran <ChevronRight size={18} aria-hidden/></a></>}
               </aside>
             </div>
         <section className={styles.skillSection} aria-labelledby="skill-title">
@@ -133,7 +143,7 @@ export default async function JuniorPreviewPage({ searchParams }: { searchParams
               </span><strong>{name}</strong><small>{text}</small>
             </a>)}</div>
         </section>
-        <Link href={JUNIOR_BOOK_PREVIEW+"?jenjang="+grade} className={styles.bookShelfEntry} prefetch={false}>
+        <Link id="buku" href={JUNIOR_BOOK_PREVIEW+"?jenjang="+grade} className={styles.bookShelfEntry} prefetch={false}>
           <span className={styles.shelfIcon}><BookOpen size={30} aria-hidden/></span><span><strong>Buku &amp; Aktivitas</strong><small>{tk?"Cerita dan kegiatan dengan pendamping":listJuniorBookMetadata(grade).length+" kode QR buku SD untuk ditinjau"}</small></span><ChevronRight size={23} aria-hidden/>
         </Link>
         <div className={styles.infoGrid}>
@@ -173,6 +183,17 @@ export default async function JuniorPreviewPage({ searchParams }: { searchParams
             </details>)}
           </div>
         </section>
+        <section className={styles.section} id="ruang-lain">
+          <div className={styles.sectionHead}><h2>Lainnya</h2></div>
+          <div className={styles.quickRooms}>
+            <a href="#kelasku"><UsersRound aria-hidden/><span><strong>Kelasku</strong><small>Tugas dan kegiatan dari guru</small></span><ChevronRight aria-hidden/></a>
+            <a href="#karya"><Pencil aria-hidden/><span><strong>Karya</strong><small>Menulis dan bercerita langsung</small></span><ChevronRight aria-hidden/></a>
+            <a href="#perjalanan"><Star aria-hidden/><span><strong>Perjalananku</strong><small>Langkah belajar sesuai jenjang</small></span><ChevronRight aria-hidden/></a>
+          </div>
+        </section>
+        <section id="kelasku" className={styles.guidedPanel}><h2><UsersRound aria-hidden size={22}/> Kelasku</h2><p>Belum ada kelas nyata pada pratinjau. Di penggunaan murid, tugas berasal dari kelas yang terverifikasi; tidak ada pengumpulan pada tahap ini.</p></section>
+        <section id="karya" className={styles.guidedPanel}><h2><Pencil aria-hidden size={22}/> Karya</h2><p>{guides.write}</p><p>Kerjakan di kertas atau ceritakan langsung kepada pendamping; pratinjau tidak mengunggah karya.</p></section>
+        <section id="perjalanan" className={styles.guidedPanel}><h2><Star aria-hidden size={22}/> Perjalananku</h2><p>{tk?"Bermain bersama pendamping, tanpa target skor.":"Hasil hanya akan ditampilkan dari riwayat murid yang terverifikasi. Pratinjau tidak menyimpan progres."}</p></section>
         <section id="panduan" className={styles.guidedSection}>
           <h2>Belajar di luar layar</h2>
           <p>Praktik sederhana, tanpa rekaman, penilaian otomatis, atau penyimpanan jawaban.</p>

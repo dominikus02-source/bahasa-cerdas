@@ -74,7 +74,7 @@ try {
   const errs: string[]=[]
   page.on("pageerror",error=>errs.push(error.message))
   const r=await page.goto(base+"/junior?jenjang=K1",{waitUntil:"domcontentloaded",timeout:120000})
-  await page.getByRole("heading",{name:"Ayo jelajah kata!"}).waitFor()
+  await page.getByRole("heading",{name:"Ayo belajar kata!"}).waitFor()
   check("canonical /junior founder redirects staging candidate; grade preserved",r?.status()===200&&page.url().includes("/junior/pratinjau?jenjang=K1"))
   check("actual-ready rows and grade-aware 40-level NALAR",await page.getByText("15 siap dicoba").isVisible()&&await page.getByRole("link",{name:"Buka pilot NALAR"}).isVisible())
   check("Junior NALAR uses only its own old founder route",await page.getByRole("link",{name:"Buka pilot NALAR"}).getAttribute("href")==="/junior/nalar")
@@ -125,7 +125,7 @@ try {
   for(const grade of ["K2","K3","K4","K5","K6","TK"]){
     const url=base+"/junior/pratinjau?jenjang="+grade
     const resp=await page.goto(url,{waitUntil:"domcontentloaded"})
-    await page.getByRole("heading",{name:grade==="TK"?"Ayo kenali dunia!":"Ayo jelajah kata!"}).waitFor()
+    await page.getByRole("heading",{name:grade==="TK"?"Ayo kenali dunia!":"Ayo belajar kata!"}).waitFor()
     await page.getByRole("heading",{name:"NALAR",exact:true}).waitFor()
     check("grade home "+grade,resp?.status()===200)
     check("verified active grade roster "+grade,await page.locator('nav[aria-label="Pilih jenjang pratinjau"] a[aria-current="page"][data-grade="'+grade+'"]').count()===1)

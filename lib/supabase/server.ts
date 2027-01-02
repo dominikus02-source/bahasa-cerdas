@@ -253,6 +253,15 @@ export const juniorDomainAccess = cache(async (): Promise<JuniorAccess> => {
   }
 });
 
+// Dedicated read-only teacher dashboard accessor. Do not add "teacher" to
+// getUser's Junior-host allowlist: learner APIs and founder routes remain closed.
+export const getJuniorTeacher = cache(async () => {
+  if (await juniorDomainAccess() !== "teacher") return null;
+  const identity=await getSessionIdentity();
+  if (!identity || identity.user.role!=="GURU" || identity.user.isFounder) return null;
+  return {id:identity.user.id,fullName:identity.user.fullName};
+});
+
 export const getUser = cache(async () => {
   const h = await headers();
   const identity = await getSessionIdentity();

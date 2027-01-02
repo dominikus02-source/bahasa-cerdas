@@ -1,3 +1,4 @@
+import { juniorTeacherGroupWhere } from "./teacher-home";
 import { db } from "@/lib/db";
 import { classifyJuniorClass, currentJuniorSchoolYear, decideJuniorAccess, type JuniorAccess } from "./domain";
 
@@ -6,6 +7,10 @@ import { classifyJuniorClass, currentJuniorSchoolYear, decideJuniorAccess, type 
 // Only a separate, reviewed release change may enable real learner access.
 export async function resolveJuniorDomainAccess(user: { id: string; supabaseId: string; role: string; isFounder: boolean }, mfaRequired: boolean): Promise<JuniorAccess> {
   if (user.isFounder && process.env.ARENA_JUNIOR_FOUNDER_PREVIEW_ENABLED !== "true") return "closed";
+  if (!user.isFounder && user.role === "GURU" && process.env.JUNIOR_TEACHER_HOME_ENABLED === "1") {
+    const ownClass = await db.group.findFirst({where:juniorTeacherGroupWhere(user.id),select:{id:true}});
+    return decideJuniorAccess({role:user.role,founder:false,mfaRequired:false,consent:false,kelas:"unverified",studentsEnabled:false,teachersEnabled:true,hasOwnJuniorClass:Boolean(ownClass)});
+  }
   if (user.isFounder || user.role !== "MURID") return decideJuniorAccess({ role: user.role, founder: user.isFounder, mfaRequired, consent: false, kelas: "unverified", studentsEnabled: false });
   const memberships = await db.groupMember.findMany({
     where: { userId: user.id, group: { isActive: true } },

@@ -4,7 +4,7 @@ import { mkdtemp, writeFile, rm, symlink, readFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import { createHash } from "node:crypto"
-import { readPlaygroundArt, playgroundArtReady } from "../lib/arena-junior/playground-art"
+import { readPlaygroundArt, playgroundArtReady, readJuniorBrandArt, juniorBrandArtReady } from "../lib/arena-junior/playground-art"
 
 const hash=(v:Buffer|string)=>createHash("sha256").update(v).digest("hex")
 const founder={id:"fixture-founder",isFounder:true}
@@ -44,4 +44,27 @@ test("native private art route never uses optimizer or opens pupil access",async
  assert.match(page,/href="\/junior\/nalar"/)
  assert.doesNotMatch(page,/href="\/nalar"/)
  assert.match(page,/tanpa rekaman, penilaian otomatis, atau penyimpanan jawaban/)
+})
+
+test("public brand art separate flag, distinct pin, exact image subset; never learner media",async t=>{
+ const root=await mkdtemp(path.join(tmpdir(),"bc-junior-brand-"))
+ t.after(()=>rm(root,{recursive:true,force:true}))
+ const assets:Record<string,unknown>={}
+ for(const [prefix,n] of [["d03c",4],["d03d",4],["d03e",8],["d03f",2]] as const) for(let i=1;i<=n;i++){
+  const id=prefix+"000000000000000000000000000"+i
+  const file=id+".webp";await writeFile(path.join(root,file),fake)
+  assets[id]={kind:"frame",file,mime:"image/webp",bytes:fake.length,sha256:hash(fake)}
+ }
+ const manifest=JSON.stringify({version:1,assets});await writeFile(path.join(root,"manifest.json"),manifest)
+ const env={ARENA_JUNIOR_BRAND_ART_ENABLED:"true",ARENA_JUNIOR_BRAND_ART_ROOT:root,ARENA_JUNIOR_BRAND_ART_MANIFEST_SHA256:hash(manifest)}
+ assert.equal(await juniorBrandArtReady(env),true)
+ assert.deepEqual((await readJuniorBrandArt("register-guru",env))?.bytes,fake)
+ assert.equal(await readJuniorBrandArt("hero-play",{...env,ARENA_JUNIOR_BRAND_ART_ENABLED:"false"}),null)
+ assert.equal(await readJuniorBrandArt("hero-play",{...env,ARENA_JUNIOR_BRAND_ART_MANIFEST_SHA256:""}),null)
+ assert.equal(await readJuniorBrandArt("manifest.json",env),null)
+ const alien="d1110000000000000000000000000001"
+ assets[alien]={kind:"frame",file:alien+".webp",mime:"image/webp",bytes:fake.length,sha256:hash(fake)}
+ await writeFile(path.join(root,alien+".webp"),fake)
+ const badManifest=JSON.stringify({version:1,assets});await writeFile(path.join(root,"manifest.json"),badManifest)
+ assert.equal(await readJuniorBrandArt("hero-play",{...env,ARENA_JUNIOR_BRAND_ART_MANIFEST_SHA256:hash(badManifest)}),null)
 })

@@ -21,6 +21,8 @@ const ids = {
   "grade-pijar": "d03e0000000000000000000000000006",
   "grade-aksa": "d03e0000000000000000000000000007",
   "hero-play": "d03e0000000000000000000000000008",
+  "register-guru": "d03f0000000000000000000000000001",
+  "register-murid": "d03f0000000000000000000000000002",
 } as const
 export type PlaygroundArt = keyof typeof ids
 
@@ -40,6 +42,29 @@ export async function readPlaygroundArt(user: ArtUser, name: string, env: Env = 
   return data?.mime === "image/webp" ? data : null
 }
 export async function playgroundArtReady(user: ArtUser, env: Env = process.env) {
-  const all = await Promise.all(Object.keys(ids).map(id => readPlaygroundArt(user,id,env)))
+  const all = await Promise.all(Object.keys(ids).filter(id=>!id.startsWith("register-")).map(id => readPlaygroundArt(user,id,env)))
+  return all.every(Boolean)
+}
+
+// Marketing images only. This independent store never contains exercise media,
+// student work or credentials; a deployment opt-in and exact manifest pin are required.
+// Use distinct variables so enabling private founder previews cannot publish images.
+function brandEnv(env:Env):Env {
+  return { ARENA_JUNIOR_MEDIA_ROOT:env.ARENA_JUNIOR_BRAND_ART_ROOT,
+    ARENA_JUNIOR_MEDIA_MANIFEST_SHA256:env.ARENA_JUNIOR_BRAND_ART_MANIFEST_SHA256,
+    ARENA_JUNIOR_MEDIA_REQUIRE_MANIFEST_PIN:"true" }
+}
+export async function readJuniorBrandArt(name:string,env:Env=process.env) {
+  if (env.ARENA_JUNIOR_BRAND_ART_ENABLED!=="true" || !Object.prototype.hasOwnProperty.call(ids,name)) return null
+  const store=await bukaMediaStore(brandEnv(env))
+  if(!store) return null
+  // Reject a store containing unapproved identifiers, even if file checks pass.
+  const approved=new Set<string>(Object.values(ids))
+  if(Object.keys(store.manifest.assets).some(id=>!approved.has(id)))return null
+  const result=await ambilMedia(store,{id:ids[name as PlaygroundArt],kind:"frame"})
+  return result?.mime==="image/webp"?result:null
+}
+export async function juniorBrandArtReady(env:Env=process.env) {
+  const all=await Promise.all(Object.keys(ids).map(id=>readJuniorBrandArt(id,env)))
   return all.every(Boolean)
 }

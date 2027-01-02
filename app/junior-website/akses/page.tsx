@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { Card } from "@/components/ui/card";
 import { buttonClass } from "@/components/ui/button";
 import { juniorDomainAccess } from "@/lib/supabase/server";
-import { BC_ORIGIN, JUNIOR_LOGIN, JUNIOR_MFA } from "@/lib/arena-junior/domain";
+import { BC_ORIGIN, JUNIOR_LOGIN, JUNIOR_MFA, JUNIOR_TEACHER_HOME } from "@/lib/arena-junior/domain";
 import { JuniorBrand } from "../brand";
 import { JuniorLogout } from "./logout";
 import styles from "../landing.module.css";
@@ -17,6 +17,7 @@ const text = {
 
 export default async function JuniorAccessPage() {
   const access = await juniorDomainAccess();
+  if (access === "teacher") redirect(JUNIOR_TEACHER_HOME);
   if (access === "founder" || access === "student") redirect("/junior");
   if (access === "anonymous") redirect(JUNIOR_LOGIN + "?periksa=1");
   if (access === "mfa") redirect(JUNIOR_MFA);
