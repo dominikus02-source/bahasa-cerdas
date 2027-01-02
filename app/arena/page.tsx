@@ -1,8 +1,10 @@
+import { regularCatalogFor, currentArenaAudienceGates } from "@/lib/arena/regular-audience-server"
+import { shouldRouteLegacyJuniorHome } from "@/lib/arena/regular-audience-entry"
 import { getUser } from "@/lib/supabase/server"
 import { isUmum, UMUM_HOME } from "@/lib/auth/roles"
 import { redirect } from "next/navigation"
 import { getOrCreateDailyQuests, trackDailyStreak } from "@/lib/coins"
-import { jenjangMurid } from "@/lib/arena-junior/kurikulum"
+import { punyaKelasJuniorAktif } from "@/lib/arena-junior/kurikulum"
 import { SiaranBanner } from "@/components/arena/SiaranBanner"
 import ArenaHomepage from "@/components/arena/ArenaHomepage"
 
@@ -22,11 +24,11 @@ export default async function BerandaPage() {
   // UMUM: halaman ini di luar allowlist Arena UMUM (lib/auth/roles.ts).
   // Guard di level halaman karena layout tidak dirender ulang saat navigasi klien.
   if (isUmum(user.role)) redirect(UMUM_HOME)
+  const allowedGameIds = await regularCatalogFor(user)
 
   // Murid TK–SD punya dasbor sendiri (Arena Junior).
-  if (user.role === "MURID") {
-    const jenjang = await jenjangMurid(user.id)
-    if (jenjang) redirect("/junior")
+  if (shouldRouteLegacyJuniorHome(user, currentArenaAudienceGates())) {
+    if (await punyaKelasJuniorAktif(user.id)) redirect("/junior")
   }
 
   // Allowlist eksplisit: pratinjau hanya untuk GURU (bukan "selain murid").
@@ -41,6 +43,7 @@ export default async function BerandaPage() {
     <div className="arena-page">
       <SiaranBanner />
       <ArenaHomepage
+        allowedGameIds={allowedGameIds}
         fullName={user.fullName}
         badgeKind={user.badgeKind}
         nickname={user.nickname}

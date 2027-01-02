@@ -1,3 +1,6 @@
+import { serverRegularLane } from "@/lib/arena/regular-audience-server"
+import { ARENA_SAFE_VERIFICATION_PATH, needsSafeRegularShell } from "@/lib/arena/regular-audience-entry"
+import VerificationView from "./verifikasi-kelas/VerificationView"
 import "./arena.css"
 import "./player-theme.css"
 import "@/components/game/game-env.css"
@@ -63,6 +66,17 @@ export default async function ArenaLayout({ children }: { children: React.ReactN
     if (pathname && !isUmumArenaPath(pathname)) redirect(UMUM_HOME)
   } else if (user.role !== "MURID" && user.role !== "GURU" && !user.isFounder) {
     redirect(dashboardForUser(user.role, user.isFounder))
+  }
+
+  // Migration default-off. Keep nonregular child out of regular nav/chrome.
+  // Per-page guards still required for direct and soft navigation. If the
+  // path header disappears, render only the safe view, not regular children.
+  if (user.role === "MURID" && !user.isFounder) {
+    const lane = await serverRegularLane(user)
+    if (needsSafeRegularShell(lane)) {
+      if (!pathname || pathname === ARENA_SAFE_VERIFICATION_PATH) return <VerificationView lane={lane} />
+      redirect(ARENA_SAFE_VERIFICATION_PATH)
+    }
   }
 
   // 4.2.2 — Akses Guru/Founder ke dasbor guru adalah ROLE-BASED DESTINATION

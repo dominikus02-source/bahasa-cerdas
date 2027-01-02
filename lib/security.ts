@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import cache from "@/lib/redis";
+import { juniorHost, isJuniorSessionCookie } from "@/lib/arena-junior/domain";
 
 export type RateLimitScope = "auth" | "api" | "ai" | "ipBurst" | "account";
 
@@ -26,7 +27,7 @@ export function getClientIdentity(request: { headers: Headers }): { key: string;
     || "unknown";  const authCookie = (request.headers.get("cookie") || "")
     .split(";")
     .map((c) => c.trim())
-    .filter((c) => c.startsWith("sb-") && c.slice(0, c.indexOf("=")).includes("auth-token"))
+    .filter((c) => juniorHost(request.headers.get("host")) ? isJuniorSessionCookie(c.slice(0,c.indexOf("=")),request.headers.get("host")) : c.startsWith("sb-") && c.slice(0, c.indexOf("=")).includes("auth-token"))
     .join("");
 
   return authCookie

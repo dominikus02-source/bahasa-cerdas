@@ -1,5 +1,6 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
+import { juniorHost, juniorSessionOptions, isJuniorSessionCookie } from "@/lib/arena-junior/domain";
 import { isValidSupabaseUrl } from "@/lib/supabase/url-guard";
 
 /**
@@ -39,14 +40,16 @@ export async function createLoginClient() {
   const usableKey = SUPABASE_PUBLISHABLE_KEY || "local-dev-anon-key";
 
   const cookieStore = await cookies();
+  const host = (await headers()).get("host");
 
   return createServerClient(usable, usableKey, {
     // NO global headers — intentionally omit sb-forwarded-for
     // so Supabase Auth rate-limits per Vercel IP, not per school IP.
+    cookieOptions: juniorSessionOptions(host),
     global: { headers: {} },
     cookies: {
       getAll() {
-        return cookieStore.getAll();
+        return cookieStore.getAll().filter(c => !juniorHost(host) || isJuniorSessionCookie(c.name, host));
       },
       setAll(cookiesToSet: { name: string; value: string; options?: CookieOptions }[]) {
         try {

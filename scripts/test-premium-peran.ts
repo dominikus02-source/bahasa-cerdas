@@ -77,7 +77,7 @@ assert(!banned.test(text) && !banned.test(quoted), "E8 tanpa kata Inggris di UI"
 // F. Perbaikan audit
 assert(loginUrlWithNext("/murid/premium") === "/login?next=%2Fmurid%2Fpremium" && loginUrlWithNext("//evil.com") === "/login" && loginUrlWithNext(null) === "/login" && loginUrlWithNext("/login") === "/login", "F1 next aman (same-origin saja)");
 assert(read("app/(dashboard)/murid/layout.tsx").includes("loginUrlWithNext(") && read("app/(dashboard)/guru/layout.tsx").includes("loginUrlWithNext("), "F2 gerbang murid/guru membawa ?next=");
-assert(read("app/junior/page.tsx").includes('href="/murid/premium?ortu=1"') && !read("app/junior/page.tsx").includes("/premium?untuk="), "F3 /junior → halaman Premium murid");
+assert(!read("app/junior/page.tsx").includes('href="/murid/premium') && !read("app/junior/page.tsx").includes("/premium?untuk="), "F3 Junior tanpa ajakan bayar langsung kepada anak");
 assert(!read("app/(dashboard)/murid/premium/page.tsx").includes("19000") && !read("app/(dashboard)/guru/berlangganan/page.tsx").includes("399000"), "F5 harga tidak ditulis ulang di halaman bayar");
 
 // G. Satu bentuk

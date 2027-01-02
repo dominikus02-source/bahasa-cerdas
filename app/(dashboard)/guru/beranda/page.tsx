@@ -1,3 +1,4 @@
+import { JuniorPilotCard } from "@/components/admin/JuniorPilotCard";
 import { NalarFounderCard } from "@/components/admin/NalarFounderCard";
 import { Suspense } from "react";
 import { TeacherClassLinks } from "@/components/guru/TeacherClassLinks";
@@ -20,6 +21,7 @@ export default async function GuruBerandaPage() {
   return (
     <>
       <NalarFounderCard user={user} />
+      <JuniorPilotCard user={user} />
       <GuruBerandaClient
         displayName={resolveGreetingName(user)}
         userKey={user?.id ?? null}

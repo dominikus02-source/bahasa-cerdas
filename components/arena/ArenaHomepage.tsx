@@ -1,3 +1,4 @@
+import { isAudienceCatalogItem } from "@/lib/arena/regular-catalog-filter";
 import type { PlayerRank } from "@prisma/client";
 import Link from "next/link";
 import { ArrowRight, Blocks, Coins, ExternalLink, Gamepad2, User } from "lucide-react";
@@ -77,6 +78,7 @@ export interface ArenaHomepageProps {
   equippedFrame: string | null;
   equippedNameColor: string | null;
   quests: Quest[];
+  allowedGameIds?: readonly string[];
 }
 
 /**
@@ -90,7 +92,7 @@ export default function ArenaHomepage(props: ArenaHomepageProps) {
   const level = levelFromXp(props.xp);
   const rank = rankFromLevel(level) as PlayerRank;
   const featured = featuredGame();
-  const catalog = GAME_REGISTRY.filter(game => !game.unpublished)
+  const catalog = GAME_REGISTRY.filter(game => !game.unpublished && isAudienceCatalogItem(game.id, props.allowedGameIds))
     .map(game => arenaGame(game, MULTIPLAYER_ENABLED));
   const available = catalog.filter(game => game.status === "LIVE");
   const spotlight = available.find(game => game.id === featured.id) ?? available[0];

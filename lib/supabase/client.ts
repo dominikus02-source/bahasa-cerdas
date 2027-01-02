@@ -1,4 +1,5 @@
 import { createBrowserClient } from "@supabase/ssr";
+import { juniorSessionOptions } from "@/lib/arena-junior/domain";
 import { isValidSupabaseUrl } from "@/lib/supabase/url-guard";
 
 // Supabase browser client. Keep the return type non-null: ~100 call sites
@@ -41,7 +42,8 @@ export function createClient(): BrowserSupabaseClient {
 
   browserClient = createBrowserClient(
     usable ? url! : FALLBACK_URL,
-    usable ? key! : FALLBACK_ANON_KEY
+    usable ? key! : FALLBACK_ANON_KEY,
+    { cookieOptions: juniorSessionOptions(typeof window === "undefined" ? null : window.location.host) }
   );
 
   return browserClient;

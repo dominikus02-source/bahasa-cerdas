@@ -11,7 +11,9 @@ import { Role } from "@prisma/client";
 import { cache } from "react";
 import { getForwardedIp } from "@/lib/security";
 import { isValidSupabaseUrl } from "@/lib/supabase/url-guard";
-import { E2E_SESSION_COOKIE, readE2eSession } from "@/lib/auth/e2e-local";
+import { E2E_SESSION_COOKIE, readE2eSession, e2eLocalEnabled } from "@/lib/auth/e2e-local";
+import { juniorHost, juniorDomainEnabled, juniorSessionOptions, isJuniorSessionCookie, JUNIOR_MFA, JUNIOR_ACCESS, type JuniorAccess } from "@/lib/arena-junior/domain";
+import { resolveJuniorDomainAccess } from "@/lib/arena-junior/domain-access";
 import { extractBearerToken, resolveClaimsLookup } from "@/lib/supabase/bearer";
 
 // IP Address Forwarding (Authentication → Rate Limits): biar rate limit
@@ -43,15 +45,18 @@ export async function createClient() {
   const usableKey = SUPABASE_SECRET_KEY || "local-dev-anon-key";
 
   const cookieStore = await cookies();
+  const host = (await headers()).get("host");
+  const junior = juniorHost(host);
 
   return createServerClient(
     usable,
     usableKey,
     {
+      cookieOptions: juniorSessionOptions(host),
       global: { headers: await buildAuthHeaders() },
       cookies: {
         getAll() {
-          return cookieStore.getAll();
+          return cookieStore.getAll().filter(c => !junior || isJuniorSessionCookie(c.name, host));
         },
         setAll(cookiesToSet: { name: string; value: string; options: CookieOptions }[]) {
           try {
@@ -233,8 +238,31 @@ export async function sessionAuthId(): Promise<string | null> {
   }
 }
 
-export const getUser = cache(async () => {
+export const juniorDomainAccess = cache(async (): Promise<JuniorAccess> => {
+  const h = await headers();
+  if (!juniorHost(h.get("host")) || !juniorDomainEnabled() || h.has("authorization")) return "anonymous";
   const identity = await getSessionIdentity();
+  if (!identity) return "anonymous";
+  // AAL2 is required for every real founder on this new host. The signed
+  // local-only E2E fixture has no real MFA provider and cannot run in prod.
+  const mfaRequired = identity.needsTotp || (identity.bacaNeedsTotp && !e2eLocalEnabled());
+  try {
+    return await resolveJuniorDomainAccess(identity.user, mfaRequired);
+  } catch {
+    return "class";
+  }
+});
+
+export const getUser = cache(async () => {
+  const h = await headers();
+  const identity = await getSessionIdentity();
+  if (juniorHost(h.get("host"))) {
+    const state = await juniorDomainAccess();
+    if (state === "founder" || state === "student") return identity?.user ?? null;
+    const path = h.get("x-pathname");
+    if (path && !path.startsWith("/api/")) redirect(state === "mfa" ? JUNIOR_MFA : JUNIOR_ACCESS);
+    return null;
+  }
   if (identity?.needsTotp) {
     const path = (await headers()).get("x-pathname");
     if (path && !path.startsWith("/api/")) redirect("/auth/verifikasi-founder");

@@ -11,6 +11,7 @@
  * Direct URL dilindungi gate yang sama — tidak ada bypass query/localStorage.
  */
 
+import { enforceRegularGamePage } from "@/lib/arena/regular-audience-server";
 import { redirect } from "next/navigation";
 import { getUser } from "@/lib/supabase/server";
 import { isUmum, UMUM_HOME } from "@/lib/auth/roles";
@@ -21,6 +22,7 @@ import RpgLocked from "./RpgLocked";
 export default async function RpgPage() {
   const user = await getUser();
   if (!user) redirect("/arena/login");
+  await enforceRegularGamePage("rpg", user);
   // UMUM: halaman ini di luar allowlist Arena UMUM (lib/auth/roles.ts).
   // Guard di level halaman karena layout tidak dirender ulang saat navigasi klien.
   if (isUmum(user.role)) redirect(UMUM_HOME);

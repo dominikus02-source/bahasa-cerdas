@@ -4,8 +4,9 @@ import { notFound, redirect } from "next/navigation"
 import { ArrowLeft, Clock, Sparkles } from "lucide-react"
 import { db } from "@/lib/db"
 import { getUser } from "@/lib/supabase/server"
-import { aksesArenaJunior, GRADES, LABEL_JENJANG } from "@/lib/arena-junior/kurikulum"
+import { aksesArenaJunior, LABEL_JENJANG, statusAksesPelajaran } from "@/lib/arena-junior/kurikulum"
 import { gambarKarakter, PROFIL, normalkanKarakter } from "@/lib/arena-junior/karakter"
+import { mediaLessonReady } from "@/lib/arena-junior/media-store"
 import { acakOpsi, bacaIsiPelajaran, benihPercobaan, sanitasiSoal } from "@/lib/arena-junior/soal"
 import { Pemutar } from "./pemutar"
 
@@ -22,6 +23,10 @@ export default async function PelajaranPage({ params }: { params: Promise<{ id: 
       select: {
         id: true,
         grade: true,
+        stageOrder: true,
+        unitOrder: true,
+        lessonOrder: true,
+        updatedAt: true,
         title: true,
         subtitle: true,
         stageTitle: true,
@@ -43,17 +48,13 @@ export default async function PelajaranPage({ params }: { params: Promise<{ id: 
   // pelajaran itu sendiri yang dipakai. Murid dibatasi jenjangnya sendiri
   // atau di bawahnya.
   const akses = await aksesArenaJunior(user, pelajaran.grade)
-  if (akses.mode === "butuh-kelas") redirect("/junior")
-  if (
-    akses.mode === "murid" &&
-    GRADES.indexOf(pelajaran.grade) > GRADES.indexOf(akses.grade)
-  ) {
-    redirect("/junior")
-  }
+  const status = await statusAksesPelajaran(db, user.id, akses, pelajaran)
+  if (status !== "siap" && status !== "belum-tersedia") redirect("/junior")
   const pratinjau = akses.mode === "pratinjau"
 
   const profil = PROFIL[normalkanKarakter(pelajaran.characterHint)]
-  const isi = bacaIsiPelajaran(pelajaran.content)
+  const calon = bacaIsiPelajaran(pelajaran.content)
+  const isi = status === "siap" && calon && await mediaLessonReady(calon.soal, user) ? calon : null
 
   // Soal sudah ada → langsung mainkan. Kunci jawaban disaring di server dulu;
   // yang menyeberang ke browser hanya `SoalAman`.
@@ -77,6 +78,10 @@ export default async function PelajaranPage({ params }: { params: Promise<{ id: 
         judul={pelajaran.title}
         karakter={pelajaran.characterHint}
         percobaan={percobaan}
+        revision={pelajaran.updatedAt.toISOString()}
+        previewMode={pratinjau}
+        guidedMode={pelajaran.grade === "TK" && pratinjau}
+        backHref={pratinjau ? `/junior?jenjang=${pelajaran.grade}` : "/junior"}
         soal={sanitasiSoal(diacak)}
       />
     )

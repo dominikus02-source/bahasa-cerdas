@@ -150,6 +150,13 @@ jobs:
         env:
           NODE_OPTIONS: --max-old-space-size=4096
         run: npm run typecheck
+      - name: Arena Junior founder-only candidate, domain, audience and legacy regressions
+        run: |
+          node --import tsx --test scripts/test-arena-junior-pilot.test.ts
+          node --import tsx --test scripts/test-junior-domain.test.ts scripts/test-arena-audience-policy.test.ts scripts/test-arena-regular-audience-entry.test.ts
+          node --test scripts/test-nalar-founder-preview.mjs
+          node --import tsx scripts/test-arena-junior-soal.ts
+
       - name: BACA scoped founder email authorization regression
         run: node --import tsx --test scripts/test-baca-sso.ts
 

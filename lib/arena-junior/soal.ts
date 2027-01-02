@@ -4,14 +4,24 @@
 // dikirim ke browser harus lewat `sanitasiSoal()`, dan penilaian hanya
 // dilakukan di server lewat `nilaiJawaban()`.
 
-export type TipeSoal = "pilih-gambar" | "pilih-teks" | "pilih-kata"
+export type TipeSoal = "pilih-gambar" | "pilih-teks" | "pilih-kata" | "simak-audio" | "cerita-gambar"
+
+export function mediaIdValid(value: unknown): value is string {
+  return typeof value === "string" && /^[a-f0-9]{32}$/.test(value)
+}
+
+export function jenisStimulusMedia(tipe: TipeSoal): "audio" | "frame" | null {
+  return tipe === "simak-audio" ? "audio" : tipe === "cerita-gambar" ? "frame" : null
+}
 
 export type OpsiSoal = {
   id: string
   /** Teks pada tombol pilihan. Kosongkan bila opsi berupa gambar saja. */
   label?: string
-  /** Jalur gambar di /public. */
+  /** Existing public image path for legacy options only. */
   gambar?: string
+  /** Opaque private illustration ID, mutually exclusive with gambar. */
+  imageMediaId?: string
 }
 
 export type Soal = {
@@ -23,6 +33,9 @@ export type Soal = {
   sorot?: string
   /** Gambar acuan untuk soal "pilih-kata". */
   gambar?: string
+  /** Opaque stimulus references. No filename, transcript, signed URL or key. */
+  audioClipId?: string
+  storyboardFrameIds?: string[]
   opsi: OpsiSoal[]
   jawaban: string
   /** Ditampilkan setelah dijawab, bahasa anak. */
@@ -37,23 +50,91 @@ export type SoalAman = Omit<Soal, "jawaban" | "pembahasan">
 export function bacaIsiPelajaran(content: unknown): IsiPelajaran | null {
   if (!content || typeof content !== "object") return null
   const isi = content as Partial<IsiPelajaran>
-  if (!Array.isArray(isi.soal) || isi.soal.length === 0) return null
+  if (isi.versi !== 1 || !Array.isArray(isi.soal) || isi.soal.length === 0) return null
   const semuaValid = isi.soal.every(
     (s) =>
-      s &&
-      typeof s.id === "string" &&
-      typeof s.perintah === "string" &&
-      Array.isArray(s.opsi) &&
-      s.opsi.length >= 2 &&
-      typeof s.jawaban === "string" &&
-      s.opsi.some((o) => o.id === s.jawaban)
+      s && typeof s === "object" &&
+      typeof s.id === "string" && s.id.length > 0 &&
+      typeof s.perintah === "string" && s.perintah.trim().length > 0 &&
+      (s.tipe === "pilih-gambar" || s.tipe === "pilih-teks" || s.tipe === "pilih-kata" || s.tipe === "simak-audio" || s.tipe === "cerita-gambar") &&
+      // Media cannot silently degrade to a highlighted text/generic image.
+      validasiStimulusMedia(s) &&
+      Array.isArray(s.opsi) && s.opsi.length >= 2 && s.opsi.length <= HURUF_OPSI.length &&
+      s.opsi.every(validasiOpsiMedia) &&
+      opsiMediaUnik(s.opsi) &&
+      new Set(s.opsi.map((o) => o.id)).size === s.opsi.length &&
+      typeof s.jawaban === "string" && s.opsi.some((o) => o.id === s.jawaban),
   )
-  return semuaValid ? (isi as IsiPelajaran) : null
+  if (!semuaValid || new Set(isi.soal.map((s) => s.id)).size !== isi.soal.length) return null
+  return isi as IsiPelajaran
 }
 
-/** Buang kunci jawaban & pembahasan sebelum dikirim ke browser. */
+/** A private image never falls back to public gambar. Existing legacy
+ * options which do not reference private media keep their original schema. */
+export function validasiOpsiMedia(o: OpsiSoal): boolean {
+  if (!o || typeof o !== "object" || typeof o.id !== "string" || !o.id.length) return false
+  if (o.imageMediaId !== undefined) {
+    return mediaIdValid(o.imageMediaId) && o.gambar === undefined &&
+      (o.label === undefined || typeof o.label === "string")
+  }
+  return typeof o.label === "string" || typeof o.gambar === "string"
+}
+
+export function opsiMediaUnik(opsi: readonly OpsiSoal[]): boolean {
+  const ids = opsi.filter(o => o && mediaIdValid(o.imageMediaId)).map(o => o.imageMediaId)
+  return new Set(ids).size === ids.length
+}
+
+/** A media question must not contain a text/image fallback of its stimulus.
+ * Editorial review still verifies the instruction/options do not transcribe
+ * the actual stimulus or unintentionally reveal the answer.
+ */
+export function validasiStimulusMedia(s: Soal): boolean {
+  if (s.tipe === "simak-audio") {
+    return mediaIdValid(s.audioClipId) && s.storyboardFrameIds === undefined &&
+      s.sorot === undefined && s.gambar === undefined
+  }
+  if (s.tipe === "cerita-gambar") {
+    return s.audioClipId === undefined && s.sorot === undefined && s.gambar === undefined &&
+      Array.isArray(s.storyboardFrameIds) &&
+      s.storyboardFrameIds.length >= 2 && s.storyboardFrameIds.length <= 5 &&
+      s.storyboardFrameIds.every(mediaIdValid) &&
+      new Set(s.storyboardFrameIds).size === s.storyboardFrameIds.length
+  }
+  return s.audioClipId === undefined && s.storyboardFrameIds === undefined
+}
+
+export type ReferensiMedia = { id: string; kind: "audio" | "frame" }
+
+export function mediaDalamSoal(soal: readonly SoalAman[]): ReferensiMedia[] {
+  return soal.flatMap<ReferensiMedia>((s) => {
+    const stimulus: ReferensiMedia[] =
+      s.tipe === "simak-audio" && mediaIdValid(s.audioClipId) ? [{ id: s.audioClipId, kind: "audio" }] :
+      s.tipe === "cerita-gambar" && Array.isArray(s.storyboardFrameIds)
+        ? s.storyboardFrameIds.filter(mediaIdValid).map((id) => ({ id, kind: "frame" })) : []
+    const optionFrames: ReferensiMedia[] = s.opsi.filter(o => mediaIdValid(o.imageMediaId))
+      .map(o => ({ id: o.imageMediaId!, kind: "frame" }))
+    return [...stimulus, ...optionFrames]
+  })
+}
+
+/** Explicit allowlist, so extra scoring/answer flags in stored JSON cannot
+ * accidentally survive sanitization of a question or its nested options. */
 export function sanitasiSoal(soal: Soal[]): SoalAman[] {
-  return soal.map(({ jawaban: _jawaban, pembahasan: _pembahasan, ...aman }) => aman)
+  return soal.map((s) => ({
+    id: s.id, tipe: s.tipe, perintah: s.perintah,
+    ...(s.tipe === "simak-audio" && mediaIdValid(s.audioClipId) ? { audioClipId: s.audioClipId } : {}),
+    ...(s.tipe === "cerita-gambar" && Array.isArray(s.storyboardFrameIds) && s.storyboardFrameIds.every(mediaIdValid)
+      ? { storyboardFrameIds: [...s.storyboardFrameIds] } : {}),
+    ...(typeof s.sorot === "string" ? { sorot: s.sorot } : {}),
+    ...(typeof s.gambar === "string" ? { gambar: s.gambar } : {}),
+    opsi: s.opsi.map((o) => ({
+      id: o.id,
+      ...(typeof o.label === "string" ? { label: o.label } : {}),
+      ...(mediaIdValid(o.imageMediaId) ? { imageMediaId: o.imageMediaId } : {}),
+      ...(o.imageMediaId === undefined && typeof o.gambar === "string" ? { gambar: o.gambar } : {}),
+    })),
+  }))
 }
 
 /** PRNG deterministik (mulberry32) dengan benih dari teks. */

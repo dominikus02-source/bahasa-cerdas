@@ -3,6 +3,7 @@ import Image from "next/image"
 import { Lock, Star, Check } from "lucide-react"
 import { gambarKarakter } from "@/lib/arena-junior/karakter"
 import { LABEL_JENJANG } from "@/lib/arena-junior/kurikulum"
+import type { StatusPelajaran, AlasanBelumSiap } from "@/lib/arena-junior/release"
 import type { ArenaJuniorGrade } from "@prisma/client"
 
 type Pelajaran = {
@@ -14,6 +15,8 @@ type Pelajaran = {
   estimatedMinutes: number
   xpReward: number
   locked: boolean
+  status: StatusPelajaran
+  reason: AlasanBelumSiap | null
   completed: boolean
   stars: number
 }
@@ -38,7 +41,11 @@ function Node({
   aktif: boolean
   geser: number
 }) {
-  const { locked, completed, stars, title } = pelajaran
+  const { locked, completed, stars, title, status, reason } = pelajaran
+  const labelStatus = status === "pendamping" ? "Perlu pendamping"
+    : status === "terkunci-rilis" ? "Belum dirilis"
+    : status === "terkunci-urutan" ? "Selesaikan pelajaran sebelumnya"
+    : reason === "media-belum-tersedia" || reason === "media-wajib-belum-ada" ? "Media belum siap" : "Sedang disiapkan"
 
   const isi = locked ? (
     <Lock className="h-8 w-8 text-slate-400" aria-hidden />
@@ -93,8 +100,9 @@ function Node({
 
   if (locked) {
     return (
-      <div aria-disabled title="Selesaikan pelajaran sebelumnya dulu" className="cursor-not-allowed">
+      <div aria-disabled title={labelStatus} className="cursor-not-allowed text-center">
         {inti}
+        <span className="mt-1 inline-block text-xs font-semibold text-bc-text-2">{labelStatus}</span>
       </div>
     )
   }
@@ -173,7 +181,7 @@ export function JalurBelajar({
       {jenjangBawah.length > 0 && (
         <div className="space-y-3">
           <p className="px-1 text-sm font-semibold text-slate-500">
-            Mau mengulang materi yang lebih mudah? Semuanya terbuka.
+            Mau mengulang materi dasar? Pelajaran yang sudah siap dapat diulang.
           </p>
           {jenjangBawah.map((stage) => {
             const total = stage.units.reduce((n, u) => n + u.lessons.length, 0)

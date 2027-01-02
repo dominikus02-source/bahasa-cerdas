@@ -1,3 +1,5 @@
+import { headers } from "next/headers"
+import { loginUrlWithNext } from "@/lib/auth/login-next"
 import { redirect } from "next/navigation"
 import { getUser } from "@/lib/supabase/server"
 import { dashboardForUser } from "@/lib/auth/redirect"
@@ -14,7 +16,11 @@ export const metadata = {
  */
 export default async function ArenaJuniorLayout({ children }: { children: React.ReactNode }) {
   const user = await getUser()
-  if (!user) redirect("/auth/arena-login")
+  if (!user) {
+    const route = (await headers()).get("x-pathname")
+    if (route === "/junior" || route === "/junior/pratinjau" || route?.startsWith("/junior/pratinjau/")) redirect(loginUrlWithNext(route))
+    redirect("/auth/arena-login")
+  }
   // Guru boleh mengintip dasbor murid (mode pratinjau), sama seperti di Arena.
   // Peran lain → dasbor kanoniknya (ADMIN → /admin, UMUM → beranda UMUM,
   // tak dikenal → akses ditolak); tidak lagi dianggap guru.

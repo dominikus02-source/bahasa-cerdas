@@ -1,5 +1,7 @@
 "use client";
 
+import { isAudienceCatalogItem, isAudienceGameLink } from "@/lib/arena/regular-catalog-filter";
+
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
@@ -47,6 +49,7 @@ export interface GameHubClientProps {
    * Default false — tampilan Murid/Guru tidak berubah.
    */
   umumMode?: boolean;
+  allowedGameIds?: readonly string[];
 }
 
 export type { GameView };
@@ -59,7 +62,7 @@ function loadRecent(key: string): string[] {
   return [];
 }
 
-export default function GameHubClient({ user, level, rank, multiplayerEnabled, umumMode = false }: GameHubClientProps) {
+export default function GameHubClient({ user, level, rank, multiplayerEnabled, umumMode = false, allowedGameIds }: GameHubClientProps) {
   const [category, setCategory] = useState<"Semua" | GameCategory>("Semua");
   const [mode, setMode] = useState<ArenaMode>("Semua");
   const [query, setQuery] = useState("");
@@ -84,10 +87,10 @@ export default function GameHubClient({ user, level, rank, multiplayerEnabled, u
   // Gim yang belum terbit tidak muncul di pencarian, sorotan, atau riwayat —
   // satu titik filter untuk semua discovery hub.
   const games = useMemo(() => GAME_REGISTRY
-    .filter(g => !g.unpublished && (!umumMode || isUmumGameId(g.id)))
+    .filter(g => !g.unpublished && (!umumMode || isUmumGameId(g.id)) && isAudienceCatalogItem(g.id, allowedGameIds))
     .map(g => arenaGame(g, multiplayerEnabled))
     .sort((a, b) => Number(a.status === "SOON") - Number(b.status === "SOON")),
-    [multiplayerEnabled, umumMode]);
+    [multiplayerEnabled, umumMode, allowedGameIds]);
   const filtered = games.filter(game => matchesGame(game, mode, category, query));
   const live = games.filter(g => g.status === "LIVE");
   const recentGames = (history.key === recentKey ? history.ids : [])
@@ -244,7 +247,7 @@ export default function GameHubClient({ user, level, rank, multiplayerEnabled, u
             />
           </Link>
           <BannerSlideshow
-            slides={[
+            slides={([
               {
                 src: "/images/bermain-kata/bermain-kata.webp",
                 alt: "Bermain Kata bersama Zelby",
@@ -270,7 +273,7 @@ export default function GameHubClient({ user, level, rank, multiplayerEnabled, u
                 ctaLabel: "Buka Komunitas Roblox",
                 external: true,
               },
-            ] satisfies BannerSlide[]}
+            ] satisfies BannerSlide[]).filter(slide => isAudienceGameLink(slide.href, allowedGameIds))}
           />
         </div>
       </section>

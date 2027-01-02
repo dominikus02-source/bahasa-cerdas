@@ -36,9 +36,11 @@ function save(key: string, value: string) {
     localStorage.setItem("bk_" + key, value);
   } catch {}
 }
-export default function BermainKataGame({ guestMode = false, backHref = "/arena/game" }: { guestMode?: boolean; backHref?: string } = {}) {
-  const [mode, setMode] = useState<Mode>("susun");
-  const [level, setLevel] = useState<Level>("mudah");
+export default function BermainKataGame({ guestMode = false, backHref = "/arena/game", backLabel, lockedLevel, onlyModes, statusLabel }: {
+  guestMode?: boolean; backHref?: string; backLabel?: string; lockedLevel?: Level; onlyModes?: Mode[]; statusLabel?: string
+} = {}) {
+  const [mode, setMode] = useState<Mode>(onlyModes?.[0] ?? "susun");
+  const [level, setLevel] = useState<Level>(lockedLevel ?? "mudah");
   const [theme, setTheme] = useState("langit");
   const [deck, setDeck] = useState<Question[]>([]);
   const [index, setIndex] = useState(0);
@@ -149,7 +151,7 @@ export default function BermainKataGame({ guestMode = false, backHref = "/arena/
   return (
     <main className={s.page} data-theme-bk={theme}>
       <div className={s.wrap}>
-        {guestMode && <p role="status" className="rounded-xl bg-bc-field p-3 text-sm text-bc-text-2">Gim solo tanpa akun aktif. Poin hanya berlaku selama permainan ini dan tidak disimpan ke profil, XP, atau nilai kelas.</p>}
+        {guestMode && <p role="status" className="rounded-xl bg-bc-field p-3 text-sm text-bc-text-2">{statusLabel ?? "Gim solo tanpa akun aktif. Poin hanya berlaku selama permainan ini dan tidak disimpan ke profil, XP, atau nilai kelas."}</p>}
         <header className={s.row}>
           {deck.length ? (
             <Button variant="ghost" onClick={back}>
@@ -163,7 +165,7 @@ export default function BermainKataGame({ guestMode = false, backHref = "/arena/
               prefetch={guestMode ? false : undefined}
             >
               <ArrowLeft size={17} />
-              {guestMode ? "Ruang belajar" : "Arena"}
+              {backLabel ?? (guestMode ? "Ruang belajar" : "Arena")}
             </Link>
           )}
           {q ? (
@@ -197,19 +199,20 @@ export default function BermainKataGame({ guestMode = false, backHref = "/arena/
               <img alt="" src="/junior/karakter/zelby_idle.webp" />
             </section>
             <div className={s.levels} role="group" aria-label="Pilih jenjang">
-              {(Object.keys(levels) as Level[]).map((l) => (
+              {(lockedLevel ? [lockedLevel] : Object.keys(levels) as Level[]).map((l) => (
                 <Button
                   key={l}
                   variant={level === l ? "murid" : "secondary"}
                   aria-pressed={level === l}
                   onClick={() => setLevel(l)}
+                  disabled={lockedLevel !== undefined}
                 >
-                  {levels[l]}
+                  {lockedLevel && backLabel === "Arena Junior" ? "Jenjang dipilih di Arena Junior" : levels[l]}
                 </Button>
               ))}
             </div>
             <div className={s.menu}>
-              {(Object.keys(modes) as Mode[]).map((m) => {
+              {(onlyModes ?? Object.keys(modes) as Mode[]).map((m) => {
                 const [title, desc, Icon] = modes[m];
                 return (
                   <Button

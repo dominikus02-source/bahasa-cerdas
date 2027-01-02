@@ -4,6 +4,7 @@ import { rateLimit } from "@/lib/rate-limit";
 import { getClientKey } from "@/lib/security";
 import { livekitCspOrigins } from "@/lib/jumpa/config";
 import { supabaseCspConnectOrigins } from "@/lib/csp-auth-origins";
+import { juniorHost, juniorDomainEnabled, juniorPathDecision, juniorStaticAllowed, juniorMutationAllowed, juniorOrigin, isJuniorSessionCookie, JUNIOR_LOGIN, JUNIOR_MFA, JUNIOR_EXIT } from "@/lib/arena-junior/domain";
 
 // Content-Security-Policy with a per-request nonce for inline scripts.
 // script-src uses 'nonce-<value>' (NO 'unsafe-inline') so injected inline scripts
@@ -74,8 +75,66 @@ function buildCsp(nonce: string, pathname: string): string {
     .join("; ");
 }
 
+function juniorCsp(nonce: string) {
+  // Child-facing pages do not need payment, unsplash, iframe, game socket,
+  // third-party fonts or tracking origins. Audio files are same-origin.
+  // Next webpack dev uses eval source maps; this exception is impossible in production.
+  const devEval = process.env.NODE_ENV !== "production" ? " 'unsafe-eval'" : "";
+  return [
+    "default-src 'self'", `script-src 'self' 'nonce-${nonce}'${devEval}`,
+    "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:",
+    "font-src 'self'", "connect-src 'self' https://supabase.bahasacerdas.com " + supabaseCspConnectOrigins().join(" "),
+    "media-src 'self' blob: data:", "frame-src 'none'", "frame-ancestors 'none'",
+    "object-src 'none'", "base-uri 'self'", "form-action 'self'",
+  ].join("; ");
+}
+function juniorResponseHeaders(response: NextResponse, nonce?: string) {
+  response.headers.set("Cache-Control", "private, no-store");
+  response.headers.set("X-Robots-Tag", "noindex, nofollow");
+  response.headers.set("Referrer-Policy", "no-referrer");
+  response.headers.set("Permissions-Policy", "camera=(), microphone=(), display-capture=(), geolocation=()");
+  if (nonce) response.headers.set("Content-Security-Policy", juniorCsp(nonce));
+}
+
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  const host = request.headers.get("host");
+  const isJunior = juniorHost(host);
+  if (isJunior) {
+    const deny = () => new NextResponse("Tidak ditemukan.", { status: 404, headers: { "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex, nofollow" } });
+    if (!juniorDomainEnabled() || request.headers.has("authorization")) return deny();
+    // Migration approval alone does not prove this browser has no residual
+    // broad-domain JWT. Never render script while a legacy cookie still arrives.
+    if (request.cookies.getAll().some(c => /^(?:sb-|supabase-)/.test(c.name) && !isJuniorSessionCookie(c.name, host))) {
+      const blocked = new NextResponse("Sesi situs utama perlu diperbarui sebelum membuka Junior.", { status: 409, headers: { "Content-Type":"text/plain; charset=utf-8" } });
+      juniorResponseHeaders(blocked);
+      return blocked;
+    }
+    const local = process.env.NODE_ENV !== "production" && host?.startsWith("junior.localhost") === true;
+    const decision = juniorPathDecision(pathname, local);
+    if (decision === "deny" || !juniorMutationAllowed(request.method, host, request.headers.get("origin"))) return deny();
+    if (decision === "login" || decision === "mfa" || decision === "exit") {
+      const target = decision === "login" ? JUNIOR_LOGIN : decision === "mfa" ? JUNIOR_MFA : JUNIOR_EXIT;
+      const response = NextResponse.redirect(new URL(target, juniorOrigin(host)!), {status:307});
+      juniorResponseHeaders(response);
+      return response;
+    }
+    if (decision === "static") {
+      if (pathname === "/_next/image" && !juniorStaticAllowed(request.nextUrl.searchParams.get("url") ?? "")) return deny();
+      return NextResponse.next();
+    }
+    if (decision === "landing") {
+      const nonce = btoa(crypto.randomUUID());
+      const headers = new Headers(request.headers);
+      headers.set("x-nonce", nonce);
+      headers.set("x-pathname", "/");
+      const response = NextResponse.next({ request: { headers } });
+      juniorResponseHeaders(response, nonce);
+      return response;
+    }
+  } else if (pathname === "/junior-website" || pathname.startsWith("/junior-website/") || pathname === "/api/junior-domain/logout") {
+    return new NextResponse("Tidak ditemukan.", { status: 404, headers: { "Cache-Control": "private, no-store" } });
+  }
 
   // GoTrue mengalihkan ke SITE_URL ("/") bila state OAuth kedaluwarsa/tidak
   // ditemukan (redirect_to asli tidak diketahui). Arahkan ke login dengan kode
@@ -102,6 +161,9 @@ export async function middleware(request: NextRequest) {
   const nonce = btoa(crypto.randomUUID());
 
   const response = await updateSession(request, nonce);
+  if (isJunior) {
+    juniorResponseHeaders(response);
+  }
 
   // The Arena APK (TWA) launches at /arena?src=apk. Promote that one-off marker to
   // a cookie so every later navigation still knows it runs inside the app shell —
@@ -110,7 +172,7 @@ export async function middleware(request: NextRequest) {
   // APK_COOKIE in lib/apk.ts.
   // Not httpOnly on purpose: client components branch on it too, and it carries no
   // secret — only "this session is running inside the APK".
-  if (request.nextUrl.searchParams.get("src") === "apk") {
+  if (!isJunior && request.nextUrl.searchParams.get("src") === "apk") {
     response.cookies.set("bc_apk", "1", {
       maxAge: 60 * 60 * 24 * 400,
       sameSite: "lax",
@@ -129,7 +191,7 @@ export async function middleware(request: NextRequest) {
     return response;
   }
 
-  response.headers.set("Content-Security-Policy", buildCsp(nonce, pathname));
+  response.headers.set("Content-Security-Policy", isJunior ? juniorCsp(nonce) : buildCsp(nonce, pathname));
 
   return response;
 }
@@ -137,6 +199,8 @@ export async function middleware(request: NextRequest) {
 export const config = {
   runtime: "nodejs",
   matcher: [
+    { source: "/:path*", has: [{ type: "host", value: "junior\\.bahasacerdas\\.com" }] },
+    { source: "/:path*", has: [{ type: "host", value: "junior\\.localhost" }] },
     "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 };

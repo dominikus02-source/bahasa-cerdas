@@ -1,0 +1,18 @@
+# PROPOSAL only. Do NOT copy to conf.d or reload Caddy before all gates
+# in docs/JUNIOR_DOMAIN_CANDIDATE.md pass and founder permits activation.
+junior.bahasacerdas.com {
+  encode zstd gzip
+  # Application middleware enforces a narrower path+method/role allowlist,
+  # including media, RSC and image-optimizer URLs; never route Supabase gateway.
+  @junior path / /login /arena/login /auth/arena-login /auth/verifikasi-founder /junior /junior/* /junior-website/* /nalar /api/junior/* /api/arena-junior/* /api/junior-domain/logout /_next/static/* /_next/image /brand/* /guru/beranda /admin /murid/pengaturan /murid/gabung-kelas /umum /arena /murid/beranda /auth/akses-ditolak
+  handle @junior {
+    reverse_proxy web:3000 {
+      header_up Host junior.bahasacerdas.com
+      header_up X-Forwarded-Host junior.bahasacerdas.com
+      header_up X-Forwarded-Proto https
+    }
+  }
+  handle {
+    respond 404
+  }
+}

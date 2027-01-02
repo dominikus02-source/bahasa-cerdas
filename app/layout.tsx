@@ -3,6 +3,8 @@ import { headers } from "next/headers";
 import "./globals.css";
 import "./android-app.css";
 import { Providers } from "./providers";
+import { juniorHost, JUNIOR_ORIGIN } from "@/lib/arena-junior/domain";
+import { ToastProvider } from "@/components/ui/toast";
 import { publicPeopleLd } from "@/lib/json-ld";
 import { COMPANY } from "@/lib/company";
 
@@ -22,7 +24,7 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-export const metadata: Metadata = {
+const mainMetadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
     default: `${SITE_NAME} — Ekosistem Belajar Bahasa Indonesia`,
@@ -65,6 +67,19 @@ export const metadata: Metadata = {
   },
   manifest: "/manifest.json",
 };
+
+export async function generateMetadata(): Promise<Metadata> {
+  if (juniorHost((await headers()).get("host"))) return {
+    metadataBase: new URL(JUNIOR_ORIGIN),
+    title: { default: "Junior dari BahasaCerdas", template: "%s | Junior" },
+    description: "Ruang belajar bahasa Indonesia untuk anak PAUD hingga SD.",
+    icons: { icon: [{ url: "/brand/bc2026-favicon-64.png", sizes: "any" }] },
+    manifest: null,
+    openGraph: { title: "Junior dari BahasaCerdas", siteName: "Junior dari BahasaCerdas", locale: "id_ID", type: "website", images: [] },
+    robots: { index:false, follow:false },
+  };
+  return mainMetadata;
+}
 
 const jsonLdOrganization = {
   "@context": "https://schema.org",
@@ -118,7 +133,10 @@ export default async function RootLayout({
   children: React.ReactNode;
 }) {
   // CSP nonce (set by middleware) so our inline JSON-LD passes the strict policy.
-  const nonce = (await headers()).get("x-nonce") ?? undefined;
+  const requestHeaders = await headers();
+  const nonce = requestHeaders.get("x-nonce") ?? undefined;
+  const isJunior = juniorHost(requestHeaders.get("host"));
+  if (isJunior) return <html lang="id"><body className="font-sans"><a href="#main-content" className="skip-link">Langsung ke konten utama</a><ToastProvider>{children}</ToastProvider></body></html>;
   // Defensif: placeholder lokal (mis. `[SENSITIVE]`) tidak boleh sampai ke
   // `new URL()` — cukup lewati dns-prefetch/preconnect saja.
   let supabaseHost: string | null = null;

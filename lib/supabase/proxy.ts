@@ -1,4 +1,5 @@
 import { loginUrlWithNext } from "@/lib/auth/login-next";
+import { juniorHost, juniorSessionOptions, isJuniorSessionCookie, juniorOrigin, JUNIOR_LOGIN } from "@/lib/arena-junior/domain";
 import { GUEST_LEARNING_PATH } from "@/lib/auth/guest-learning";
 import { db } from "@/lib/db";
 import { needsFounderTotp } from "@/lib/auth/founder-mfa";
@@ -80,6 +81,7 @@ const dashboardPaths = ["/guru/", "/admin/", "/murid/"];
 export async function updateSession(request: NextRequest, nonce?: string) {
   const { pathname, search } = request.nextUrl;
   const host = request.headers.get("host") || "";
+  const isJunior = juniorHost(host);
 
   // Carry the CSP nonce to the downstream render via a request header so Next.js
   // applies it to its own scripts. Cloned so we don't mutate the original.
@@ -108,6 +110,7 @@ export async function updateSession(request: NextRequest, nonce?: string) {
     host &&
     !isLoopbackHost &&
     !isJumpaWebhook &&
+    !isJunior &&
     !host.includes("bahasacerdas.com") &&
     !host.includes("localhost") &&
     !host.includes("vercel.app")
@@ -120,7 +123,7 @@ export async function updateSession(request: NextRequest, nonce?: string) {
   // then the real limit keyed per session so students sharing a school NAT get
   // their own budget instead of splitting one.
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-  const isAuthPath = pathname.startsWith("/api/auth/");
+  const isAuthPath = pathname.startsWith("/api/auth/") || (isJunior && pathname === "/api/junior-domain/logout");
   const scope: RateLimitScope = isAuthPath ? "auth" : "api";
 
   const burst = await checkRateLimit(ip, "ipBurst");
@@ -136,7 +139,7 @@ export async function updateSession(request: NextRequest, nonce?: string) {
   else if (identity.identified) limit = await checkRateLimit(identity.key, "api");
   if (!limit.allowed) return rateLimitResponse(scope);
 
-  const isPublic = pathname === GUEST_LEARNING_PATH || publicPaths.some((p) => pathname === p || pathname.startsWith(p + "/"));
+  const isPublic = (isJunior && pathname === JUNIOR_LOGIN) || pathname === GUEST_LEARNING_PATH || publicPaths.some((p) => pathname === p || pathname.startsWith(p + "/"));
 
   // Login pages are public. IMPORTANT: do not clear Supabase cookies here.
   // A browser may already be completing a refresh or a login request in
@@ -165,10 +168,10 @@ export async function updateSession(request: NextRequest, nonce?: string) {
     return response;
   }
 
-  const isSelfAuth = selfAuthPaths.some((p) => pathname.startsWith(p));
+  const isSelfAuth = pathname === "/junior" || selfAuthPaths.some((p) => pathname.startsWith(p)) || (isJunior && (pathname.startsWith("/junior-website/") || pathname === "/nalar"));
   const punyaCookieSesi = request.cookies
     .getAll()
-    .some((c) => c.name.startsWith("sb-") || c.name.startsWith("supabase-"));
+    .some((c) => isJunior ? isJuniorSessionCookie(c.name, host) : c.name.startsWith("sb-") || c.name.startsWith("supabase-"));
 
   // Public/anonymous requests do not need an auth check. Authenticated
   // self-auth routes still pass through this Proxy so that Proxy remains the
@@ -205,6 +208,7 @@ export async function updateSession(request: NextRequest, nonce?: string) {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     SUPABASE_PUBLISHABLE_KEY,
     {
+      cookieOptions: juniorSessionOptions(host),
       global: {
         headers: (() => {
           const ip = getForwardedIp(request.headers);
@@ -213,10 +217,10 @@ export async function updateSession(request: NextRequest, nonce?: string) {
       },
       cookies: {
         getAll() {
-          return request.cookies.getAll();
+          return request.cookies.getAll().filter(c => !isJunior || isJuniorSessionCookie(c.name, host));
         },
         setAll(cookiesToSet: { name: string; value: string; options?: Record<string, unknown> }[]) {
-          const domain = host.includes("bahasacerdas.com") ? ".bahasacerdas.com" : undefined;
+          const domain = !isJunior && host.includes("bahasacerdas.com") ? ".bahasacerdas.com" : undefined;
           cookiesToSet.forEach(({ name, value }) =>
             request.cookies.set(name, value)
           );
@@ -236,7 +240,7 @@ export async function updateSession(request: NextRequest, nonce?: string) {
   // unauthenticated visitor there to the shared /login would drop them out of the
   // app into a browser tab on the very first launch, so arena traffic gets the
   // arena-flavoured login instead. Same screen, reachable without leaving scope.
-  const loginPath = pathname.startsWith("/arena") ? "/arena/login" : "/login";
+  const loginPath = isJunior ? JUNIOR_LOGIN : pathname.startsWith("/arena") ? "/arena/login" : "/login";
 
   // `/arena` adalah URL yang dibuka APK saat diluncurkan — satu-satunya jalur
   // Arena yang sampai ke pemeriksaan auth jaringan di bawah, karena semua
@@ -296,10 +300,10 @@ export async function updateSession(request: NextRequest, nonce?: string) {
 
       // Bawa jalur asal (aman, same-origin) agar kembali setelah masuk.
       const kembali = request.method === "GET" && !pathname.startsWith("/api/") ? pathname + request.nextUrl.search : null;
-      const response = NextResponse.redirect(new URL(loginUrlWithNext(kembali, loginPath), request.url));
+      const response = NextResponse.redirect(new URL(isJunior ? JUNIOR_LOGIN : loginUrlWithNext(kembali, loginPath), isJunior ? juniorOrigin(host)! : request.url));
       request.cookies.getAll()
-        .filter((c) => c.name.startsWith("sb-") || c.name.startsWith("supabase-"))
-        .forEach((c) => response.cookies.set(c.name, "", { maxAge: 0, path: "/" }));
+        .filter((c) => isJunior ? isJuniorSessionCookie(c.name, host) : c.name.startsWith("sb-") || c.name.startsWith("supabase-"))
+        .forEach((c) => response.cookies.set(c.name, "", { maxAge: 0, path: "/", ...(isJunior ? { secure: juniorSessionOptions(host)?.secure, sameSite: "lax" as const } : {}) }));
       return response;
     }
   } catch (e: any) {
@@ -316,10 +320,10 @@ export async function updateSession(request: NextRequest, nonce?: string) {
     }
 
     const buku = request.method === "GET" && (pathname === "/b" || pathname.startsWith("/b/")) ? pathname + request.nextUrl.search : null;
-    const response = NextResponse.redirect(new URL(buku ? loginUrlWithNext(buku, loginPath) : loginPath, request.url));
+    const response = NextResponse.redirect(new URL(isJunior ? JUNIOR_LOGIN : buku ? loginUrlWithNext(buku, loginPath) : loginPath, isJunior ? juniorOrigin(host)! : request.url));
     request.cookies.getAll()
-      .filter((c) => c.name.startsWith("sb-") || c.name.startsWith("supabase-"))
-      .forEach((c) => response.cookies.set(c.name, "", { maxAge: 0, path: "/" }));
+      .filter((c) => isJunior ? isJuniorSessionCookie(c.name, host) : c.name.startsWith("sb-") || c.name.startsWith("supabase-"))
+      .forEach((c) => response.cookies.set(c.name, "", { maxAge: 0, path: "/", ...(isJunior ? { secure: juniorSessionOptions(host)?.secure, sameSite: "lax" as const } : {}) }));
     return response;
   }
 

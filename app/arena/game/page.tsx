@@ -1,3 +1,4 @@
+import { regularCatalogFor } from "@/lib/arena/regular-audience-server"
 import { getUser } from "@/lib/supabase/server"
 import { redirect } from "next/navigation"
 import { isUmum } from "@/lib/auth/roles"
@@ -25,6 +26,7 @@ import { MULTIPLAYER_ENABLED } from "@/lib/features"
 export default async function ArenaGimPage() {
   const user = await getUser()
   if (!user) redirect("/arena/login")
+  const allowedGameIds = await regularCatalogFor(user)
 
   const level = levelFromXp(user.xp || 0)
   const rank = rankFromLevel(level)
@@ -44,6 +46,7 @@ export default async function ArenaGimPage() {
           rank={rank}
           multiplayerEnabled={MULTIPLAYER_ENABLED}
           umumMode={isUmum(user.role)}
+          allowedGameIds={allowedGameIds}
         />
       </div>
     </div>
