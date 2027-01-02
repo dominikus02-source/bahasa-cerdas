@@ -173,3 +173,27 @@
 @media(max-width:680px){.mascotPair{inset:0 5% 0 5%}.mascotPair img{height:98%;width:50%}.heroArt{height:210px;min-height:210px}.heroWithArt .tileOne{left:3%}.heroWithArt .tileTwo{right:4%}}
 @media(prefers-reduced-motion:reduce){.explorerOne,.explorerTwo{animation:none!important;transform:none!important}}
 @media(max-width:680px){.garden{display:none}}
+
+/* R3: original glossy monster family. No human or animal artwork fallback. */
+.heroWithArt,.hero{background:linear-gradient(118deg,var(--bc-junior-play-hero-lavender) 4%,var(--bc-junior-play-pale-blue) 54%,var(--bc-junior-play-gold) 100%)}
+.heroWithArt .garden{background:radial-gradient(ellipse at center,var(--bc-junior-play-paper),transparent 68%);opacity:.34}
+.monsterFamily{position:absolute;inset:2% 1% 6% 1%;isolation:isolate;overflow:visible;z-index:2}
+.monsterFamily>img,.monsterTap{position:absolute;bottom:0;object-fit:contain;object-position:bottom;filter:drop-shadow(0 7px 8px var(--bc-junior-play-mascot-shadow))}
+.monsterLeft{width:32%;height:68%;left:0;z-index:1}
+.monsterRight{width:35%;height:68%;right:0;z-index:1}
+.monsterTap{left:23%;width:54%;height:97%;z-index:2;display:block;padding:0;background:none;border:0;cursor:pointer;transform-origin:center bottom;border-radius:22px}
+.monsterTap img{display:block;width:100%;height:100%;object-fit:contain;object-position:bottom}
+.monsterTap:focus-visible{outline:3px solid var(--bc-junior-play-teal);outline-offset:4px}
+.monsterGreeting{animation:juniorSapa .64s ease-out 1}
+@keyframes juniorSapa{0%,100%{transform:translateY(0)}42%{transform:translateY(-13px) rotate(-3deg)}72%{transform:translateY(-4px) rotate(2deg)}}
+.monsterSpeech:not(:empty){position:absolute;top:2%;left:6%;z-index:4;padding:7px 12px;border-radius:14px;background:var(--bc-junior-play-paper);font-size:13px;font-weight:750;color:var(--bc-junior-play-ink);box-shadow:0 6px 16px var(--bc-junior-play-hero-shadow)}
+@media(max-width:680px){.monsterFamily{inset:2% 5% 8% 5%}.monsterTap{height:98%}.monsterLeft,.monsterRight{height:70%}}
+@media(prefers-reduced-motion:reduce){.monsterGreeting{animation:none!important;transform:none!important}}
+
+/* Scene-first skill cards: icons remain visible at every size. */
+.skillImage[data-illustrated=true]{height:150px}
+.skillImage[data-illustrated=true] img{width:85%;height:100%;object-fit:contain}
+.skillImage[data-illustrated=true] .skillIcon{position:absolute;top:5px;left:0;width:38px;height:38px;border-radius:12px;transform:none;box-shadow:none;border-width:1px}
+.skillImage[data-illustrated=true] .skillIcon svg{width:22px;height:22px}
+@media(max-width:680px){.skillImage[data-illustrated=true]{height:120px}}
+@media(max-width:360px){.skillImage[data-illustrated=true]{height:100px}.skillImage[data-illustrated=true] .skillIcon{width:32px;height:32px}.skillImage[data-illustrated=true] .skillIcon svg{width:19px;height:19px}}

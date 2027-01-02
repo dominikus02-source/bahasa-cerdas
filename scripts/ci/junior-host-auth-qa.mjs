@@ -9,7 +9,7 @@ const anon=process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 const host="junior.bahasacerdas.com";
 const cookieName="__Host-bc-junior-auth";
 const origin="https://"+host;
-const asset="/api/arena-junior/pratinjau/art/raka";
+const asset="/api/arena-junior/pratinjau/art/cerdas";
 const preview="/junior/pratinjau?jenjang=K1";
 const founderEmail="fixture-founder@example.com";
 function makeClient(jar=new Map(),junior=true){
@@ -66,7 +66,7 @@ try{
   assert.equal(authBase,"http://127.0.0.1:9997");
   assert.equal(await db.user.count(),0);
   const landing=await req("/");
-  check("public landing exact host",landing.status===200&&landing.body.toString().includes("Langkah kecil,")&&landing.body.toString().includes("bahasa besar."));
+  check("public landing exact host",landing.status===200&&landing.body.toString().includes("Belajar Bahasa Jadi Seru!"));
   check("legacy migration gate default-off even with preview enabled",(await req("/",null,{port:3301})).status===404);
   check("legacy root cookie blocks before rendering",(await req("/",null,{headers:{Cookie:"sb-legacy-auth-token=synthetic"}})).status===409);
   check("Host spoof cannot open Junior access page",(await req("/junior-website/akses",null,{host:"127.0.0.1:3300",headers:{"X-Forwarded-Host":host}})).status===404);
@@ -89,6 +89,15 @@ try{
   check("teacher NALAR explicitly excluded from Junior host",(await req("/nalar/guru",founder)).status===404&&(await req("/api/nalar/practice/index.html",founder)).status===404);
   const art=await req(asset,founder);
   check("AAL2 founder gets exact protected bytes",art.status===200&&art.body.equals(marker)&&art.headers["cache-control"]?.includes("no-store")&&art.headers["cross-origin-resource-policy"]==="same-origin");
+  const scenes=["dengar-scene","bicara-scene","baca-scene","tulis-scene"];
+  for(const [index,scene] of scenes.entries()){
+    const scenePath="/api/arena-junior/pratinjau/art/"+scene;
+    const expected=Buffer.from(marker);expected[4]=index+5;
+    const response=await req(scenePath,founder);
+    check("AAL2 founder exact scene: "+scene,body.includes(scenePath)&&response.status===200&&response.body.equals(expected)&&response.headers["cache-control"]?.includes("no-store"));
+    const denied=await req(scenePath);
+    check("anonymous scene denied: "+scene,denied.status===404&&!denied.body.equals(expected));
+  }
   const head=await req(asset,founder,{method:"HEAD"});
   check("authorized HEAD no bytes",head.status===200&&head.body.length===0&&Number(head.headers["content-length"])===marker.length);
   check("art ID outside allowlist denied",(await req("/api/arena-junior/pratinjau/art/unknown",founder)).status===404);
@@ -98,6 +107,7 @@ try{
   for(const [name,role] of [["teacher","GURU"],["admin","ADMIN"],["student","MURID"],["public","UMUM"]]){
     const ordinary=await realSession("fixture-"+name,role);
     await denyAsset(ordinary,role+" denied on founder private art");
+    for(const scene of scenes)check(role+" denied on "+scene,(await req("/api/arena-junior/pratinjau/art/"+scene,ordinary)).status===404);
     const protectedPage=await req(preview,ordinary);
     check(role+" denied on founder page",!protectedPage.body.toString("utf8").includes("Ayo jelajah kata!"));
   }

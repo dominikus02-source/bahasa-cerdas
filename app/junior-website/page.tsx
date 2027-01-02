@@ -7,9 +7,11 @@ import { JuniorBrand } from "./brand";
 import styles from "./landing.module.css";
 
 const lanes = [
-  { label: "PAUD / TK", title: "Kenali dunia", description: "Mendengar, mengenali benda, dan bermain bunyi bersama pendamping. Tanpa skor dan tekanan waktu.", Icon: Sprout },
-  { label: "SD kelas I–III", title: "Rangkai bahasa", description: "Mengenal huruf dan suku kata, menambah kosakata, serta mulai membaca kalimat pendek.", Icon: Puzzle },
-  { label: "SD kelas IV–VI", title: "Gali makna", description: "Memahami bacaan, memperbaiki tulisan, dan belajar menyampaikan alasan dengan jelas.", Icon: PenLine },
+  { label: "Playgroup", title: "Usia 3–4 tahun", description: "Kenali bunyi dan benda nyata bersama pendamping, tanpa skor.", Icon: Sprout },
+  { label: "TK A / TK B", title: "Dunia kata", description: "Bermain bunyi, gambar, kosakata, dan pra-literasi bersama orang dewasa.", Icon: Headphones },
+  { label: "SD kelas I–II", title: "Rangkai bahasa", description: "Mengenal huruf dan suku kata, menambah kosakata, dan mulai membaca kalimat.", Icon: Puzzle },
+  { label: "SD kelas III–IV", title: "Pahami cerita", description: "Membaca, menemukan gagasan, dan mengembangkan kalimat yang runtut.", Icon: BookOpen },
+  { label: "SD kelas V–VI", title: "Nalar dan karya", description: "Memahami bacaan, memperbaiki tulisan, dan belajar menyampaikan alasan dengan jelas.", Icon: PenLine },
 ];
 
 export default function JuniorLanding() {
@@ -22,11 +24,11 @@ export default function JuniorLanding() {
       <section className={styles.wrap + " " + styles.hero} aria-labelledby="hero-title">
         <div className={styles.heroCopy}>
           <p className={styles.eyebrow}><Sparkles size={16} aria-hidden /> Ruang belajar PAUD–SD</p>
-          <h1 id="hero-title">Langkah kecil,<em>bahasa besar.</em></h1>
-          <p className={styles.lead}>Tempat anak tumbuh mengenal bahasa Indonesia melalui gambar, suara, kata, bacaan, dan permainan sesuai usia.</p>
+          <h1 id="hero-title">Belajar Bahasa Jadi Seru!</h1>
+          <p className={styles.lead}>Teman pintar buat si kecil yang suka bermain sambil belajar bahasa.</p>
           <div className={styles.cta}>
-            <Link href={JUNIOR_LOGIN} prefetch={false} className={buttonClass({ variant: "primary", size: "lg" })}>Masuk dengan akun BahasaCerdas <ArrowRight size={19} aria-hidden /></Link>
-            <a href="#jenjang" className={buttonClass({ variant:"quiet", size:"lg" })}>Kenali jalur belajar</a>
+            <Link href={JUNIOR_LOGIN} prefetch={false} className={buttonClass({ variant: "primary", size: "lg" })}>Mulai Belajar <ArrowRight size={19} aria-hidden /></Link>
+            <a href="#jenjang" className={buttonClass({ variant:"quiet", size:"lg" })}>Lihat program</a>
           </div>
           <p className={styles.muted}>Satu akun BahasaCerdas. Jalur belajar ditentukan dari kelas yang terverifikasi. Pratinjau pendiri sebelum peluncuran murid.</p>
         </div>
@@ -37,6 +39,14 @@ export default function JuniorLanding() {
           <div className={styles.letterScene} aria-hidden><span>A</span><span>B</span><span>C</span><div><BookOpen size={98}/></div></div>
           <div className={styles.sceneCaption}>Bermain, membaca, dan menemukan makna.</div>
         </div>
+      </section>
+      <section className={styles.wrap+" "+styles.featureGrid} aria-label="Keunggulan Junior">
+        {[
+          {Icon:Puzzle,title:"Belajar sambil bermain",copy:"Eksplorasi kata tanpa tekanan waktu."},
+          {Icon:Sprout,title:"Materi sesuai usia",copy:"Rangkaian belajar bertahap hingga kelas VI."},
+          {Icon:HeartHandshake,title:"Teman belajar",copy:"Karakter ramah untuk menemani eksplorasi."},
+          {Icon:BookOpen,title:"Tahapan yang jelas",copy:"Lihat aktivitas dan langkah belajar sesuai jenjang."},
+        ].map(({Icon,title,copy})=><Card key={title} as="article" variant="surface" className={styles.featureTile}><div className={styles.laneIcon}><Icon size={22} aria-hidden/></div><h3>{title}</h3><p>{copy}</p></Card>)}
       </section>
       <section className={styles.band} id="jenjang" aria-labelledby="levels-title">
         <div className={styles.wrap}>

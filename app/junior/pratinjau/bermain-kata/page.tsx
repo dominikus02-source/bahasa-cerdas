@@ -10,6 +10,6 @@ export default async function JuniorBermainPage({ searchParams }: { searchParams
   const grade = pilotGrade((await searchParams).jenjang)
   const level = pilotGames(grade).bermain
   if (!level) notFound()
-  const character = await playgroundArtReady(user) ? "/api/arena-junior/pratinjau/art/raka" : null
+  const character = await playgroundArtReady(user) ? "/api/arena-junior/pratinjau/art/kata" : null
   return <BermainKataGame key={grade} previewCharacterSrc={character} guestMode backHref={pilotHref(grade)} backLabel="Arena Junior" lockedLevel={level} onlyModes={grade === "K1" ? ["susun", "rumpang"] : undefined} statusLabel={`Pratinjau pendiri · ${PILOT_LABELS[grade]}. Poin hanya berlaku dalam sesi ini; tidak disimpan ke profil maupun nilai kelas. Suara perangkat dinonaktifkan.`} />
 }

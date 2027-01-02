@@ -83,12 +83,21 @@ try {
     const privateImages=page.locator('img[src^="/api/arena-junior/pratinjau/art/"]')
     await privateImages.first().waitFor()
     await page.waitForFunction(()=>[...document.querySelectorAll('img[src^="/api/arena-junior/pratinjau/art/"]')].filter(el=>(el as HTMLImageElement).loading!=="lazy").every(el=>(el as HTMLImageElement).naturalWidth>0))
-    check("private generated art is present and decoded",await privateImages.count()>=2)
-    const anonArt=await fetch(base+"/api/arena-junior/pratinjau/art/raka")
+    check("private generated art is present and decoded",await privateImages.count()>=7)
+    for(const scene of ["dengar-scene","bicara-scene","baca-scene","tulis-scene"]){
+      const url=base+"/api/arena-junior/pratinjau/art/"+scene
+      const image=page.locator('img[src$="/'+scene+'"]')
+      await image.scrollIntoViewIfNeeded(); await image.evaluate(async el=>{await (el as HTMLImageElement).decode()})
+      const response=await ctx.request.get(url)
+      check("distinct skill scene loaded: "+scene,await image.count()===1&&response.status()===200&&response.headers()["cache-control"]?.includes("no-store")&&(await fetch(url)).status===404)
+    }
+    const anonArt=await fetch(base+"/api/arena-junior/pratinjau/art/cerdas")
     check("private art anonymous denied",anonArt.status===404)
-    const art=await ctx.request.get(base+"/api/arena-junior/pratinjau/art/raka")
+    const art=await ctx.request.get(base+"/api/arena-junior/pratinjau/art/cerdas")
     check("founder private art route native 200 no-store",art.status()===200&&art.headers()["cache-control"]?.includes("no-store")&&art.headers()["content-type"]==="image/webp")
     check("unknown private path denied",(await ctx.request.get(base+"/api/arena-junior/pratinjau/art/manifest.json")).status()===404)
+    await page.getByRole("button",{name:"Sapa Cerdas"}).click()
+    check("Cerdas responds to a tap with a greeting",await page.getByRole("status").filter({hasText:"Halo, Sahabat Kata!"}).isVisible())
     await page.emulateMedia({reducedMotion:"reduce"})
     check("reduced motion disables mascot animation",await privateImages.nth(1).evaluate(el=>getComputedStyle(el).animationName==="none"))
     await page.emulateMedia({reducedMotion:"no-preference"})
@@ -99,7 +108,7 @@ try {
     await page.waitForTimeout(300)
     const metrics=await page.evaluate(async()=>{
       for(const pic of [...document.images]) if(!pic.complete) {pic.loading="eager";try{await pic.decode()}catch{}}
-      const controls=[...document.querySelectorAll("main a, main summary")].filter(el => {const r=el.getBoundingClientRect();return r.height>0&&r.width>0})
+      const controls=[...document.querySelectorAll("main a, main summary, main button")].filter(el => {const r=el.getBoundingClientRect();return r.height>0&&r.width>0})
       const rects=controls.map(el=>({h:el.getBoundingClientRect().height,w:el.getBoundingClientRect().width}))
       return {overflow:document.documentElement.scrollWidth-document.documentElement.clientWidth,minHit:Math.min(...rects.map(r=>r.h)),broken:[...document.images].filter(im=>im.complete&&im.naturalWidth===0).length}
     })

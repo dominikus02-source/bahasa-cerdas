@@ -15,7 +15,7 @@ export default async function JuniorPilotLessonPage({ params }: { params: Promis
   const isi = lesson?.isActive ? bacaIsiPelajaran(lesson.content) : null
   if (!lesson || !isi || !(await kesiapanPelajaran(lesson, user)).ready) notFound()
   const percobaan = 1
-  const character = await playgroundArtReady(user) ? "/api/arena-junior/pratinjau/art/nara" : null
+  const character = await playgroundArtReady(user) ? "/api/arena-junior/pratinjau/art/cerdas" : null
   return <Pemutar key={lesson.id} previewCharacterSrc={character} pelajaranId={lesson.id} judul={lesson.title} karakter={lesson.characterHint} percobaan={percobaan}
     soal={sanitasiSoal(acakOpsi(isi.soal, benihPercobaan(user.id, lesson.id, percobaan)))}
     previewMode guidedMode={lesson.grade === "TK"} revision={lesson.updatedAt.toISOString()} backHref={pilotHref(lesson.grade)} submitEndpoint={`/api/arena-junior/pratinjau/pelajaran/${encodeURIComponent(lesson.id)}/submit`} />

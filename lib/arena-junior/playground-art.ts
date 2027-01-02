@@ -5,8 +5,14 @@ type Env = Record<string, string | undefined>
 type ArtUser = { id: string; isFounder: boolean } | null
 // Deliberately separate art pack, no item-bank IDs or arbitrary file names.
 const ids = {
-  raka: "d03b0000000000000000000000000001",
-  nara: "d03b0000000000000000000000000002",
+  cerdas: "d03c0000000000000000000000000001",
+  kata: "d03c0000000000000000000000000002",
+  baca: "d03c0000000000000000000000000003",
+  tulis: "d03c0000000000000000000000000004",
+  "dengar-scene": "d03d0000000000000000000000000001",
+  "bicara-scene": "d03d0000000000000000000000000002",
+  "baca-scene": "d03d0000000000000000000000000003",
+  "tulis-scene": "d03d0000000000000000000000000004",
 } as const
 export type PlaygroundArt = keyof typeof ids
 

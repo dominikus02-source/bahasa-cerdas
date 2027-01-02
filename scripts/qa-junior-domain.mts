@@ -31,7 +31,7 @@ try {
   page.on("console",m=>{if(m.type()==="error")console.log("BROWSER_CONSOLE",m.text())});
   console.log("Open Junior landing");
   const result=await page.goto(base,{waitUntil:"domcontentloaded",timeout:120000});
-  await page.getByRole("heading",{name:"Langkah kecil, bahasa besar."}).waitFor();
+  await page.getByRole("heading",{name:"Belajar Bahasa Jadi Seru!"}).waitFor();
   check("Junior exact Host root renders dedicated landing",result?.status()===200 && page.url()===base+"/");
   for(const [width,height] of [[320,740],[390,844],[844,390],[820,1180],[1180,820],[1440,900]]) {
     await page.setViewportSize({width,height}); await page.waitForTimeout(150);
@@ -42,7 +42,7 @@ try {
     check("landing "+width+"x"+height+" no overflow/assets/buttons",metrics.overflow<=1&&metrics.broken===0&&metrics.buttons);
     await page.screenshot({path:output+"/landing-"+width+"x"+height+".png",fullPage:true});
   }
-  check("landing contains PAUD / TK, SD I–III, SD IV–VI",await page.getByText("PAUD / TK",{exact:true}).isVisible()&&await page.getByText("SD kelas I–III",{exact:true}).isVisible()&&await page.getByText("SD kelas IV–VI",{exact:true}).isVisible());
+  check("landing contains Playgroup, TK and all SD grade bands",await page.getByText("Playgroup",{exact:true}).isVisible()&&await page.getByText("TK A / TK B",{exact:true}).isVisible()&&await page.getByText("SD kelas I–II",{exact:true}).isVisible()&&await page.getByText("SD kelas III–IV",{exact:true}).isVisible()&&await page.getByText("SD kelas V–VI",{exact:true}).isVisible());
   // Node DNS does not resolve junior.localhost inside the execution sandbox;
   // Chromium resolves via host-resolver-rules. For raw HTTP checks preserve the
   // exact allowed Host while dialing only the disposable loopback TCP port.
@@ -77,8 +77,8 @@ try {
   await page.getByText(/Pratinjau pendiri/i).first().waitFor();
   check("actual signed-local fixture founder reaches integrated canonical experience",await page.getByText(/Pratinjau pendiri/i).first().isVisible());
   if(process.env.ARENA_JUNIOR_PLAYGROUND_ART_ENABLED==="true"){
-    await page.locator('img[src="/api/arena-junior/pratinjau/art/raka"]').first().waitFor();
-    check("private illustration on exact dedicated host",await page.locator('img[src="/api/arena-junior/pratinjau/art/raka"]').first().evaluate(async im=>{await (im as HTMLImageElement).decode();return (im as HTMLImageElement).naturalWidth>0}));
+    await page.locator('img[src="/api/arena-junior/pratinjau/art/cerdas"]').first().waitFor();
+    check("private illustration on exact dedicated host",await page.locator('img[src="/api/arena-junior/pratinjau/art/cerdas"]').first().evaluate(async im=>{await (im as HTMLImageElement).decode();return (im as HTMLImageElement).naturalWidth>0}));
   }
   const fixtureCookie=(await anon.cookies(base)).find(c=>c.name===E2E_SESSION_COOKIE);
   assert.ok(fixtureCookie);
