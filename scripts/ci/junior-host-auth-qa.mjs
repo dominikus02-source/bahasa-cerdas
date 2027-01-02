@@ -91,7 +91,9 @@ try{
   const body=page.body.toString("utf8");
   check("AAL2 founder renders class I actual Junior preview",page.status===200&&body.includes("Ayo jelajah kata!")&&body.includes(asset)&&body.includes("Pratinjau pendiri"));
   const bookIndex=await req("/junior/pratinjau/buku?jenjang=K1",founder);
-  check("AAL2 founder book index reads exact 84 source codes",bookIndex.status===200&&bookIndex.body.toString().includes("84 dari 84 kode terdaftar")&&bookIndex.body.toString().includes("Rak buku Junior"));
+  const bookIndexText=bookIndex.body.toString().replace(/<!--[\s\S]*?-->/g,"");
+  console.log("BOOK_INDEX_CHECK",bookIndex.status,bookIndexText.includes("84 dari 84 kode terdaftar"),bookIndexText.includes("Rak buku Junior"));
+  check("AAL2 founder book index reads exact 84 source codes",bookIndex.status===200&&bookIndexText.includes("84 dari 84 kode terdaftar")&&bookIndexText.includes("Rak buku Junior"));
   const book=await req(bookPath,founder);
   check("AAL2 founder protected book detail is canonical",book.status===200&&book.body.toString().includes("Tes Awal")&&book.body.toString().includes("BC-K1-B1-01"));
   check("SMP and legacy book routes excluded from Junior host",(await req("/junior/pratinjau/buku/BC-K7-B1-01",founder)).status===404&&(await req("/b/BC-K1-B1-01",founder)).status===404);
