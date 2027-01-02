@@ -429,6 +429,7 @@ jobs:
           bash scripts/ci/test-buku-original-compose-config.sh
           bash scripts/ci/test-buku-original-pg-restore.sh
           bash scripts/ci/test-nalar-founder-compose.sh
+          node --test scripts/test-nalar-founder-preview.mjs
 
   # Boots the real production build against a throwaway Postgres and fails on
   # any 5xx. `next build` alone passed on 30 Oct while every request returned

@@ -60,3 +60,27 @@ for service in [b,c]:
 assert any(v['target']=='/run/bc-buku-original' for v in c['volumes'])
 print('Both private overlays coexist; NALAR default disabled; read-only mount with create_host_path=false')
 PYCI
+
+# A second independent overlay must coexist with founder/Buku original mounts.
+BC_NALAR_PILOT_HOST_ROOT="$tmp/private" BC_NALAR_TEACHER_HOST_ROOT="$tmp/private" BC_CONFIG_DIR="$tmpcfg" docker compose --env-file "$tmpcfg/stack.env" -f ops/vps/docker-compose.yml -f ops/vps/compose.buku-original.yml -f ops/vps/compose.nalar-founder.yml -f ops/vps/compose.nalar-teacher.yml config --format json > "$tmpcfg/teacher.json"
+python3 - "$tmpcfg" <<'PYCI'
+import json,pathlib,sys
+p=pathlib.Path(sys.argv[1])
+a=json.loads((p/'default.json').read_text())['services']['web']
+b=json.loads((p/'teacher.json').read_text())['services']['web']
+assert a['environment']['NALAR_TEACHER_PRACTICE_ENABLED']=='false'
+assert b['environment']['NALAR_TEACHER_PRACTICE_ENABLED']=='true'
+assert b['environment']['NALAR_FOUNDER_PREVIEW_ENABLED']=='true'
+v=[v for v in b['volumes'] if v['target']=='/run/nalar-teacher-v22']
+assert len(v)==1 and v[0]['read_only'] is True and v[0]['bind']['create_host_path'] is False
+for target in ['/run/nalar-private-v07','/run/bc-buku-original']:
+ assert any(v['target']==target for v in b['volumes'])
+PYCI
+COMPOSE=(docker compose --env-file fixture.env)
+nalar_teacher_compose "$tmp/no-marker" /fixture
+[[ "${#COMPOSE[@]}" == 4 ]]
+printf 'WRONG\n' > "$tmp/nalar-teacher.enabled"
+if nalar_teacher_compose "$tmp" /fixture deploy; then exit 1; fi
+nalar_teacher_compose "$tmp" /fixture rollback
+[[ "${#COMPOSE[@]}" == 4 ]]
+echo 'NALAR teacher default-off and independent fail-closed mount tests PASS'

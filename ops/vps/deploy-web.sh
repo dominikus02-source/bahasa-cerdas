@@ -27,6 +27,7 @@ buku_original_compose "$CONFIG_DIR" "$REPO_DIR/ops/vps" || die "private media pr
 # shellcheck source=ops/vps/lib-nalar-founder-compose.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib-nalar-founder-compose.sh"
 nalar_founder_compose "$CONFIG_DIR" "$REPO_DIR/ops/vps" || die "NALAR private preview preflight failed"
+nalar_teacher_compose "$CONFIG_DIR" "$REPO_DIR/ops/vps" || die "NALAR teacher private mount preflight failed"
 
 # DB connection = what the running web uses (DIRECT_URL preferred), else web.env.
 db_url() {

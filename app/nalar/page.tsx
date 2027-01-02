@@ -2,7 +2,7 @@ import Link from "next/link"
 import { loginUrlWithNext } from "@/lib/auth/login-next"
 import { notFound, redirect } from "next/navigation"
 import { getUser } from "@/lib/supabase/server"
-import { previewAllowed } from "@/lib/nalar/preview-gate.mjs"
+import { previewAllowed, teacherAllowed } from "@/lib/nalar/preview-gate.mjs"
 import { Card } from "@/components/ui/card"
 import { buttonClass } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -13,6 +13,7 @@ export const metadata = { title: "NALAR — Pratinjau Pendiri | BahasaCerdas", r
 export default async function NalarFounderPreviewPage() {
   const user = await getUser()
   if (!user) redirect(loginUrlWithNext("/nalar"))
+  if (teacherAllowed(user)) redirect("/nalar/guru")
   if (!previewAllowed(user)) notFound()
   return (
     <main className="mx-auto max-w-lg px-5 py-12">

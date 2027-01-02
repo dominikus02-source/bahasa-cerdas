@@ -4,11 +4,12 @@
 nalar_mount_valid() {
   local marker="$1" root="$2" digest="$3" uid_expected="$4" gid_expected="$5"
   local uid gid mode got parent
+  local marker_version="${7:-v07-40}" manifest_version="${8:-nalar-2027-01-02-v07-40}"
   parent="$(dirname "$root")"
   [[ -d "$parent" && ! -L "$parent" && "$(realpath -e "$parent")" == "$parent" ]] || return 1
   read -r uid gid mode < <(stat -c '%u %g %a' "$parent")
   [[ "$uid" == "$uid_expected" && "$gid" == "$gid_expected" && "$mode" == 700 ]] || return 1
-  [[ -f "$marker" && ! -L "$marker" && "$(cat "$marker")" == "v07-40" ]] || return 1
+  [[ -f "$marker" && ! -L "$marker" && "$(cat "$marker")" == "$marker_version" ]] || return 1
   [[ -d "$root" && "$(realpath -e "$root")" == "$root" && ! -L "$root" ]] || return 1
   read -r uid gid mode < <(stat -c '%u %g %a' "$root")
   [[ "$uid" == "$uid_expected" && "$gid" == "$gid_expected" && "$mode" == 755 ]] || return 1
@@ -16,12 +17,12 @@ nalar_mount_valid() {
   read -r got _ < <(sha256sum "$root/manifest.json")
   [[ "$got" == "$digest" ]] || return 1
   [[ -z "$(find "$root" -type l -print -quit)" ]] || return 1
-  python3 - "$root" "${6:-554}" <<'PYQA'
+  python3 - "$root" "${6:-554}" "$manifest_version" <<'PYQA'
 import hashlib,json,pathlib,re,sys
 root=pathlib.Path(sys.argv[1]);count=int(sys.argv[2])
 try:
     manifest=json.loads((root/'manifest.json').read_bytes())
-    if manifest['version']!='nalar-2027-01-02-v07-40' or len(manifest['files'])!=count: raise ValueError()
+    if manifest['version']!=sys.argv[3] or len(manifest['files'])!=count: raise ValueError()
     files={p.relative_to(root/'dist').as_posix() for p in (root/'dist').rglob('*') if p.is_file()}
     if files!=set(manifest['files']): raise ValueError()
     for name,row in manifest['files'].items():
@@ -56,4 +57,29 @@ nalar_founder_compose() {
   if [[ "$base_present" == 0 ]]; then COMPOSE+=(-f "$ops/docker-compose.yml"); fi
   export BC_NALAR_PILOT_HOST_ROOT="$root"
   COMPOSE+=(-f "$ops/compose.nalar-founder.yml")
+}
+
+nalar_teacher_compose() {
+  local config="$1" ops="$2" operation="${3:-deploy}"
+  local marker="$config/nalar-teacher.enabled"
+  local root owner_home
+  local digest=bb3eaf8fc2edf5614d8021119871780afbe630fba8e33864bbdae9a3492771bf
+  local arg base_present=0 uid_expected gid_expected
+  [[ -e "$marker" || -L "$marker" ]] || return 0
+  uid_expected="$(id -u bcadmin 2>/dev/null || true)"
+  gid_expected="$(id -g bcadmin 2>/dev/null || true)"
+  owner_home="$(getent passwd bcadmin | cut -d: -f6 || true)"
+  root="$owner_home/nalar-teacher-transfer-20270102-v22/mount-private-v22"
+  if [[ -z "$owner_home" || "$owner_home" != /* || -z "$uid_expected" || -z "$gid_expected" ]] || ! nalar_mount_valid "$marker" "$root" "$digest" "$uid_expected" "$gid_expected" 560 v22-guru nalar-2027-01-02-v22-guru; then
+    if [[ "$operation" == rollback ]]; then
+      echo "NALAR teacher practice disabled during rollback: private mount validation failed" >&2
+      return 0
+    fi
+    echo "STOP: NALAR teacher private mount validation failed; no web changes" >&2
+    return 1
+  fi
+  for arg in "${COMPOSE[@]}"; do [[ "$arg" == "$ops/docker-compose.yml" ]] && base_present=1; done
+  if [[ "$base_present" == 0 ]]; then COMPOSE+=(-f "$ops/docker-compose.yml"); fi
+  export BC_NALAR_TEACHER_HOST_ROOT="$root"
+  COMPOSE+=(-f "$ops/compose.nalar-teacher.yml")
 }
