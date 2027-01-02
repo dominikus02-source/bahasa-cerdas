@@ -15,13 +15,13 @@ import { JuniorBuddyGreeting } from "./CerdasGreeting"
 export const dynamic = "force-dynamic"
 
 const gradeBuddies = {
-  TK: {name:"Momo", art:"grade-momo", copy:"Benda, bunyi, dan bermain bersama"},
-  K1: {name:"Suku", art:"grade-suku", copy:"Huruf dan suku kata"},
-  K2: {name:"Rara", art:"grade-rara", copy:"Kata dan kalimat"},
-  K3: {name:"Rima", art:"grade-rima", copy:"Cerita dan pemahaman"},
-  K4: {name:"Loka", art:"grade-loka", copy:"Menggali makna"},
-  K5: {name:"Pijar", art:"grade-pijar", copy:"Nalar dan pendapat"},
-  K6: {name:"Aksa", art:"grade-aksa", copy:"Bukti, gagasan, dan karya"},
+  TK: {name:"Momo", title:"Ayo kenali dunia!", art:"grade-momo", copy:"Benda, bunyi, dan bermain bersama"},
+  K1: {name:"Suku", title:"Ayo belajar kata!", art:"grade-suku", copy:"Huruf dan suku kata"},
+  K2: {name:"Rara", title:"Ayo susun kata!", art:"grade-rara", copy:"Kata dan kalimat"},
+  K3: {name:"Rima", title:"Ayo baca cerita!", art:"grade-rima", copy:"Cerita dan pemahaman"},
+  K4: {name:"Loka", title:"Ayo pahami bacaan!", art:"grade-loka", copy:"Menggali makna"},
+  K5: {name:"Pijar", title:"Ayo berpikir!", art:"grade-pijar", copy:"Nalar dan pendapat"},
+  K6: {name:"Aksa", title:"Ayo buat karya!", art:"grade-aksa", copy:"Bukti, gagasan, dan karya"},
 } as const
 
 export default async function JuniorPreviewPage({ searchParams }: { searchParams: Promise<{ jenjang?: string }> }) {
@@ -108,7 +108,7 @@ export default async function JuniorPreviewPage({ searchParams }: { searchParams
           <div className={styles.heroCopy}>
             <span className={styles.eyebrow}><Sprout size={17} aria-hidden /> {PILOT_LABELS[grade]} · {gradeBuddies[grade].name}</span>
             <p className={styles.greeting}>BELAJAR BAHASA</p>
-            <h1>{tk ? "Ayo kenali dunia!" : "Ayo belajar kata!"}</h1>
+            <h1>{gradeBuddies[grade].title}</h1>
             <p>{copy}</p>
             {first ? <Link href={lessonHref(first.id)} className={styles.primary} prefetch={false}>Coba pelajaran <ArrowRight size={22} aria-hidden /></Link> : <a href={tk ? "#jalur" : "#permainan"} className={styles.primary}>Jelajahi latihan <ArrowRight size={22} aria-hidden /></a>}
             <span className={styles.heroNote}>Tanpa batas waktu. Berhenti kapan saja.</span>

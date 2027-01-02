@@ -1,3 +1,4 @@
+import "@fontsource-variable/nunito";
 import Link from "next/link";
 import { ArrowRight, BookOpen, Headphones, HeartHandshake, ShieldCheck, MessageCircle, Sprout, PenLine, CheckCircle2 } from "lucide-react";
 import { buttonClass } from "@/components/ui/button";

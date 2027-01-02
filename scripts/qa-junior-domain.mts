@@ -45,6 +45,7 @@ try {
   const result=await page.goto(base,{waitUntil:"domcontentloaded",timeout:120000});
   await page.getByRole("heading",{name:"Serunya belajar bahasa!"}).waitFor();
   check("Junior exact Host root renders dedicated landing",result?.status()===200 && page.url()===base+"/");
+  check("landing Nunito and light headings",await page.evaluate(async()=>{await document.fonts.ready;const h=document.querySelector("h1");return !!h&&getComputedStyle(h).fontWeight==="650"&&[...document.fonts].some(f=>f.family.includes("Nunito Variable")&&f.status==="loaded")}));
   for(const [width,height] of [[320,740],[390,844],[844,390],[820,1180],[1180,820],[1440,900]]) {
     await page.setViewportSize({width,height}); await page.waitForTimeout(150);
     const metrics=await page.evaluate(async()=>{

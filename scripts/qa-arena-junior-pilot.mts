@@ -125,7 +125,7 @@ try {
   for(const grade of ["K2","K3","K4","K5","K6","TK"]){
     const url=base+"/junior/pratinjau?jenjang="+grade
     const resp=await page.goto(url,{waitUntil:"domcontentloaded"})
-    await page.getByRole("heading",{name:grade==="TK"?"Ayo kenali dunia!":"Ayo belajar kata!"}).waitFor()
+    await page.getByRole("heading",{name:({TK:"Ayo kenali dunia!",K1:"Ayo belajar kata!",K2:"Ayo susun kata!",K3:"Ayo baca cerita!",K4:"Ayo pahami bacaan!",K5:"Ayo berpikir!",K6:"Ayo buat karya!"} as Record<string,string>)[grade]}).waitFor()
     await page.getByRole("heading",{name:"NALAR",exact:true}).waitFor()
     check("grade home "+grade,resp?.status()===200)
     check("verified active grade roster "+grade,await page.locator('nav[aria-label="Pilih jenjang pratinjau"] a[aria-current="page"][data-grade="'+grade+'"]').count()===1)
