@@ -95,6 +95,7 @@ try {
   await page.waitForURL(u=>u.pathname==="/junior-website/masuk");
   await page.getByRole("heading",{name:"Masuk ke Junior"}).waitFor();
   check("local logout clears Junior fixture session",await page.getByRole("heading",{name:"Masuk ke Junior"}).isVisible());
+  check("browser removes fixture cookie after logout",!(await anon.cookies(base)).some(c=>c.name===E2E_SESSION_COOKIE));
   await anon.close();
   for(const key of ["teacher","admin","student","public"]){
     const ctx=await browser.newContext();

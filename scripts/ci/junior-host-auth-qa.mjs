@@ -121,7 +121,11 @@ try{
     return {scope:name===cookieName||name.startsWith(cookieName+"."),nameKind:name===cookieName?"base":name.startsWith(cookieName+".")?"chunk":"other",empty:value.length===0,secure:attributes.secure===true,pathRoot:attributes.path==="/",domain:"domain" in attributes,maxAgeZero:attributes["max-age"]==="0",expired:typeof attributes.expires==="string"&&Date.parse(attributes.expires)<Date.now(),sameSiteLax:typeof attributes.samesite==="string"&&attributes.samesite.toLowerCase()==="lax"};
   });
   console.log("LOGOUT_COOKIE_SHAPES",JSON.stringify(safeCookieShape));
-  check("logout expires only host-scoped Junior cookie(s)",safeCookieShape.length>0&&safeCookieShape.every(s=>s.scope&&s.empty&&s.secure&&s.pathRoot&&!s.domain&&(s.maxAgeZero||s.expired)&&s.sameSiteLax));
+  check("logout expires only host-scoped Junior cookie(s)",safeCookieShape.length>0&&safeCookieShape.every(s=>s.scope&&s.empty&&s.secure&&s.pathRoot&&!s.domain&&s.maxAgeZero&&s.expired&&s.sameSiteLax));
+  const revoked=await founder.auth.auth.refreshSession();
+  check("Junior refresh token unusable after local logout",!!revoked.error);
+  const unaffected=await main.auth.auth.refreshSession();
+  check("separate main session remains valid after Junior logout",!unaffected.error&&!!unaffected.data.session?.access_token);
   check("no learner progress persisted",await db.arenaJuniorProgress.count()===0);
   console.log("JUNIOR_REAL_AUTH_CHECKS="+count);
 } finally {await db.$disconnect();}
