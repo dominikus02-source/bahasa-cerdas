@@ -47,10 +47,10 @@ export default async function JuniorPreviewPage({ searchParams }: { searchParams
     write: "Tulis tiga kalimat tentang pengalamanmu. Pastikan kalimat saling terhubung dan periksa ejaannya.",
   }
   const skills = [
-    { id:"dengar", name:"Dengar", text:listening.length ? "Latihan menyimak" : "Bersama pendamping", icon:Headphones, art:"rangkong", color:"cyan" },
-    { id:"jalur", name:"Baca", text:"Gambar dan bacaan", icon:BookOpen, art:"kancil", color:"gold" },
-    { id:"bicara", name:"Bicara", text:"Bercerita langsung", icon:MessageCircle, art:"rangkong", color:"violet" },
-    { id:"tulis", name:"Tulis", text:tk ? "Gambar di kertas" : "Latihan di kertas", icon:Pencil, art:"kancil", color:"green" },
+    { id:"dengar", name:"Dengar", text:listening.length ? "Latihan menyimak" : "Bersama pendamping", icon:Headphones, art:"raka", color:"cyan" },
+    { id:"jalur", name:"Baca", text:"Gambar dan bacaan", icon:BookOpen, art:"nara", color:"gold" },
+    { id:"bicara", name:"Bicara", text:"Bercerita langsung", icon:MessageCircle, art:"raka", color:"violet" },
+    { id:"tulis", name:"Tulis", text:tk ? "Gambar di kertas" : "Latihan di kertas", icon:Pencil, art:"nara", color:"green" },
   ] as const
 
   return (
@@ -78,16 +78,15 @@ export default async function JuniorPreviewPage({ searchParams }: { searchParams
           <div className={styles.heroArt} aria-hidden>
             {artReady ? <>
               {/* Authenticated private illustration; never use a public image optimizer. */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={artPath+"taman"} alt="" className={styles.garden} width={1280} height={720}/>
+              <div className={styles.garden}/>
               <div className={styles.mascotPair}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={artPath+"rangkong"} alt="" width={430} height={560} className={styles.bird}/>
+                <img src={artPath+"raka"} alt="" width={430} height={560} className={styles.explorerOne}/>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={artPath+"kancil"} alt="" width={430} height={560} className={styles.deer}/>
+                <img src={artPath+"nara"} alt="" width={430} height={560} className={styles.explorerTwo}/>
               </div>
             </> : <><div className={styles.orb} /><div className={styles.hill} />
-              <Image src="/junior/karakter/zelby_wave.webp" alt="" width={512} height={512} priority className={styles.mascot} />
+              <div className={styles.fallbackLetters}><span>ba</span><span>ca</span></div>
             </>}
             <span className={styles.tileOne}>A</span><span className={styles.tileTwo}>B</span><span className={styles.tileThree}>C</span>
           </div>
@@ -115,7 +114,7 @@ export default async function JuniorPreviewPage({ searchParams }: { searchParams
           {listening.length===0 && <small>Latihan audio digital belum tersedia untuk jenjang ini. Gunakan suara pendamping.</small>}
         </section>
         <section id="permainan" className={styles.section}>
-          <div className={styles.sectionHead}><div><span className={styles.kicker}>PILIH PETUALANGAN</span><h2>Taman bermain</h2></div><span>Belajar lewat bermain</span></div>
+          <div className={styles.sectionHead}><div><span className={styles.kicker}>PILIH PETUALANGAN</span><h2>Ruang bermain</h2></div><span>Belajar lewat bermain</span></div>
           <div className={styles.games}>
             <article className={styles.game}>
               <div className={styles.nalarCover} aria-hidden><div className={styles.letterBlocks}><span>N</span><span>A</span><span>L</span><span>A</span><span>R</span></div><div className={styles.nalarLeaf}><Leaf size={40} /></div></div>
@@ -123,7 +122,7 @@ export default async function JuniorPreviewPage({ searchParams }: { searchParams
               {nalar ? <Link href="/junior/nalar" className={styles.gameButton} prefetch={false}>Buka pilot NALAR <ChevronRight size={20} aria-hidden /></Link> : <span className={styles.unavailable}><Lock size={17} aria-hidden /> {games.nalar ? "Pilot belum aktif" : "Belum tersedia di jenjang ini"}</span>}</div>
             </article>
             <article className={styles.game}>
-              <div className={styles.gameCover}><Image src="/images/bermain-kata/bermain-kata.webp" alt="Zelby di taman bersama buku dan huruf" fill sizes="(min-width: 900px) 450px, 100vw" className={styles.coverPic}/></div>
+              <div className={styles.gameCover}><div className={styles.letterBlocks}><span>K</span><span>A</span><span>T</span><span>A</span></div>{artReady&&<> {/* eslint-disable-next-line @next/next/no-img-element */}<img src={artPath+"raka"} alt="" loading="lazy" width={120} height={160} className={styles.gameExplorer}/></>}</div>
               <div className={styles.gameInfo}><div className={styles.gameLabel}>Kosakata &amp; ejaan</div><h3>Bermain Kata</h3><p>Susun huruf dan temukan kata yang tepat.</p><span className={styles.meta}>8 soal tiap permainan · tanpa timer</span>
               {games.bermain ? <Link href={JUNIOR_PREVIEW_PATH + "/bermain-kata?jenjang=" + grade} className={styles.gameButton} prefetch={false}>Coba Bermain Kata <ChevronRight size={20} aria-hidden /></Link> : <span className={styles.unavailable}><Lock size={17} aria-hidden /> Perlu adaptasi PAUD</span>}</div>
             </article>

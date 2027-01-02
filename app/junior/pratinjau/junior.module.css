@@ -149,3 +149,26 @@
 @media(max-width:680px){.hero{grid-template-columns:1fr;min-height:0;border-radius:26px}.heroCopy{padding:24px 20px 0}.heroArt{max-width:100%;height:220px;min-height:220px;justify-self:stretch;overflow:hidden}.garden{mask-image:linear-gradient(to bottom,transparent 0%,var(--bc-junior-play-black) 26%);object-position:center right}.mascotPair{inset:5% 9% 0 7%}.mascotPair img{height:95%;width:50%}.heroWithArt .tileOne{left:12%;top:6%}.heroWithArt .tileTwo{right:8%;top:9%}.heroWithArt .tileThree{right:3%;bottom:10%}.skillGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.skillTile{border-radius:22px}.skillImage{height:100px}.skillSection{margin:23px 0 18px}.guidedGrid{grid-template-columns:1fr}.mainNav{gap:3px;justify-content:space-between}.mainNav a{padding:9px 8px;font-size:13px}.hero h1{font-size:38px}.brand img{width:34px;height:34px}.pilot{font-size:10px}}
 @media(max-width:360px){.mainNav a{font-size:12px;padding:8px 6px}.hero h1{font-size:34px}.heroArt{height:195px;min-height:195px}.skillImage{height:84px}.skillIcon{width:42px;height:42px}.skillIcon svg{width:26px;height:26px}.skillTile small{font-size:11px}.skillTile{padding:8px 6px 12px}}
 @media(prefers-reduced-motion:reduce){.bird,.deer,.skillTile{animation:none!important;transition:none!important;transform:none!important}}
+
+/* R2: iOS-inspired light surfaces, original human explorers, no animal mascots. */
+.world{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
+.heroWithArt,.hero{background:linear-gradient(118deg,var(--bc-junior-play-hero-lavender) 4%,var(--bc-junior-play-hero-mint) 58%,var(--bc-junior-play-pink) 100%)}
+.garden{background:radial-gradient(ellipse at 80% 8%,var(--bc-junior-play-pink),transparent 65%),radial-gradient(ellipse at 45% 80%,var(--bc-junior-play-pale-blue),transparent 70%);mask-image:none}
+.explorerOne{animation:helloHumanOne 1550ms ease-out 1 both}
+.explorerTwo{animation:helloHumanTwo 1850ms ease-out 1 both}
+@keyframes helloHumanOne{0%{transform:translateY(8px) rotate(-2deg)}45%{transform:translateY(-4px) rotate(1deg)}100%{transform:none}}
+@keyframes helloHumanTwo{0%,12%{transform:translateY(8px) rotate(2deg)}55%{transform:translateY(-4px) rotate(-1deg)}100%{transform:none}}
+.mascotPair{inset:4% 0 0 0;gap:0;padding:0 2%}
+.mascotPair img{height:98%;width:50%;max-height:350px}
+.heroCopy>.primary{background:var(--bc-junior-play-teal);color:var(--bc-junior-play-white);box-shadow:0 4px 10px var(--bc-junior-play-hero-shadow)}
+.heroCopy>.primary:hover{background:var(--bc-junior-play-periwinkle)}
+.skillTile{border-width:1px;box-shadow:0 5px 12px var(--bc-junior-play-hero-shadow);border-radius:25px}
+.skillTile[data-color]{box-shadow:0 5px 12px var(--bc-junior-play-hero-shadow)}
+.skillSection h2{text-align:left}
+.fallbackLetters{position:absolute;display:flex;align-items:center;justify-content:center;inset:15% 10%;gap:10px}
+.fallbackLetters span{padding:18px;border-radius:22px;background:var(--bc-junior-play-paper);box-shadow:0 8px 20px var(--bc-junior-play-hero-shadow);font-size:clamp(36px,5vw,70px);font-weight:900;transform:rotate(-8deg)}
+.fallbackLetters span:last-child{background:var(--bc-junior-play-pink);transform:rotate(12deg)}
+.gameCover{display:flex;align-items:center;justify-content:center;gap:20px;background:linear-gradient(135deg,var(--bc-junior-play-pale-blue),var(--bc-junior-play-pink))}
+.gameExplorer{height:94%;max-width:32%;width:auto;object-fit:contain;object-position:bottom}
+@media(max-width:680px){.mascotPair{inset:0 5% 0 5%}.mascotPair img{height:98%;width:50%}.heroArt{height:210px;min-height:210px}.heroWithArt .tileOne{left:3%}.heroWithArt .tileTwo{right:4%}}
+@media(prefers-reduced-motion:reduce){.explorerOne,.explorerTwo{animation:none!important;transform:none!important}}

@@ -36,8 +36,8 @@ function save(key: string, value: string) {
     localStorage.setItem("bk_" + key, value);
   } catch {}
 }
-export default function BermainKataGame({ guestMode = false, backHref = "/arena/game", backLabel, lockedLevel, onlyModes, statusLabel }: {
-  guestMode?: boolean; backHref?: string; backLabel?: string; lockedLevel?: Level; onlyModes?: Mode[]; statusLabel?: string
+export default function BermainKataGame({ guestMode = false, backHref = "/arena/game", backLabel, lockedLevel, onlyModes, statusLabel, previewCharacterSrc }: {
+  guestMode?: boolean; backHref?: string; backLabel?: string; lockedLevel?: Level; onlyModes?: Mode[]; statusLabel?: string; previewCharacterSrc?: string | null
 } = {}) {
   const [mode, setMode] = useState<Mode>(onlyModes?.[0] ?? "susun");
   const [level, setLevel] = useState<Level>(lockedLevel ?? "mudah");
@@ -191,12 +191,12 @@ export default function BermainKataGame({ guestMode = false, backHref = "/arena/
           <>
             <section className={s.hero}>
               <div>
-                <small>BERSAMA ZELBY</small>
+                <small>{previewCharacterSrc !== undefined ? "SAHABAT KATA" : "BERSAMA ZELBY"}</small>
                 <h1>Bermain Kata</h1>
                 <p>Delapan soal tanpa batas waktu.</p>
               </div>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img alt="" src="/junior/karakter/zelby_idle.webp" />
+              {previewCharacterSrc===null ? null : <img alt="" src={previewCharacterSrc ?? "/junior/karakter/zelby_idle.webp"} />}
             </section>
             <div className={s.levels} role="group" aria-label="Pilih jenjang">
               {(lockedLevel ? [lockedLevel] : Object.keys(levels) as Level[]).map((l) => (
@@ -305,14 +305,7 @@ export default function BermainKataGame({ guestMode = false, backHref = "/arena/
               </div>
               <div className={s.prompt}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  alt=""
-                  src={
-                    done
-                      ? "/junior/karakter/zelby_celebrate.webp"
-                      : "/junior/karakter/zelby_thinking.webp"
-                  }
-                />
+                {previewCharacterSrc===null ? null : <img alt="" src={previewCharacterSrc ?? (done ? "/junior/karakter/zelby_celebrate.webp" : "/junior/karakter/zelby_thinking.webp")} />}
                 <h2 aria-live="polite">{q.prompt}</h2>
                 {!guestMode && voice && (
                   <Button

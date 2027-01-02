@@ -31,6 +31,7 @@ export function Pemutar({
   backHref = "/junior",
   submitEndpoint,
   revision,
+  previewCharacterSrc,
 }: {
   pelajaranId: string
   judul: string
@@ -43,6 +44,7 @@ export function Pemutar({
   backHref?: string
   submitEndpoint?: string
   revision?: string
+  previewCharacterSrc?: string | null
 }) {
   const router = useRouter()
   const [ke, setKe] = useState(0)
@@ -135,7 +137,7 @@ export function Pemutar({
   }
 
   if (hasil) {
-    return <LayarHasil hasil={hasil} judul={judul} karakter={karakter} soal={soal} previewMode={previewMode} guidedMode={guidedMode} backHref={backHref} />
+    return <LayarHasil hasil={hasil} judul={judul} karakter={karakter} soal={soal} previewMode={previewMode} guidedMode={guidedMode} backHref={backHref} previewCharacterSrc={previewCharacterSrc} />
   }
 
   if (!sekarang) return null
@@ -172,13 +174,10 @@ export function Pemutar({
 
       <div className="rounded-3xl bg-white p-6 shadow-sm">
         <div className="flex items-start gap-3">
-          <Image
-            src={gambarKarakter(karakter, "happy")}
-            alt=""
-            width={128}
-            height={128}
-            className="h-14 w-14 shrink-0 object-contain"
-          />
+          {previewCharacterSrc !== undefined ? (previewCharacterSrc && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={previewCharacterSrc} alt="" width={128} height={128} className="h-14 w-14 shrink-0 object-contain" />
+          )) : <Image src={gambarKarakter(karakter, "happy")} alt="" width={128} height={128} className="h-14 w-14 shrink-0 object-contain" />}
           <h1 className="pt-2 text-xl font-extrabold leading-snug text-slate-800">
             {sekarang.perintah}
           </h1>
@@ -301,6 +300,7 @@ function LayarHasil({
   previewMode,
   guidedMode,
   backHref,
+  previewCharacterSrc,
 }: {
   hasil: Hasil
   judul: string
@@ -309,20 +309,17 @@ function LayarHasil({
   previewMode: boolean
   guidedMode: boolean
   backHref: string
+  previewCharacterSrc?: string | null
 }) {
   const perSoal = new Map(hasil.rincian.map((r) => [r.soalId, r]))
 
   return (
     <div className="mx-auto max-w-xl px-4 py-6">
       <div className="rounded-3xl bg-white p-6 text-center shadow-sm">
-        <Image
-          src={gambarKarakter(karakter, guidedMode ? "happy" : hasil.lulus ? "celebrate" : "thinking")}
-          alt=""
-          width={256}
-          height={256}
-          className="mx-auto h-36 w-36 object-contain"
-          priority
-        />
+        {previewCharacterSrc !== undefined ? (previewCharacterSrc && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={previewCharacterSrc} alt="" width={256} height={256} className="mx-auto h-36 w-36 object-contain" />
+        )) : <Image src={gambarKarakter(karakter, guidedMode ? "happy" : hasil.lulus ? "celebrate" : "thinking")} alt="" width={256} height={256} className="mx-auto h-36 w-36 object-contain" priority />}
         <h1 className="mt-2 text-2xl font-extrabold text-slate-800">
           {guidedMode ? "Latihan selesai!" : hasil.lulus ? "Hebat sekali!" : "Ayo coba lagi!"}
         </h1>

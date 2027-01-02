@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, BookOpen, Headphones, HeartHandshake, ShieldCheck, Sparkles, Sprout, Puzzle, PenLine, CheckCircle2 } from "lucide-react";
 import { buttonClass } from "@/components/ui/button";
@@ -31,13 +30,11 @@ export default function JuniorLanding() {
           </div>
           <p className={styles.muted}>Satu akun BahasaCerdas. Jalur belajar ditentukan dari kelas yang terverifikasi. Pratinjau pendiri sebelum peluncuran murid.</p>
         </div>
-        <div className={styles.scene} role="img" aria-label="Tiga karakter Junior: Master Zelby menyapa, Hazel membaca, dan Alby tersenyum.">
+        <div className={styles.scene} role="img" aria-label="Keping huruf warna-warni dan buku terbuka.">
           <div className={styles.sun} />
           <div className={styles.floatNote} aria-hidden><Headphones size={19} /> Dengar</div>
           <div className={styles.floatWord} aria-hidden><BookOpen size={18} /> Baca</div>
-          <Image src="/junior/karakter/zelby_wave.webp" alt="" width={320} height={340} priority className={styles.sceneMain} />
-          <Image src="/junior/karakter/hazel_reading.webp" alt="" width={180} height={190} className={styles.sceneSide + " " + styles.hazel} />
-          <Image src="/junior/karakter/alby_happy.webp" alt="" width={180} height={190} className={styles.sceneSide + " " + styles.alby} />
+          <div className={styles.letterScene} aria-hidden><span>A</span><span>B</span><span>C</span><div><BookOpen size={98}/></div></div>
           <div className={styles.sceneCaption}>Bermain, membaca, dan menemukan makna.</div>
         </div>
       </section>
