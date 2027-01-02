@@ -80,6 +80,52 @@ try {
     await page.locator('img[src="/api/arena-junior/pratinjau/art/hero-play"]').first().waitFor();
     check("private illustration on exact dedicated host",await page.locator('img[src="/api/arena-junior/pratinjau/art/hero-play"]').first().evaluate(async im=>{await (im as HTMLImageElement).decode();return (im as HTMLImageElement).naturalWidth>0}));
   }
+  await page.getByRole("link",{name:/Kelas I · Suku/}).click();
+  await page.getByRole("heading",{name:"Ayo jelajah kata!"}).waitFor();
+  check("Nunito bundled font loaded on Junior",await page.evaluate(async()=>{await document.fonts.ready;return [...document.fonts].some(f=>f.family.includes("Nunito Variable")&&f.status==="loaded")&&getComputedStyle(document.querySelector("main")!).fontFamily.includes("Nunito Variable")}));
+  await page.getByRole("link",{name:/Buku & Aktivitas/}).click();
+  await page.getByRole("heading",{name:"Rak buku Junior"}).waitFor();
+  check("book entry opens same host with K1 84 exact codes",page.url().includes("/junior/pratinjau/buku?jenjang=K1")&&await page.getByText("84 dari 84 kode terdaftar").isVisible()&&await page.locator('a[href^="/junior/pratinjau/buku/BC-K1-"]').count()===12);
+  await page.getByRole("link",{name:"Berikutnya"}).click();await page.waitForURL(u=>u.searchParams.get("halaman")==="2");
+  await page.getByText("Halaman 2 dari 7").waitFor();
+  check("book shelf pagination preserves grade",await page.getByText("Halaman 2 dari 7").isVisible());
+  for(const [grade,count] of [["K2",120],["K3",122],["K4",94],["K5",102],["K6",107]] as const){
+    await page.goto(base+"/junior/pratinjau/buku?jenjang="+grade,{waitUntil:"domcontentloaded"});
+    await page.getByText(count+" dari "+count+" kode terdaftar").waitFor();
+    await page.waitForFunction(g=>document.querySelectorAll('a[href^="/junior/pratinjau/buku/BC-'+g+'-"]').length===12,grade);
+    check("exact grade book registry "+grade,await page.getByText(count+" dari "+count+" kode terdaftar").isVisible()&&await page.locator('a[href^="/junior/pratinjau/buku/BC-'+grade+'-"]').count()===12);
+  }
+  await page.goto(base+"/junior/pratinjau/buku?jenjang=TK",{waitUntil:"domcontentloaded"});
+  await page.getByRole("heading",{name:"Bersama pendamping"}).waitFor();
+  check("PAUD no invented SD codes",await page.getByRole("heading",{name:"Bersama pendamping"}).isVisible()&&await page.locator('a[href^="/junior/pratinjau/buku/BC-"]').count()===0);
+  await page.goto(base+"/junior/pratinjau/buku?jenjang=K1",{waitUntil:"domcontentloaded"});
+  await page.getByRole("textbox",{name:"Cari kode atau judul"}).fill("BC-K1-B1-01");
+  await page.getByRole("button",{name:"Cari"}).click();
+  await page.waitForURL(u=>u.searchParams.get("q")==="BC-K1-B1-01");
+  await page.getByText("1 dari 84 kode terdaftar").waitFor({timeout:60000});
+  check("search uses stable code and no other grade",await page.getByText("1 dari 84 kode terdaftar").isVisible());
+  await page.getByRole("link",{name:/BC-K1-B1-01/}).click();
+  await page.getByText("Soal 1 dari").first().waitFor();
+  check("existing book quiz opens locally inside Junior",page.url().includes("/junior/pratinjau/buku/BC-K1-B1-01")&&await page.getByText("Soal 1 dari",{exact:false}).first().isVisible());
+  await page.locator('button.bb-choice').first().click();
+  await page.locator(".bb-feedback").waitFor();
+  check("book quiz responds with feedback",await page.locator(".bb-feedback").isVisible());
+  await page.screenshot({path:output+"/junior-buku-k1-390x844.png",fullPage:true});
+  await page.goto(base+"/junior/pratinjau/buku/BC-K1-B2-02",{waitUntil:"domcontentloaded"});
+  await page.getByRole("heading",{name:"Media masih ditelaah"}).waitFor();
+  check("audio pending safe no synthetic or scored media",await page.getByRole("heading",{name:"Media masih ditelaah"}).isVisible()&&await page.locator("audio,video").count()===0);
+  await page.goto(base+"/junior/pratinjau/buku/BC-K6-S2-01",{waitUntil:"domcontentloaded"});
+  await page.getByRole("button",{name:"Pilih Paket A"}).waitFor();
+  check("grade VI TKA book route offers both source packages",await page.getByRole("button",{name:"Pilih Paket A"}).isVisible()&&await page.getByRole("button",{name:"Pilih Paket B"}).isVisible());
+  await page.goto(base+"/junior/pratinjau/buku/BC-K7-B1-01",{waitUntil:"domcontentloaded"});
+  check("SMP code not accessible from Junior",(await page.getByRole("heading",{name:/Rak buku Junior|Latihan TKA/}).count())===0);
+  await page.goto(base+"/junior/pratinjau/buku?jenjang=K1",{waitUntil:"domcontentloaded"});
+  await page.getByRole("heading",{name:"Rak buku Junior"}).waitFor();
+  await page.getByText("84 dari 84 kode terdaftar").waitFor();
+  await page.setViewportSize({width:390,height:844});await page.screenshot({path:output+"/junior-buku-rak-390x844.png",fullPage:false});
+  check("mobile book shelf has no horizontal overflow",await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await page.setViewportSize({width:1440,height:900});await page.screenshot({path:output+"/junior-buku-rak-1440x900.png",fullPage:false});
+  await page.setViewportSize({width:390,height:844});await page.goto(base+"/junior/pratinjau?jenjang=K1",{waitUntil:"domcontentloaded"});
   const fixtureCookie=(await anon.cookies(base)).find(c=>c.name===E2E_SESSION_COOKIE);
   assert.ok(fixtureCookie);
   const authHeaders={Cookie:fixtureCookie.name+"="+fixtureCookie.value};
@@ -106,6 +152,9 @@ try {
     await p.goto(base+"/junior/pratinjau",{waitUntil:"domcontentloaded"});
     await p.waitForURL(u=>["/junior-website/akses","/junior-website/masuk"].includes(u.pathname),{timeout:60000});
     check("nonfounder direct protected path denied "+key, (await p.getByRole("heading",{name:"Ayo jelajah kata!"}).count())===0);
+    await p.goto(base+"/junior/pratinjau/buku/BC-K1-B1-01",{waitUntil:"domcontentloaded"});
+    await p.waitForURL(u=>["/junior-website/akses","/junior-website/masuk"].includes(u.pathname),{timeout:60000});
+    check("nonfounder protected book route denied "+key,(await p.getByText("Soal 1 dari",{exact:false}).count())===0);
     await ctx.close();
   }
   check("no landing/founder browser page exceptions",errors.length===0);

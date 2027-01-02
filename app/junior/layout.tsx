@@ -1,3 +1,4 @@
+import "@fontsource-variable/nunito"
 import { headers } from "next/headers"
 import { loginUrlWithNext } from "@/lib/auth/login-next"
 import { redirect } from "next/navigation"
@@ -26,5 +27,5 @@ export default async function ArenaJuniorLayout({ children }: { children: React.
   // tak dikenal → akses ditolak); tidak lagi dianggap guru.
   if (user.role !== "MURID" && user.role !== "GURU" && !user.isFounder) redirect(dashboardForUser(user.role, user.isFounder))
 
-  return <div className="min-h-screen bg-[#FFF8E6] text-slate-800 font-junior-body">{children}</div>
+  return <div className="min-h-screen text-slate-800" style={{background:"linear-gradient(135deg,var(--bc-junior-r5-shell-start),var(--bc-junior-r5-shell-end))",fontFamily:'"Nunito Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'}}>{children}</div>
 }

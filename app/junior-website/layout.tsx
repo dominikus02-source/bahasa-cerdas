@@ -1,3 +1,4 @@
+import "@fontsource-variable/nunito";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { juniorHost, juniorDomainEnabled } from "@/lib/arena-junior/domain";

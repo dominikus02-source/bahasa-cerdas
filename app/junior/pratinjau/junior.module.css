@@ -290,3 +290,10 @@
 @media(max-width:1050px){.gradeRoster{grid-template-columns:repeat(2,minmax(0,1fr))}.gradeRoster a:last-child{grid-column:1/-1}.hero .groupTap{width:100%;height:95%;bottom:1%;right:0}}
 @media(max-width:760px){.hero .heroArt{height:245px;min-height:245px}.gradeRoster a{grid-template-columns:35px minmax(0,1fr) 12px;min-height:61px;gap:4px;padding:5px}.gradeRoster img{width:35px;height:40px}.gradeRoster strong{font-size:11px}.gradeRoster small{font-size:10px}.gradeRoster a:last-child{grid-template-columns:42px minmax(0,1fr) 13px}.gradeRoster a:last-child img{width:42px;height:42px}}
 @media(max-width:370px){.hero .heroArt{height:205px;min-height:205px}.gradeRoster{grid-template-columns:1fr}.gradeRoster a{grid-template-columns:44px minmax(0,1fr) 13px;min-height:52px}.gradeRoster img{width:42px;height:42px}}
+
+.bookShelfEntry{display:flex;align-items:center;gap:13px;padding:16px 19px;margin:14px 0;min-height:68px;border-radius:23px;border:1px solid var(--bc-junior-r5-panel-line);background:linear-gradient(120deg,var(--bc-junior-r5-card-lavender),var(--bc-junior-r5-card-blue));color:var(--bc-junior-play-ink)}
+.shelfIcon{display:grid;place-items:center;width:52px;height:52px;border-radius:17px;flex:none;background:var(--bc-junior-play-paper);color:var(--bc-junior-play-greeting)}
+.bookShelfEntry>span:nth-child(2){flex:1;min-width:0}.bookShelfEntry strong,.bookShelfEntry small{display:block}.bookShelfEntry strong{font-size:19px;font-weight:850}.bookShelfEntry small{font-size:12px;color:var(--bc-junior-play-body)}
+
+/* Public OFL font dependency, locally bundled; no remote font tracking. */
+.previewShell,.world{font-family:"Nunito Variable",ui-rounded,-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
