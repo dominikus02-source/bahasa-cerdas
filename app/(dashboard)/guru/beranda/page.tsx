@@ -1,3 +1,4 @@
+import { NalarFounderCard } from "@/components/admin/NalarFounderCard";
 import { Suspense } from "react";
 import { TeacherClassLinks } from "@/components/guru/TeacherClassLinks";
 import GuruBerandaClient from "@/components/guru/GuruBerandaClient";
@@ -17,14 +18,17 @@ export default async function GuruBerandaPage() {
   const user = await getUser();
 
   return (
-    <GuruBerandaClient
-      displayName={resolveGreetingName(user)}
-      userKey={user?.id ?? null}
-      classLinks={user && (user.role === "GURU" || user.isFounder) ? (
-        <Suspense fallback={<p role="status" className="text-sm text-bc-text-2">Memuat kelas…</p>}>
-          <TeacherClassLinks teacherId={user.id} />
-        </Suspense>
-      ) : null}
-    />
+    <>
+      <NalarFounderCard user={user} />
+      <GuruBerandaClient
+        displayName={resolveGreetingName(user)}
+        userKey={user?.id ?? null}
+        classLinks={user && (user.role === "GURU" || user.isFounder) ? (
+          <Suspense fallback={<p role="status" className="text-sm text-bc-text-2">Memuat kelas…</p>}>
+            <TeacherClassLinks teacherId={user.id} />
+          </Suspense>
+        ) : null}
+      />
+    </>
   );
 }

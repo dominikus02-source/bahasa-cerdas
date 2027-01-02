@@ -175,15 +175,18 @@ test("actual executive page reads only core on founder entry and none without fo
   let user=null;
   const redirect=()=>{throw Error("QA redirected");};
   const component=()=>null;
+  const nalarCard=()=>null;
+  const Fragment=Symbol("fragment");
   const jsx=(type,props)=>({type,props});
   const page=load("../app/(dashboard)/admin/executive/page.tsx",{
-    "react/jsx-runtime":{jsx,jsxs:jsx},
+    "react/jsx-runtime":{jsx,jsxs:jsx,Fragment},
     "@/lib/supabase/server":{getUser:async()=>user},
     "next/navigation":{redirect},
     "@/lib/buku/pilot-access":{lingkupLaporanAktivasi:()=>null},
     "@/lib/auth/super-founder":{isSuperFounder:()=>false},
     "@/lib/admin/executive-summary":f.summary,
     "@/components/admin/ExecutiveDashboardView":{ExecutiveDashboardView:component},
+    "@/components/admin/NalarFounderCard":{NalarFounderCard:nalarCard},
   });
   await assert.rejects(()=>page.default(),/QA redirected/);
   user={role:"ADMIN",isFounder:false};
@@ -191,9 +194,14 @@ test("actual executive page reads only core on founder entry and none without fo
   assert.equal(f.calls.length,0);
   user={role:"GURU",isFounder:true};
   const rendered=await page.default();
-  assert.equal(rendered.type,component);
+  assert.equal(rendered.type,Fragment);
+  assert.equal(rendered.props.children.length,2);
+  const [preview,summary]=rendered.props.children;
+  assert.equal(preview.type,nalarCard);
+  assert.equal(preview.props.user,user);
+  assert.equal(summary.type,component);
   assert.equal(f.calls.length,6);
-  assert.ok(!("retention" in rendered.props.data) && !("paymentHealth" in rendered.props.data));
+  assert.ok(!("retention" in summary.props.data) && !("paymentHealth" in summary.props.data));
 });
 
 test("deferred report cancels the first dev-remount dispatch and ignores stale results", async()=>{

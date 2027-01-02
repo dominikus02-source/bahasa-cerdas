@@ -63,3 +63,20 @@ test("single range audio and HEAD, invalid range returns 416", async t => {
   assert.equal(res.status, 206); assert.equal(res.headers.get("content-range"), "bytes 2-4/10"); assert.equal(await res.text(), "234")
   assert.equal((await serveNalarPreview({ user, env: f.env, segments: ["assets", "audio.mp3"], range: "bytes=99-" })).status, 416)
 })
+
+
+test("founder entry is independent of Arena Junior and guarded on the server", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const root = new URL("../", import.meta.url);
+  const read = file => readFile(new URL(file, root), "utf8");
+  const card = await read("components/admin/NalarFounderCard.tsx");
+  const page = await read("app/nalar/page.tsx");
+  assert.match(page, /redirect\(loginUrlWithNext\("\/nalar"\)\)/);
+  assert.match(card, /if \(!previewAllowed\(user\)\) return null/);
+  assert.match(card, /href="\/nalar"/);
+  assert.doesNotMatch(card, /use client/);
+  assert.match(page, /if \(!previewAllowed\(user\)\) notFound\(\)/);
+  assert.match(page, /href="\/api\/junior\/nalar-preview\/index\.html"/);
+  assert.match(page, /href="\/guru\/beranda"/);
+  for (const file of ["app/(dashboard)/guru/beranda/page.tsx", "app/(dashboard)/admin/executive/page.tsx", "app/(dashboard)/admin/arena/page.tsx"]) assert.match(await read(file), /<NalarFounderCard user=\{user\}/);
+});

@@ -1,3 +1,4 @@
+import { NalarFounderCard } from "@/components/admin/NalarFounderCard";
 import { db } from "@/lib/db";
 import { redirect } from "next/navigation";
 import { getUser } from "@/lib/supabase/server";
@@ -82,6 +83,8 @@ export default async function AdminArenaPage() {
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Statistik PlayerProfile, XP, koin, badge & achievement universal.</p>
         </div>
       </div>
+
+      <NalarFounderCard user={user} />
 
       {/* Kartu ringkasan */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
