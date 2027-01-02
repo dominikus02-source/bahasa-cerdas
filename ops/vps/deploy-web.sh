@@ -24,6 +24,9 @@ die() { echo "STOP: $*" >&2; exit 1; }
 # shellcheck source=ops/vps/lib-buku-original-compose.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib-buku-original-compose.sh"
 buku_original_compose "$CONFIG_DIR" "$REPO_DIR/ops/vps" || die "private media preflight failed"
+# shellcheck source=ops/vps/lib-nalar-founder-compose.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib-nalar-founder-compose.sh"
+nalar_founder_compose "$CONFIG_DIR" "$REPO_DIR/ops/vps" || die "NALAR private preview preflight failed"
 
 # DB connection = what the running web uses (DIRECT_URL preferred), else web.env.
 db_url() {
