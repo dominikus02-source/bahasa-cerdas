@@ -63,13 +63,13 @@ nalar_teacher_compose() {
   local config="$1" ops="$2" operation="${3:-deploy}"
   local marker="$config/nalar-teacher.enabled"
   local root owner_home
-  local digest=bb3eaf8fc2edf5614d8021119871780afbe630fba8e33864bbdae9a3492771bf
+  local digest=f5ae34ec538305e8226beb729def87a5de65108ed52480ad0b48795b70604779
   local arg base_present=0 uid_expected gid_expected
   [[ -e "$marker" || -L "$marker" ]] || return 0
   uid_expected="$(id -u bcadmin 2>/dev/null || true)"
   gid_expected="$(id -g bcadmin 2>/dev/null || true)"
   owner_home="$(getent passwd bcadmin | cut -d: -f6 || true)"
-  root="$owner_home/nalar-teacher-transfer-20270102-v22/mount-private-v22"
+  root="$owner_home/nalar-teacher-transfer-20270102-v22/mount-private-v22-r2"
   if [[ -z "$owner_home" || "$owner_home" != /* || -z "$uid_expected" || -z "$gid_expected" ]] || ! nalar_mount_valid "$marker" "$root" "$digest" "$uid_expected" "$gid_expected" 560 v22-guru nalar-2027-01-02-v22-guru; then
     if [[ "$operation" == rollback ]]; then
       echo "NALAR teacher practice disabled during rollback: private mount validation failed" >&2
