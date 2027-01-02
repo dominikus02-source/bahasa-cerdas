@@ -1,4 +1,4 @@
-name: NALAR teacher private mount verification
+name: NALAR teacher private mount UI finalization
 on:
   push:
     branches: ['audit/dom-nalar-guru-transfer-20270102']
@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
-      - name: Verify private mount and retired transfer material
+      - name: Finalize verified private teacher mount in a new directory
         shell: bash
         env:
           VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
@@ -53,6 +53,33 @@ jobs:
           print('NALAR_TEACHER_PACKAGE_READY=560')
           PY
           [[ "$(docker inspect -f '{{.State.Health.Status}}' bahasacerdas-prod-web-1)" == healthy ]] || die HEALTH
+          python3 - "$mount" <<'PY'
+          import hashlib,json,pathlib,shutil,sys,tempfile
+          src=pathlib.Path(sys.argv[1]);dst=src.parent/'mount-private-v22-r2'
+          assert not dst.exists() and not dst.is_symlink()
+          with tempfile.TemporaryDirectory(dir=src.parent,prefix='teacher-ui-') as tmp:
+              w=pathlib.Path(tmp)/'verified';shutil.copytree(src,w)
+              app=w/'dist/app.mjs'; raw=app.read_bytes()
+              assert hashlib.sha256(raw).hexdigest()=='9068b98e204e4e2795c32b0e3325f613268c177f2b065b157f6a6fe3b0d89b73'
+              text=raw.decode()
+              before='Pratinjau pendiri · materi berdasar kesiapan membaca'
+              after='Akses awal guru · latihan mandiri, bukan nilai sekolah'
+              link='+(location.pathname.startsWith(\'/api/junior/nalar-preview/\')||(!tutorial&&l.independentReading)?\'\':\'<a class="text-btn" href="./review-audio.html">Panel penelaah suara</a>\')'
+              assert text.count(before)==1 and text.count(link)==1
+              revised=text.replace(before,after).replace(link,'').encode()
+              assert hashlib.sha256(revised).hexdigest()=='1fa27ac15bd26cf9f8c99047c3af7b8796c8f4429e9c5c4c5fa8dfefc048ed96'
+              app.write_bytes(revised)
+              manifest=w/'manifest.json';m=json.loads(manifest.read_bytes())
+              assert len(m['files'])==560 and m['version']=='nalar-2027-01-02-v22-guru'
+              m['files']['app.mjs']={'size':len(revised),'sha256':hashlib.sha256(revised).hexdigest()}
+              data=json.dumps(m,separators=(',',':')).encode()
+              assert hashlib.sha256(data).hexdigest()=='f5ae34ec538305e8226beb729def87a5de65108ed52480ad0b48795b70604779'
+              manifest.write_bytes(data)
+              for name,row in m['files'].items():
+                  f=w/'dist'/name; assert f.resolve()==f and f.stat().st_size==row['size'] and hashlib.sha256(f.read_bytes()).hexdigest()==row['sha256']
+              w.rename(dst)
+          print('NALAR_TEACHER_R2_READY=560')
+          PY
           echo NALAR_TEACHER_MARKER_ABSENT=true
           echo NALAR_TEACHER_TRANSFER_RETIRED=true
           echo NALAR_TEACHER_PROD_HEALTHY=true
