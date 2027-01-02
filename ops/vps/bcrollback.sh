@@ -20,6 +20,7 @@ buku_original_compose "$CONFIG" "$REPO/ops/vps" rollback || exit 1
 # shellcheck source=ops/vps/lib-nalar-founder-compose.sh
 source "$REPO/ops/vps/lib-nalar-founder-compose.sh"
 nalar_founder_compose "$CONFIG" "$REPO/ops/vps" rollback || exit 1
+nalar_teacher_compose "$CONFIG" "$REPO/ops/vps" rollback || exit 1
 compose() { IMAGE_TAG="$1" "${COMPOSE[@]}" "${@:2}"; }
 ready() {
   local i

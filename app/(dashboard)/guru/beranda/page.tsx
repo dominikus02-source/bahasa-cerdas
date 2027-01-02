@@ -1,3 +1,5 @@
+import { NalarTeacherCard } from "@/components/guru/NalarTeacherCard";
+import { teacherAllowed } from "@/lib/nalar/preview-gate.mjs";
 import { NalarFounderCard } from "@/components/admin/NalarFounderCard";
 import { Suspense } from "react";
 import { TeacherClassLinks } from "@/components/guru/TeacherClassLinks";
@@ -19,7 +21,7 @@ export default async function GuruBerandaPage() {
 
   return (
     <>
-      <NalarFounderCard user={user} />
+      {teacherAllowed(user) ? <NalarTeacherCard user={user} /> : <NalarFounderCard user={user} />}
       <GuruBerandaClient
         displayName={resolveGreetingName(user)}
         userKey={user?.id ?? null}

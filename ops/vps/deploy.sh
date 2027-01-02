@@ -46,6 +46,7 @@ buku_original_compose "$CONFIG_DIR" "$REPO_DIR/ops/vps" || exit 1
 # shellcheck source=ops/vps/lib-nalar-founder-compose.sh
 source "./lib-nalar-founder-compose.sh"
 nalar_founder_compose "$CONFIG_DIR" "$REPO_DIR/ops/vps" || exit 1
+nalar_teacher_compose "$CONFIG_DIR" "$REPO_DIR/ops/vps" || exit 1
 
 # Build → schema backup → migrate (before swap) → force-recreate → health →
 # automatic rollback to the previous image. See deploy-web.sh.
