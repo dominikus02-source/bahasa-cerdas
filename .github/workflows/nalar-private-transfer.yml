@@ -1,4 +1,4 @@
-name: NALAR isolated private encrypted transfer
+name: NALAR NALAR private mount readiness
 on:
   push:
     branches: ['audit/dom-nalar-vps-transfer-20270102']
@@ -9,19 +9,14 @@ concurrency:
   group: nalar-private-transport-preparation
   cancel-in-progress: false
 jobs:
-  transfer:
-    environment: nalar-transfer-v07
+  prepare:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 8
     steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - name: Transfer sealed reference from restricted environment secret
+      - name: Read-only private mount and staging readiness
         shell: bash
         env:
           VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
-          NALAR_ENVELOPE: ${{ secrets.NALAR_V07_TRANSFER_ENVELOPE }}
         run: |
           set -euo pipefail
           umask 077
@@ -35,15 +30,36 @@ jobs:
           103.129.222.182 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBM8sIodzsWzoCvuZHcL93rr8gXroyEOVm2EPll6y7/2
           KNOWN
           opts=(-i "$tmp/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$tmp/known_hosts" -o HostKeyAlgorithms=ssh-ed25519 -o ConnectTimeout=15 -o ClearAllForwardings=yes)
-          test -n "$NALAR_ENVELOPE"
-          printf '%s' "$NALAR_ENVELOPE" | base64 -d > "$tmp/sealed-reference.cms"
-          unset NALAR_ENVELOPE
-          scp -q "${opts[@]}" release-prep/nalar-receive.py "$tmp/sealed-reference.cms" bcadmin@103.129.222.182:nalar-founder-transfer-20270102-v07/
           ssh -T "${opts[@]}" bcadmin@103.129.222.182 'bash -s' <<'REMOTE'
           set -euo pipefail
-          umask 077
           root="$HOME/nalar-founder-transfer-20270102-v07"
           test "$(cat "$root/marker")" = NALAR_FOUNDER_TRANSFER_V07_ONLY
-          chmod 600 "$root/sealed-reference.cms"
-          python3 "$root/nalar-receive.py"
+          package="$root/verified-private-v07"
+          test -d "$package/dist" && test -f "$package/manifest.json"
+          count="$(find "$package/dist" -type f | wc -l)"
+          test "$count" -eq 554
+          test "$(sha256sum "$package/manifest.json" | cut -d' ' -f1)" = e2f4ec979f00015304d756f8542fa5a64789925777949150b7dd3800edcffaf7
+          test ! -e "$root/transport-private.pem" && test ! -e "$root/sealed-reference.cms"
+          printf 'NALAR_MOUNT_FILES=%s\n' "$count"
+          printf 'NALAR_EPHEMERAL_KEY_RETIRED=true\n'
+          printf 'NALAR_DISK_AVAILABLE_MB=%s\n' "$(df -Pm "$HOME" | awk 'NR==2{print $4}')"
+          printf 'NALAR_RAM_AVAILABLE_MB=%s\n' "$(awk '/^MemAvailable:/{print int($2/1024)}' /proc/meminfo)"
+          if docker info >/dev/null 2>&1; then
+            printf 'NALAR_DOCKER_READABLE=true\n'
+            for c in bahasacerdas-prod-web-1 bahasacerdas-staging-web-1 bahasacerdas-staging-web; do
+              if docker inspect -f '{{.State.Running}}' "$c" 2>/dev/null | grep -qx true; then
+                printf 'NALAR_RUNNING_%s=true\n' "$c"
+                if [ "$c" = bahasacerdas-prod-web-1 ]; then
+                  printf 'NALAR_PROD_CONTAINER_HEALTH=%s\n' "$(docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{else}}unknown{{end}}' "$c")"
+                  printf 'NALAR_PROD_CONTAINER_USER=%s\n' "$(docker inspect -f '{{.Config.User}}' "$c")"
+                fi
+              else printf 'NALAR_RUNNING_%s=false\n' "$c"; fi
+            done
+          else printf 'NALAR_DOCKER_READABLE=false\n'; fi
+          if [ -d /opt/bahasacerdas/apps/bahasa-cerdas ]; then
+            printf 'NALAR_CANONICAL_CHECKOUT=true\n'
+            cd /opt/bahasacerdas/apps/bahasa-cerdas
+            printf 'NALAR_CANONICAL_COMMIT=%s\n' "$(git rev-parse HEAD)"
+          fi
+          printf 'NALAR_READY_AUDIT_ONLY=true\n'
           REMOTE
