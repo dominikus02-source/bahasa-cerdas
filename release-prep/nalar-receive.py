@@ -5,16 +5,16 @@ from pathlib import PurePosixPath
 ROOT = pathlib.Path.home() / "nalar-teacher-transfer-20270102-v22"
 MARKER = "NALAR_TEACHER_TRANSFER_V22_ONLY"
 VERSION = "nalar-2027-01-02-v22-guru"
-ARCHIVE_SHA = "de4b82184bf71e4aafbb63bf929e8940563b8aa6380fc12fe2f520cc1704780d"
-MANIFEST_SHA = "bb3eaf8fc2edf5614d8021119871780afbe630fba8e33864bbdae9a3492771bf"
-FILES, PLAIN_BYTES, ARCHIVE_BYTES = 560, 11477007, 9881018
+ARCHIVE_SHA = "a9ccd599571e14b5d29d4209e21261e92f3e24ea4b1b8af9d120300761154585"
+MANIFEST_SHA = "f5ae34ec538305e8226beb729def87a5de65108ed52480ad0b48795b70604779"
+FILES, PLAIN_BYTES, ARCHIVE_BYTES = 560, 11476836, 9880795
 def need(condition, msg):
     if not condition: raise RuntimeError(msg)
 def sha(data): return hashlib.sha256(data).hexdigest()
 def regular(p):
     return p.is_file() and not p.is_symlink() and p.owner() == ROOT.owner()
 def decrypt(src, dst=None):
-    args = ["openssl","cms","-decrypt","-binary","-inform","DER","-in",str(src),"-recip",str(ROOT/"transport-public.pem"),"-inkey",str(ROOT/"transport-private.pem")]
+    args = ["openssl","cms","-decrypt","-binary","-inform","DER","-in",str(src),"-recip",str(ROOT/"transport-r2-public.pem"),"-inkey",str(ROOT/"transport-r2-private.pem")]
     if dst: args += ["-out",str(dst)]
     done = subprocess.run(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=45)
     need(done.returncode == 0, "CMS decryption failed")
@@ -61,11 +61,11 @@ def main():
     os.umask(0o077)
     need(ROOT.is_dir() and not ROOT.is_symlink() and ROOT.stat().st_uid==os.getuid() and ROOT.stat().st_mode & 0o077 == 0,"unsafe recipient root")
     need(regular(ROOT/"marker") and (ROOT/"marker").read_text().strip()==MARKER,"wrong recipient marker")
-    for p in ["transport-private.pem","transport-public.pem","sealed-reference.cms"]:
+    for p in ["transport-r2-private.pem","transport-r2-public.pem","sealed-reference-r2.cms"]:
         need(regular(ROOT/p) and (ROOT/p).stat().st_mode & 0o077 == 0,"recipient missing or insecure")
-    dest=ROOT/"mount-private-v22"
+    dest=ROOT/"mount-private-v22-r2"
     need(not dest.exists(),"verified destination already exists")
-    ref=json.loads(decrypt(ROOT/"sealed-reference.cms"))
+    ref=json.loads(decrypt(ROOT/"sealed-reference-r2.cms"))
     need(ref["version"]==VERSION and ref["archiveSha"]==ARCHIVE_SHA and ref["manifestSha"]==MANIFEST_SHA,"transfer reference revision mismatch")
     need(re.fullmatch("[0-9a-f]{64}",ref["cipherSha"]) and 0 < ref["cipherBytes"] <= ARCHIVE_BYTES+32768,"cipher bounds")
     url=ref["url"]
@@ -82,9 +82,16 @@ def main():
         cipher=d/"payload.cms";cipher.write_bytes(data)
         archive=d/"payload.tar.gz";decrypt(cipher,archive)
         result=unpack_checked(archive,d/"verified")
-        # The owner-only 0700 parent prevents other host accounts entering. The read-only bind will expose only this verified directory to the web container.\n        for child in (d/"verified").rglob("*"):\n            child.chmod(0o755 if child.is_dir() else 0o644)\n        (d/"verified").chmod(0o755)\n        (d/"verified").rename(dest)
+        # Owner-only 0700 parent; explicit read-only runtime mount.
+        for child in (d/"verified").rglob("*"):
+            child.chmod(0o755 if child.is_dir() else 0o644)
+        (d/"verified").chmod(0o755)
+        (d/"verified").rename(dest)
+    need(dest.is_dir() and not dest.is_symlink() and (dest.stat().st_mode & 0o777)==0o755,"final mount not persisted")
+    need(sha((dest/"manifest.json").read_bytes())==MANIFEST_SHA,"final mount pin mismatch")
+    need(len([p for p in (dest/"dist").rglob("*") if p.is_file()])==FILES,"final mount file count mismatch")
     # Retire the short-lived recipient's private key and sealed reference only after verified extraction.
-    for p in ["transport-private.pem","sealed-reference.cms"]:
+    for p in ["transport-r2-private.pem","sealed-reference-r2.cms"]:
         (ROOT/p).unlink()
     print("NALAR_PRIVATE_TRANSFER_VERIFIED "+json.dumps(result,sort_keys=True))
 if __name__=="__main__":
