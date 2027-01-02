@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { NalarTeacherContent } from "@/components/guru/NalarTeacherContent"
 import { loginUrlWithNext } from "@/lib/auth/login-next"
 import { notFound, redirect } from "next/navigation"
 import { getUser } from "@/lib/supabase/server"
@@ -8,12 +9,12 @@ import { buttonClass } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 
 export const dynamic = "force-dynamic"
-export const metadata = { title: "NALAR — Pratinjau Pendiri | BahasaCerdas", robots: { index: false, follow: false } }
+export const metadata = { title: "NALAR | BahasaCerdas", robots: { index: false, follow: false } }
 
 export default async function NalarFounderPreviewPage() {
   const user = await getUser()
   if (!user) redirect(loginUrlWithNext("/nalar"))
-  if (teacherAllowed(user)) redirect("/nalar/guru")
+  if (teacherAllowed(user)) return <NalarTeacherContent />
   if (!previewAllowed(user)) notFound()
   return (
     <main className="mx-auto max-w-lg px-5 py-12">

@@ -114,9 +114,11 @@ test("separate teacher practice default closed; explicit roles and config requir
 test("teacher path and asset route share server gate; not a Junior release", async () => {
   const {readFile}=await import("node:fs/promises")
   const read=file=>readFile(new URL("../"+file,import.meta.url),"utf8")
-  const page=await read("app/nalar/guru/page.tsx"), card=await read("components/guru/NalarTeacherCard.tsx"), route=await read("app/api/nalar/practice/[...asset]/route.ts")
+  const page=await read("app/nalar/guru/page.tsx"), card=await read("components/guru/NalarTeacherCard.tsx"), route=await read("app/api/nalar/practice/[...asset]/route.ts"), content=await read("components/guru/NalarTeacherContent.tsx"), canonical=await read("app/nalar/page.tsx")
   assert.match(page,/if \(!teacherAllowed\(user\)\) notFound\(\)/)
-  assert.match(page,/href="\/api\/nalar\/practice\/index\.html"/)
+  assert.match(content,/href="\/api\/nalar\/practice\/index\.html"/)
+  assert.match(canonical,/if \(!?teacherAllowed\(user\)\) return <NalarTeacherContent \/>/)
+  assert.match(page,/return <NalarTeacherContent \/>/)
   assert.match(card,/if \(!teacherAllowed\(user\)\) return null/)
   assert.match(route,/await getUser\(\)/)
   assert.match(route,/return serveNalarTeacher\(\{ user,/)
