@@ -65,6 +65,7 @@ try {
   check("residual legacy parent-domain session fail closed",(await hostRequest("/",{headers:{Cookie:"sb-main-auth-token=fixture-legacy"}})).status===409);
   check("bearer denied",(await hostRequest("/junior",{headers:{Authorization:"Bearer synthetic"}})).status===404);
   await page.goto(base+"/junior/pratinjau");await page.waitForURL(u=>u.pathname==="/junior-website/masuk");
+  await page.getByRole("heading",{name:"Masuk ke Junior"}).waitFor();
   check("cold protected entry returns fixed login",await page.getByRole("heading",{name:"Masuk ke Junior"}).isVisible());
   await page.setViewportSize({width:390,height:844});
   await page.waitForFunction(()=>{const b=document.querySelector("form button");return b instanceof HTMLButtonElement&&!b.disabled});
@@ -73,6 +74,7 @@ try {
   await page.locator("input[type=password]").fill(password);
   await page.getByRole("button",{name:"Masuk",exact:true}).click();
   await page.waitForURL(u=>u.pathname==="/junior/pratinjau",{timeout:90000});
+  await page.getByText(/Pratinjau pendiri/i).first().waitFor();
   check("actual signed-local fixture founder reaches integrated canonical experience",await page.getByText(/Pratinjau pendiri/i).first().isVisible());
   if(process.env.ARENA_JUNIOR_PLAYGROUND_ART_ENABLED==="true"){
     await page.locator('img[src="/api/arena-junior/pratinjau/art/raka"]').first().waitFor();
@@ -85,11 +87,13 @@ try {
   await page.screenshot({path:output+"/founder-390x844.png",fullPage:true});
   await page.goto(base+"/guru/beranda");
   await page.waitForURL(u=>u.pathname==="/junior-website/kembali");
+  await page.getByRole("link",{name:"Buka dasbor pendiri"}).waitFor();
   check("founder dashboard handoff is explicit main origin",await page.getByRole("link",{name:"Buka dasbor pendiri"}).getAttribute("href")==="https://www.bahasacerdas.com/guru/beranda");
   await page.getByRole("button",{name:"Keluar dari Junior"}).click();
   await page.waitForURL(base+"/");
   await page.goto(base+"/junior");
   await page.waitForURL(u=>u.pathname==="/junior-website/masuk");
+  await page.getByRole("heading",{name:"Masuk ke Junior"}).waitFor();
   check("local logout clears Junior fixture session",await page.getByRole("heading",{name:"Masuk ke Junior"}).isVisible());
   await anon.close();
   for(const key of ["teacher","admin","student","public"]){

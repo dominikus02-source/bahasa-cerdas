@@ -172,3 +172,4 @@
 .gameExplorer{height:94%;max-width:32%;width:auto;object-fit:contain;object-position:bottom}
 @media(max-width:680px){.mascotPair{inset:0 5% 0 5%}.mascotPair img{height:98%;width:50%}.heroArt{height:210px;min-height:210px}.heroWithArt .tileOne{left:3%}.heroWithArt .tileTwo{right:4%}}
 @media(prefers-reduced-motion:reduce){.explorerOne,.explorerTwo{animation:none!important;transform:none!important}}
+@media(max-width:680px){.garden{display:none}}
