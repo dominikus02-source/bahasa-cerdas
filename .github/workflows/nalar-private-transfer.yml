@@ -1,4 +1,4 @@
-name: NALAR teacher R2 private recipient preparation
+name: NALAR teacher R2 private encrypted transfer
 on:
   push:
     branches: ['audit/dom-nalar-guru-transfer-20270102']
@@ -9,14 +9,19 @@ concurrency:
   group: nalar-teacher-private-transport-preparation
   cancel-in-progress: false
 jobs:
-  prepare:
+  transfer:
+    environment: nalar-transfer-v22-guru
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 12
     steps:
-      - name: Create ephemeral recipient on authorized VPS
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Transfer sealed reference from restricted environment secret
         shell: bash
         env:
           VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          NALAR_ENVELOPE: ${{ secrets.NALAR_V22_GURU_R2_TRANSFER_ENVELOPE }}
         run: |
           set -euo pipefail
           umask 077
@@ -30,20 +35,15 @@ jobs:
           103.129.222.182 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBM8sIodzsWzoCvuZHcL93rr8gXroyEOVm2EPll6y7/2
           KNOWN
           opts=(-i "$tmp/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$tmp/known_hosts" -o HostKeyAlgorithms=ssh-ed25519 -o ConnectTimeout=15 -o ClearAllForwardings=yes)
+          test -n "$NALAR_ENVELOPE"
+          printf '%s' "$NALAR_ENVELOPE" | base64 -d > "$tmp/sealed-reference-r2.cms"
+          unset NALAR_ENVELOPE
+          scp -q "${opts[@]}" release-prep/nalar-receive.py "$tmp/sealed-reference-r2.cms" bcadmin@103.129.222.182:nalar-teacher-transfer-20270102-v22/
           ssh -T "${opts[@]}" bcadmin@103.129.222.182 'bash -s' <<'REMOTE'
           set -euo pipefail
           umask 077
           root="$HOME/nalar-teacher-transfer-20270102-v22"
-          [[ -d "$root" && ! -L "$root" && "$(stat -c '%a' "$root")" == 700 ]] 
-          [[ "$(cat "$root/marker")" == NALAR_TEACHER_TRANSFER_V22_ONLY ]]
-          [[ ! -e "$root/transport-private.pem" && ! -e "$root/sealed-reference.cms" ]] 
-          [[ ! -e "$root/mount-private-v22" && ! -e "$root/mount-private-v22-r2" ]]
-          [[ ! -e "$root/transport-r2-private.pem" && ! -e "$root/transport-r2-public.pem" ]]
-          [[ ! -e /opt/bahasacerdas/config/nalar-teacher.enabled ]]
-          openssl req -new -newkey rsa:3072 -nodes -x509 -days 1 -subj '/CN=NALAR-v22-guru-r2-20270102-transfer' -keyout "$root/transport-r2-private.pem" -out "$root/transport-r2-public.pem" >/dev/null 2>&1
-          chmod 600 "$root/transport-r2-private.pem" "$root/transport-r2-public.pem"
-          openssl x509 -in "$root/transport-r2-public.pem" -checkend 3600 -noout >/dev/null
-          printf 'NALAR_CERT_PUBLIC_B64='
-          base64 -w0 "$root/transport-r2-public.pem"
-          printf '\nNALAR_TRANSFER_KEY_READY\n'
+          test "$(cat "$root/marker")" = NALAR_TEACHER_TRANSFER_V22_ONLY
+          chmod 600 "$root/sealed-reference-r2.cms"
+          python3 "$root/nalar-receive.py"
           REMOTE
