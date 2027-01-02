@@ -17,6 +17,8 @@
   --bc-login-night-via: #0b1220;
   --bc-login-night-to: #1e1b4b;
   --bc-login-canvas: #f8faff;
+  /* Preserve the existing Susun Kata / Tebak Kata light canvas. */
+  --bc-legacy-game-canvas: #F2F2F7;
   --bc-login-blue: #2850d5;
   --bc-login-blue-hover: #2043b9;
   --bc-login-pintu-panel: #eee9ff;

@@ -6,6 +6,20 @@ import { join } from "node:path";
 const SKIP = new Set(["app/(dashboard)/murid/tugasku/page.tsx"]); // default export bukan komponen (hanya redirect)
 // Server wrappers stay out of the QA-only client bundle.
 const CLIENT_OVERRIDES = new Map([
+  ["app/(dashboard)/admin/executive/page.tsx", "app/qa-fixture/admin-executive-page.tsx"],
+  ["app/arena/game/benar-salah/page.tsx", "app/arena/game/benar-salah/GameClient.tsx"],
+  ["app/arena/game/bermain-kata/page.tsx", "app/arena/game/bermain-kata/GameClient.tsx"],
+  ["app/arena/game/irama-kata/page.tsx", "app/arena/game/irama-kata/GameClient.tsx"],
+  ["app/arena/game/kuis-tempur/page.tsx", "app/arena/game/kuis-tempur/GameClient.tsx"],
+  ["app/arena/game/lari-kata/page.tsx", "app/arena/game/lari-kata/GameClient.tsx"],
+  ["app/arena/game/menara/page.tsx", "app/arena/game/menara/GameClient.tsx"],
+  ["app/arena/game/petualangan-kata/page.tsx", "app/arena/game/petualangan-kata/GameClient.tsx"],
+  ["app/arena/game/susun-kata/page.tsx", "app/arena/game/susun-kata/GameClient.tsx"],
+  ["app/arena/game/tebak-kata/page.tsx", "app/arena/game/tebak-kata/GameClient.tsx"],
+  ["app/arena/game/teka-teki-silang/page.tsx", "app/arena/game/teka-teki-silang/GameClient.tsx"],
+  ["app/arena/game/adu-cepat/page.tsx", "app/arena/game/adu-cepat/AduCepatClient.tsx"],
+  ["app/arena/game/tantang/page.tsx", "app/arena/game/tantang/TantangClient.tsx"],
+  ["app/arena/game/misi-kata/page.tsx", "app/arena/game/misi-kata/MisiKataClient.tsx"],
   ["app/(dashboard)/guru/beranda/page.tsx", "components/guru/GuruBerandaClient.tsx"],
   ["app/(dashboard)/guru/materi-ajar/page.tsx", "app/(dashboard)/guru/materi-ajar/materi-ajar-client.tsx"],
 ]);

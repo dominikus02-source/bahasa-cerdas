@@ -112,3 +112,24 @@ test("founder regular home must not follow a stale student class in active migra
   assert.equal(regularEntryPlan(founder,gates,{registryIds:ids}).kind,"existing");
   assert.equal(regularEntryPlan({role:"ADMIN",isFounder:false},gates,{gameId:"menara"}).kind,"redirect");
 });
+
+// The QA-only client registry must never pull the authenticated server page into
+// its browser bundle. Reuse exactly the pre-guard game client presentation.
+test("visual QA keeps shared game clients and actual server guards independent",()=>{
+  const read=(p:string)=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
+  const source=read("app/qa-fixture/client-pages.tsx"), generator=read("scripts/gen-qa-client-pages.mjs");
+  const extracted=["benar-salah","bermain-kata","irama-kata","kuis-tempur","lari-kata","menara","petualangan-kata","susun-kata","tebak-kata","teka-teki-silang"];
+  for(const id of extracted){
+    const before=execFileSync("git",["show","d02f6057:app/arena/game/"+id+"/page.tsx"],{encoding:"utf8"});
+    const shared=read(`app/arena/game/${id}/GameClient.tsx`);
+    assert.equal(shared,before.replace("bg-[#F2F2F7]","bg-[var(--bc-legacy-game-canvas)]"),id+" client presentation changed");
+    assert.ok(read(`app/arena/game/${id}/page.tsx`).includes('from "./GameClient"'));
+  }
+  assert.ok(read("app/theme/tokens.css").includes("--bc-legacy-game-canvas: #F2F2F7;"));
+  for(const [id,client] of [...extracted.map(id=>[id,"GameClient"]),["adu-cepat","AduCepatClient"],["misi-kata","MisiKataClient"],["tantang","TantangClient"]]){
+    assert.ok(source.includes(`import("@/app/arena/game/${id}/${client}")`),id+" visual QA mapping missing");
+    assert.ok(!source.includes(`import("@/app/arena/game/${id}/page")`),id+" server module leaked into QA client graph");
+    assert.ok(generator.includes(`"app/arena/game/${id}/${client}.tsx"`),id+" generator override missing");
+  }
+  assert.ok(source.includes('import("@/app/qa-fixture/admin-executive-page")'));
+});
