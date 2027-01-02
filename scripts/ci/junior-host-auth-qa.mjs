@@ -113,7 +113,15 @@ try{
   const logout=await req("/api/junior-domain/logout",founder,{method:"POST",headers:{Origin:origin}});
   check("Junior logout succeeds",logout.status===200);
   const set=logout.headers["set-cookie"]||[];
-  check("logout expires only host-scoped Junior cookie(s)",set.length>0&&set.every(s=>s.startsWith(cookieName)&&/;\s*Secure/i.test(s)&&/;\s*Path=\//i.test(s)&&!/;\s*Domain=/i.test(s)&&/Max-Age=0/i.test(s)));
+  const safeCookieShape=set.map(raw=>{
+    const pieces=raw.split(";").map(x=>x.trim());
+    const first=pieces.shift()||"",sep=first.indexOf("=");
+    const name=first.slice(0,sep),value=first.slice(sep+1);
+    const attributes=Object.fromEntries(pieces.map(x=>{const i=x.indexOf("=");return i<0?[x.toLowerCase(),true]:[x.slice(0,i).toLowerCase(),x.slice(i+1)]}));
+    return {scope:name===cookieName||name.startsWith(cookieName+"."),nameKind:name===cookieName?"base":name.startsWith(cookieName+".")?"chunk":"other",empty:value.length===0,secure:attributes.secure===true,pathRoot:attributes.path==="/",domain:"domain" in attributes,maxAgeZero:attributes["max-age"]==="0",expired:typeof attributes.expires==="string"&&Date.parse(attributes.expires)<Date.now(),sameSiteLax:typeof attributes.samesite==="string"&&attributes.samesite.toLowerCase()==="lax"};
+  });
+  console.log("LOGOUT_COOKIE_SHAPES",JSON.stringify(safeCookieShape));
+  check("logout expires only host-scoped Junior cookie(s)",safeCookieShape.length>0&&safeCookieShape.every(s=>s.scope&&s.empty&&s.secure&&s.pathRoot&&!s.domain&&(s.maxAgeZero||s.expired)&&s.sameSiteLax));
   check("no learner progress persisted",await db.arenaJuniorProgress.count()===0);
   console.log("JUNIOR_REAL_AUTH_CHECKS="+count);
 } finally {await db.$disconnect();}
