@@ -51,6 +51,8 @@ services:
       - ${BC_CONFIG_DIR:-/opt/bahasacerdas/config}/web.env
     environment:
       NODE_ENV: production
+      # NALAR default closed; only validated private overlay may activate founder preview.
+      NALAR_FOUNDER_PREVIEW_ENABLED: "false"
       # JUMPA Premium: override in stack.env to pause new 50-seat rooms without changing existing bookings.
       JUMPA_PREMIUM_50_ENABLED: "${JUMPA_PREMIUM_50_ENABLED:-true}"
       # Pilot produksi satu akun; nilai ini mengalahkan web.env.
