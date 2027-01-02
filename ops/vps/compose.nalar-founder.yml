@@ -7,7 +7,7 @@ services:
       NALAR_PREVIEW_MANIFEST_SHA256: e2f4ec979f00015304d756f8542fa5a64789925777949150b7dd3800edcffaf7
     volumes:
       - type: bind
-        source: /opt/bahasacerdas/private/nalar-founder/v07
+        source: ${BC_NALAR_PILOT_HOST_ROOT:?validated founder pilot mount required}
         target: /run/nalar-private-v07
         read_only: true
         bind:

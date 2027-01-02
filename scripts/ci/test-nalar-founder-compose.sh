@@ -44,8 +44,8 @@ CADDYFILE_PATH=./Caddyfile.cutover
 CONFIG
 printf 'DATABASE_URL=postgresql://user:pass@localhost:5432/db\n' > "$tmpcfg/web.env"
 BC_CONFIG_DIR="$tmpcfg" docker compose --env-file "$tmpcfg/stack.env" -f ops/vps/docker-compose.yml config --format json > "$tmpcfg/default.json"
-BC_CONFIG_DIR="$tmpcfg" docker compose --env-file "$tmpcfg/stack.env" -f ops/vps/docker-compose.yml -f ops/vps/compose.nalar-founder.yml config --format json > "$tmpcfg/opt-in.json"
-BC_CONFIG_DIR="$tmpcfg" docker compose --env-file "$tmpcfg/stack.env" -f ops/vps/docker-compose.yml -f ops/vps/compose.buku-original.yml -f ops/vps/compose.nalar-founder.yml config --format json > "$tmpcfg/both.json"
+BC_NALAR_PILOT_HOST_ROOT="$tmp/private" BC_CONFIG_DIR="$tmpcfg" docker compose --env-file "$tmpcfg/stack.env" -f ops/vps/docker-compose.yml -f ops/vps/compose.nalar-founder.yml config --format json > "$tmpcfg/opt-in.json"
+BC_NALAR_PILOT_HOST_ROOT="$tmp/private" BC_CONFIG_DIR="$tmpcfg" docker compose --env-file "$tmpcfg/stack.env" -f ops/vps/docker-compose.yml -f ops/vps/compose.buku-original.yml -f ops/vps/compose.nalar-founder.yml config --format json > "$tmpcfg/both.json"
 python3 - "$tmpcfg" <<'PYCI'
 import json,pathlib,sys
 p=pathlib.Path(sys.argv[1])

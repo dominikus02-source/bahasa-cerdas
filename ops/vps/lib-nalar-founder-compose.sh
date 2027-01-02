@@ -36,13 +36,15 @@ PYQA
 nalar_founder_compose() {
   local config="$1" ops="$2" operation="${3:-deploy}"
   local marker="$config/nalar-founder.enabled"
-  local root=/opt/bahasacerdas/private/nalar-founder/v07
+  local root owner_home
   local digest=e2f4ec979f00015304d756f8542fa5a64789925777949150b7dd3800edcffaf7
   local arg base_present=0 uid_expected gid_expected
+  [[ -e "$marker" || -L "$marker" ]] || return 0
   uid_expected="$(id -u bcadmin 2>/dev/null || true)"
   gid_expected="$(id -g bcadmin 2>/dev/null || true)"
-  [[ -e "$marker" || -L "$marker" ]] || return 0
-  if ! nalar_mount_valid "$marker" "$root" "$digest" "$uid_expected" "$gid_expected"; then
+  owner_home="$(getent passwd bcadmin | cut -d: -f6 || true)"
+  root="$owner_home/nalar-founder-transfer-20270102-v07/mount-private-v07"
+  if [[ -z "$owner_home" || "$owner_home" != /* || -z "$uid_expected" || -z "$gid_expected" ]] || ! nalar_mount_valid "$marker" "$root" "$digest" "$uid_expected" "$gid_expected"; then
     if [[ "$operation" == rollback ]]; then
       echo "NALAR disabled during rollback: private preview validation failed" >&2
       return 0
@@ -52,5 +54,6 @@ nalar_founder_compose() {
   fi
   for arg in "${COMPOSE[@]}"; do [[ "$arg" == "$ops/docker-compose.yml" ]] && base_present=1; done
   if [[ "$base_present" == 0 ]]; then COMPOSE+=(-f "$ops/docker-compose.yml"); fi
+  export BC_NALAR_PILOT_HOST_ROOT="$root"
   COMPOSE+=(-f "$ops/compose.nalar-founder.yml")
 }
