@@ -77,8 +77,8 @@ try {
   await page.getByText(/Pratinjau pendiri/i).first().waitFor();
   check("actual signed-local fixture founder reaches integrated canonical experience",await page.getByText(/Pratinjau pendiri/i).first().isVisible());
   if(process.env.ARENA_JUNIOR_PLAYGROUND_ART_ENABLED==="true"){
-    await page.locator('img[src="/api/arena-junior/pratinjau/art/cerdas"]').first().waitFor();
-    check("private illustration on exact dedicated host",await page.locator('img[src="/api/arena-junior/pratinjau/art/cerdas"]').first().evaluate(async im=>{await (im as HTMLImageElement).decode();return (im as HTMLImageElement).naturalWidth>0}));
+    await page.locator('img[src="/api/arena-junior/pratinjau/art/hero-play"]').first().waitFor();
+    check("private illustration on exact dedicated host",await page.locator('img[src="/api/arena-junior/pratinjau/art/hero-play"]').first().evaluate(async im=>{await (im as HTMLImageElement).decode();return (im as HTMLImageElement).naturalWidth>0}));
   }
   const fixtureCookie=(await anon.cookies(base)).find(c=>c.name===E2E_SESSION_COOKIE);
   assert.ok(fixtureCookie);

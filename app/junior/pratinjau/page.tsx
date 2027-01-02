@@ -1,7 +1,7 @@
 import Link from "next/link"
 import Image from "next/image"
 import { notFound, redirect } from "next/navigation"
-import { ArrowLeft, ArrowRight, BookOpen, ChevronRight, Clock3, Headphones, Leaf, Lock, Map, MessageCircle, Pencil, ShieldCheck, Sprout } from "lucide-react"
+import { ArrowLeft, ArrowRight, BookOpen, ChevronRight, Clock3, Gamepad2, Headphones, LayoutGrid, Leaf, Lock, Map, MessageCircle, Pencil, ShieldCheck, Sprout } from "lucide-react"
 import { getUser } from "@/lib/supabase/server"
 import { loginUrlWithNext } from "@/lib/auth/login-next"
 import { JUNIOR_PREVIEW_PATH, PILOT_GRADES, PILOT_LABELS, juniorPilotAllowed, pilotBand, pilotGames, pilotGrade, pilotHref } from "@/lib/arena-junior/pilot"
@@ -9,9 +9,19 @@ import { playgroundArtReady } from "@/lib/arena-junior/playground-art"
 import { readPilotCurriculum } from "@/lib/arena-junior/pilot-curriculum"
 import { previewAllowed } from "@/lib/nalar/preview-gate.mjs"
 import styles from "./junior.module.css"
-import { CerdasGreeting } from "./CerdasGreeting"
+import { JuniorBuddyGreeting } from "./CerdasGreeting"
 
 export const dynamic = "force-dynamic"
+
+const gradeBuddies = {
+  TK: {name:"Momo", art:"grade-momo", copy:"Benda, bunyi, dan bermain bersama"},
+  K1: {name:"Suku", art:"grade-suku", copy:"Huruf dan suku kata"},
+  K2: {name:"Rara", art:"grade-rara", copy:"Kata dan kalimat"},
+  K3: {name:"Rima", art:"grade-rima", copy:"Cerita dan pemahaman"},
+  K4: {name:"Loka", art:"grade-loka", copy:"Menggali makna"},
+  K5: {name:"Pijar", art:"grade-pijar", copy:"Nalar dan pendapat"},
+  K6: {name:"Aksa", art:"grade-aksa", copy:"Bukti, gagasan, dan karya"},
+} as const
 
 export default async function JuniorPreviewPage({ searchParams }: { searchParams: Promise<{ jenjang?: string }> }) {
   const user = await getUser()
@@ -50,8 +60,8 @@ export default async function JuniorPreviewPage({ searchParams }: { searchParams
   const skills = [
     { id:"dengar", name:"Dengar", text:listening.length ? "Latihan menyimak" : "Bersama pendamping", icon:Headphones, art:"dengar-scene", color:"cyan" },
     { id:"jalur", name:"Baca", text:"Gambar dan bacaan", icon:BookOpen, art:"baca-scene", color:"gold" },
-    { id:"bicara", name:"Bicara", text:"Bercerita langsung", icon:MessageCircle, art:"bicara-scene", color:"violet" },
-    { id:"tulis", name:"Tulis", text:tk ? "Gambar di kertas" : "Latihan di kertas", icon:Pencil, art:"tulis-scene", color:"green" },
+    { id:"bicara", name:"Bicara", text:"Bercerita langsung", icon:MessageCircle, art:"bicara-scene", color:"pink" },
+    { id:"tulis", name:"Tulis", text:tk ? "Gambar di kertas" : "Latihan di kertas", icon:Pencil, art:"tulis-scene", color:"violet" },
   ] as const
 
   return (
@@ -60,17 +70,24 @@ export default async function JuniorPreviewPage({ searchParams }: { searchParams
         <header className={styles.header}>
           <Link href="/guru/beranda" className={styles.back} aria-label="Kembali ke Beranda Guru"><ArrowLeft size={22} /></Link>
           <div className={styles.brand}><Image src="/brand/bc2026-icon.png" alt="BahasaCerdas" width={42} height={42} /><div><strong>Junior</strong><span>dari BahasaCerdas</span></div></div>
-          <nav className={styles.mainNav} aria-label="Navigasi Junior"><a href="#beranda" aria-current="page">Beranda</a><a href="#jalur">Dunia Kata</a><a href="#permainan">Gim</a><a href="#panduan">Panduan</a></nav>
           <span className={styles.pilot}><ShieldCheck size={16} aria-hidden /> Pratinjau pendiri</span>
         </header>
-        <div className={styles.tabs} aria-label="Pilih jenjang pratinjau">
-          {PILOT_GRADES.map(g => <Link key={g} href={pilotHref(g)} aria-current={g === grade ? "page" : undefined} prefetch={false}>{PILOT_LABELS[g]}</Link>)}
-        </div>
-        <p className={styles.bandNote}>{pilotBand(grade)} <span>· Pilihan jenjang khusus pendiri; Arena reguler kelas VII–XII tetap terpisah.</span></p>
+        <div className={styles.stage}>
+          <aside className={styles.sideRail}>
+            <nav className={styles.mainNav} aria-label="Navigasi Junior">
+              <a href="#beranda" aria-current="page"><LayoutGrid size={22} aria-hidden/><span>Beranda</span></a>
+              <a href="#jalur"><BookOpen size={22} aria-hidden/><span>Dunia Kata</span></a>
+              <a href="#permainan"><Gamepad2 size={22} aria-hidden/><span>Gim</span></a>
+              <a href="#panduan"><ShieldCheck size={22} aria-hidden/><span>Panduan</span></a>
+            </nav>
+          </aside>
+          <div className={styles.workspace}>
+            <div className={styles.welcome}><p>RUANG BELAJAR JUNIOR</p><h2>Halo, Sahabat Kata!</h2></div>
+            <div className={styles.overview}>
         <section className={styles.hero + (artReady ? " " + styles.heroWithArt : "")}>
           <div className={styles.heroCopy}>
-            <span className={styles.eyebrow}><Sprout size={17} aria-hidden /> {PILOT_LABELS[grade]}</span>
-            <p className={styles.greeting}>Halo, Sahabat Kata!</p>
+            <span className={styles.eyebrow}><Sprout size={17} aria-hidden /> {PILOT_LABELS[grade]} · {gradeBuddies[grade].name}</span>
+            <p className={styles.greeting}>PETUALANGAN BAHASA</p>
             <h1>{tk ? "Ayo kenali dunia!" : "Ayo jelajah kata!"}</h1>
             <p>{copy}</p>
             {first ? <Link href={lessonHref(first.id)} className={styles.primary} prefetch={false}>Coba pelajaran <ArrowRight size={22} aria-hidden /></Link> : <a href={tk ? "#jalur" : "#permainan"} className={styles.primary}>Jelajahi latihan <ArrowRight size={22} aria-hidden /></a>}
@@ -80,19 +97,31 @@ export default async function JuniorPreviewPage({ searchParams }: { searchParams
             {artReady ? <>
               {/* Authenticated private illustration; never use a public image optimizer. */}
               <div className={styles.garden} aria-hidden/>
-              <div className={styles.monsterFamily}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={artPath+"kata"} alt="Kata, maskot kosakata" width={224} height={333} className={styles.monsterLeft}/>
-                <CerdasGreeting />
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={artPath+"baca"} alt="Baca, maskot membaca" width={272} height={335} className={styles.monsterRight}/>
+              <div className={styles.groupFamily}>
+                <JuniorBuddyGreeting key={grade} buddy={gradeBuddies[grade].name}/>
               </div>
             </> : <><div className={styles.orb} /><div className={styles.hill} />
               <div className={styles.fallbackLetters}><span>ba</span><span>ca</span></div>
             </>}
-            <span className={styles.tileOne} aria-hidden>A</span><span className={styles.tileTwo} aria-hidden>B</span><span className={styles.tileThree} aria-hidden>C</span>
+            {!artReady&&<><span className={styles.tileOne} aria-hidden>A</span><span className={styles.tileTwo} aria-hidden>B</span><span className={styles.tileThree} aria-hidden>C</span></>}
           </div>
         </section>
+              <aside className={styles.programPanel} aria-labelledby="program-title">
+                <h2 id="program-title">Dunia belajar</h2>
+                <p>Pilih jenjang untuk pratinjau.</p>
+                <nav className={styles.gradeRoster} aria-label="Pilih jenjang pratinjau">
+                  {PILOT_GRADES.map(g=>{
+                    const buddy=gradeBuddies[g]
+                    return <Link key={g} href={pilotHref(g)} data-grade={g} aria-current={g === grade ? "page" : undefined} prefetch={false}>
+                      {artReady ? <>{/* eslint-disable-next-line @next/next/no-img-element */}<img src={artPath+buddy.art} alt="" width={52} height={52}/></> : <Sprout size={26} aria-hidden/>}
+                      <span><strong>{PILOT_LABELS[g]} · {buddy.name}</strong><small>{buddy.copy}</small></span>
+                      {g === grade && <span className={styles.gradeCheck} aria-hidden>✓</span>}
+                    </Link>
+                  })}
+                </nav>
+                <p className={styles.bandNote}>{pilotBand(grade)} <span>· Pilihan jenjang khusus pendiri; Arena reguler kelas VII–XII tetap terpisah.</span></p>
+              </aside>
+            </div>
         <section className={styles.skillSection} aria-labelledby="skill-title">
           <h2 id="skill-title">Pilih petualangan</h2>
           <div className={styles.skillGrid}>{skills.map(({id,name,text,icon:Icon,art,color})=>
@@ -149,6 +178,8 @@ export default async function JuniorPreviewPage({ searchParams }: { searchParams
           </div>
         </section>
         <footer className={styles.footer}>Pratinjau internal BahasaCerdas · tidak menyimpan XP, koin, atau nilai murid. Pada akses murid kelak, jenjang ditentukan oleh kelas terverifikasi di server.</footer>
+          </div>
+        </div>
       </div>
     </main>
   )

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import styles from "./junior.module.css"
 
-export function CerdasGreeting() {
+export function JuniorBuddyGreeting({buddy}: {buddy: string}) {
   const [greeting, setGreeting] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current) }, [])
@@ -14,12 +14,12 @@ export function CerdasGreeting() {
   }
   return (
     <>
-      <button type="button" className={styles.monsterTap + (greeting ? " " + styles.monsterGreeting : "")} aria-label="Sapa Cerdas" onClick={greet}>
+      <button type="button" className={styles.groupTap + (greeting ? " " + styles.monsterGreeting : "")} aria-label="Sapa sahabat Junior" onClick={greet}>
         {/* Authenticated private art, deliberately not routed through the image optimizer. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/api/arena-junior/pratinjau/art/cerdas" alt="" width={291} height={359} />
+        <img src="/api/arena-junior/pratinjau/art/hero-play" alt="" width={1040} height={693} />
       </button>
-      <span className={styles.monsterSpeech} role="status" aria-live="polite">{greeting ? "Halo, Sahabat Kata!" : ""}</span>
+      <span className={styles.monsterSpeech} role="status" aria-live="polite">{greeting ? "Halo, aku "+buddy+"! Ayo bermain bersama." : ""}</span>
     </>
   )
 }

@@ -9,11 +9,11 @@ import { readPlaygroundArt, playgroundArtReady } from "../lib/arena-junior/playg
 const hash=(v:Buffer|string)=>createHash("sha256").update(v).digest("hex")
 const founder={id:"fixture-founder",isFounder:true}
 const fake=Buffer.from("RIFFxxxxWEBPtest") // Synthetic format check, not actual illustrated content.
-test("art pack requires private pin + verified founder + dedicated flag; all eight private art assets exact",async t=>{
+test("art pack requires private pin + verified founder + dedicated flag; all sixteen private art assets exact",async t=>{
  const root=await mkdtemp(path.join(tmpdir(),"bc-playground-art-"))
  t.after(()=>rm(root,{recursive:true,force:true}))
  const assets:Record<string,unknown>={}
- for(const prefix of ["d03c","d03d"]) for(let i=1;i<=4;i++){
+ for(const prefix of ["d03c","d03d","d03e"]) for(let i=1;i<=(prefix==="d03e"?8:4);i++){
   const id=prefix+"000000000000000000000000000"+i
   assert.equal(id.length,32)
   const file=id+".webp"; await writeFile(path.join(root,file),fake)
@@ -22,7 +22,7 @@ test("art pack requires private pin + verified founder + dedicated flag; all eig
  const manifest=JSON.stringify({version:1,assets});await writeFile(path.join(root,"manifest.json"),manifest)
  const env={ARENA_JUNIOR_PLAYGROUND_ART_ENABLED:"true",ARENA_JUNIOR_FOUNDER_PREVIEW_ENABLED:"true",ARENA_JUNIOR_PLAYGROUND_ART_ROOT:root,ARENA_JUNIOR_PLAYGROUND_ART_MANIFEST_SHA256:hash(manifest)}
  assert.equal(await playgroundArtReady(founder,env),true)
- for(const name of ["cerdas","kata","baca","tulis","dengar-scene","bicara-scene","baca-scene","tulis-scene"])assert.deepEqual((await readPlaygroundArt(founder,name,env))?.bytes,fake)
+ for(const name of ["cerdas","kata","baca","tulis","dengar-scene","bicara-scene","baca-scene","tulis-scene","grade-momo","grade-suku","grade-rara","grade-rima","grade-loka","grade-pijar","grade-aksa","hero-play"])assert.deepEqual((await readPlaygroundArt(founder,name,env))?.bytes,fake)
  for(const u of [null,{id:"fixture-guru",isFounder:false},{id:"fixture-murid",isFounder:false},{id:"",isFounder:true}])assert.equal(await readPlaygroundArt(u,"cerdas",env),null)
  for(const name of ["raka","nara","../manifest.json","d03c0000000000000000000000000001","constructor","unknown"])assert.equal(await readPlaygroundArt(founder,name,env),null)
  assert.equal(await readPlaygroundArt(founder,"cerdas",{...env,ARENA_JUNIOR_PLAYGROUND_ART_ENABLED:"false"}),null)

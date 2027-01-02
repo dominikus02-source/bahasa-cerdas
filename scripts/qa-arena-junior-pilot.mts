@@ -91,15 +91,21 @@ try {
       const response=await ctx.request.get(url)
       check("distinct skill scene loaded: "+scene,await image.count()===1&&response.status()===200&&response.headers()["cache-control"]?.includes("no-store")&&(await fetch(url)).status===404)
     }
+    for(const buddy of ["grade-momo","grade-suku","grade-rara","grade-rima","grade-loka","grade-pijar","grade-aksa","hero-play"]){
+      const path="/api/arena-junior/pratinjau/art/"+buddy
+      const image=page.locator('img[src="'+path+'"]')
+      await image.scrollIntoViewIfNeeded(); await image.evaluate(async el=>{await (el as HTMLImageElement).decode()})
+      check("protected grade art: "+buddy,await image.count()===1&&(await ctx.request.get(base+path)).status()===200&&(await fetch(base+path)).status===404)
+    }
     const anonArt=await fetch(base+"/api/arena-junior/pratinjau/art/cerdas")
     check("private art anonymous denied",anonArt.status===404)
     const art=await ctx.request.get(base+"/api/arena-junior/pratinjau/art/cerdas")
     check("founder private art route native 200 no-store",art.status()===200&&art.headers()["cache-control"]?.includes("no-store")&&art.headers()["content-type"]==="image/webp")
     check("unknown private path denied",(await ctx.request.get(base+"/api/arena-junior/pratinjau/art/manifest.json")).status()===404)
-    await page.getByRole("button",{name:"Sapa Cerdas"}).click()
-    check("Cerdas responds to a tap with a greeting",await page.getByRole("status").filter({hasText:"Halo, Sahabat Kata!"}).isVisible())
+    await page.getByRole("button",{name:"Sapa sahabat Junior"}).click()
+    check("grade buddy responds to a tap with a greeting",await page.getByRole("status").filter({hasText:"Halo, aku Suku!"}).isVisible())
     await page.emulateMedia({reducedMotion:"reduce"})
-    check("reduced motion disables mascot animation",await privateImages.nth(1).evaluate(el=>getComputedStyle(el).animationName==="none"))
+    check("reduced motion disables mascot animation",await page.getByRole("button",{name:"Sapa sahabat Junior"}).evaluate(el=>getComputedStyle(el).animationName==="none"))
     await page.emulateMedia({reducedMotion:"no-preference"})
   }
   const shots=[[320,740],[390,844],[844,390],[820,1180],[1180,820],[1440,900]]
@@ -122,6 +128,7 @@ try {
     await page.getByRole("heading",{name:grade==="TK"?"Ayo kenali dunia!":"Ayo jelajah kata!"}).waitFor()
     await page.getByRole("heading",{name:"NALAR",exact:true}).waitFor()
     check("grade home "+grade,resp?.status()===200)
+    check("verified active grade roster "+grade,await page.locator('nav[aria-label="Pilih jenjang pratinjau"] a[aria-current="page"][data-grade="'+grade+'"]').count()===1)
     const eligible=["K2","K3","K4"].includes(grade)
     if(eligible) await page.getByRole("link",{name:"Buka pilot NALAR"}).waitFor()
     check("NALAR age restriction "+grade,(await page.getByRole("link",{name:"Buka pilot NALAR"}).count()===1)===eligible)

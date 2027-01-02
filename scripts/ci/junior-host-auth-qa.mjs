@@ -89,7 +89,7 @@ try{
   check("teacher NALAR explicitly excluded from Junior host",(await req("/nalar/guru",founder)).status===404&&(await req("/api/nalar/practice/index.html",founder)).status===404);
   const art=await req(asset,founder);
   check("AAL2 founder gets exact protected bytes",art.status===200&&art.body.equals(marker)&&art.headers["cache-control"]?.includes("no-store")&&art.headers["cross-origin-resource-policy"]==="same-origin");
-  const scenes=["dengar-scene","bicara-scene","baca-scene","tulis-scene"];
+  const scenes=["dengar-scene","bicara-scene","baca-scene","tulis-scene","grade-momo","grade-suku","grade-rara","grade-rima","grade-loka","grade-pijar","grade-aksa","hero-play"];
   for(const [index,scene] of scenes.entries()){
     const scenePath="/api/arena-junior/pratinjau/art/"+scene;
     const expected=Buffer.from(marker);expected[4]=index+5;
