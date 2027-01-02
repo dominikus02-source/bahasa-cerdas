@@ -83,7 +83,14 @@ try {
     const privateImages=page.locator('img[src^="/api/arena-junior/pratinjau/art/"]')
     await privateImages.first().waitFor()
     await page.waitForFunction(()=>[...document.querySelectorAll('img[src^="/api/arena-junior/pratinjau/art/"]')].filter(el=>(el as HTMLImageElement).loading!=="lazy").every(el=>(el as HTMLImageElement).naturalWidth>0))
-    check("private generated art is present and decoded",await privateImages.count()>=4)
+    check("private generated art is present and decoded",await privateImages.count()>=7)
+    for(const scene of ["dengar-scene","bicara-scene","baca-scene","tulis-scene"]){
+      const url=base+"/api/arena-junior/pratinjau/art/"+scene
+      const image=page.locator('img[src$="/'+scene+'"]')
+      await image.scrollIntoViewIfNeeded(); await image.evaluate(async el=>{await (el as HTMLImageElement).decode()})
+      const response=await ctx.request.get(url)
+      check("distinct skill scene loaded: "+scene,await image.count()===1&&response.status()===200&&response.headers()["cache-control"]?.includes("no-store")&&(await fetch(url)).status===404)
+    }
     const anonArt=await fetch(base+"/api/arena-junior/pratinjau/art/cerdas")
     check("private art anonymous denied",anonArt.status===404)
     const art=await ctx.request.get(base+"/api/arena-junior/pratinjau/art/cerdas")

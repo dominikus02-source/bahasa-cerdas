@@ -48,10 +48,10 @@ export default async function JuniorPreviewPage({ searchParams }: { searchParams
     write: "Tulis tiga kalimat tentang pengalamanmu. Pastikan kalimat saling terhubung dan periksa ejaannya.",
   }
   const skills = [
-    { id:"dengar", name:"Dengar", text:listening.length ? "Latihan menyimak" : "Bersama pendamping", icon:Headphones, art:"cerdas", color:"cyan" },
-    { id:"jalur", name:"Baca", text:"Gambar dan bacaan", icon:BookOpen, art:"baca", color:"gold" },
-    { id:"bicara", name:"Bicara", text:"Bercerita langsung", icon:MessageCircle, art:"kata", color:"violet" },
-    { id:"tulis", name:"Tulis", text:tk ? "Gambar di kertas" : "Latihan di kertas", icon:Pencil, art:"tulis", color:"green" },
+    { id:"dengar", name:"Dengar", text:listening.length ? "Latihan menyimak" : "Bersama pendamping", icon:Headphones, art:"dengar-scene", color:"cyan" },
+    { id:"jalur", name:"Baca", text:"Gambar dan bacaan", icon:BookOpen, art:"baca-scene", color:"gold" },
+    { id:"bicara", name:"Bicara", text:"Bercerita langsung", icon:MessageCircle, art:"bicara-scene", color:"violet" },
+    { id:"tulis", name:"Tulis", text:tk ? "Gambar di kertas" : "Latihan di kertas", icon:Pencil, art:"tulis-scene", color:"green" },
   ] as const
 
   return (
@@ -97,8 +97,8 @@ export default async function JuniorPreviewPage({ searchParams }: { searchParams
           <h2 id="skill-title">Pilih petualangan</h2>
           <div className={styles.skillGrid}>{skills.map(({id,name,text,icon:Icon,art,color})=>
             <a key={id} href={"#"+id} className={styles.skillTile} data-color={color}>
-              <span aria-hidden className={styles.skillImage}>
-                {artReady ? <>{/* eslint-disable-next-line @next/next/no-img-element */}<img src={artPath+art} alt="" loading="lazy" width={140} height={184}/></> : null}
+              <span aria-hidden className={styles.skillImage} data-illustrated={artReady ? "true" : undefined}>
+                {artReady ? <>{/* eslint-disable-next-line @next/next/no-img-element */}<img src={artPath+art} alt="" loading="lazy" width={160} height={184}/></> : null}
                 <span className={styles.skillIcon}><Icon size={34} aria-hidden /></span>
               </span><strong>{name}</strong><small>{text}</small>
             </a>)}</div>
