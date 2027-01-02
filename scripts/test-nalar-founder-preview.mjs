@@ -17,7 +17,7 @@ async function fixture(t) {
     await writeFile(path.join(root, "dist", k), v)
     files[k] = { size: Buffer.byteLength(v), sha256: sha(v) }
   }
-  const manifest = JSON.stringify({ version: "nalar-A-2027-01-02-v4", files })
+  const manifest = JSON.stringify({ version: "nalar-2027-01-02-v07-40", files })
   await writeFile(path.join(root, "manifest.json"), manifest)
   return { root, data, env: { NALAR_FOUNDER_PREVIEW_ENABLED: "true", NALAR_PREVIEW_ROOT: root, NALAR_PREVIEW_MANIFEST_SHA256: sha(manifest) } }
 }

@@ -322,7 +322,7 @@ export default async function ArenaJuniorPage({
               <Link href="/junior/nalar" className={cardClass({ variant: "surface", interactive: true, className: "block" })}>
                 <p className="text-bc-small font-semibold uppercase text-bc-accent-strong">Pratinjau pendiri</p>
                 <h2 className="mt-1 text-bc-h2 font-extrabold text-bc-text">NALAR</h2>
-                <p className="mt-1 text-bc-small text-bc-text-2">20 tingkat petualangan bahasa untuk kelas I dan II</p>
+                <p className="mt-1 text-bc-small text-bc-text-2">40 tingkat petualangan bahasa untuk kelas I–IV</p>
               </Link>
             )}
             <TamanBermain />
