@@ -55,9 +55,9 @@ jobs:
             -e GOTRUE_API_HOST=127.0.0.1 -e GOTRUE_API_PORT=9998 -e PORT=9998 \
             -e API_EXTERNAL_URL=http://127.0.0.1:9997/auth/v1 \
             -e GOTRUE_SITE_URL=http://127.0.0.1:3300 \
-            -e GOTRUE_DB_DRIVER=postgres -e DB_NAMESPACE=auth \
-            -e DATABASE_URL='postgres://postgres:nalarqa@127.0.0.1:5432/nalarqa?sslmode=disable' \
-            -e GOTRUE_DB_DATABASE_URL='postgres://postgres:nalarqa@127.0.0.1:5432/nalarqa?sslmode=disable' \
+            -e GOTRUE_DB_DRIVER=postgres -e DB_NAMESPACE=auth -e GOTRUE_DB_NAMESPACE=auth \
+            -e DATABASE_URL='postgres://postgres:nalarqa@127.0.0.1:5432/nalarqa?sslmode=disable&options=-csearch_path%3Dauth,public' \
+            -e GOTRUE_DB_DATABASE_URL='postgres://postgres:nalarqa@127.0.0.1:5432/nalarqa?sslmode=disable&options=-csearch_path%3Dauth,public' \
             -e GOTRUE_JWT_SECRET="$jwt" -e GOTRUE_JWT_EXP=3600 \
             -e GOTRUE_JWT_AUD=authenticated -e GOTRUE_JWT_DEFAULT_GROUP_NAME=authenticated \
             -e GOTRUE_EXTERNAL_EMAIL_ENABLED=true -e GOTRUE_DISABLE_SIGNUP=false \
