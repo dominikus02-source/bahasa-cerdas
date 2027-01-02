@@ -9,12 +9,12 @@ import { readPlaygroundArt, playgroundArtReady } from "../lib/arena-junior/playg
 const hash=(v:Buffer|string)=>createHash("sha256").update(v).digest("hex")
 const founder={id:"fixture-founder",isFounder:true}
 const fake=Buffer.from("RIFFxxxxWEBPtest") // Synthetic format check, not actual illustrated content.
-test("art pack requires private pin + verified founder + dedicated flag; all two assets exact",async t=>{
+test("art pack requires private pin + verified founder + dedicated flag; all four monster assets exact",async t=>{
  const root=await mkdtemp(path.join(tmpdir(),"bc-playground-art-"))
  t.after(()=>rm(root,{recursive:true,force:true}))
  const assets:Record<string,unknown>={}
- for(let i=1;i<=2;i++){
-  const id="d03b000000000000000000000000000"+i
+ for(let i=1;i<=4;i++){
+  const id="d03c000000000000000000000000000"+i
   assert.equal(id.length,32)
   const file=id+".webp"; await writeFile(path.join(root,file),fake)
   assets[id]={kind:"frame",file,mime:"image/webp",bytes:fake.length,sha256:hash(fake)}
@@ -22,17 +22,17 @@ test("art pack requires private pin + verified founder + dedicated flag; all two
  const manifest=JSON.stringify({version:1,assets});await writeFile(path.join(root,"manifest.json"),manifest)
  const env={ARENA_JUNIOR_PLAYGROUND_ART_ENABLED:"true",ARENA_JUNIOR_FOUNDER_PREVIEW_ENABLED:"true",ARENA_JUNIOR_PLAYGROUND_ART_ROOT:root,ARENA_JUNIOR_PLAYGROUND_ART_MANIFEST_SHA256:hash(manifest)}
  assert.equal(await playgroundArtReady(founder,env),true)
- for(const name of ["raka","nara"])assert.deepEqual((await readPlaygroundArt(founder,name,env))?.bytes,fake)
- for(const u of [null,{id:"fixture-guru",isFounder:false},{id:"fixture-murid",isFounder:false},{id:"",isFounder:true}])assert.equal(await readPlaygroundArt(u,"raka",env),null)
- for(const name of ["../manifest.json","d03b0000000000000000000000000001","constructor","unknown"])assert.equal(await readPlaygroundArt(founder,name,env),null)
- assert.equal(await readPlaygroundArt(founder,"raka",{...env,ARENA_JUNIOR_PLAYGROUND_ART_ENABLED:"false"}),null)
- assert.equal(await readPlaygroundArt(founder,"raka",{...env,ARENA_JUNIOR_FOUNDER_PREVIEW_ENABLED:"false"}),null)
- assert.equal(await readPlaygroundArt(founder,"raka",{...env,ARENA_JUNIOR_PLAYGROUND_ART_MANIFEST_SHA256:""}),null)
- const asset=path.join(root,"d03b0000000000000000000000000001.webp")
+ for(const name of ["cerdas","kata","baca","tulis"])assert.deepEqual((await readPlaygroundArt(founder,name,env))?.bytes,fake)
+ for(const u of [null,{id:"fixture-guru",isFounder:false},{id:"fixture-murid",isFounder:false},{id:"",isFounder:true}])assert.equal(await readPlaygroundArt(u,"cerdas",env),null)
+ for(const name of ["raka","nara","../manifest.json","d03c0000000000000000000000000001","constructor","unknown"])assert.equal(await readPlaygroundArt(founder,name,env),null)
+ assert.equal(await readPlaygroundArt(founder,"cerdas",{...env,ARENA_JUNIOR_PLAYGROUND_ART_ENABLED:"false"}),null)
+ assert.equal(await readPlaygroundArt(founder,"cerdas",{...env,ARENA_JUNIOR_FOUNDER_PREVIEW_ENABLED:"false"}),null)
+ assert.equal(await readPlaygroundArt(founder,"cerdas",{...env,ARENA_JUNIOR_PLAYGROUND_ART_MANIFEST_SHA256:""}),null)
+ const asset=path.join(root,"d03c0000000000000000000000000001.webp")
  await writeFile(asset,Buffer.from("RIFFxxxxWEBPfail"))
  assert.equal(await playgroundArtReady(founder,env),false)
- await rm(asset);await symlink(path.join(root,"d03b0000000000000000000000000002.webp"),asset)
- assert.equal(await readPlaygroundArt(founder,"raka",env),null)
+ await rm(asset);await symlink(path.join(root,"d03c0000000000000000000000000002.webp"),asset)
+ assert.equal(await readPlaygroundArt(founder,"cerdas",env),null)
 })
 test("native private art route never uses optimizer or opens pupil access",async()=>{
  const route=await readFile("app/api/arena-junior/pratinjau/art/[asset]/route.ts","utf8")

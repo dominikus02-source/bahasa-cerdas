@@ -50,7 +50,7 @@ export function juniorPathDecision(path: string, local: boolean): "landing" | "a
   if (juniorStaticAllowed(path) || path.startsWith("/_next/static/") || path === "/_next/image") return "static";
   if (pagePaths.has(path) || /^\/junior\/(?:pratinjau\/)?pelajaran\/[A-Za-z0-9_-]+$/.test(path)) return "allow";
   if (/^\/api\/arena-junior\/(?:kurikulum|(?:pratinjau\/)?pelajaran\/[A-Za-z0-9_-]+\/(?:submit|media\/[A-Za-z0-9_-]+))$/.test(path)) return "allow";
-  if (/^\/api\/arena-junior\/pratinjau\/art\/(raka|nara)$/.test(path)) return "allow";
+  if (/^\/api\/arena-junior\/pratinjau\/art\/(cerdas|kata|baca|tulis)$/.test(path)) return "allow";
   if (/^\/api\/junior\/nalar-preview\/[A-Za-z0-9_./-]+$/.test(path) && !path.includes("..")) return "allow";
   if (path === "/api/junior-domain/logout" || (local && path === "/api/e2e/masuk")) return "allow";
   return "deny";

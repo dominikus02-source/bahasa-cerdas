@@ -9,6 +9,7 @@ import { playgroundArtReady } from "@/lib/arena-junior/playground-art"
 import { readPilotCurriculum } from "@/lib/arena-junior/pilot-curriculum"
 import { previewAllowed } from "@/lib/nalar/preview-gate.mjs"
 import styles from "./junior.module.css"
+import { CerdasGreeting } from "./CerdasGreeting"
 
 export const dynamic = "force-dynamic"
 
@@ -47,10 +48,10 @@ export default async function JuniorPreviewPage({ searchParams }: { searchParams
     write: "Tulis tiga kalimat tentang pengalamanmu. Pastikan kalimat saling terhubung dan periksa ejaannya.",
   }
   const skills = [
-    { id:"dengar", name:"Dengar", text:listening.length ? "Latihan menyimak" : "Bersama pendamping", icon:Headphones, art:"raka", color:"cyan" },
-    { id:"jalur", name:"Baca", text:"Gambar dan bacaan", icon:BookOpen, art:"nara", color:"gold" },
-    { id:"bicara", name:"Bicara", text:"Bercerita langsung", icon:MessageCircle, art:"raka", color:"violet" },
-    { id:"tulis", name:"Tulis", text:tk ? "Gambar di kertas" : "Latihan di kertas", icon:Pencil, art:"nara", color:"green" },
+    { id:"dengar", name:"Dengar", text:listening.length ? "Latihan menyimak" : "Bersama pendamping", icon:Headphones, art:"cerdas", color:"cyan" },
+    { id:"jalur", name:"Baca", text:"Gambar dan bacaan", icon:BookOpen, art:"baca", color:"gold" },
+    { id:"bicara", name:"Bicara", text:"Bercerita langsung", icon:MessageCircle, art:"kata", color:"violet" },
+    { id:"tulis", name:"Tulis", text:tk ? "Gambar di kertas" : "Latihan di kertas", icon:Pencil, art:"tulis", color:"green" },
   ] as const
 
   return (
@@ -75,20 +76,21 @@ export default async function JuniorPreviewPage({ searchParams }: { searchParams
             {first ? <Link href={lessonHref(first.id)} className={styles.primary} prefetch={false}>Coba pelajaran <ArrowRight size={22} aria-hidden /></Link> : <a href={tk ? "#jalur" : "#permainan"} className={styles.primary}>Jelajahi latihan <ArrowRight size={22} aria-hidden /></a>}
             <span className={styles.heroNote}>Tanpa batas waktu. Berhenti kapan saja.</span>
           </div>
-          <div className={styles.heroArt} aria-hidden>
+          <div className={styles.heroArt}>
             {artReady ? <>
               {/* Authenticated private illustration; never use a public image optimizer. */}
-              <div className={styles.garden}/>
-              <div className={styles.mascotPair}>
+              <div className={styles.garden} aria-hidden/>
+              <div className={styles.monsterFamily}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={artPath+"raka"} alt="" width={430} height={560} className={styles.explorerOne}/>
+                <img src={artPath+"kata"} alt="Kata, maskot kosakata" width={224} height={333} className={styles.monsterLeft}/>
+                <CerdasGreeting />
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={artPath+"nara"} alt="" width={430} height={560} className={styles.explorerTwo}/>
+                <img src={artPath+"baca"} alt="Baca, maskot membaca" width={272} height={335} className={styles.monsterRight}/>
               </div>
             </> : <><div className={styles.orb} /><div className={styles.hill} />
               <div className={styles.fallbackLetters}><span>ba</span><span>ca</span></div>
             </>}
-            <span className={styles.tileOne}>A</span><span className={styles.tileTwo}>B</span><span className={styles.tileThree}>C</span>
+            <span className={styles.tileOne} aria-hidden>A</span><span className={styles.tileTwo} aria-hidden>B</span><span className={styles.tileThree} aria-hidden>C</span>
           </div>
         </section>
         <section className={styles.skillSection} aria-labelledby="skill-title">
@@ -122,7 +124,7 @@ export default async function JuniorPreviewPage({ searchParams }: { searchParams
               {nalar ? <Link href="/junior/nalar" className={styles.gameButton} prefetch={false}>Buka pilot NALAR <ChevronRight size={20} aria-hidden /></Link> : <span className={styles.unavailable}><Lock size={17} aria-hidden /> {games.nalar ? "Pilot belum aktif" : "Belum tersedia di jenjang ini"}</span>}</div>
             </article>
             <article className={styles.game}>
-              <div className={styles.gameCover}><div className={styles.letterBlocks}><span>K</span><span>A</span><span>T</span><span>A</span></div>{artReady&&<> {/* eslint-disable-next-line @next/next/no-img-element */}<img src={artPath+"raka"} alt="" loading="lazy" width={120} height={160} className={styles.gameExplorer}/></>}</div>
+              <div className={styles.gameCover}><div className={styles.letterBlocks}><span>K</span><span>A</span><span>T</span><span>A</span></div>{artReady&&<> {/* eslint-disable-next-line @next/next/no-img-element */}<img src={artPath+"cerdas"} alt="" loading="lazy" width={120} height={160} className={styles.gameExplorer}/></>}</div>
               <div className={styles.gameInfo}><div className={styles.gameLabel}>Kosakata &amp; ejaan</div><h3>Bermain Kata</h3><p>Susun huruf dan temukan kata yang tepat.</p><span className={styles.meta}>8 soal tiap permainan · tanpa timer</span>
               {games.bermain ? <Link href={JUNIOR_PREVIEW_PATH + "/bermain-kata?jenjang=" + grade} className={styles.gameButton} prefetch={false}>Coba Bermain Kata <ChevronRight size={20} aria-hidden /></Link> : <span className={styles.unavailable}><Lock size={17} aria-hidden /> Perlu adaptasi PAUD</span>}</div>
             </article>
