@@ -174,6 +174,7 @@ try {
     if(key==="teacher"&&teacherEnabled){
       await p.goto(base+"/junior-website/akses");
       await p.waitForURL(u=>u.pathname==="/junior-website/guru");
+      await p.getByText("Pilot baca-saja",{exact:true}).waitFor({timeout:60000});
       check("teacher role auto routes to actual read-only home",await p.getByText("Pilot baca-saja",{exact:true}).isVisible());
       check("teacher sees only own current junior class",await p.getByRole("link",{name:"Kelas Uji I · I",exact:true}).isVisible()&&await p.getByText(/SMP Uji|Kelas Lama|Kelas Nonaktif|Kelas Guru Lain/).count()===0);
       await p.getByRole("link",{name:"Tugas & materi",exact:true}).click();
