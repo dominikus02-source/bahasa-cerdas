@@ -13,13 +13,13 @@ fs.copyFileSync(path.join(base,"scripts/fixtures/quiz-assignment-mock.mjs"),path
 // to ESM once. No production imports or behavior are mocked beyond moduleMap.
 const moduleMap={
  "next/server":"mock.mjs","@/lib/db":"mock.mjs","@/lib/supabase/server":"mock.mjs","@/lib/redis":"mock.mjs",
- "@/lib/auth/student-provisioning":"mock.mjs","@/lib/auth/student-consent-access":"consent.mjs","@/lib/security":"security.mjs",
+ "@/lib/auth/student-provisioning":"mock.mjs","@/lib/auth/student-consent-access":"consent.mjs","@/lib/security":"security.mjs","@/lib/arena-junior/domain":"junior-domain.mjs",
  "@/lib/soal/jenis":"jenis.mjs","@/lib/soal/answer-key":"answer-key.mjs","@/lib/question-bank/delivery-gate":"mock.mjs",
  "@/lib/learning-loop/evidence":"mock.mjs","@/lib/gamification/achievement-engine":"mock.mjs","@/lib/teacher/students":"mock.mjs",
  "@/lib/penilaian/upsert-nilai":"upsert-nilai.mjs","@/lib/quiz/assignment-policy":"policy.mjs",
 };
 const sourceFiles={
- "consent.mjs":"lib/auth/student-consent-access.ts","security.mjs":"lib/security.ts","jenis.mjs":"lib/soal/jenis.ts","answer-key.mjs":"lib/soal/answer-key.ts","upsert-nilai.mjs":"lib/penilaian/upsert-nilai.ts","policy.mjs":"lib/quiz/assignment-policy.ts",
+ "consent.mjs":"lib/auth/student-consent-access.ts","security.mjs":"lib/security.ts","junior-domain.mjs":"lib/arena-junior/domain.ts","jenis.mjs":"lib/soal/jenis.ts","answer-key.mjs":"lib/soal/answer-key.ts","upsert-nilai.mjs":"lib/penilaian/upsert-nilai.ts","policy.mjs":"lib/quiz/assignment-policy.ts",
  "student.mjs":"app/api/murid/quiz/[id]/route.ts","result.mjs":"app/api/murid/quiz/submission/[id]/route.ts","teacher.mjs":"app/api/guru/nilai/kuis-grade/route.ts"
 };
 for(const [name,p] of Object.entries(sourceFiles)){

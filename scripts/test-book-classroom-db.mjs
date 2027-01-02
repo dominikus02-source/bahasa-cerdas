@@ -35,7 +35,8 @@ const taxonomy=load("lib/question-metadata/taxonomy.ts",{}),diagnosticConfig=loa
 const validator=load("lib/diagnostic-ai/validator.ts",{"@/lib/question-metadata/taxonomy":taxonomy,"./config":diagnosticConfig});
 const bankGate=load("lib/diagnostic-ai/bank-gate.ts",{"./validator":validator});
 const delivery=load("lib/question-bank/delivery-gate.ts",{"@/lib/diagnostic-ai/bank-gate":bankGate});
-const security=load("lib/security.ts",{"next/server":{NextResponse},"@/lib/redis":{default:null}});
+const juniorDomain=load("lib/arena-junior/domain.ts",{});
+const security=load("lib/security.ts",{"next/server":{NextResponse},"@/lib/redis":{default:null},"@/lib/arena-junior/domain":juniorDomain});
 
 const prefix="qr-class-room-"+randomUUID(),id=v=>prefix+"-"+v;
 const users=["guru","other-guru","pupil","foreign","pending"].map(v=>({id:id(v),role:v.includes("guru")?"GURU":"MURID",supabaseId:randomUUID(),email:id(v)+"@example.test",fullName:"Synthetic",onboarded:true,emailConfirmed:true}));
