@@ -197,3 +197,96 @@
 .skillImage[data-illustrated=true] .skillIcon svg{width:22px;height:22px}
 @media(max-width:680px){.skillImage[data-illustrated=true]{height:120px}}
 @media(max-width:360px){.skillImage[data-illustrated=true]{height:100px}.skillImage[data-illustrated=true] .skillIcon{width:32px;height:32px}.skillImage[data-illustrated=true] .skillIcon svg{width:19px;height:19px}}
+
+/* R5: colorful studio-style founder workspace. No role or curriculum changes. */
+.world{background:linear-gradient(135deg,var(--bc-junior-r5-shell-start),var(--bc-junior-r5-shell-end));padding:clamp(12px,2vw,28px);color-scheme:light}
+.wrap{max-width:1440px;border:1px solid var(--bc-junior-r5-panel-line);border-radius:32px;background:var(--bc-junior-r5-glass);padding:clamp(12px,2vw,24px);box-shadow:0 20px 60px var(--bc-junior-play-hero-shadow)}
+.header{padding:0 0 16px;margin:0 0 16px;border-bottom:1px solid var(--bc-junior-r5-panel-line);flex-wrap:nowrap}
+.stage{display:grid;grid-template-columns:minmax(70px,86px) minmax(0,1fr);gap:18px;align-items:start}
+.sideRail{border-right:1px solid var(--bc-junior-r5-panel-line);position:sticky;top:12px;padding-right:10px}
+.mainNav{display:flex;flex-direction:column;gap:10px;width:100%;align-items:stretch;justify-content:flex-start}
+.mainNav a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:74px;padding:8px 3px;border-radius:18px;font-size:11px;white-space:nowrap}
+.mainNav a svg{padding:8px;width:42px;height:42px;border-radius:14px;background:var(--bc-junior-r5-nav-surface);color:var(--bc-junior-play-greeting)}
+.mainNav a[aria-current=page]{background:var(--bc-junior-r5-nav-surface);color:var(--bc-junior-play-ink)}
+.mainNav a[aria-current=page] svg{background:var(--bc-junior-play-teal);color:var(--bc-junior-play-white)}
+.workspace{min-width:0}
+.welcome{margin:2px 0 14px}
+.welcome p{font-size:11px;letter-spacing:.07em;color:var(--bc-junior-play-greeting);font-weight:850}
+.welcome h2{font-size:clamp(20px,2vw,28px);line-height:1.2;margin-top:4px;letter-spacing:-.035em;font-weight:850}
+.overview{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(260px,1fr);gap:16px;align-items:stretch}
+.hero,.heroWithArt{background:linear-gradient(120deg,var(--bc-junior-r5-hero-start) 5%,var(--bc-junior-r5-hero-end) 100%);border:0;border-radius:28px;min-height:360px;grid-template-columns:minmax(0,1fr) minmax(0,.93fr)}
+.hero .heroCopy{padding:clamp(20px,2.4vw,35px);align-self:center}
+.hero .greeting{margin:14px 0 0;font-size:11px;color:var(--bc-junior-r5-hero-muted);letter-spacing:.09em;font-weight:850}
+.hero h1{font-size:clamp(31px,3.45vw,51px);color:var(--bc-junior-r5-hero-text)}
+.hero p,.heroNote{color:var(--bc-junior-r5-hero-muted)}
+.heroNote{font-weight:600;margin-top:12px}
+.hero .eyebrow{color:var(--bc-junior-r5-hero-text);background:var(--bc-junior-r5-hero-glass)}
+.heroCopy>.primary{background:var(--bc-junior-r5-hero-text);color:var(--bc-junior-r5-hero-start);box-shadow:0 5px 12px var(--bc-junior-play-hero-shadow);white-space:normal;gap:8px}
+.heroCopy>.primary:hover{background:var(--bc-junior-r5-card-yellow)}
+.hero .heroArt{min-width:0}
+.heroWithArt .garden{background:radial-gradient(ellipse at 60% 0%,var(--bc-junior-r5-hero-glass),transparent 72%);opacity:1}
+.hero .tileOne,.hero .tileTwo,.hero .tileThree{width:44px;height:44px;font-size:20px;box-shadow:none;border-width:0}
+.hero .tileThree{bottom:8%}
+.hero .monsterFamily{inset:16% 0 5% 0}
+.hero .monsterTap:focus-visible,.hero a:focus-visible{outline-color:var(--bc-junior-r5-hero-text)}
+.programPanel{border:1px solid var(--bc-junior-r5-panel-line);background:var(--bc-junior-play-paper);padding:18px;border-radius:25px;box-shadow:0 8px 20px var(--bc-junior-play-hero-shadow);min-width:0;display:flex;flex-direction:column;justify-content:center}
+.programPanel h2{font-size:23px;letter-spacing:-.04em;line-height:1.25;font-weight:850}
+.programPanel>p{font-size:12px;color:var(--bc-junior-play-body);line-height:1.45;margin:3px 0 12px}
+.bands{display:grid;gap:7px;margin-bottom:12px}
+.bands>div{display:flex;align-items:center;gap:9px;padding:10px;border-radius:14px;background:var(--bc-junior-r5-card-blue);color:var(--bc-junior-play-ink)}
+.bands>div:nth-child(2){background:var(--bc-junior-r5-card-yellow)}
+.bands>div:nth-child(3){background:var(--bc-junior-r5-card-lavender)}
+.bands strong,.bands small{display:block;line-height:1.4}
+.bands strong{font-size:13px;font-weight:850}
+.bands small{font-size:11px;color:var(--bc-junior-play-body)}
+.bands svg{flex:none;color:var(--bc-junior-play-greeting)}
+.programPanel .tabs{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:5px;background:var(--bc-junior-r5-nav-surface);gap:3px;padding:4px;border-radius:16px}
+.programPanel .tabs a{font-size:11px;padding:6px 3px;min-height:44px;font-weight:800}
+.programPanel .bandNote{font-size:11px;margin:4px 0 0;color:var(--bc-junior-play-ink)}
+.skillTile{background:var(--bc-junior-r5-card-blue);border-color:var(--bc-junior-r5-panel-line);border-radius:24px}
+.skillTile[data-color=gold]{background:var(--bc-junior-r5-card-yellow);border-color:var(--bc-junior-r5-panel-line)}
+.skillTile[data-color=pink]{background:var(--bc-junior-r5-card-pink);border-color:var(--bc-junior-r5-card-pink-line)}
+.skillTile[data-color=violet]{background:var(--bc-junior-r5-card-lavender);border-color:var(--bc-junior-r5-panel-line)}
+.skillImage[data-illustrated=true] .skillIcon{background:var(--bc-junior-play-paper);color:var(--bc-junior-play-greeting);border-color:var(--bc-junior-r5-panel-line)}
+.skillTile strong{font-size:clamp(18px,2vw,25px)}
+@media(max-width:1050px){
+ .overview{grid-template-columns:1fr}.programPanel .tabs{grid-template-columns:repeat(7,minmax(0,1fr))}.bands{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .hero{min-height:300px}.hero .monsterFamily{inset:2% 4% 5% 2%}
+}
+@media(max-width:760px){
+ .world{padding:9px}.wrap{padding:12px;border-radius:23px}.header{padding-bottom:12px;margin-bottom:8px;gap:8px}
+ .stage{grid-template-columns:minmax(0,1fr);gap:14px}.sideRail{position:static;border-right:0;border-bottom:1px solid var(--bc-junior-r5-panel-line);padding:0 0 10px}
+ .mainNav{flex-direction:row;gap:4px;justify-content:space-between}.mainNav a{flex:1;min-width:0;min-height:55px;font-size:10px;gap:3px;padding:4px 2px}
+ .mainNav a svg{padding:5px;width:32px;height:32px;border-radius:11px}
+ .hero{grid-template-columns:1fr;min-height:0;border-radius:23px}.hero .heroCopy{padding:22px 18px 0}
+ .hero h1{font-size:clamp(31px,8vw,42px)}.hero .heroArt{height:220px;min-height:220px;max-width:100%}
+ .hero .monsterFamily{inset:0% 9% 6% 9%}.hero .tileOne,.hero .tileTwo,.hero .tileThree{width:37px;height:37px;font-size:17px}
+ .programPanel{padding:14px;border-radius:20px}.bands{grid-template-columns:1fr}.programPanel .tabs{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .skillSection{margin-top:20px}.skillTile{border-radius:20px}
+}
+@media(max-width:360px){.world{padding:6px}.wrap{padding:9px}.hero .heroArt{height:188px;min-height:188px}.hero .monsterFamily{inset:0 5% 6% 5%}.heroCopy>.primary{font-size:14px}}
+
+/* Grade companion roster: static identity, server-selected grade, no public assets. */
+.gradeRoster{display:grid;gap:5px}
+.gradeRoster a{display:grid;grid-template-columns:44px minmax(0,1fr) 13px;align-items:center;min-height:52px;gap:8px;padding:3px 7px;border:2px solid transparent;border-radius:13px;text-align:left;color:var(--bc-junior-play-ink);background:var(--bc-junior-grade-momo)}
+.gradeRoster a[data-grade=K1]{background:var(--bc-junior-r5-card-yellow)}
+.gradeRoster a[data-grade=K2]{background:var(--bc-junior-grade-rara)}
+.gradeRoster a[data-grade=K3]{background:var(--bc-junior-grade-rima)}
+.gradeRoster a[data-grade=K4]{background:var(--bc-junior-r5-card-lavender)}
+.gradeRoster a[data-grade=K5]{background:var(--bc-junior-r5-card-pink)}
+.gradeRoster a[data-grade=K6]{background:var(--bc-junior-grade-aksa)}
+.gradeRoster a[aria-current=page]{border-color:var(--bc-junior-play-teal);box-shadow:0 3px 9px var(--bc-junior-play-hero-shadow)}
+.gradeRoster img{width:42px;height:42px;object-fit:contain}
+.gradeRoster strong,.gradeRoster small{display:block;line-height:1.28}
+.gradeRoster strong{font-weight:850;font-size:12px}
+.gradeRoster small{font-size:11px;color:var(--bc-junior-play-body);margin-top:3px}
+.gradeCheck{font-weight:850;color:var(--bc-junior-play-greeting)}
+.programPanel .bandNote{margin:9px 0 0}
+.hero .groupFamily{position:absolute;inset:0;isolation:isolate;overflow:visible;z-index:2;display:block}
+.hero .groupTap{position:absolute;bottom:2%;right:0;width:109%;height:94%;padding:0;background:none;border:0;cursor:pointer;transform-origin:center 80%;border-radius:18px;display:grid;place-items:center}
+.hero .groupTap img{display:block;width:100%;height:100%;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 7px 7px var(--bc-junior-play-mascot-shadow))}
+.groupTap:focus-visible{outline:3px solid var(--bc-junior-r5-hero-text);outline-offset:-4px}
+.hero .groupFamily .monsterSpeech:not(:empty){top:8%;left:auto;right:6%;max-width:90%;font-size:12px}
+@media(max-width:1050px){.gradeRoster{grid-template-columns:repeat(2,minmax(0,1fr))}.gradeRoster a:last-child{grid-column:1/-1}.hero .groupTap{width:100%;height:95%;bottom:1%;right:0}}
+@media(max-width:760px){.hero .heroArt{height:245px;min-height:245px}.gradeRoster a{grid-template-columns:35px minmax(0,1fr) 12px;min-height:61px;gap:4px;padding:5px}.gradeRoster img{width:35px;height:40px}.gradeRoster strong{font-size:11px}.gradeRoster small{font-size:10px}.gradeRoster a:last-child{grid-template-columns:42px minmax(0,1fr) 13px}.gradeRoster a:last-child img{width:42px;height:42px}}
+@media(max-width:370px){.hero .heroArt{height:205px;min-height:205px}.gradeRoster{grid-template-columns:1fr}.gradeRoster a{grid-template-columns:44px minmax(0,1fr) 13px;min-height:52px}.gradeRoster img{width:42px;height:42px}}
